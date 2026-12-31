@@ -14,6 +14,16 @@ ClaimSign & Comparison -> IsClaim
          & Length(NamedSides(Sides(Comparison))) = 1
          & Length(Sides(Comparison)) = 1)
 
+ClaimSign & Node & Nodes & State -> IsPending
+  Claimers = Filtered(Nodes & IsWordCompared(Node) = False)
+  IsPending
+    = IsReadingClaimed(
+          ClaimedTitles = ClaimedTitles(ClaimSign & Nodes = Claimers & State)
+          & EmptiedNodes(Node)
+          & Node
+        )
+        & IsWordCompared(Node)
+
 ClaimSign & Node -> AskedSide
   AskedSide = Node when IsClaim(ClaimSign & Comparison) = False & Node = Comparison
   AskedSide = Node when Node != Comparison
@@ -42,7 +52,13 @@ ClaimSign & Nodes & State -> Readied
 
 ClaimSign & Nodes & State -> ReadyNodes
   ClaimedTitles = ClaimedTitles(ClaimSign & Nodes & State)
-  ReadyNodes = SettledNodes(Nodes = Filtered(Nodes & IsWaiting(ClaimSign & ClaimedTitles & Node) = False))
+  ReadyNodes = SettledNodes(
+    Nodes = Filtered(
+      Nodes
+      & (IsPending(ClaimSign & Node & Nodes & State) = False
+           & IsWaiting(ClaimSign & ClaimedTitles & Node) = False)
+    )
+  )
 
 ClaimedTitles = List(Title)
 
@@ -58,6 +74,7 @@ ClaimedTitles & Node -> IsClaimedWord
   IsClaimedWord = Contains(ClaimedTitles & Contained = Title(Word)) when Node = Word
   IsClaimedWord = False when Node != Word
 
+Claimers = List(Node)
 ComparedTitles = List(Title)
 
 ComparedTitles & Node -> IsNarrowing
@@ -85,9 +102,11 @@ IsCalledSide = Bool
 IsClaim = Bool
 IsClaimedWord = Bool
 IsNarrowing = Bool
+IsPending = Bool
 IsReadingClaimed = Bool
 IsUnguarded = Bool
 IsWaiting = Bool
+IsWordCompared = Bool
 NamedSides = List(Title)
 
 Node & OwnTitles -> IsBorrowing
@@ -107,6 +126,10 @@ Node -> EmptiedNodes
         EmptiedNodes = EmptiedNodes when Node != Emptied
       )
   )
+
+Node -> IsWordCompared
+  IsWordCompared = (Subject(Comparison) = Word) when Node = Comparison
+  IsWordCompared = False when Node != Comparison
 
 Node -> OwnTitles
   HeadTitle = Title(Head(Node = Subject(Comparison))) when Node = Comparison

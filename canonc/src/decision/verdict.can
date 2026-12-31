@@ -9,6 +9,13 @@ DeepestVerdict = Verdict
 Doubt = Node
 FirstVerdict = Verdict
 
+FirstVerdict & IsContrary & Nodes & State -> LaterNodes
+  ClaimSign = "!=" when IsContrary
+  ClaimSign = "=" when IsContrary = False
+  LaterNodes = Filtered(Skipped(Nodes & 1) & IsPending(ClaimSign & Node & Nodes & State) = False)
+    when FirstVerdict != (No | Yes)
+  LaterNodes = Skipped(Nodes & 1) when FirstVerdict = (No | Yes)
+
 FirstVerdict & RestVerdict -> BothVerdict
   BothVerdict = FirstVerdict when FirstVerdict != (No | Yes) & RestVerdict != No
   BothVerdict = FirstVerdict when FirstVerdict = No
@@ -18,7 +25,12 @@ FirstVerdict & RestVerdict -> BothVerdict
 Glossary & IsContrary & Nodes & State -> AllVerdict | Fault
   AllVerdict = BothVerdict(
     FirstVerdict
-    & RestVerdict = AllVerdict(Glossary & IsContrary & Nodes = Skipped(Nodes & 1) & State)
+    & RestVerdict = AllVerdict(
+        Glossary
+        & IsContrary
+        & Nodes = LaterNodes(FirstVerdict & IsContrary & Nodes & State)
+        & State
+      )
   )
     when First(Nodes) = Node & FirstVerdict != No
   AllVerdict = No when First(Nodes) = Node & FirstVerdict = No
@@ -71,6 +83,7 @@ IsTrue -> TruthOf
   TruthOf = No when IsTrue = False
   TruthOf = Yes when IsTrue
 
+LaterNodes = List(Node)
 NegatedVerdict = Verdict
 
 Node & State -> Check | Nothing
