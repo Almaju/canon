@@ -1,4 +1,4 @@
-AddedTimes & ConstantFormula & Form & LeafFormula & OtherSum & SumOf & SumsProduct & TermSum & Times from solved.numeral
+AddedTimes & ConstantFormula & Form & LeafFormula & OtherSum & SumOf & SumsProduct & TermSum & Times from solved.numbers
 Title from kinds
 
 CombinedSum = Summation

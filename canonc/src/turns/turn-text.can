@@ -1,0 +1,103 @@
+AddStep & AddTurn & BindingStep & BindingTurn & CommandStep & CommandTurn & DocStep & DocTurn from command
+JoinedText & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PinTurn & Step from pins
+ProgramStep & ProgramTurn from program
+ShelfStep & ShelfTurn from lookup
+SightStep & SightTurn from editor
+
+PartName = Text
+
+Sheets -> TurnText
+  PartName = BeforeText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+  TurnText = ""
+    when PartName
+      != ("add"
+            | "binding"
+            | "command"
+            | "doc"
+            | "load"
+            | "pins"
+            | "program"
+            | "shelf"
+            | "sight"
+            | "verdict")
+  TurnText = TurnText(
+    Turn = AddTurn(
+      AddStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "add"
+  TurnText = TurnText(
+    Turn = BindingTurn(
+      BindingStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "binding"
+  TurnText = TurnText(
+    Turn = CommandTurn(
+      CommandStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "command"
+  TurnText = TurnText(
+    Turn = DocTurn(
+      DocStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "doc"
+  TurnText = TurnText(
+    Turn = LoadTurn(
+      LoadStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "load"
+  TurnText = TurnText(
+    Turn = PinTurn(
+      Sheets = Skipped(Sheets & 1)
+      & Step = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when PartName = "pins"
+  TurnText = TurnText(
+    Turn = ProgramTurn(
+      ProgramStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when PartName = "program"
+  TurnText = TurnText(
+    Turn = ShelfTurn(
+      Sheets = Skipped(Sheets & 1)
+      & ShelfStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when PartName = "shelf"
+  TurnText = TurnText(
+    Turn = SightTurn(
+      Sheets = Skipped(Sheets & 1)
+      & SightStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when PartName = "sight"
+  TurnText = TurnText(
+    Turn = Verdict(
+      Sheets = Skipped(Sheets & 1)
+      & VerdictStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when PartName = "verdict"
+
+Turn -> TurnText
+  TurnText = Packed(
+    Pieces = (List(Text(NextStep(Turn)))
+       then JoinedText(Mark = "\n" & Texts = NextInputs(Turn))
+       then Jobs(Turn))
+  )
+
+TurnText = Text

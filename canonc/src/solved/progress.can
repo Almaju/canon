@@ -1,10 +1,10 @@
-CollectionPrograms & CollectionTask & IsCollectionTask from solved.orchard
+CollectionPrograms & CollectionTask & IsCollectionTask from solved.collections
 Items from canonc
 Law & Tasks from solved
-ReaderFound from solved.mirror
-TextReaders from solved.sketch
-Tiled from solved.tile
-WritingFinding from solved.quill
+ReaderFound from solved.inverse
+TextReaders from solved.shapes
+Tiled from solved.blocks
+WritingFinding from solved.digits
 
 CheckedRanks = Ranks
 

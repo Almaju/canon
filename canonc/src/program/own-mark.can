@@ -1,4 +1,4 @@
-BeforeText & BlockPlace & CountLines & InnerNth & ItemNth & ItemSpot from score
+BeforeText & BlockPlace & CountLines & InnerNth & ItemNth & ItemSpot from turns
 JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor

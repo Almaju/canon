@@ -1,4 +1,4 @@
-Base & Definition & EmptyInputs & Goal & GoalPassage & Highest & IsDigits & IsTest & KnownFacts & KnownSpans & Least & ShrinkingInput & Signature & SignatureName & Signatures & Slot & Slots & Span & SplitInputs & SumSpan from solved.numeral
+Base & Definition & EmptyInputs & Goal & GoalPassage & Highest & IsDigits & IsTest & KnownFacts & KnownSpans & Least & ShrinkingInput & Signature & SignatureName & Signatures & Slot & Slots & Span & SplitInputs & SumSpan from solved.numbers
 Expr from canonc
 Packed & WordExpr from core
 Title from kinds

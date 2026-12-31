@@ -1,6 +1,6 @@
 Index from solved
 LiftLine & SelfOp & SolvedOps from solved.search
-TypeFacts from solved.orchard
+TypeFacts from solved.collections
 
 BaseWord = PieceWord
 GivenSamples = Samples

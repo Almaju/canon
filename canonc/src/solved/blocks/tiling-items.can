@@ -1,0 +1,171 @@
+Arguments & Arm & Arms & Body & Expr & Hole & Item & Items & Number & Operand & Pattern & Patterns & Piece & Returned & Steps & Template & Type & Types from canonc
+AsEach & CallOnAll & HelperTitle & HoleExpr & NamedHole & NamedHoles & WithDefault from solved.shapes
+Block & WholeSpan from solved.blocks
+HelperPassage & HelperType & Index & Indexes & Matched & Original & Replaced & Replacement & TaskItem & Titles & TypeArm & TypeNamed & WhenNone & WithNumber & Wrapped from solved
+NumberExpr & Piped & WordExpr from core
+Title from kinds
+
+BaseTitle & Block & Title -> BlockCall
+  BlockCall = Expr(
+    Operand(
+      Template = List(
+        Piece(
+          Hole = CallOnAll(
+            Arguments = List(
+              Indexes(Index = Length(Sketch(Block)))
+              & (Index -> Expr
+                  = AsEach(
+                      Expr = Piped(
+                        Arguments = List(
+                          WithNumber(
+                            Expr = WordExpr(Title = "{BaseTitle}At")
+                            & Number = Index - 1
+                            & Title = "Sum"
+                          )
+                        )
+                        & Expr = WordExpr(Title = "String")
+                        & Title = "ByteAt"
+                      )
+                      & Titles = (List("{BaseTitle}Byte") then "{Title}{Index}")
+                    )
+                )
+            )
+            & Title
+          )
+        )
+      )
+    )
+    & Steps = List()
+  )
+
+Block & Title -> BlockItems
+  BlockItems
+    = List(
+          Indexes(Index = Length(Sketch(Block)))
+          & (Index -> Item
+              = HelperType(Title = "{Title}{Index}" & Type = TypeNamed(Title = "Byte"))
+            )
+        )
+        then HelperType(Title & Type = TypeNamed(Title = "String"))
+        then HelperPassage(
+               Expr = Folded(
+                 Indexes(Index = Length(Sketch(Block)))
+                 & Expr(Block)
+                 & (Expr & Index -> Expr
+                     Expr = Expr when At(NamedHoles(Sketch(Block)) & Index) = Nothing
+                     Expr = Replaced(
+                       Expr
+                       & Original = HoleExpr(NamedHole)
+                       & Replacement = WordExpr(Title = "{Title}{Index}")
+                     )
+                       when At(NamedHoles(Sketch(Block)) & Index) = NamedHole
+                   )
+               )
+               & Type = TypeNamed(Title)
+               & Types = List(
+                   Indexes(Index = Length(Sketch(Block)))
+                   & (Index -> Type = TypeNamed(Title = "{Title}{Index}"))
+                 )
+             )
+
+BlockCall = Expr
+BlockCount = Expr
+BlockItems = Items
+EndingChoice = Expr
+EndingExpr = Expr
+
+Index & Tiling -> EndingExpr
+  EndingExpr = BlockCall(BaseTitle = Title(Task(Tiling)) & Block & Title = "{Title(Task(Tiling))}End{Index - 1}")
+    when At(Endings(Tiling) & Index) = Block
+  EndingExpr = WordExpr(Title = "") when At(Endings(Tiling) & Index) = Nothing
+
+Tiling -> EndingChoice
+  EndingChoice = EndingExpr when Length(Endings(Tiling)) = 1
+  EndingChoice = Matched(
+    Arms = (List(
+         Indexes(Index = Length(Endings(Tiling)) - 1)
+         & (Index -> Arm
+             = Arm(
+                 Body = List(EndingExpr(Index & Tiling))
+                 & Patterns = List(Pattern(Number = Index - 1))
+                 & Returned = Nothing
+               )
+           )
+       )
+       then TypeArm(Expr = EndingExpr & Type = TypeNamed(Title = "Int")))
+    & Expr = WithNumber(
+        Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = "Length")
+        & Number = Length(Sketch(Block(Tiling)))
+        & Title = "Remainder"
+      )
+  )
+    when Length(Endings(Tiling)) != 1
+  EndingExpr = EndingExpr(Index = Length(Endings(Tiling)) & Tiling)
+
+Tiling -> TilingItems
+  TilingItems
+    = BlockItems(Block(Tiling) & Title = "{Title(Task(Tiling))}Block")
+        then Folded(
+               Indexes(Index = Length(Endings(Tiling)))
+               & Items = List(Item)()
+               & (Index & Items -> Items
+                   Items
+                     = Items then BlockItems(Block & Title = "{Title(Task(Tiling))}End{Index - 1}")
+                     when At(Endings(Tiling) & Index) = Block
+                   Items = Items when At(Endings(Tiling) & Index) = Nothing
+                 )
+             )
+        then HelperType(Title = "{Title(Task(Tiling))}Byte" & Type = TypeNamed(Title = "Int"))
+        then WithDefault(
+               HelperTitle = "{Title(Task(Tiling))}Byte"
+               & Title = "Byte"
+               & WhenNone = NumberExpr(Number = 0)
+             )
+        then HelperType(Title = "{Title(Task(Tiling))}End" & Type = TypeNamed(Title = "String"))
+        then HelperPassage(
+               Expr = EndingChoice(Tiling)
+               & Type = TypeNamed(Title = "{Title(Task(Tiling))}End")
+               & Types = (TypeNamed(Title = "{Title(Task(Tiling))}At") then TypeNamed(Title = "String"))
+             )
+        then SpanItems(
+               Expr = BlockCall(
+                 BaseTitle = Title(Task(Tiling))
+                 & Block(Tiling)
+                 & Title = "{Title(Task(Tiling))}Block"
+               )
+               & Number = Length(Sketch(Block(Tiling)))
+               & Title(Task(Tiling))
+             )
+        then TaskItem(Expr = WholeBody(Tiling) & Task(Tiling))
+
+Tiling -> WholeBody
+  BlockCount = WithNumber(
+    Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = "Length")
+    & Number = Length(Sketch(Block(Tiling)))
+    & Title = "Quotient"
+  )
+  WholeBody = Piped(
+    Arguments = List(
+      Piped(
+        Arguments = List(WordExpr(Title = "String"))
+        & Expr = Wrapped(
+            Expr = WithNumber(
+              Expr = WithNumber(
+                Expr = BlockCount
+                & Number = Length(Sketch(Block(Tiling)))
+                & Title = "Product"
+              )
+              & Number = 1
+              & Title = "Sum"
+            )
+            & Title = "{Title(Task(Tiling))}At"
+          )
+        & Title = "{Title(Task(Tiling))}End"
+      )
+    )
+    & Expr = WholeSpan(Expr = BlockCount & Title(Task(Tiling)))
+    & Title = "Joined"
+  )
+
+TilingItems = Items
+WholeBody = Expr

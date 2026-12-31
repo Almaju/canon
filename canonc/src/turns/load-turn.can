@@ -1,0 +1,593 @@
+JoinedText & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+TextLines from sources
+
+CheckedSolvers = ReadRows
+ContextRefs = List(Text)
+CountedContext = LoadContext
+EndPieces = List(Text)
+
+EndPieces & Jobs -> LastTurn
+  LastTurn = Turn(NextInputs = List("({Packed(Pieces = EndPieces)}") & Jobs & NextStep = "")
+
+FaultText -> LastTurn
+  LastTurn = LastTurn(EndPieces = ("@=fault" then "@={FaultText}") & Jobs = List(Text)())
+
+FollowingTurn = Turn
+FreshRows = ReadRows
+HomeLines = List(Text)
+
+HomeLines & ShelfRows -> LocationRanks
+  LocationRanks = List(
+    HomeLines
+    & (Text -> RowRank = LocationRank(RowLocation = BeforeText(Separator = " " & Text) & ShelfRows))
+  )
+
+IsBeside = Bool
+IsProjectFile = Bool
+
+Jobs & LoadContext & LoadStep & NextInputs -> StepTurn
+  StepTurn = Turn(
+    NextInputs = ("3" then "5" then NextInputs)
+    & Jobs
+    & NextStep = "load {StateText(LoadState(LoadContext) & LoadStep)}"
+  )
+
+Jobs & LoadContext -> CountedContext
+  CountedContext = LoadContext(
+    LoadContext
+    & LoadState(
+        LoadState(LoadContext)
+        & SlotCount = SlotCount(LoadState(LoadContext)) + Length(Jobs)
+      )
+  )
+
+LastTurn = Turn
+
+LoadContext & LoadStep & LoadedSheets -> OngoingLoad
+  OngoingLoad = LoadedTurn(LoadContext & LoadedSheets) when LoadStep = "loaded"
+  OngoingLoad = SolvedTurn(LoadContext & LoadedSheets) when LoadStep = "solved"
+  OngoingLoad = SurveyedTurn(LoadContext & LoadedSheets) when LoadStep = "surveyed"
+  OngoingLoad = WaveTurn(LoadContext = StartContext(LoadContext))
+    when LoadStep != ("loaded" | "solved" | "surveyed")
+
+LoadContext & LoadedRanks & LoadedSheets & LoadingSlot -> StampingTurn
+  StampPlan = StampPlan(
+    DerivedLocations = Filtered(Lines(Sheet(Nth = 3 & Sheets = LoadedSheets)) & Text != "")
+    & StampContext(
+        LoadingSlot
+        & LoadContext
+        & LoadedRanks
+        & SolvedSheets = SolvedSheets(
+            SolvedOnes = ReadRows(LoadState(LoadContext))
+            & WaveSheets = Skipped(LoadedSheets & 4)
+          )
+      )
+  )
+  StampingTurn = FollowingTurn(LoadContext & WantedRanks) when Length(WantedRanks) != 0
+  StampingTurn = LastTurn(EndPieces = List(Text(EndingPiece(StampPlan))) & Jobs = List(Text(StampJob(StampPlan))))
+    when Length(WantedRanks) = 0 & StartFault = ""
+  StampingTurn = LastTurn(FaultText = StartFault) when Length(WantedRanks) = 0 & StartFault != ""
+  StartFault = StartFault(RowRanks = LoadedRanks & ReadRows(LoadState(LoadContext)))
+  WantedRanks = Filtered(
+    LoadedRanks
+    & (IsKnown(RowRank & ReadRows(LoadState(LoadContext))) = False
+         & IsProjectFile(RowRank & ShelfRows(LoadContext)))
+  )
+
+LoadContext & LoadedSheets -> LoadedTurn
+  LoadedTurn = LastTurn(
+    EndPieces = ("@=refused" then "@=the loader stopped on this program" then "@=" then "@=")
+    & Jobs = List(Text)()
+  )
+    when Sheet(Nth = 1 & Sheets = LoadedSheets) = "" & Sheet(Nth = 2 & Sheets = LoadedSheets) = ""
+  LoadedTurn = RefusedTurn(
+    LoadContext = PartContext
+    & RefusedMessage = Text(Sheet(Nth = 1 & Sheets = LoadedSheets))
+    & RefusedWords = Text(Sheet(Nth = 2 & Sheets = LoadedSheets))
+    & RowLocation = Text(Sheet(Nth = 3 & Sheets = LoadedSheets))
+  )
+    when Sheet(Nth = 1 & Sheets = LoadedSheets) != ""
+  LoadedTurn = StampingTurn(
+    LoadContext = PartContext
+    & LoadedRanks = LocationRanks(
+        HomeLines = Lines(Sheet(Nth = 2 & Sheets = LoadedSheets))
+        & ShelfRows(LoadContext)
+      )
+    & LoadingSlot = SlotCount(LoadState(LoadContext)) - PartJobs(LoadPart(LoadState(LoadContext)))
+    & LoadedSheets
+  )
+    when Sheet(Nth = 1 & Sheets = LoadedSheets) = "" & Sheet(Nth = 2 & Sheets = LoadedSheets) != ""
+  PartContext = PartContext(LoadContext & WorldsText = Text(Sheet(Nth = 4 & Sheets = LoadedSheets)))
+
+LoadContext & LoadedSheets -> SolvedTurn
+  SolvedTurn = LoadingTurn(
+    LoadContext = SeenContext(
+      LoadContext
+      & SeenRows = (PriorRows(LoadState(LoadContext))
+           then CheckedSolvers(
+                  ReadRows = FreshRows(LoadState(LoadContext))
+                  & WaveSheets = LoadedSheets
+                ))
+    )
+  )
+
+LoadContext & LoadedSheets -> SurveyedTurn
+  LeadPages = LeadPages(ReadRows = SettledRows & WaveSheets = LoadedSheets)
+  SettledRows = SettledPages(
+    ShelfRows(LoadContext)
+    & ReadRows = FreshRows(LoadState(LoadContext))
+    & WaveSheets = LoadedSheets
+  )
+  SurveyedTurn = SolvingTurn(
+    LoadContext = SeenContext(
+      LoadContext
+      & SeenRows = (PriorRows(LoadState(LoadContext))
+           then SolvedRows(LeadPages & SlotCount(LoadState(LoadContext))))
+    )
+    & SolveJobs = SolveJobs(
+        AskedPages(LeadPages)
+        & ShelfRows(LoadContext)
+        & ReadRows = (PriorRows(LoadState(LoadContext)) then SettledRows)
+      )
+  )
+
+LoadContext & ReadNaming & UnreadNaming -> WantedRanks
+  WantedRanks = List(
+    Filtered(
+      ShelfRows(LoadContext)
+      & (IsBeside(ReadNaming & RowFolder(ShelfRow))
+           & IsBundled(ShelfRow) = False
+           & IsKnown(RowRank(ShelfRow) & ReadRows(LoadState(LoadContext))) = False)
+    )
+    & (ShelfRow -> RowRank = RowRank(ShelfRow))
+  )
+    when Length(UnreadNaming) = 0
+  WantedRanks = List(UnreadNaming & (ShelfRow -> RowRank = RowRank(ShelfRow)))
+    when Length(UnreadNaming) != 0
+
+LoadContext & RefusedMessage & RefusedWords & RowLocation -> RefusedTurn
+  NamingRows = NamingRows(RefusedWords & ShelfRows(LoadContext))
+  OtherEntry = OtherEntry(ReadNaming & LoadState(LoadContext))
+  ReadNaming = ReadNaming(NamingRows & ReadRows(LoadState(LoadContext)))
+  RefusedTurn = FollowingTurn(
+    LoadContext = LoadContext(
+      LoadContext
+      & LoadState(
+          LoadState(LoadContext)
+          & EntryRanks = (EntryRanks(LoadState(LoadContext)) then OtherEntry)
+        )
+    )
+    & WantedRanks
+  )
+    when Length(OtherEntry) != 0 | Length(WantedRanks) != 0
+  RefusedTurn = LastTurn(
+    EndPieces = ("@=refused"
+       then "@={RefusedMessage}"
+       then "@={RefusedWords}"
+       then "@={
+              RankLine(
+                RowRanks = (Filtered(
+                     LocationRanks(HomeLines = List(Text(RowLocation)) & ShelfRows(LoadContext))
+                     & RowRank != 0
+                   )
+                   then StartRanks(LoadSettings(LoadContext))
+                   then List(
+                          ReadRows(LoadState(LoadContext))
+                          & (ReadRow -> RowRank = ReadRank(ReadRow))
+                        ))
+              )
+            }")
+    & Jobs = List(Text)()
+  )
+    when Length(OtherEntry) = 0 & Length(WantedRanks) = 0
+  WantedRanks = WantedRanks(
+    ReadNaming
+    & LoadContext
+    & UnreadNaming(NamingRows & ReadRows(LoadState(LoadContext)))
+  )
+
+LoadContext & SeenRows -> SeenContext
+  SeenContext = LoadContext(LoadContext & LoadState(LoadState(LoadContext) & ReadRows = SeenRows))
+
+LoadContext & SolveJobs -> SolvingTurn
+  SolvingTurn = LastTurn(
+    EndPieces = ReadPieces(
+      LoadMode(LoadSettings(LoadContext))
+      & StartRanks(LoadSettings(LoadContext))
+      & ReadRows(LoadState(LoadContext))
+    )
+    & Jobs = List(Text)()
+  )
+    when LoadMode(LoadSettings(LoadContext)) = "read" & StartFault = ""
+  SolvingTurn = LastTurn(
+    EndPieces = ReadPieces(
+      LoadMode(LoadSettings(LoadContext))
+      & StartRanks(LoadSettings(LoadContext))
+      & ReadRows(LoadState(LoadContext))
+    )
+    & Jobs = SolveJobs
+  )
+    when LoadMode(LoadSettings(LoadContext)) = "solved" & StartFault = ""
+  SolvingTurn = LastTurn(FaultText = StartFault) when StartFault != ""
+  SolvingTurn = LoadingTurn(LoadContext)
+    when Length(SolveJobs) = 0
+      & LoadMode(LoadSettings(LoadContext)) != ("read" | "solved")
+      & StartFault = ""
+  SolvingTurn = StepTurn(
+    Jobs = SolveJobs
+    & LoadContext = CountedContext(LoadContext & SolveJobs)
+    & LoadStep = "solved"
+    & NextInputs = List(
+        SolvedOnes(ReadRows = FreshRows(LoadState(LoadContext)))
+        & (ReadRow -> Text = "{SolvedRef(ReadRow)}.2")
+      )
+  )
+    when Length(SolveJobs) != 0
+      & LoadMode(LoadSettings(LoadContext)) != ("read" | "solved")
+      & StartFault = ""
+  StartFault = StartFault(RowRanks = StartRanks(LoadSettings(LoadContext)) & ReadRows(LoadState(LoadContext)))
+
+LoadContext & SurveyParts -> SurveyContext
+  SurveyContext = LoadContext(
+    LoadContext
+    & LoadState(
+        LoadState(LoadContext)
+        & ReadRows = (ReadRows(LoadState(LoadContext)) then WavePages(LoadContext & SurveyParts))
+        & SlotCount = SlotCount(LoadState(LoadContext)) + Length(SurveyParts)
+        & WaveRanks = List(WavePages(LoadContext & SurveyParts) & (ReadRow -> RowRank = ReadRank(ReadRow)))
+      )
+  )
+
+LoadContext & SurveyParts -> WavePages
+  WavePages
+    = KnownPages(KnownRanks(LoadSettings(LoadContext)) & WaveRanks(LoadState(LoadContext)))
+        then PlacedPages(SlotCount(LoadState(LoadContext)) & SurveyParts)
+
+LoadContext & WantedRanks -> FollowingTurn
+  FollowingTurn = LoadingTurn(LoadContext) when Length(WantedRanks) = 0
+  FollowingTurn = WaveTurn(
+    LoadContext = LoadContext(
+      LoadContext
+      & LoadState(
+          LoadState(LoadContext)
+          & WaveRanks = NewlyReached(WantedRanks & ShelfRows(LoadContext) & ReadRows(LoadState(LoadContext)))
+        )
+    )
+  )
+    when Length(WantedRanks) != 0
+
+LoadContext & WorldsText -> PartContext
+  PartContext = LoadContext when LoadPart(LoadState(LoadContext)) != "?"
+  PartContext = LoadContext(LoadContext & LoadState(LoadState(LoadContext) & LoadPart = SettledPart(WorldsText)))
+    when LoadPart(LoadState(LoadContext)) = "?"
+
+LoadContext -> LoadingJob
+  LoadingJob = Packed(
+    Pieces = ("loading"
+       then "@#2"
+       then "@={
+              LocationLines(RowRanks = EntryRanks(LoadState(LoadContext)) & ShelfRows(LoadContext))
+            }"
+       then "@={LoadFamilies(LoadSettings(LoadContext))}"
+       then "@={LocationLines(RowRanks = MissingRanks(LoadContext) & ShelfRows(LoadContext))}"
+       then Folded(
+              ShelfRows(LoadContext)
+              & Pieces = List(Text)()
+              & (Pieces & ShelfRow -> Pieces
+                  = Pieces
+                      then "@#1.{3 * RowRank(ShelfRow) - 2}"
+                      then "@#1.{3 * RowRank(ShelfRow) - 1}"
+                      then "@#1.{3 * RowRank(ShelfRow)}"
+                      then "@{
+                             RowProgram(
+                               ShelfRow
+                               & ShelfRows(LoadContext)
+                               & ReadRows(LoadState(LoadContext))
+                             )
+                           }"
+                )
+            ))
+  )
+
+LoadContext -> LoadingTurn
+  LoadingJobs = "{LoadingJob(LoadContext)}" then "{WorldsJob(ReadRows(LoadState(LoadContext)))}"
+    when LoadPart(LoadState(LoadContext)) = "?"
+  LoadingJobs = List(LoadingJob(LoadContext)) when LoadPart(LoadState(LoadContext)) != "?"
+  LoadingTurn = StepTurn(
+    Jobs = LoadingJobs
+    & LoadContext = CountedContext(Jobs = LoadingJobs & LoadContext)
+    & LoadStep = "loaded"
+    & NextInputs = LoadingRefs(SlotCount(LoadState(LoadContext)) & ReadRows(LoadState(LoadContext)))
+  )
+
+LoadContext -> MissingRanks
+  MissingRanks = List(
+    Filtered(
+      ShelfRows(LoadContext)
+      & ((IsKnown(RowRank(ShelfRow) & ReadRows(LoadState(LoadContext))) = False
+              | RankFault(RowRank(ShelfRow) & ReadRows(LoadState(LoadContext))) != "")
+           & IsBundled(ShelfRow) = False)
+    )
+    & (ShelfRow -> RowRank = RowRank(ShelfRow))
+  )
+
+LoadContext -> StartContext
+  StartContext = LoadContext(
+    LoadContext
+    & LoadState(
+        LoadState(LoadContext)
+        & EntryRanks = StartRanks(LoadSettings(LoadContext))
+        & LoadPart = StartPart(LoadMode(LoadSettings(LoadContext)))
+        & WaveRanks = StartWave(
+            LoadMode(LoadSettings(LoadContext))
+            & ShelfRows(LoadContext)
+            & StartRanks(LoadSettings(LoadContext))
+          )
+      )
+  )
+
+LoadContext -> WaveTurn
+  SurveyParts = SurveyParts(
+    LoadContext
+    & UnreadRanks(LoadSettings(LoadContext) & WaveRanks(LoadState(LoadContext)))
+  )
+  WaveTurn = StepTurn(
+    Jobs = List(SurveyParts & (SurveyPart -> Text = SurveyJob(LoadContext & SurveyPart)))
+    & LoadContext = SurveyContext(LoadContext & SurveyParts)
+    & LoadStep = "surveyed"
+    & NextInputs = Folded(
+        WavePages(LoadContext & SurveyParts)
+        & NextInputs = List(Text)()
+        & (NextInputs & ReadRow -> NextInputs
+            = NextInputs then "{PageRef(ReadRow)}.1" then "{PageRef(ReadRow)}.4"
+          )
+      )
+  )
+
+LoadMode & ReadRows & RowRank -> SolvedPieces
+  SolvedPieces = List(Text("@#{SolvedRef(ReadRow)}"))
+    when LoadMode = "solved" & ReadRow(RowRank & ReadRows) = ReadRow & SolvedRef(ReadRow) != ""
+  SolvedPieces = List(Text("@="))
+    when LoadMode = "solved" & ReadRow(RowRank & ReadRows) = ReadRow & SolvedRef(ReadRow) = ""
+  SolvedPieces = List(Text("@=")) when LoadMode = "solved" & ReadRow(RowRank & ReadRows) = Nothing
+  SolvedPieces = List(Text)() when LoadMode != "solved"
+
+LoadMode & ReadRows & StartRanks -> ReadPieces
+  ReadPieces = Folded(
+    StartRanks
+    & ReadPieces = List(Text("@=read"))
+    & (ReadPieces & RowRank -> ReadPieces
+        = ReadPieces
+            then "@#{RankPage(RowRank & ReadRows)}.2"
+            then SolvedPieces(LoadMode & RowRank & ReadRows)
+      )
+  )
+
+LoadMode & ShelfRows & StartRanks -> StartWave
+  StartWave = ReachedRanks(RowRanks = StartRanks & ShelfRows) when LoadMode != ("read" | "solved")
+  StartWave = StartRanks when LoadMode = ("read" | "solved")
+
+LoadMode -> StartPart
+  StartPart = "-" when LoadMode != "part"
+  StartPart = "?" when LoadMode = "part"
+
+LoadPart -> PartJobs
+  PartJobs = 0 when LoadPart != "?"
+  PartJobs = 1 when LoadPart = "?"
+
+LoadState & ReadNaming -> OtherEntry
+  OtherEntry = List(RowRank)() when LoadPart(LoadState) != "p"
+  OtherEntry = Taken(
+    List(
+      Filtered(
+        ReadNaming
+        & Contains(List = EntryRanks(LoadState) & RowRank = RowRank(ShelfRow)) = False
+      )
+      & (ShelfRow -> RowRank = RowRank(ShelfRow))
+    )
+    & 1
+  )
+    when LoadPart(LoadState) = "p"
+
+LoadState -> FreshRows
+  FreshRows = Skipped(ReadRows(LoadState) & Length(ReadRows(LoadState)) - Length(WaveRanks(LoadState)))
+
+LoadState -> PriorRows
+  PriorRows = Taken(ReadRows(LoadState) & Length(ReadRows(LoadState)) - Length(WaveRanks(LoadState)))
+
+LoadStep & Sheets -> LoadContext
+  LoadContext = LoadContext(
+    LoadSettings(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    & LoadState(Sheets(Text(LoadStep)))
+    & ShelfRows(Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  )
+
+LoadStep & Sheets -> LoadTurn
+  ContextRefs = "3" then "5"
+  LoadTurn = OngoingLoad(
+    LoadContext(LoadStep & Sheets)
+    & LoadStep = Text(Sheet(Nth = 1 & Sheets(Text(LoadStep))))
+    & LoadedSheets = Skipped(Sheets & 2)
+  )
+    when LoadStep != "opened"
+  LoadTurn = Turn(
+    Jobs = List(Text)()
+    & NextInputs = ContextRefs
+    & NextStep = "load {
+        StateText(
+          LoadState(
+            EntryRanks = List(RowRank)()
+            & LoadPart = ""
+            & ReadRows = List(ReadRow)()
+            & SlotCount = 7
+            & WaveRanks = List(RowRank)()
+          )
+          & LoadStep = "begun"
+        )
+      }"
+  )
+    when LoadStep = "opened"
+
+LoadTurn = Turn
+LoadedSheets = Sheets
+LoadedTurn = Turn
+LoadingJob = Text
+LoadingJobs = List(Text)
+LoadingRefs = List(Text)
+LoadingTurn = Turn
+LocationLines = Text
+LocationRanks = RowRanks
+MissingRanks = RowRanks
+NamingRows = ShelfRows
+
+NamingRows & ReadRows -> ReadNaming
+  ReadNaming = Filtered(NamingRows & IsKnown(RowRank(ShelfRow) & ReadRows))
+
+NamingRows & ReadRows -> UnreadNaming
+  UnreadNaming = Filtered(NamingRows & IsKnown(RowRank(ShelfRow) & ReadRows) = False)
+
+NewlyReached = RowRanks
+OngoingLoad = Turn
+OtherEntry = RowRanks
+PartContext = LoadContext
+PartJobs = Int
+PriorRows = ReadRows
+RankFault = FaultText
+ReadNaming = ShelfRows
+
+ReadNaming & RowFolder -> IsBeside
+  IsBeside = (Length(Filtered(ReadNaming & RowFolder(ShelfRow) = RowFolder)) != 0)
+
+ReadPieces = List(Text)
+
+ReadRank -> StoppedLine
+  StoppedLine = SolvedLine(SolvedLines = "" & SolvedRefusal = "0:the solver stopped on these laws" & ReadRank)
+
+ReadRows & RowRank -> RankFault
+  RankFault = "" when ReadRow(RowRank & ReadRows) = Nothing
+  RankFault = FaultText(ReadRow) when ReadRow(RowRank & ReadRows) = ReadRow
+
+ReadRows & RowRanks -> StartFault
+  StartFault = "" when First(RowRanks) = Nothing
+  StartFault = RankFault(RowRank & ReadRows)
+    when First(RowRanks) = RowRank & RankFault(RowRank & ReadRows) != ""
+  StartFault = StartFault(RowRanks = Skipped(RowRanks & 1) & ReadRows)
+    when First(RowRanks) = RowRank & RankFault(RowRank & ReadRows) = ""
+
+ReadRows & ShelfRows & WantedRanks -> NewlyReached
+  NewlyReached = Skipped(
+    ReachedRanks(
+      FrontierRanks = WantedRanks
+      & ReachedRanks = (List(ReadRows & (ReadRow -> RowRank = ReadRank(ReadRow))) then WantedRanks)
+      & ShelfRows
+    )
+    & Length(ReadRows)
+  )
+
+ReadRows & SlotCount -> LoadingRefs
+  LoadingRefs = Folded(
+    SolvedOnes(ReadRows)
+    & LoadingRefs = ("{SlotCount + 1}.1" then "{SlotCount + 1}.2" then "{SlotCount + 1}.5" then "{SlotCount + 2}")
+    & (LoadingRefs & ReadRow -> LoadingRefs
+        = LoadingRefs then "{SolvedRef(ReadRow)}.1" then "{SolvedRef(ReadRow)}.2"
+      )
+  )
+
+ReadRows & WaveSheets -> CheckedSolvers
+  CheckedSolvers
+    = List(ReadRow)
+        then CheckedSolvers(ReadRows = Skipped(ReadRows & 1) & WaveSheets = Skipped(WaveSheets & 1))
+    when First(ReadRows) = ReadRow
+      & Sheet(Nth = 1 & Sheets = WaveSheets) != ""
+      & SolvedRef(ReadRow) != ""
+  CheckedSolvers
+    = List(SolvedRow(SolvedRef = "-" & ReadRow))
+        then CheckedSolvers(ReadRows = Skipped(ReadRows & 1) & WaveSheets = Skipped(WaveSheets & 1))
+    when First(ReadRows) = ReadRow & Sheet(Nth = 1 & Sheets = WaveSheets) = "" & SolvedRef(ReadRow) != ""
+  CheckedSolvers = List(ReadRow) then CheckedSolvers(ReadRows = Skipped(ReadRows & 1) & WaveSheets)
+    when First(ReadRows) = ReadRow & SolvedRef(ReadRow) = ""
+  CheckedSolvers = List(ReadRow)() when First(ReadRows) = Nothing
+
+ReadRows -> SolvedOnes
+  SolvedOnes = Filtered(ReadRows & SolvedRef(ReadRow) != ("" | "-"))
+
+ReadRows -> WorldsJob
+  WorldsJob = Packed(
+    Pieces = (List(Text("worlds"))
+       then List(
+              Filtered(ReadRows & FaultText(ReadRow) = "")
+              & (ReadRow -> Text = "@{ProgramPiece(ReadRow)}")
+            ))
+  )
+
+RefusedMessage = Text
+RefusedTurn = Turn
+RefusedWords = Text
+
+RefusedWords & ShelfRows -> NamingRows
+  NamingRows = Filtered(
+    ShelfRows
+    & (Contains(List = RowNames(ShelfRow) & Text = "{RefusedWords}") & IsBundled(ShelfRow) = False)
+  )
+
+RowRank & ShelfRows -> IsProjectFile
+  IsProjectFile = (IsBundled(ShelfRow) = False) when At(ShelfRows & RowRank) = ShelfRow
+  IsProjectFile = False when At(ShelfRows & RowRank) = Nothing
+
+RowRanks & ShelfRows -> LocationLines
+  LocationLines = JoinedText(
+    Mark = "\n"
+    & Texts = List(RowRanks & (RowRank -> Text = RankLocation(RowRank & ShelfRows)))
+  )
+
+SeenContext = LoadContext
+SeenRows = ReadRows
+SettledPart = LoadPart
+SettledRows = ReadRows
+SolvedOnes = ReadRows
+
+SolvedOnes & WaveSheets -> SolvedSheets
+  SolvedSheets
+    = List(
+          SolvedLine(
+            SolvedLines = Text(Sheet(Nth = 2 & Sheets = WaveSheets))
+            & SolvedRefusal = Text(Sheet(Nth = 1 & Sheets = WaveSheets))
+            & ReadRank(ReadRow)
+          )
+        )
+        then SolvedSheets(
+               SolvedOnes = Skipped(SolvedOnes & 1)
+               & WaveSheets = Skipped(WaveSheets & 2)
+             )
+    when First(SolvedOnes) = ReadRow & SolvedRef(ReadRow) != ("" | "-")
+  SolvedSheets
+    = List(StoppedLine(ReadRank(ReadRow)))
+        then SolvedSheets(SolvedOnes = Skipped(SolvedOnes & 1) & WaveSheets)
+    when First(SolvedOnes) = ReadRow & SolvedRef(ReadRow) = "-"
+  SolvedSheets = List(SolvedLine)() when First(SolvedOnes) = Nothing
+  SolvedSheets = SolvedSheets(SolvedOnes = Skipped(SolvedOnes & 1) & WaveSheets)
+    when First(SolvedOnes) = ReadRow & SolvedRef(ReadRow) = ""
+
+SolvedPieces = List(Text)
+SolvedTurn = Turn
+SolvingTurn = Turn
+StampingTurn = Turn
+StartContext = LoadContext
+StartFault = FaultText
+StartPart = LoadPart
+StartWave = WaveRanks
+StepTurn = Turn
+StoppedLine = SolvedLine
+SurveyContext = LoadContext
+SurveyedTurn = Turn
+UnreadNaming = ShelfRows
+WantedRanks = RowRanks
+WavePages = ReadRows
+WaveTurn = Turn
+WorldsJob = Text
+WorldsText = Text
+
+WorldsText -> SettledPart
+  SettledPart = "-" when Length(Filtered(TextLines(Text(WorldsText)) & Text != "")) != 0
+  SettledPart = "p" when Length(Filtered(TextLines(Text(WorldsText)) & Text != "")) = 0

@@ -2,7 +2,7 @@
 //!
 //! The binding's WIT shape is `tuple<stream<u8>, future<result<_,
 //! error-code>>>`; Canon spells it `Stdin => Result<Read, IoError>` with
-//! `Read = Stream<String>`, and `canonc/src/flows/` reads a chunk per
+//! `Read = Stream<String>`, and `canonc/src/streams/` reads a chunk per
 //! pull. These pin the stream against real pipes:
 //! drained whole, pulled chunk by chunk, an input longer than one read,
 //! nothing, and pumped straight to stdout through `Printed`.

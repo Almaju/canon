@@ -1,0 +1,84 @@
+Block & BlockReadings & IsAmbiguous & Suffixes & Tilings from solved.blocks
+Finding & Ranks & Refusal & RootTitle & Rulebook & Task & TypeNamed & WrapperCase from solved
+InputTitle from solved.shapes
+Item & Items from canonc
+ReadingLaw from solved.digits
+Title from kinds
+
+AllEndingReadings = BlockReadings
+
+BlockReading & Rulebook & Task & Tiling -> ReaderItems | Refusal
+  EndingReadings = AllEndingReadings(Endings(Tiling) & EndingReadings = List() & Rulebook & Task)
+  ReaderItems
+    = Items(BlockReading)
+        then Folded(
+               EndingReadings
+               & Items = List(Item)()
+               & (BlockReading & Items -> Items = Items then Items(BlockReading))
+             )
+        then CheckedReader(
+               Suffixes
+               & Tiling
+               & EachExpectedBytes(BlockReading)
+               & Task
+               & RefusalTitle
+             )
+    when (RefusalTitle = ""
+         | Text(RootTitle(Rulebook & Type = TypeNamed(Title = RefusalTitle))) = "String")
+      & IsAmbiguous(Suffixes & EachExpectedBytes(BlockReading)) = False
+  Refusal = "{Label(Task)}: no law speaks of any other {InputTitle(Task)}"
+    when IsAmbiguous(Suffixes & EachExpectedBytes(BlockReading)) = False
+      & RefusalTitle != ""
+      & Text(RootTitle(Rulebook & Type = TypeNamed(Title = RefusalTitle))) != "String"
+  Refusal = "{Label(Task)}: two texts may be written alike"
+    when IsAmbiguous(Suffixes & EachExpectedBytes(BlockReading))
+  RefusalTitle = RefusalTitle(Rulebook & Task)
+  Suffixes = Suffixes(BlockReadings = EndingReadings & Task)
+
+EndingReadings = BlockReadings
+
+EndingReadings & Endings & Rulebook & Task -> AllEndingReadings | Refusal
+  AllEndingReadings = AllEndingReadings(
+    EndingReadings = (EndingReadings
+       then BlockReading(
+              Rulebook
+              & Block
+              & Task
+              & Title = "{Title(Task)}End{Length(EndingReadings)}"
+            ))
+    & Endings = Skipped(Endings & 1)
+    & Rulebook
+    & Task
+  )
+    when First(Endings) = Block
+  AllEndingReadings = EndingReadings when First(Endings) = Nothing
+
+IsReaderOf = Bool
+OwnTilings = Tilings
+ReaderFound = Finding
+ReaderItems = Items
+ReaderRanks = Ranks
+
+Rulebook & Task & Tiling -> IsReaderOf
+  IsReaderOf = (Text(Label(Task(ReadingLaw))) = Text(Label(Task)))
+    when ReadingLaw(Rulebook & Task = Task(Tiling)) = ReadingLaw
+  IsReaderOf = False when ReadingLaw(Rulebook & Task = Task(Tiling)) = Nothing
+
+Rulebook & Task & Tilings -> ReaderFound | Refusal
+  OwnTilings = Filtered(Tilings & IsReaderOf(Tiling & Rulebook & Task))
+  ReaderFound = Finding(
+    Items = ReaderItems(
+      Tiling
+      & BlockReading = BlockReading(Rulebook & Block(Tiling) & Task & Title = "{Title(Task)}Block")
+      & Rulebook
+      & Task
+    )
+    & Ranks = ReaderRanks(Tiling & Rulebook)
+  )
+    when First(OwnTilings) = Tiling & Length(InputTypes(Task)) = 1 & WrapperCase(Task) != ""
+  ReaderFound = Finding(Items = List() & Ranks = List())
+    when First(OwnTilings) = Nothing | Length(InputTypes(Task)) != 1 | WrapperCase(Task) = ""
+
+Rulebook & Tiling -> ReaderRanks
+  ReaderRanks = List() when ReadingLaw(Rulebook & Task = Task(Tiling)) = Nothing
+  ReaderRanks = List(Rank(ReadingLaw)) when ReadingLaw(Rulebook & Task = Task(Tiling)) = ReadingLaw

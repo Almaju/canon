@@ -1,5 +1,5 @@
 Arguments & Arms & Expr & Number & Stem & Types from canonc
-Base & DigitsTitle & Form & FormulaNumber & IsFront & LeafFormula & NearestInt & SumOf & SumTerm & SumTextOf & TermSum from solved.numeral
+Base & DigitsTitle & Form & FormulaNumber & IsFront & LeafFormula & NearestInt & SumOf & SumTerm & SumTextOf & TermSum from solved.numbers
 NumberExpr & Piped & Plain & WordExpr from core
 Title from kinds
 

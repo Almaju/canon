@@ -1,0 +1,288 @@
+FirstLine & LineRest & TextLines from sources
+JoinedText & Mark & Texts & Unique from written
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+BlockNames = List(Text)
+
+BlockNames & Sheets -> FaultBlocks
+  FaultBlocks
+    = List(
+          FaultBlock(
+            BlockOwner = Text(Sheet(Nth = 1 & Sheets))
+            & BlockPlace = PlainNumber(Text)
+            & FileLocation = Text(Sheet(Nth = 2 & Sheets))
+            & LawLines = Lines(Sheet(Nth = 3 & Sheets))
+          )
+        )
+        then FaultBlocks(BlockNames = Skipped(BlockNames & 1) & Sheets = Skipped(Sheets & 3))
+    when First(BlockNames) = Text
+  FaultBlocks = List(FaultBlock)() when First(BlockNames) = Nothing
+
+BlockNames -> BlockRefs
+  BlockRefs = Folded(
+    BlockNames
+    & BlockRefs = List(Text)()
+    & (BlockRefs & Text -> BlockRefs
+        = BlockRefs then "5.{Text}.1" then "5.{Text}.2" then "2.{Text}.4"
+      )
+  )
+
+BlockOwner & OwnerLines & SettledFaults -> PlaceJob
+  FaultGroups = FaultGroups(BlockOwner & SettledFaults)
+  PlaceJob = Packed(
+    Pieces = ("locating"
+       then "@({Packed(Pieces = List(FaultGroups & (FaultGroup -> Text = GroupPiece(FaultGroup))))}"
+       then "@({
+              Packed(
+                Pieces = ("@={BlockOwner}"
+                   then "@={GroupLocations(FaultGroups)}"
+                   then "#6.{OwnerRank(BlockOwner & OwnerLines)}")
+              )
+            }")
+  )
+
+BlockOwner & OwnerLines -> OwnerRank
+  OwnerRank = 1 when Length(OwnerLines) = 0
+  OwnerRank = 2 when FirstLine(LineRest = OwnerLines) = "{BlockOwner}" & Length(OwnerLines) != 0
+  OwnerRank = OwnerRank(BlockOwner & OwnerLines = Skipped(OwnerLines & 1)) + 1
+    when FirstLine(LineRest = OwnerLines) != "{BlockOwner}" & Length(OwnerLines) != 0
+
+BlockOwner & SettledFaults -> FaultGroups
+  FaultGroups = List(
+    Unique(
+      Texts = List(
+        OwnedFaults(BlockOwner & SettledFaults)
+        & (SettledFault -> Text = "{BlockPlace(FaultBlock(SettledFault))}")
+      )
+    )
+    & (Text -> FaultGroup
+        = Filtered(SettledFaults & "{BlockPlace(FaultBlock(SettledFault))}" = Text)
+      )
+  )
+
+BlockOwner & SettledFaults -> OwnedFaults
+  OwnedFaults = Filtered(LocatedFaults(SettledFaults) & BlockOwner(FaultBlock(SettledFault)) = BlockOwner)
+
+BlockRefs = List(Text)
+
+CountLines & FaultRows & FaultSource -> FoundFaults
+  FoundFaults = List(
+    Filtered(FaultRows & Contains(Text & " "))
+    & (Text -> FoundFault = FoundFault(CountLines & FaultRow = Text & FaultSource))
+  )
+
+FaultGroup = SettledFaults
+
+FaultGroup -> GroupLocation
+  GroupLocation = Folded(
+    Taken(FaultGroup & 1)
+    & GroupLocation = ""
+    & (GroupLocation & SettledFault -> GroupLocation = "{FileLocation(FaultBlock(SettledFault))}")
+  )
+
+FaultGroup -> GroupPiece
+  GroupPiece = Folded(
+    Taken(FaultGroup & 1)
+    & GroupPiece = ""
+    & (GroupPiece & SettledFault -> GroupPiece
+        = "@({
+            Packed(
+              Pieces = ("@={FileLocation(FaultBlock(SettledFault))}"
+                 then "@#5.{BlockPlace(FaultBlock(SettledFault))}.3"
+                 then "@#2.{BlockPlace(FaultBlock(SettledFault))}.5"
+                 then "@={
+                        JoinedText(
+                          Mark = "\n"
+                          & Texts = List(FaultGroup & (SettledFault -> Text = Text(RankText(SettledFault))))
+                        )
+                      }")
+            )
+          }"
+      )
+  )
+
+FaultGroups = List(FaultGroup)
+
+FaultGroups -> GroupLocations
+  GroupLocations = JoinedText(
+    Mark = "\n"
+    & Texts = List(FaultGroups & (FaultGroup -> Text = GroupLocation(FaultGroup)))
+  )
+
+FaultGroups -> GroupedFaults
+  GroupedFaults = Folded(
+    FaultGroups
+    & GroupedFaults = List(SettledFault)()
+    & (FaultGroup & GroupedFaults -> GroupedFaults = GroupedFaults then FaultGroup)
+  )
+
+FaultOwners = List(Text)
+
+FaultOwners -> ReplyRefs
+  ReplyRefs = Folded(
+    FaultOwners
+    & ReplyRefs = List(Text)()
+    & (ReplyRefs & Text -> ReplyRefs = ReplyRefs then "{8 + Length(ReplyRefs)}")
+  )
+
+FaultReport = Text
+FaultRows = List(Text)
+FilePlaceRows = PlaceRows
+
+FoundFaults -> BlockNames
+  BlockNames = Unique(
+    Texts = List(
+      Filtered(FoundFaults & BlockPlace(ItemSpot(FoundFault)) != 0)
+      & (FoundFault -> Text = Text(BlockPlace(ItemSpot(FoundFault))))
+    )
+  )
+
+GroupLocation = Text
+GroupLocations = Text
+GroupPiece = Text
+GroupedFaults = SettledFaults
+LocatedFaults = SettledFaults
+OwnedFaults = SettledFaults
+OwnerLines = List(Text)
+
+OwnerLines & SettledFaults -> PlaceJobs
+  PlaceJobs = List(
+    FaultOwners(SettledFaults)
+    & (Text -> Text = PlaceJob(BlockOwner = Text & OwnerLines & SettledFaults))
+  )
+
+OwnerRank = Int
+PlaceJob = Text
+PlaceJobs = List(Text)
+PlaceRows = List(Text)
+
+PlaceRows & ReportFaults -> FaultReport
+  FaultReport = "" when First(ReportFaults) = Nothing
+  FaultReport = "{BlockPlace(FaultBlock(SettledFault))} {JoinedText(Mark = "" & Texts = Taken(PlaceRows & 1))} {
+    FaultMessage(SettledFault)
+  }\n{FaultReport(PlaceRows = Skipped(PlaceRows & 1) & ReportFaults = Skipped(ReportFaults & 1))}"
+    when First(ReportFaults) = SettledFault
+
+RefusalRow = Text
+
+RefusalRow -> FoundFault
+  FoundFault = FoundFault(
+    FaultPath = ""
+    & FaultSource = "refused"
+    & FaultWords = AfterText(Separator = " " & Text = AfterText(Separator = " " & Text(RefusalRow)))
+    & ItemSpot(
+        BlockPlace = PlainNumber(Text = BeforeText(Separator = " " & Text(RefusalRow)))
+        & InnerNth = PlainNumber(
+            Text = BeforeText(Separator = " " & Text = AfterText(Separator = " " & Text(RefusalRow)))
+          )
+      )
+  )
+
+RefusedFaults = FoundFaults
+ReplyRefs = List(Text)
+ReplySheets = Sheets
+
+ReplySheets & SettledFaults -> FaultReport
+  FaultReport = FaultReport(PlaceRows(ReplySheets) & ReportFaults(SettledFaults))
+
+ReplySheets -> PlaceRows
+  PlaceRows = Folded(
+    ReplySheets
+    & PlaceRows = List(Text)()
+    & (PlaceRows & Text -> PlaceRows = PlaceRows then FilePlaceRows(Sheets(Text)))
+  )
+
+ReportFaults = SettledFaults
+RulingRows = Text
+
+SettledFaults -> FaultOwners
+  FaultOwners = Unique(
+    Texts = List(
+      LocatedFaults(SettledFaults)
+      & (SettledFault -> Text = Text(BlockOwner(FaultBlock(SettledFault))))
+    )
+  )
+
+SettledFaults -> LocatedFaults
+  LocatedFaults = Filtered(SettledFaults & FileLocation(FaultBlock(SettledFault)) != "")
+
+SettledFaults -> ReportFaults
+  ReportFaults
+    = Folded(
+          FaultOwners(SettledFaults)
+          & ReportFaults = List(SettledFault)()
+          & (ReportFaults & Text -> ReportFaults
+              = ReportFaults then GroupedFaults(FaultGroups(BlockOwner = Text & SettledFaults))
+            )
+        )
+        then Filtered(SettledFaults & FileLocation(FaultBlock(SettledFault)) = "")
+
+Sheets & VerdictStep -> Verdict
+  FoundFaults = FoundFaults(Sheets)
+  KeptFaults = KeptFaults(
+    SettledFaults(FaultBlocks(BlockNames(FoundFaults) & Sheets = Skipped(Sheets & 5)) & FoundFaults)
+  )
+  SitedRefs = VerdictRefs then "6.1" then BlockRefs(BlockNames(FoundFaults))
+  Verdict = Turn(
+    Jobs = List(Packed(Pieces = ("ruling" then "@#1.2" then "@#1.3" then "#4")))
+    & NextInputs = VerdictRefs
+    & NextStep = "verdict ruled"
+  )
+    when VerdictStep != ("placed" | "ruled" | "sited")
+  Verdict = Turn(
+    Jobs = List(Text)()
+    & NextInputs = List(
+        "={
+          FaultReport(
+            ReplySheets = Skipped(Sheets & 5 + 3 * Length(BlockNames(FoundFaults)))
+            & SettledFaults = KeptFaults
+          )
+        }"
+      )
+    & NextStep = ""
+  )
+    when VerdictStep = "placed"
+  Verdict = Turn(
+    Jobs = PlaceJobs(OwnerLines = Lines(Sheet(Nth = 5 & Sheets)) & SettledFaults = KeptFaults)
+    & NextInputs = (SitedRefs then ReplyRefs(FaultOwners(SettledFaults = KeptFaults)))
+    & NextStep = "verdict placed"
+  )
+    when VerdictStep = "sited"
+  Verdict = Turn(Jobs = List(Text)() & NextInputs = List(Text)() & NextStep = "")
+    when Length(FoundFaults) = 0 & VerdictStep = "ruled"
+  Verdict = Turn(Jobs = List(Text)() & NextInputs = SitedRefs & NextStep = "verdict sited")
+    when Length(FoundFaults) != 0 & VerdictStep = "ruled"
+  VerdictRefs = "1.1" then "1.6" then "3" then "7"
+
+Sheets -> FilePlaceRows
+  FilePlaceRows = Folded(
+    Sheets
+    & FilePlaceRows = List(Text)()
+    & (FilePlaceRows & Text -> FilePlaceRows = FilePlaceRows then TextLines(Text))
+  )
+
+Sheets -> FoundFaults
+  CountLines = Lines(Sheet(Nth = 2 & Sheets))
+  FoundFaults
+    = FoundFaults(
+          CountLines
+          & FaultRows = Lines(Sheet(Nth = 1 & Sheets))
+          & FaultSource = "stamped"
+        )
+        then FoundFaults(CountLines & FaultRows = Lines(RulingRows(Sheets)) & FaultSource = "ruled")
+        then RefusedFaults(Sheets)
+
+Sheets -> RefusedFaults
+  RefusedFaults = List(FoundFault(RefusalRow = Text(Sheet(Nth = 3 & Sheets))))
+    when Sheet(Nth = 3 & Sheets) != ""
+  RefusedFaults = List(FoundFault)() when Sheet(Nth = 3 & Sheets) = ""
+
+Sheets -> RulingRows
+  RulingRows = "0 the checker stopped on this program" when Sheet(Nth = 4 & Sheets) = "\u0000"
+  RulingRows = Sheet(Nth = 4 & Sheets) when Sheet(Nth = 4 & Sheets) != "\u0000"
+
+SitedRefs = List(Text)
+Verdict = Turn
+VerdictRefs = List(Text)
+VerdictStep = Text

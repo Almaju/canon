@@ -1,0 +1,75 @@
+Cursor & JoinedText & Mark & Texts from written
+IsNameByte from core
+KebabName from loaded
+Named & Nth & Sheet & Sheets from canonc
+Packed & Pieces from turns
+
+FileLeads = Text
+ImportHeads = List(Text)
+ReadWords = Map(Text & Bool)
+
+ReadWords & ScanCursor & Text -> ReadWords
+  ReadWords = ReadWords when ByteAt(Text & ScanCursor) = Nothing
+  ReadWords = ReadWords(
+    ReadWords = Inserted(
+      Key = Substring(Text & From = ScanCursor & To = WordLimit - 1)
+      & Map = ReadWords
+      & Value = True
+    )
+    & ScanCursor = WordLimit + 1
+    & Text
+  )
+    when 65 <= Byte <= 90 & ByteAt(Text & ScanCursor) = Byte
+  ReadWords = ReadWords(ReadWords & ScanCursor = WordLimit + 1 & Text)
+    when (Byte < 65 | Byte > 90) & ByteAt(Text & ScanCursor) = Byte
+  WordLimit = WordLimit(ScanCursor & Text)
+
+ScanCursor = Int
+
+ScanCursor & Text -> WordLimit
+  WordLimit = ScanCursor when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte) = False
+  WordLimit = ScanCursor when ByteAt(Text & ScanCursor) = Nothing
+  WordLimit = WordLimit(ScanCursor = ScanCursor + 1 & Text)
+    when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte)
+
+Sheets -> FileLeads
+  FileLeads = Packed(Pieces = List(Sheets & (Text -> Text = Text(TextLeads(Text)))))
+
+SourceWords = List(Text)
+
+SourceWords -> WordStems
+  WordStems = JoinedText(
+    Mark = " "
+    & Texts = List(
+        SourceWords
+        & (Text -> Text = Text(KebabName(Cursor = 1 & Named = Named(Text) & Text = "")))
+      )
+  )
+
+Text -> ImportHeads
+  ImportHeads = List(
+    Filtered(
+      Lines(Sheet(Nth = 1 & Sheets = Split(Separator = "\n\n" & Text)))
+      & (Contains(Text & " from ") & Contains(Text & "=") = False)
+    )
+    & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text)))
+  )
+
+Text -> TextLeads
+  TextLeads = Packed(
+    Pieces = (JoinedText(Mark = " " & Texts = ImportHeads(Text))
+       then JoinedText(
+              Mark = " "
+              & Texts = List(
+                  Filtered(Lines(Text) & Contains(Text & " = "))
+                  & (Text -> Text = Sheet(Nth = 1 & Sheets = Split(Separator = " = " & Text)))
+                )
+            )
+       then WordStems(
+              SourceWords = Keys(ReadWords(ReadWords = Map(Text & Bool)() & ScanCursor = 1 & Text))
+            ))
+  )
+
+TextLeads = Text
+WordLimit = Int
+WordStems = Text

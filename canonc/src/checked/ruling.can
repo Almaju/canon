@@ -1,6 +1,6 @@
 Arrow & Body & Expr & Item & Items & Nth & Sheet & Sheets & Signature & Typedef from canonc
 CapabilityNames & IsBoundRow & IsBundledRow & IsOwnRow & RosterRow & RosterRows from canonc.roster
-ItemMark & ItemTitle from canonc.stamped
+ItemMark & ItemTitle from canonc.copies
 Library & Shape & Shapes & Unread from interfaces
 RenamedItem & Renames from derived
 SourceMessage from core

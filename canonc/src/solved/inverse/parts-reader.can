@@ -1,0 +1,185 @@
+AnyByte & AnyTimes & FailureKind & FaultTitle & KeptTitle & KeptValue & OneByte & PartTitles & PatternPart & PieceList & ReadingWay & Rule from solved.grammar
+Arguments & Expr & Item & Items & Number & Type & Types from canonc
+AsEach & CallOnAll & EmptyTables & ReadOutcome & SketchForm & WhenNotRead & WhenRead from solved.shapes
+Conditional & HelperPassage & HelperType & NoInputCall & OptionMatch & Otherwise & Refusal & RootTitle & Task & TaskItem & Then & Titles & TypeNamed & WhenNone & WhenSome & Wrapped from solved
+HasParts & WrittenPart & WrittenParts from solved.inverse
+NumberExpr & PartExpr & Piped & Plain & WordExpr from core
+Title from kinds
+
+BuiltExpr = Expr
+CheckedType = Type
+
+HasParts & PartSketch & Task -> PartsReader | Refusal
+  PartsReader
+    = List(
+          WrittenParts(PartSketch)
+          & (WrittenPart -> Item
+              = HelperType(
+                  Title = "{Title(Task)}{Title(WrittenPart)}Text"
+                  & Type = TypeNamed(Title = "String")
+                )
+            )
+        )
+        then HelperType(
+               Title = "{Title(Task)}Texts"
+               & Types = List(
+                   WrittenParts(PartSketch)
+                   & (WrittenPart -> Type
+                       = TypeNamed(Title = "{Title(Task)}{Title(WrittenPart)}Text")
+                     )
+                 )
+             )
+        then RuleItems(Rules & Label(Task))
+        then Folded(
+               WrittenParts(PartSketch)
+               & Items = List(Item)()
+               & (Items & WrittenPart -> Items = Items then NumberItems(WrittenPart & Task))
+             )
+        then RebuildItems(WrittenParts(PartSketch) & HasParts & Task)
+  Rules
+    = List(
+          WrittenParts(PartSketch)
+          & (WrittenPart -> Rule
+              = Rule(
+                  FailureKind = ToldEmpty
+                  & PieceList = PartForm(RootTitle(WrittenPart))
+                  & ReadingWay = Forward
+                  & Title = "{Title(Task)}{Title(WrittenPart)}Read"
+                )
+            )
+        )
+        then Rule(
+               FailureKind = ToldEmpty
+               & PieceList = SketchForm(Sketch(PartSketch) & TextTables = EmptyTables())
+               & ReadingWay = KeptValue(
+                   FaultTitle = "{Title(Task)}Refused"
+                   & KeptTitle = "{Title(Task)}Texts"
+                   & PartTitles = Filtered(
+                       List(
+                         WrittenParts(PartSketch)
+                         & (WrittenPart -> Title = "{Title(Task)}{Title(WrittenPart)}Text")
+                       )
+                       & HasParts
+                     )
+                 )
+               & Title = "{Title(Task)}Read"
+             )
+
+HasParts & Task & WrittenPart -> PartValue
+  PartTextExpr = PartExpr(
+    Expr = WordExpr(Title = "{Title(Task)}Texts")
+    & Title = "{Title(Task)}{Title(WrittenPart)}Text"
+  )
+    when HasParts
+  PartTextExpr = Wrapped(
+    Expr = WordExpr(Title = "{Title(Task)}Texts")
+    & Title = "{Title(Task)}{Title(WrittenPart)}Text"
+  )
+    when HasParts = False
+  PartValue = AsEach(
+    Expr = PartTextExpr
+    & Titles = (List("{Title(Task)}{Title(WrittenPart)}Value") then Title(WrittenPart))
+  )
+    when Text(RootTitle(WrittenPart)) = "Int"
+  PartValue = AsEach(Expr = PartTextExpr & Titles = (List("String") then Title(WrittenPart)))
+    when Text(RootTitle(WrittenPart)) != "Int"
+
+HasParts & Task & WrittenParts -> MadeFromParts
+  MadeFromParts = CallOnAll(
+    Arguments = List(WrittenParts & (WrittenPart -> Expr = WordExpr(Title(WrittenPart))))
+    & Title(Task)
+  )
+    when HasParts
+  MadeFromParts = WordExpr(Title(Task)) when HasParts = False
+
+HasParts & Task & WrittenParts -> RebuildItems
+  CheckedType = TypeNamed(Title = "{Title(Task)}Checked")
+  RebuildItems
+    = HelperType(Title = "{Title(Task)}Built" & Type = TypeNamed(Title(Task)))
+        then HelperType(Title = "{Title(Task)}Checked" & Type = TypeNamed(Title(Task)))
+        then HelperPassage(
+               Expr = MadeFromParts(WrittenParts & HasParts & Task)
+               & Type = TypeNamed(Title = "{Title(Task)}Built")
+               & Types = List(WrittenParts & (WrittenPart -> Type = TypeNamed(Title(WrittenPart))))
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "String"))
+                   & Expr = Wrapped(Expr = BuiltExpr(HasParts & Task) & Title = "String")
+                   & Title = "Eq"
+                 )
+                 & Otherwise = NoInputCall(Title = "None")
+                 & Then = AsEach(
+                     Expr = WordExpr(Title = "{Title(Task)}Built")
+                     & Titles = (List("{Title(Task)}Checked") then "Some")
+                   )
+               )
+               & Type = Plain(Title = "Option" & Types = List(CheckedType))
+               & Types = (TypeNamed(Title = "{Title(Task)}Built") then TypeNamed(Title = "String"))
+             )
+        then TaskItem(
+               Expr = ReadOutcome(
+                 Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = "{Title(Task)}Read")
+                 & FaultTitle = "{Title(Task)}Refused"
+                 & KeptTitle = "{Title(Task)}Read"
+                 & WhenNotRead = NoInputCall(Title = "None")
+                 & WhenRead = RebuiltExpr
+               )
+               & Task
+             )
+  RebuiltExpr = OptionMatch(
+    Expr = Wrapped(Expr = WordExpr(Title = "{Title(Task)}Read") & Title = "First")
+    & Type = TypeNamed(Title = "{Title(Task)}Texts")
+    & WhenNone = NoInputCall(Title = "None")
+    & WhenSome = Piped(
+        Arguments = List(WordExpr(Title = "String"))
+        & Expr = CallOnAll(
+            Arguments = List(WrittenParts & (WrittenPart -> Expr = PartValue(WrittenPart & HasParts & Task)))
+            & Title = "{Title(Task)}Built"
+          )
+        & Title = "{Title(Task)}Checked"
+      )
+  )
+
+HasParts & Task -> BuiltExpr
+  BuiltExpr = WordExpr(Title = "{Title(Task)}Built") when HasParts
+  BuiltExpr = Wrapped(Expr = WordExpr(Title = "{Title(Task)}Built") & Title(Task))
+    when HasParts = False
+
+MadeFromParts = Expr
+NumberItems = Items
+PartForm = PieceList
+PartTextExpr = Expr
+PartValue = Expr
+PartsReader = Items
+RebuildItems = Items
+RebuiltExpr = Expr
+
+RootTitle -> PartForm
+  PartForm = IntegerForm(IsNegatable = True) when RootTitle = "Int"
+  PartForm = List(PatternPart(AnyTimes = List(PatternPart(OneByte = AnyByte()))))
+    when RootTitle != "Int"
+
+Task & WrittenPart -> NumberItems
+  NumberItems
+    = HelperType(
+          Title = "{Title(Task)}{Title(WrittenPart)}Value"
+          & Type = TypeNamed(Title = "Int")
+        )
+        then HelperPassage(
+               Expr = ReadOutcome(
+                 Expr = AsEach(
+                   Expr = WordExpr(Title = "{Title(Task)}{Title(WrittenPart)}Text")
+                   & Titles = (List("String") then "Int")
+                 )
+                 & FaultTitle = "MalformedInt"
+                 & KeptTitle = "Int"
+                 & WhenNotRead = NumberExpr(Number = 0)
+                 & WhenRead = WordExpr(Title = "Int")
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}{Title(WrittenPart)}Value")
+               & Types = List(TypeNamed(Title = "{Title(Task)}{Title(WrittenPart)}Text"))
+             )
+    when Text(RootTitle(WrittenPart)) = "Int"
+  NumberItems = List() when Text(RootTitle(WrittenPart)) != "Int"

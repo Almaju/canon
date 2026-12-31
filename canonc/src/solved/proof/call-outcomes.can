@@ -1,6 +1,6 @@
 FirstIndex & Index & Indexes from solved
 FixedText & LiftLine & SearchOp & WordAnswer & WordPart from solved.search
-IsOpenType & MeaningKind & MeasureName from solved.orchard
+IsOpenType & MeaningKind & MeasureName from solved.collections
 Stem from canonc
 Title from kinds
 

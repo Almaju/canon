@@ -1,5 +1,5 @@
 Index & PackedTerm & PackedTerms from solved
-MeaningKind & RootToken from solved.orchard
+MeaningKind & RootToken from solved.collections
 
 AimSign = Text
 ArgBatch = ArgLines & Cost & IsRecent & PlainLine & SearchTerms

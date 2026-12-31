@@ -1,4 +1,4 @@
-FieldTypes & IsAtomic & IsHolder & MeaningKind & TypeFacts from solved.orchard
+FieldTypes & IsAtomic & IsHolder & MeaningKind & TypeFacts from solved.collections
 FoundProgram & SearchOp & SelfOp & SolvedOps from solved.search
 Index & Indexes from solved
 Stem & Type & Types from canonc

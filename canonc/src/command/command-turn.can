@@ -1,5 +1,5 @@
 GoalName & GoalPath & ProgramJob from program
-Jobs & NextInputs & NextStep & Turn from score
+Jobs & NextInputs & NextStep & Turn from turns
 Nth & Sheet & Sheets from canonc
 
 BuildTarget & CommandLine -> VerbFault

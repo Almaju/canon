@@ -1,5 +1,5 @@
 Index from solved
-SortPlace from solved.orchard
+SortPlace from solved.collections
 
 FarKey & KeySide & NearKey & ProofTask & World -> PlacedWorlds
   IsTold = ((KeySide = "apart" & StoodSide != "equal") | StoodSide = KeySide)

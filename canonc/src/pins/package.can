@@ -1,5 +1,5 @@
-AfterText & BeforeText & Packed & Pieces from score
-IsPackageFolder & UrnParts from shelf
+AfterText & BeforeText & Packed & Pieces from turns
+IsPackageFolder & UrnParts from lookup
 Nth & Sheet & Sheets from canonc
 
 EntryName = Text

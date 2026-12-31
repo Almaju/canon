@@ -1,4 +1,4 @@
-//! What `canonc` conducts (`canonc/src/score/`): it says which of its phases
+//! What `canonc` conducts (`canonc/src/turns/`): it says which of its phases
 //! to ask, and of what, and is handed the parts of the answers that it wants
 //! to see, until it has nothing left to ask and says what to answer. What it does not see goes from
 //! one question to the next without it. A phase written `+solved` keeps what it

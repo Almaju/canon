@@ -1,0 +1,54 @@
+AfterText & BeforeText from turns
+Nth & Sheet & Sheets from canonc
+
+BindingUrn = Text
+IsInterface = Bool
+IsKebab = Bool
+IsPackageFolder = Bool
+IsWrittenIn = Bool
+KnownSigns = Text
+
+KnownSigns & SignCursor & Text -> IsWrittenIn
+  IsWrittenIn = (Text != "") when SignCursor > Length(Text)
+  IsWrittenIn = False
+    when Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor)) = False
+      & SignCursor <= Length(Text)
+  IsWrittenIn = IsWrittenIn(KnownSigns & SignCursor = SignCursor + 1 & Text)
+    when Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor))
+      & SignCursor <= Length(Text)
+
+SignCursor = Int
+
+Text -> IsKebab
+  IsKebab = IsWrittenIn(KnownSigns = "abcdefghijklmnopqrstuvwxyz0123456789-" & SignCursor = 1 & Text)
+
+UrnParts = List(Text)
+
+UrnParts -> BindingUrn
+  BindingUrn = "" when IsInterface(UrnParts) = False
+  BindingUrn = "{Sheet(Nth = 1 & Sheets = UrnParts)}:{
+    BeforeText(Separator = "@" & Text = Sheet(Nth = 2 & Sheets = UrnParts))
+  }/{Sheet(Nth = 3 & Sheets = UrnParts)}@{
+    AfterText(Separator = "@" & Text = Sheet(Nth = 2 & Sheets = UrnParts))
+  }"
+    when IsInterface(UrnParts)
+
+UrnParts -> IsInterface
+  IsInterface
+    = (IsKebab(Text = Sheet(Nth = 3 & Sheets = UrnParts))
+         & IsPackageFolder(UrnParts)
+         & Length(UrnParts) = 4
+         & Sheet(Nth = 4 & Sheets = UrnParts) = "main.can")
+
+UrnParts -> IsPackageFolder
+  IsPackageFolder
+    = IsKebab(Text = Sheet(Nth = 1 & Sheets = UrnParts))
+        & IsKebab(Text = BeforeText(Separator = "@" & Text(VersionedName)))
+        & IsWrittenIn(
+            KnownSigns = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-+"
+            & SignCursor = 1
+            & Text = AfterText(Separator = "@" & Text(VersionedName))
+          )
+  VersionedName = Sheet(Nth = 2 & Sheets = UrnParts)
+
+VersionedName = Text

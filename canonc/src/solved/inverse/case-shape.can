@@ -1,0 +1,246 @@
+AliasedType & CallKind & CallOf & FirstTerm & FirstType & IsNamed & IsSameTerm & Label & Law & Laws & NameTerm & OtherTerm & PartTerm & Refusal & RootTitle & RootType & Rulebook & Task & Term & Terms & TypeNamed & WrapperCase from solved
+Expr & Hole & Number & Piece & Pieces & Quoted & Stem & Template & Words from canonc
+InputTitle & Sketches & TextTables from solved.shapes
+PieceLists from solved.grammar
+Title from kinds
+
+AskedTitle = Title
+
+AskedTitle & Term & Title -> AsksOf
+  AsksOf
+    = (IsNamed(Term = FirstTerm(Terms(Term)) & Title = AskedTitle)
+         & Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title))
+
+AsksOf = Bool
+BodyEnding = Text
+CaseShape = BodyEnding & CaseTitle & HoleForms & HoleTitle & ShapeKind & TextAfter & TextBefore
+
+CaseShape & Pieces & Rulebook & Task & TextTables & Title -> PiecesShape | Refusal
+  PiecesShape = CaseShape when First(Pieces) = Nothing & ShapeKind(CaseShape) != "fixed"
+  PiecesShape = PiecesShape(
+    CaseShape = WithHole(CaseShape & Term = Term(Expr = Hole) & Rulebook & Task & Title & TextTables)
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+    & Title
+    & TextTables
+  )
+    when First(Pieces) = Piece & Piece = Hole
+  PiecesShape = PiecesShape(
+    CaseShape = WithWords(CaseShape & Text = Words)
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+    & Title
+    & TextTables
+  )
+    when First(Pieces) = Piece & Piece = Words
+  Refusal = "the text does not say what {Title} holds"
+    when First(Pieces) = Nothing & ShapeKind(CaseShape) = "fixed"
+
+CaseShape & Rulebook & Task & Term & TextTables & Title -> WithHole | Refusal
+  HoleKind = HoleKind(CaseShape & Term & Rulebook & Task & Title)
+  Refusal = "a {Title} is not any text" when HoleKind = "limited"
+  Refusal = "no law says that {Title(Term)} is the {InputTitle(Task)} of each {Title(Task)} in turn"
+    when HoleKind = "disorderly"
+  Refusal = "nothing reads back what a hole says"
+    when HoleKind != ("body" | "disorderly" | "entries" | "length" | "limited" | "number" | "text")
+  Refusal = "nothing says where the text of {Title} ends"
+    when HoleKind = "text" & TextTypeTitle(Rulebook & Title & TextTables) = ""
+  WithHole = CaseShape(
+    CaseShape
+    & HoleForms = List(
+        NestedForm(
+          Ancestors = List(Text)()
+          & Title = TextTypeTitle(Rulebook & Title & TextTables)
+          & TextTables
+        )
+      )
+    & HoleTitle = TextTypeTitle(Rulebook & Title & TextTables)
+    & ShapeKind = "text"
+  )
+    when HoleKind = "text" & TextTypeTitle(Rulebook & Title & TextTables) != ""
+  WithHole = CaseShape(CaseShape & HoleForms = List(IntegerForm(IsNegatable = False)))
+    when HoleKind = "length"
+  WithHole = CaseShape(CaseShape & HoleForms = List(IntegerForm(IsNegatable = True)) & ShapeKind = "number")
+    when HoleKind = "number"
+  WithHole = CaseShape(CaseShape & ShapeKind = "measured") when HoleKind = ("body" | "entries")
+
+CaseShape & Rulebook & Task & Term & Title -> HoleKind
+  HoleKind = "length"
+    when AsksOf(Term & AskedTitle = Title & Title = "Length") & Length(HoleForms(CaseShape)) = 0
+  HoleKind = "none" when Length(HoleForms(CaseShape)) != 0 & ShapeKind(CaseShape) != "fixed"
+  HoleKind = OwnHoleKind(Term & Rulebook & Title)
+    when AsksOf(Term & AskedTitle = Title & Title = "Length") = False & Length(HoleForms(CaseShape)) = 0
+  HoleKind = WholeHoleKind(Term & Rulebook & Task & Title)
+    when Length(HoleForms(CaseShape)) != 0 & ShapeKind(CaseShape) = "fixed"
+
+CaseShape & Text -> WithWords
+  WithWords = CaseShape(CaseShape & BodyEnding = "{BodyEnding(CaseShape)}{Text}")
+    when ShapeKind(CaseShape) = "measured"
+  WithWords = CaseShape(CaseShape & TextAfter = "{TextAfter(CaseShape)}{Text}")
+    when Length(HoleForms(CaseShape)) != 0 & ShapeKind(CaseShape) != "measured"
+  WithWords = CaseShape(CaseShape & TextBefore = "{TextBefore(CaseShape)}{Text}")
+    when Length(HoleForms(CaseShape)) = 0 & ShapeKind(CaseShape) != "measured"
+
+CaseShapes = List(CaseShape)
+CaseTitle = Title
+
+Expr & Label & Rulebook & Task & TextTables & Title -> CaseShape | Refusal
+  CaseShape = ReadShape when ReadShape(Expr & Rulebook & Task & Title & TextTables) = ReadShape
+  Refusal = "{Label}: {Refusal}"
+    when ReadShape(Expr & Rulebook & Task & Title & TextTables) = Refusal
+
+Expr & Rulebook & Task & TextTables & Title -> ReadShape | Refusal
+  ReadShape = CaseShape(
+    BodyEnding = ""
+    & CaseTitle = Title
+    & HoleForms = List()
+    & HoleTitle = ""
+    & ShapeKind = "fixed"
+    & TextAfter = ""
+    & TextBefore = Quoted
+  )
+    when Operand(Expr) = Quoted & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "Unit"
+  ReadShape = PiecesShape(
+    CaseShape = CaseShape(
+      BodyEnding = ""
+      & CaseTitle = Title
+      & HoleForms = List()
+      & HoleTitle = ""
+      & ShapeKind = "fixed"
+      & TextAfter = ""
+      & TextBefore = ""
+    )
+    & Pieces = Template
+    & Rulebook
+    & Task
+    & Title
+    & TextTables
+  )
+    when Operand(Expr) = Template
+  Refusal = "the text does not say what {Title} holds"
+    when Operand(Expr) = Quoted & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) != "Unit"
+  Refusal = "{Title} is written as no text" when Operand(Expr) != (Quoted | Template)
+
+HasRefusal = Bool
+HoleForms = PieceLists
+HoleKind = Text
+HoleTitle = Title
+IsHoleOf = Bool
+IsInTurn = Bool
+IsJoinLaw = Bool
+IsListOfItems = Bool
+IsOneItemLaw = Bool
+
+Law & Task & Title -> IsOneItemLaw
+  IsOneItemLaw
+    = IsSameTerm(OtherTerm = Claim(Law) & Term = CallOf(Terms = List(OneItemList(Task)) & Title))
+        & IsSameTerm(OtherTerm = Answer(Law) & Term = WrittenTerm(Task))
+
+Law & Title -> IsJoinLaw
+  IsJoinLaw
+    = IsSameTerm(OtherTerm = Claim(Law) & Term = CallOf(Terms = List(TwoLists()) & Title))
+        & IsSameTerm(
+            OtherTerm = Answer(Law)
+            & Term = CallOf(
+                Terms = (WrittenHalf(Text = "1" & Title) then WrittenHalf(Text = "2" & Title))
+                & Title = "Joined"
+              )
+          )
+
+Laws & Task & Title -> IsInTurn
+  IsInTurn
+    = (Length(Filtered(Laws & IsJoinLaw(Law & Title))) != 0
+         & Length(Filtered(Laws & IsOneItemLaw(Law & Task & Title))) != 0)
+
+Nothing -> TwoLists
+  TwoLists = CallOf(Terms = (NumberedList(Text = "1") then NumberedList(Text = "2")) & Title = "Joined")
+
+NumberedList = Term
+OneItemList = Term
+OwnHoleKind = Text
+PiecesShape = CaseShape
+ReadShape = CaseShape
+
+Rulebook & Task & Term & Title -> WholeHoleKind
+  IsListValue
+    = (IsListOfItems(Rulebook & Task & Title)
+         & IsNamed(Term = FirstTerm(Terms(Term)) & Title)
+         & Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind)
+  IsWholeValue
+    = (IsHoleOf(Term & Title) & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "String")
+  WholeHoleKind = "body" when HasRefusal(Rulebook & Title) = False & IsWholeValue = True
+  WholeHoleKind = "disorderly"
+    when IsInTurn(Laws(Rulebook) & Task & Title(Term)) = False
+      & IsListValue = True
+      & IsWholeValue = False
+  WholeHoleKind = "entries"
+    when IsInTurn(Laws(Rulebook) & Task & Title(Term)) & IsListValue = True & IsWholeValue = False
+  WholeHoleKind = "limited" when HasRefusal(Rulebook & Title) & IsWholeValue = True
+  WholeHoleKind = "none" when IsListValue = False & IsWholeValue = False
+
+Rulebook & Task & Title -> IsListOfItems
+  IsListOfItems
+    = (Named(Type = FirstType(Types(Type = RootType))) = Text(Title(Task))
+         & Stem(Named(Type = RootType)) = "List")
+  RootType = RootType(Lexicon(Rulebook) & Type = TypeNamed(Title))
+
+Rulebook & Term & Title -> OwnHoleKind
+  OwnHoleKind = "none"
+    when (Text(RootTitle(Rulebook & Type = TypeNamed(Title))) != "Int"
+         & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) != "String")
+      | IsHoleOf(Term & Title) = False
+  OwnHoleKind = "number"
+    when IsHoleOf(Term & Title) & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "Int"
+  OwnHoleKind = "text"
+    when IsHoleOf(Term & Title) & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "String"
+
+Rulebook & TextTables & Title -> TextTypeTitle
+  TextTypeTitle = ""
+    when AliasedType(Lexicon(Rulebook) & Type = TypeNamed(Title)) = AliasedType
+      & Text(Stem(Named(Type = AliasedType))) = "String"
+      & Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Nothing
+  TextTypeTitle = ""
+    when AliasedType(Lexicon(Rulebook) & Type = TypeNamed(Title)) = Nothing
+      & Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Nothing
+  TextTypeTitle = TextTypeTitle(Rulebook & Title = Stem(Named(Type = AliasedType)) & TextTables)
+    when AliasedType(Lexicon(Rulebook) & Type = TypeNamed(Title)) = AliasedType
+      & Text(Stem(Named(Type = AliasedType))) != "String"
+      & Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Nothing
+  TextTypeTitle = Title when Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) != Nothing
+
+Rulebook & Title -> HasRefusal
+  HasRefusal = (Length(
+     Filtered(Tasks(Rulebook) & (Text(Title(Task)) = Text(Title) & Text(WrapperCase(Task)) != ""))
+   ) != 0)
+
+ShapeKind = Text
+
+Task -> OneItemList
+  OneItemList = CallOf(Terms = List(OwnTerm(Task)) & Title = "List")
+
+Task -> WrittenTerm
+  WrittenTerm = CallOf(Terms = List(OwnTerm(Task)) & Title = InputTitle(Task))
+
+Term & Title -> IsHoleOf
+  IsHoleOf = AsksOf(Term & AskedTitle = Title & Title = "String") | IsNamed(Term & Title)
+
+Text & Title -> WrittenHalf
+  WrittenHalf = CallOf(Terms = List(NumberedList(Text)) & Title)
+
+Text -> NumberedList
+  NumberedList = PartTerm(Term = NameTerm(Title = "List") & Title = Text)
+
+TextAfter = Text
+TextBefore = Text
+TextTypeTitle = Title
+TwoLists = Term
+WholeHoleKind = Text
+WithHole = CaseShape
+WithWords = CaseShape
+WrittenHalf = Term
+WrittenTerm = Term

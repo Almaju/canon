@@ -1,0 +1,119 @@
+BeforeText & Packed & Pieces from turns
+JoinedText & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PathFolder & PathName from command
+
+BoundFolder = Text
+
+BoundFolder & ListedPlace -> ShelvedFile
+  ShelvedFile = ShelvedFile(
+    ShelvedFolder = Text(BoundFolder)
+    & ShelvedLead = ""
+    & ShelvedOrigin = ""
+    & ShelvedPath = Text(ListedPlace)
+    & ShelvedPlace = "bindgen/{ListedPlace}"
+    & ShelvedText = ""
+    & ShelvedUrn = BindingUrn(UrnParts = Split(Separator = "/" & Text(ListedPlace)))
+  )
+
+HomeFolder = Text
+
+HomeFolder & ListedPlace & ShelvedText -> ShelvedFile
+  ShelvedFile = ShelvedFile(
+    ShelvedFolder = Text(HomeFolder)
+    & ShelvedLead = ""
+    & ShelvedOrigin = ""
+    & ShelvedPath = Text(ListedPlace)
+    & ShelvedPlace = Text(ListedPlace)
+    & ShelvedText
+    & ShelvedUrn = ""
+  )
+
+IsOwnPlace = Bool
+IsSetAside = Bool
+ListedPlace = Text
+
+ListedPlace & ViewFolder -> ShelvedFile
+  ShelvedFile = ShelvedFile(
+    ShelvedFolder = Text(ViewFolder)
+    & ShelvedLead = ""
+    & ShelvedOrigin = BeforeText(Separator = "@" & Text = Sheet(Nth = 2 & Sheets = UrnParts))
+    & ShelvedPath = Text(ListedPlace)
+    & ShelvedPlace = JoinedText(Mark = "/" & Texts = Skipped(UrnParts & 2))
+    & ShelvedText = ""
+    & ShelvedUrn = ViewUrn(UrnParts)
+  )
+  UrnParts = Split(Separator = "/" & Text(ListedPlace))
+
+ListedPlace -> IsOwnPlace
+  IsOwnPlace = (Length(
+     Filtered(
+       Split(Separator = "/" & Text = PathFolder(PathName = Text(ListedPlace)))
+       & IsSetAside(Text)
+     )
+   ) = 0)
+
+ListedPlaces = List(Text)
+
+Sheets -> ShelvedFile
+  ShelvedFile = ShelvedFile(
+    ShelvedFolder = Text(Sheet(Nth = 1 & Sheets))
+    & ShelvedLead = Text(Sheet(Nth = 2 & Sheets))
+    & ShelvedOrigin = Text(Sheet(Nth = 3 & Sheets))
+    & ShelvedPath = Text(Sheet(Nth = 4 & Sheets))
+    & ShelvedPlace = Text(Sheet(Nth = 5 & Sheets))
+    & ShelvedText = Text(Sheet(Nth = 6 & Sheets))
+    & ShelvedUrn = Text(Sheet(Nth = 7 & Sheets))
+  )
+
+Sheets -> ShelvedFiles
+  ShelvedFiles = List(Sheets & (Text -> ShelvedFile = ShelvedFile(Sheets(Text))))
+
+ShelvedFile
+  = ShelvedFolder
+      & ShelvedLead
+      & ShelvedOrigin
+      & ShelvedPath
+      & ShelvedPlace
+      & ShelvedText
+      & ShelvedUrn
+
+ShelvedFiles = List(ShelvedFile)
+
+ShelvedFiles -> ShelvedSheets
+  ShelvedSheets = Packed(
+    Pieces = List(
+      ShelvedFiles
+      & (ShelvedFile -> Text
+          = Packed(
+              Pieces = ("{ShelvedFolder(ShelvedFile)}"
+                 then "{ShelvedLead(ShelvedFile)}"
+                 then "{ShelvedOrigin(ShelvedFile)}"
+                 then "{ShelvedPath(ShelvedFile)}"
+                 then "{ShelvedPlace(ShelvedFile)}"
+                 then "{ShelvedText(ShelvedFile)}"
+                 then "{ShelvedUrn(ShelvedFile)}")
+            )
+        )
+    )
+  )
+
+ShelvedFolder = Text
+ShelvedLead = Text
+ShelvedOrigin = Text
+ShelvedPath = Text
+ShelvedPlace = Text
+ShelvedSheets = Text
+ShelvedText = Text
+ShelvedUrn = Text
+
+Text -> IsSetAside
+  IsSetAside = (Contains(Text & "@") | StartsWith(Text & ".") | Text = ("bindgen" | "target"))
+
+UrnParts -> ViewUrn
+  ViewUrn = BindingUrn(UrnParts = Skipped(UrnParts & 3))
+    when Sheet(Nth = 3 & Sheets = UrnParts) = "bindgen"
+  ViewUrn = BindingUrn(UrnParts) when Sheet(Nth = 3 & Sheets = UrnParts) != "bindgen"
+
+ViewFolder = Text
+ViewUrn = Text
