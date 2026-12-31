@@ -38,7 +38,9 @@ Shapes -> Dumped
   Dumped = Folded(
     Keys(Map = Shapes)
     & Dumped = ""
-    & (Dumped & Text -> Dumped = "{Dumped}{Text} = {Told(Held = Value(Key = Text & Map = Shapes))}\n")
+    & (Dumped & Text -> Dumped
+        = "{Dumped}{Text} = {Told(Held = Value(Key = Text & Map = Shapes))}\n"
+      )
   )
 
 Strung = Text
