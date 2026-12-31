@@ -1,5 +1,13 @@
+Compared = Text
 Found = Int
 Ints = List(Int)
+
+Ints -> Compared
+  Compared = "less" when First(Ints) = Found & First(Reversed(Ints)) = Int & Found < Int
+  Compared = "more" when First(Ints) = Found & First(Reversed(Ints)) = Int & Found > Int
+  Compared = "none" when First(Ints) = Nothing
+  Compared = "odd" when First(Ints) = Found & First(Reversed(Ints)) = Nothing
+  Compared = "same" when First(Ints) = Found & First(Reversed(Ints)) = Int & Found = Int
 
 Ints -> Shown
   Shown = "none" when First(Ints) = Nothing
@@ -8,7 +16,20 @@ Ints -> Shown
     when First(Ints) = Found & First(Reversed(Ints)) = Int & Int != Found
   Shown = "same {Found}" when First(Ints) = Found & First(Reversed(Ints)) = Int & Int = Found
 
-Shown = Text
+Ints -> Turned
+  Turned = "none" when First(Ints) = Nothing
+  Turned = "odd" when First(Ints) = Found & First(Reversed(Ints)) = Nothing
+  Turned = "other {Found} {Int}"
+    when First(Ints) = Found & First(Reversed(Ints)) = Int & Found != Int
+  Turned = "same {Found}" when First(Ints) = Found & First(Reversed(Ints)) = Int & Found = Int
 
+Shown = Text
+Turned = Text
+
+Compared(Ints = (1 then 2)) = "less"
+Compared(Ints = (2 then 1 then 2)) = "same"
+Compared(Ints = (3 then 2)) = "more"
 Shown(Ints = (1 then 2)) = "other 1 2"
 Shown(Ints = (2 then 1 then 2)) = "same 2"
+Turned(Ints = (1 then 2)) = "other 1 2"
+Turned(Ints = (2 then 1 then 2)) = "same 2"
