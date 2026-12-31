@@ -1,6 +1,6 @@
 Nth & Sheet & Sheets from canonc
 
-ImportSight & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
+ImportLine & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
   SightPicks = Folded(
     NearRows
     & SightPicks
@@ -9,34 +9,34 @@ ImportSight & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
           = SightPicks
               then SightPick(
                      NearRow
-                     & PickNames = "{ImportNames(ImportSight)}"
+                     & PickNames = "{ImportNames(ImportLine)}"
                      & PickNth = Length(SightPicks) + 1
                    )
-          when IsSought(ImportPlace(ImportSight) & NearRow & OpenNear & OwnerName)
+          when IsWanted(ImportPlace(ImportLine) & NearRow & OpenNear & OwnerName)
         SightPicks = SightPicks
-          when IsSought(ImportPlace(ImportSight) & NearRow & OpenNear & OwnerName) = False
+          when IsWanted(ImportPlace(ImportLine) & NearRow & OpenNear & OwnerName) = False
       )
   )
 
-ImportSights & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
+ImportLines & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
   SightPicks = Folded(
-    ImportSights
+    ImportLines
     & SightPicks
-    & (ImportSight & SightPicks -> SightPicks
-        = SightPicks(ImportSight & NearRows & OpenNear & OwnerName & SightPicks)
+    & (ImportLine & SightPicks -> SightPicks
+        = SightPicks(ImportLine & NearRows & OpenNear & OwnerName & SightPicks)
       )
   )
 
-ImportSights & NearRows & OpenNear & OwnerName -> NearPicks
+ImportLines & NearRows & OpenNear & OwnerName -> NearPicks
   NearPicks = SightPicks(
-    ImportSights
+    ImportLines
     & NearRows
     & OpenNear
     & OwnerName
     & SightPicks = Folded(
         Filtered(
           NearRows
-          & (EndsWith(NearBerth(NearRow) & "_test.can") = False
+          & (EndsWith(NearLocation(NearRow) & "_test.can") = False
                & NearFolder(NearRow) = NearFolder(OpenNear)
                & NearOrigin(NearRow) = NearOrigin(OpenNear)
                & NearPath(NearRow) != NearPath(OpenNear))

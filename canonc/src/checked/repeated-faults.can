@@ -1,0 +1,30 @@
+Claim = Text
+Mention = Claim & Fault
+
+Mention & RepeatedSoFar -> WithMention
+  WithMention = RepeatedSoFar(
+    RepeatedSoFar
+    & RepeatedFaults = (RepeatedFaults(RepeatedSoFar) then Fault(Mention))
+  )
+    when Contains(Key = Claim(Mention) & Map = Seen(RepeatedSoFar))
+  WithMention = RepeatedSoFar(
+    RepeatedSoFar
+    & Seen = Inserted(Key = Claim(Mention) & Map = Seen(RepeatedSoFar) & Value = True)
+  )
+    when Contains(Key = Claim(Mention) & Map = Seen(RepeatedSoFar)) = False
+
+Mentions = List(Mention)
+
+Mentions -> RepeatedFaults
+  RepeatedFaults = RepeatedFaults(
+    Folded(
+      Mentions
+      & RepeatedSoFar = RepeatedSoFar(RepeatedFaults = List(Fault)() & Seen = Map(Text & Bool)())
+      & (Mention & RepeatedSoFar -> RepeatedSoFar = WithMention(RepeatedSoFar & Mention))
+    )
+  )
+
+RepeatedFaults = Faults
+RepeatedSoFar = RepeatedFaults & Seen
+Seen = Map(Text & Bool)
+WithMention = RepeatedSoFar

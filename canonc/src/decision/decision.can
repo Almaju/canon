@@ -3,129 +3,151 @@ Condition & Fault & Law from written
 Setting & Trace & Traces from core
 Title from kinds
 
-Ballot = Pursuits & Puzzles & Surviving & Winners
-
-Ballot & Cased & Verdict -> Posed
-  Posed = Ballot(
-    Ballot
-    & Pursuits = (Pursuits(Ballot) then Verdict)
-    & Surviving = (Surviving(Ballot) then Cased)
-  )
-    when Role(Cased) = Deed
-  Posed = Ballot(
-    Ballot
-    & Puzzles = (Puzzles(Ballot) then Verdict)
-    & Surviving = (Surviving(Ballot) then Cased)
-  )
-    when Role(Cased) = Slot
-  Posed = Ballot(Ballot & Surviving = (Surviving(Ballot) then Cased)) when Role(Cased) = Term
-
-Ballot & Cased -> Tallied
-  Tallied = Ballot(
-    Ballot
-    & Surviving = (Surviving(Ballot) then Freed(Cased))
-    & Winners = (Winners(Ballot) then Freed(Cased))
-  )
-    when Role(Cased) = Slot
-  Tallied = Ballot(Ballot & Surviving = (Surviving(Ballot) then Freed(Cased)))
-    when Role(Cased) = (Deed | Term)
-
-Ballot & Casts & Setting & State & Untried -> Ruled | Fault
-  Fault = Rivalry(Cased & Rival & State)
-    when Awaits(Reach) = Nothing
-      & First(Untried) = Cased
-      & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Rival
-      & Verdict(Reach) = Yes
-  Reach = SoFar(Casts & Glossary(Setting) & Law(Cased) & State) when First(Untried) = Cased
-  Ruled = Baptism(Casts & Setting & State & Title)
-    when Awaits(Reach) = Title & First(Untried) = Cased & Verdict(Reach) = Yes
-  Ruled = Concluding(Ballot & Setting & State) when First(Untried) = Nothing
-  Ruled = Ruled(
-    Ballot = Posed(Ballot & Cased & Verdict(Reach))
-    & Casts
-    & Setting
-    & State
-    & Untried = Skipped(Untried & 1)
-  )
-    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
-  Ruled = Ruled(Ballot & Casts & Setting & State & Untried = Skipped(Untried & 1))
-    when First(Untried) = Cased & Verdict(Reach) = No
-  Ruled = Ruled(Ballot = Tallied(Ballot & Cased) & Casts & Setting & State & Untried = Skipped(Untried & 1))
-    when Awaits(Reach) = Nothing
-      & First(Untried) = Cased
-      & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Nothing
-      & Verdict(Reach) = Yes
-
-Ballot & Setting & State -> Concluding | Fault
-  Concluding = Confirmed(
-    Casts = Rivals(Surviving(Ballot))
-    & Namers = Others(Surviving(Ballot))
-    & Setting
-    & State
-    & Winner
-  )
-    when First(Winners(Ballot)) = Winner & Length(Puzzles(Ballot)) != 0
-  Concluding = Pursuing(Ballot & Setting & State)
-    when First(Winners(Ballot)) = Nothing | Length(Puzzles(Ballot)) = 0
-
-Ballot & Setting & State -> Pursuing | Fault
-  Pursuing = Cleft(Casts = Surviving(Ballot) & Setting & State & Verdict)
-    when First(Puzzles(Ballot) then Pursuits(Ballot)) = Verdict
-  Pursuing = Leaf(Casts = Surviving(Ballot) & Setting & State & Winners(Ballot))
-    when First(Puzzles(Ballot) then Pursuits(Ballot)) = Nothing
-
-Cased & Winners -> Contested
-  Contested = List() when Role(Cased) = (Deed | Term)
-  Contested = Winners when Role(Cased) = Slot
-
-Cased -> Freed
-  Freed = Cased(Cased & Law = Law(Law(Cased) & Condition = Nothing))
-
-Cased -> IsRanked
-  IsRanked = False when Role(Cased) = (Deed | Term)
-  IsRanked = True when Role(Cased) = Slot
-
-Casts & Namers & Setting & State & Winner -> Confirmed | Fault
-  Confirmed = Decision(Casts = (Namers then Winner) & Setting & State)
-    when IsAlone(Casts & Glossary(Setting) & Namers & State) = IsAlone
-
-Casts & Setting & State -> Decision
-  Decision = Decision(Body = List() & Traces = List(Trace(Fault)))
-    when Ruled(
-      Ballot = Ballot(Pursuits = List() & Puzzles = List() & Surviving = List() & Winners = List())
-      & Casts
-      & Setting
-      & State
-      & Untried = Casts
-    ) = Fault
-  Decision = Ruled
-    when Ruled(
-      Ballot = Ballot(Pursuits = List() & Puzzles = List() & Surviving = List() & Winners = List())
-      & Casts
-      & Setting
-      & State
-      & Untried = Casts
-    ) = Ruled
-
-Concluding = Decision
-Confirmed = Decision
-Contested = Winners
+AnsweringLaws = RoledLaws
+ClosingDecision = Decision
 Decision = Body & Traces
-Freed = Cased
-IsRanked = Bool
-Others = Casts
-Posed = Ballot
-Pursuing = Decision
-Pursuits = List(Verdict)
-Puzzles = List(Verdict)
-Rivals = Casts
-Ruled = Decision
-Surviving = Casts
+FollowingDecision = Decision
+IsAnswering = Bool
+LawsLeft = RoledLaws
 
-Surviving -> Others
-  Others = Filtered(Surviving & IsRanked(Cased) = False)
+LawsLeft -> AnsweringLaws
+  AnsweringLaws = Filtered(LawsLeft & IsAnswering(RoledLaw))
 
-Surviving -> Rivals
-  Rivals = Filtered(Surviving & IsRanked(Cased))
+LawsLeft -> NotAnswering
+  NotAnswering = Filtered(LawsLeft & IsAnswering(RoledLaw) = False)
 
-Tallied = Ballot
+LawsToTry & RoledLaws & Setting & State & Votes -> TriedDecision | Fault
+  Fault = TwoAnswers(RoledLaw & OtherAnswer & State)
+    when First(LawsToTry) = RoledLaw
+      & OtherAnswer(RoledLaw & WinningLaws = SameRoleWinners(RoledLaw & WinningLaws(Votes)))
+          = OtherAnswer
+      & Verdict(LawVerdict) = Yes
+      & Waiting(LawVerdict) = Nothing
+  LawVerdict = Progress(RoledLaws & Glossary(Setting) & Law(RoledLaw) & State)
+    when First(LawsToTry) = RoledLaw
+  TriedDecision = ClosingDecision(Votes & Setting & State) when First(LawsToTry) = Nothing
+  TriedDecision = TitleDecision(RoledLaws & Setting & State & Title)
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = Yes & Waiting(LawVerdict) = Title
+  TriedDecision = TriedDecision(
+    LawsToTry = Skipped(LawsToTry & 1)
+    & RoledLaws
+    & Setting
+    & State
+    & Votes = WithQuestion(Votes & RoledLaw & Verdict(LawVerdict))
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) != (No | Yes)
+  TriedDecision = TriedDecision(
+    LawsToTry = Skipped(LawsToTry & 1)
+    & RoledLaws
+    & Setting
+    & State
+    & Votes = WithWinner(Votes & RoledLaw)
+  )
+    when First(LawsToTry) = RoledLaw
+      & OtherAnswer(RoledLaw & WinningLaws = SameRoleWinners(RoledLaw & WinningLaws(Votes)))
+          = Nothing
+      & Verdict(LawVerdict) = Yes
+      & Waiting(LawVerdict) = Nothing
+  TriedDecision = TriedDecision(Votes & RoledLaws & Setting & State & LawsToTry = Skipped(LawsToTry & 1))
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = No
+
+NotAnswering = RoledLaws
+OpenQuestions = List(Verdict)
+
+OtherLaws & RoledLaws & Setting & State & TrueLaw -> ProvenDecision | Fault
+  ProvenDecision = Decision(RoledLaws = (OtherLaws then TrueLaw) & Setting & State)
+    when IsAlone(RoledLaws & Glossary(Setting) & OtherLaws & State) = IsAlone
+
+ProvenDecision = Decision
+
+RoledLaw & Verdict & Votes -> WithQuestion
+  WithQuestion = Votes(
+    Votes
+    & LawsLeft = (LawsLeft(Votes) then RoledLaw)
+    & OpenQuestions = (OpenQuestions(Votes) then Verdict)
+  )
+    when Role(RoledLaw) = AnswerPlace
+  WithQuestion = Votes(
+    Votes
+    & LawsLeft = (LawsLeft(Votes) then RoledLaw)
+    & TriedVerdicts = (TriedVerdicts(Votes) then Verdict)
+  )
+    when Role(RoledLaw) = Act
+  WithQuestion = Votes(Votes & LawsLeft = (LawsLeft(Votes) then RoledLaw))
+    when Role(RoledLaw) = NamedTerm
+
+RoledLaw & Votes -> WithWinner
+  WithWinner = Votes(
+    Votes
+    & LawsLeft = (LawsLeft(Votes) then WithoutCondition(RoledLaw))
+    & WinningLaws = (WinningLaws(Votes) then WithoutCondition(RoledLaw))
+  )
+    when Role(RoledLaw) = AnswerPlace
+  WithWinner = Votes(Votes & LawsLeft = (LawsLeft(Votes) then WithoutCondition(RoledLaw)))
+    when Role(RoledLaw) = (Act | NamedTerm)
+
+RoledLaw & WinningLaws -> SameRoleWinners
+  SameRoleWinners = List() when Role(RoledLaw) = (Act | NamedTerm)
+  SameRoleWinners = WinningLaws when Role(RoledLaw) = AnswerPlace
+
+RoledLaw -> IsAnswering
+  IsAnswering = False when Role(RoledLaw) = (Act | NamedTerm)
+  IsAnswering = True when Role(RoledLaw) = AnswerPlace
+
+RoledLaw -> WithoutCondition
+  WithoutCondition = RoledLaw(RoledLaw & Law = Law(Law(RoledLaw) & Condition = Nothing))
+
+RoledLaws & Setting & State -> Decision
+  Decision = Decision(Body = List() & Traces = List(Trace(Fault)))
+    when TriedDecision(
+      LawsToTry = RoledLaws
+      & RoledLaws
+      & Setting
+      & State
+      & Votes = Votes(
+          LawsLeft = List()
+          & OpenQuestions = List()
+          & TriedVerdicts = List()
+          & WinningLaws = List()
+        )
+    ) = Fault
+  Decision = TriedDecision
+    when TriedDecision(
+      LawsToTry = RoledLaws
+      & RoledLaws
+      & Setting
+      & State
+      & Votes = Votes(
+          LawsLeft = List()
+          & OpenQuestions = List()
+          & TriedVerdicts = List()
+          & WinningLaws = List()
+        )
+    ) = TriedDecision
+
+SameRoleWinners = WinningLaws
+
+Setting & State & Votes -> ClosingDecision | Fault
+  ClosingDecision = FollowingDecision(Votes & Setting & State)
+    when First(WinningLaws(Votes)) = Nothing | Length(OpenQuestions(Votes)) = 0
+  ClosingDecision = ProvenDecision(
+    OtherLaws = NotAnswering(LawsLeft(Votes))
+    & RoledLaws = AnsweringLaws(LawsLeft(Votes))
+    & Setting
+    & State
+    & TrueLaw
+  )
+    when First(WinningLaws(Votes)) = TrueLaw & Length(OpenQuestions(Votes)) != 0
+
+Setting & State & Votes -> FollowingDecision | Fault
+  FollowingDecision = LastDecision(RoledLaws = LawsLeft(Votes) & Setting & State & WinningLaws(Votes))
+    when First(OpenQuestions(Votes) then TriedVerdicts(Votes)) = Nothing
+  FollowingDecision = SplitDecision(RoledLaws = LawsLeft(Votes) & Setting & State & Verdict)
+    when First(OpenQuestions(Votes) then TriedVerdicts(Votes)) = Verdict
+
+TriedDecision = Decision
+TriedVerdicts = List(Verdict)
+Votes = LawsLeft & OpenQuestions & TriedVerdicts & WinningLaws
+WithQuestion = Votes
+WithWinner = Votes
+WithoutCondition = RoledLaw

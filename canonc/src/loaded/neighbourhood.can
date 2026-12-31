@@ -1,5 +1,0 @@
-Lodging -> Neighbourhood
-  Neighbourhood = "canon" when Origin(Lodging) = "canon"
-  Neighbourhood = "{Origin(Lodging)}:{Module(Lodging)}" when Origin(Lodging) != "canon"
-
-Neighbourhood = Text

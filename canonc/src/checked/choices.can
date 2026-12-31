@@ -2,28 +2,30 @@ Arrow & Item & Signature & Type & Typedef & Variants from canonc
 
 Choice = Text
 
-Choice & Choices & Title -> Chosen
-  Chosen = Choices when IsChosen(Choices & Title)
-  Chosen = Inserted(Key = Title & Map = Choices & Value = Choice)
+Choice & Choices & Title -> WithCase
+  WithCase = Choices when IsChosen(Choices & Title)
+  WithCase = Inserted(Key = Title & Map = Choices & Value = Choice)
     when IsChosen(Choices & Title) = False
 
-Choice & Choices -> Supplied
-  Supplied = Folded(
+Choice & Choices -> WithPrelude
+  WithPrelude = Folded(
     Prelude(Title = Choice)
     & Choices
     & (Choices & Text -> Choices = Inserted(Key = Text & Map = Choices & Value = Choice))
   )
 
+ChoiceOfCase = List(Text)
+ChoiceTitles = List(Text)
 Choices = Map(Text & Text)
 
-Choices & Item -> Chosen
-  Chosen = Choices when Item = (Arrow | Signature)
-  Chosen = Choices when Item = Typedef & Shape(Typedef) = Factors
-  Chosen = Folded(
+Choices & Item -> WithCase
+  WithCase = Choices when Item = (Arrow | Signature)
+  WithCase = Choices when Item = Typedef & Shape(Typedef) = Factors
+  WithCase = Folded(
     Filtered(Variants & IsBuiltin(Title(Type)) = False)
-    & Chosen = Choices
-    & (Chosen & Type -> Chosen
-        = Chosen(Choice = Title(Typedef) & Choices = Chosen & Title = Title(Type))
+    & WithCase = Choices
+    & (Type & WithCase -> WithCase
+        = WithCase(Choice = Title(Typedef) & Choices = WithCase & Title = Title(Type))
       )
   )
     when Item = Typedef & Shape(Typedef) = Variants
@@ -32,13 +34,10 @@ Choices & Title -> IsChosen
   IsChosen = False when Value(Key = Title & Map = Choices) = Nothing
   IsChosen = True when Value(Key = Title & Map = Choices) = Text
 
-Choosing = List(Text)
-Chosen = Choices
-
 Goal & Registry & Title -> IsAmong
   IsAmong = Contains(Contained = Goal & Members(Registry & Title = Text))
-    when First(Choosing(Registry & Title)) = Text
-  IsAmong = False when First(Choosing(Registry & Title)) = Nothing
+    when First(ChoiceTitles(Registry & Title)) = Text
+  IsAmong = False when First(ChoiceTitles(Registry & Title)) = Nothing
 
 IsAmong = Bool
 IsBuiltin = Bool
@@ -48,19 +47,28 @@ Prelude = List(Text)
 
 Program -> Choices
   Choices = Folded(
-    Every(Program)
-    & Choices = Supplied(
+    AllItems(Program)
+    & Choices = WithPrelude(
         Choice = "Result"
-        & Choices = Supplied(
+        & Choices = WithPrelude(
             Choice = "Option"
-            & Choices = Supplied(Choice = "Bool" & Choices = Map(Text & Text)())
+            & Choices = WithPrelude(Choice = "Bool" & Choices = Map(Text & Text)())
           )
       )
-    & (Choices & Item -> Choices = Chosen(Choices & Item))
+    & (Choices & Item -> Choices = WithCase(Choices & Item))
   )
 
-Registry & Title -> Choosing
-  Choosing = Taken(Filtered(Lineage(Registry & Title) & Length(Members(Registry & Title = Text)) != 0) & 1)
+Registry & Title -> ChoiceOfCase
+  ChoiceOfCase = List(Text)
+    when Length(Members(Registry & Title = Root(Registry & Title))) = 0
+      & Value(Key = Title & Map = Choices(Registry)) = Text
+  ChoiceOfCase = List(Text)()
+    when Length(Members(Registry & Title = Root(Registry & Title))) != 0
+      & Value(Key = Title & Map = Choices(Registry)) = Text
+  ChoiceOfCase = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
+
+Registry & Title -> ChoiceTitles
+  ChoiceTitles = Taken(Filtered(Lineage(Registry & Title) & Length(Members(Registry & Title = Text)) != 0) & 1)
 
 Registry & Title -> Members
   Members = List(Text)()
@@ -75,17 +83,6 @@ Registry & Title -> Members
       & Value(Key = Title & Map = Declarations(Registry)) = Item
   Members = Prelude(Title) when Value(Key = Title & Map = Declarations(Registry)) = Nothing
 
-Registry & Title -> Widened
-  Widened = List(Text)
-    when Length(Members(Registry & Title = Root(Registry & Title))) = 0
-      & Value(Key = Title & Map = Choices(Registry)) = Text
-  Widened = List(Text)()
-    when Length(Members(Registry & Title = Root(Registry & Title))) != 0
-      & Value(Key = Title & Map = Choices(Registry)) = Text
-  Widened = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
-
-Supplied = Choices
-
 Title -> IsBuiltin
   IsBuiltin = (Title = ("Bool" | "Float" | "Int" | "List" | "Never" | "Option" | "Result" | "String" | "Unit"))
 
@@ -95,4 +92,5 @@ Title -> Prelude
   Prelude = "None" then "Some" when Title = "Option"
   Prelude = List(Text)() when Title != ("Bool" | "Option" | "Result")
 
-Widened = List(Text)
+WithCase = Choices
+WithPrelude = Choices

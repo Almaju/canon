@@ -1,9 +1,9 @@
-Deemed & EasedNode & State from decision
+ConditionExpr & EasedNode & State from decision
 Kind & Simple & Title from kinds
 Node from written
 
 Factual = Valued
 
 Node & Setting & State -> Factual
-  Deemed = Deemed(Node = EasedNode(Glossary(Setting) & Node & Title(Setting)) & Setting & State)
-  Factual = Valued(Expr(Deemed) & Kind = Simple(Title = "Bool") & Traces(Deemed))
+  ConditionExpr = ConditionExpr(Node = EasedNode(Glossary(Setting) & Node & Title(Setting)) & Setting & State)
+  Factual = Valued(Expr(ConditionExpr) & Kind = Simple(Title = "Bool") & Traces(ConditionExpr))

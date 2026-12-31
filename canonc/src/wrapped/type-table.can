@@ -1,7 +1,7 @@
 Arm & Arms & Family & Form & Payloads & Resolved & Shape & Shapes from interfaces
 Body from wrapped
-Dotless & Title from checked
 IsDeferred & KeyHome & WitKey from bindings
+LastWord & Title from checked
 
 Arm & Context & Family & TypeTable -> EncodedType
   EncodedPart = EncodedType(Shape & Context & TypeTable)
@@ -57,7 +57,7 @@ Context = CurrentInterface & OuterIndexes & Shapes
 
 Context & IndexedType & TypeKey -> WithType
   WithName = WithEntry(
-    Body = "0400{NameHex(Text = Dotless(Title = Text(TypeKey)))}0300{LebHex(Int = Index(IndexedType))}"
+    Body = "0400{NameHex(Text = LastWord(Title = Text(TypeKey)))}0300{LebHex(Int = Index(IndexedType))}"
     & TypeTable(IndexedType)
   )
   WithType = WithType(Index = TableSize(TypeTable(IndexedType)) & TypeKey & TypeTable = WithName)
@@ -66,7 +66,7 @@ Context & IndexedType & TypeKey -> WithType
     when CurrentInterface(Context) = ""
 
 Context & Shape & TypeKey & TypeTable -> WithType
-  WithResource = WithEntry(Body = "0400{NameHex(Text = Dotless(Title = Text(TypeKey)))}0301" & TypeTable)
+  WithResource = WithEntry(Body = "0400{NameHex(Text = LastWord(Title = Text(TypeKey)))}0301" & TypeTable)
   WithType = WithType(Index = TableSize(TypeTable) & TypeKey & TypeTable = WithResource)
     when Family(Shape) = "resource"
   WithType = WithType(IndexedType = IndexedType(Shape & Context & TypeTable) & TypeKey & Context)

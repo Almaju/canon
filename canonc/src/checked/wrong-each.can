@@ -1,0 +1,44 @@
+Arguments & Arrow & Expr & Named & Stem & Types from canonc
+
+Arguments -> OneInput
+  OneInput = List(Text)()
+    when First(Arguments) = Expr & Lambda(Expr) = Nothing & Length(Arguments) = 1
+  OneInput = List(Text)() when First(Arguments) = Nothing & Length(Arguments) = 1
+  OneInput = List(Text)() when Length(Arguments) != 1
+  OneInput = OneInput(Arrow)
+    when First(Arguments) = Expr & Lambda(Expr) = Arrow & Length(Arguments) = 1
+
+Arrow -> OneInput
+  OneInput = List(Text)() when Length(Inputs(Arrow)) != 1
+  OneInput = Titles(Types = Inputs(Arrow)) when Length(Inputs(Arrow)) = 1
+
+Expr & Goal & OneInput & Registry -> WrongEach
+  IsListed
+    = (Goal = ("Filter" | "List")
+         & Length(OneInput) != 0
+         & Stem(Named = Root(Registry & Title = TypeTitle(Expr & Registry))) = "List")
+  WrongEach = List(Text)() when First(HeldTitles(Expr & Registry)) = Nothing & IsListed
+  WrongEach = List(Text)() when IsListed = False
+  WrongEach = WrongEach(OneInput & Goal & Registry & Title = Text)
+    when First(HeldTitles(Expr & Registry)) = Text & IsListed
+
+Expr & Registry -> WrongEach
+  WrongEach = List(Text)() when CallMade(Expr) = CallMade & FirstCall(Expr) = CallMade
+  WrongEach = List(Text)() when CallMade(Expr) = Nothing
+  WrongEach = WrongEach(
+    OneInput(Arguments(CallMade))
+    & Expr = ExprBefore(Expr)
+    & Goal = Stem(Named = Goal(CallMade))
+    & Registry
+  )
+    when CallMade(Expr) = CallMade & FirstCall(Expr) = Nothing
+
+Goal & OneInput & Registry & Title -> WrongEach
+  WrongEach = List("`{Goal}` gives each `{Title}` of the list, not a `{Text}`")
+    when First(OneInput) = Text & IsAgreed(Given = Text & Registry & Title) = False
+  WrongEach = List(Text)() when First(OneInput) = Nothing
+  WrongEach = List(Text)() when First(OneInput) = Text & IsAgreed(Given = Text & Registry & Title)
+
+IsListed = Bool
+OneInput = List(Text)
+WrongEach = Claims

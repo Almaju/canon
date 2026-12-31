@@ -1,5 +1,5 @@
 BeforeText & BlockPlace & CountLines & InnerNth & ItemNth & ItemSpot from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -24,7 +24,7 @@ ExampleSheets & OriginRank -> ExampleLabel
   ExampleLabel = ExampleLabel(ExampleSheets = Skipped(ExampleSheets & 2) & OriginRank)
     when Length(ExampleSheets) != 0
       & PlainNumber(Text = Sheet(Nth = 1 & Sheets = ExampleSheets)) != OriginRank
-  ExampleLabel = Joint(
+  ExampleLabel = JoinedText(
     Mark = " "
     & Texts = List(Lines(Sheet(Nth = 2 & Sheets = ExampleSheets)) & (Text -> Text = Trimmed(Text)))
   )

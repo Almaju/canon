@@ -1,0 +1,262 @@
+Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Given & Head & Law & Laws & Markup & Meaning & MeaningNode & Measure & Message & Moment & Negations & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Table & Together & Whole & Word from written
+Arranged & Record from tables
+Components & Kind & Kinds & Scope & Simple & Title from kinds
+Lone from core
+
+ChangeLaws = List(Law)
+
+ChangedNames & PlaceChanges & View -> NewValueLaws | Fault
+  NewValueLaws
+    = RenewedValue(
+          HasOneCondition(PlaceChanges)
+          & PartChanges = PartChanges(PlaceChanges = OwnChanges(PlaceChanges & Title))
+          & WholeChanges = WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title))
+          & Title
+          & View
+        )
+        then NewValueLaws(ChangedNames = Skipped(ChangedNames & 1) & PlaceChanges & View)
+    when First(ChangedNames) = Title
+  NewValueLaws = List() when First(ChangedNames) = Nothing
+
+Comparison -> IsPartList
+  IsPartList = (Length(Filtered(Sides(Comparison) & Operator(Side) != "=")) = 0)
+
+Comparison -> LabelledParts
+  LabelledParts = Folded(
+    Sides(Comparison)
+    & LabelledParts = FlatNodes(Node = Subject(Comparison))
+    & (LabelledParts & Side -> LabelledParts = LabelledParts(Nodes = LabelledParts & Node(Side)))
+  )
+
+ConditionNode = Node
+ConditionNodes = List(Node)
+EarlierChanges = List(PlaceChange)
+
+EarlierChanges & HasOneCondition & PlaceChanges & Title -> PartLaws | Fault
+  Fault = Fault(
+    Message = "the `{PartName(PlaceChange)}` of `{Title}` changes twice here"
+    & Node = Word(Title)
+  )
+    when First(PlaceChanges) = PlaceChange & HasOneCondition & IsFirstChange = False
+  IsFirstChange = (Length(SamePartChanges(PartName(PlaceChange) & PlaceChanges = EarlierChanges)) = 0)
+    when First(PlaceChanges) = PlaceChange
+  PartLaws
+    = PartLaw(
+          HasOneCondition
+          & Law(PlaceChange)
+          & Title = Title("New0{PartName(PlaceChange)}0{Title}")
+          & PartName(PlaceChange)
+        )
+        then PartLaws(
+               HasOneCondition
+               & EarlierChanges = (EarlierChanges then PlaceChange)
+               & PlaceChanges = Skipped(PlaceChanges & 1)
+               & Title
+             )
+    when (HasOneCondition = False | IsFirstChange)
+      & (HasOneCondition | IsFirstChange = False)
+      & First(PlaceChanges) = PlaceChange
+  PartLaws
+    = PartLaw(
+          HasOneCondition
+          & Law(PlaceChange)
+          & Title = Title("New0{PartName(PlaceChange)}0{Title}")
+          & PartName(PlaceChange)
+        )
+        then UnchangedLaws(
+               Laws = ChangeLaws(PlaceChanges = SamePartChanges(PartName(PlaceChange) & PlaceChanges))
+               & Node = Asked(Nodes = List(Word(Title)) & Word = PartName(PlaceChange))
+               & Title = Title("New0{PartName(PlaceChange)}0{Title}")
+             )
+        then PartLaws(
+               HasOneCondition
+               & EarlierChanges = (EarlierChanges then PlaceChange)
+               & PlaceChanges = Skipped(PlaceChanges & 1)
+               & Title
+             )
+    when First(PlaceChanges) = PlaceChange & HasOneCondition = False & IsFirstChange
+  PartLaws = List() when First(PlaceChanges) = Nothing
+
+EasedLaw = Law
+HasOneCondition = Bool
+
+HasOneCondition & Law & PartName & Title -> PartLaw
+  PartLaw = Law(
+    Law = EasedLaw(HasOneCondition & Law)
+    & Acts = False
+    & Fact = Word(Title)
+    & Meaning = Called(Given = MeaningNode(Law) & Word = PartName)
+  )
+
+HasOneCondition & Law -> EasedLaw
+  EasedLaw = Law when HasOneCondition = False
+  EasedLaw = Law(Law & Condition = Nothing) when HasOneCondition
+
+HasOneCondition & PartChanges & Title & View & WholeChanges -> RenewedValue | Fault
+  Fault = Fault(Message = "`{Title}` changes twice here" & Node = Word(Title))
+    when ((HasOneCondition & Length(WholeChanges) != 1) | Length(PartChanges) != 0)
+      & Length(WholeChanges) != 0
+  RenewedValue
+    = PartLaws(HasOneCondition & EarlierChanges = List() & PlaceChanges = PartChanges & Title)
+        then Law(
+               Acts = False
+               & Condition = Nothing
+               & Fact = Word("New0{Title}")
+               & Meaning = RebuiltRecord(PlaceChanges = PartChanges & Title & View)
+             )
+    when Length(WholeChanges) = 0
+  RenewedValue
+    = WholeLaws(HasOneCondition & PlaceChanges = WholeChanges & Title & View)
+        then UnchangedWhole(HasOneCondition & PlaceChanges = WholeChanges & Title & View)
+    when (HasOneCondition = False | Length(WholeChanges) = 1)
+      & Length(PartChanges) = 0
+      & Length(WholeChanges) != 0
+
+HasOneCondition & PlaceChanges & Title & View -> UnchangedWhole
+  UnchangedWhole = List() when Contains(Titles(View) & Contained = Title) = False | HasOneCondition
+  UnchangedWhole = UnchangedLaws(Laws = ChangeLaws(PlaceChanges) & Node = Word(Title) & Title = Title("New0{Title}"))
+    when Contains(Titles(View) & Contained = Title) & HasOneCondition = False
+
+HasOneCondition & PlaceChanges & Title & View -> WholeLaws | Fault
+  WholeLaws
+    = Law(
+          Law = EasedLaw(HasOneCondition & Law(PlaceChange))
+          & Acts = False
+          & Fact = Word("New0{Title}")
+          & Meaning = NewValue(Node = MeaningNode(Law(PlaceChange)) & Title & View)
+        )
+        then WholeLaws(HasOneCondition & PlaceChanges = Skipped(PlaceChanges & 1) & Title & View)
+    when First(PlaceChanges) = PlaceChange
+  WholeLaws = List() when First(PlaceChanges) = Nothing
+
+IsFirstChange = Bool
+IsPartList = Bool
+LabelledParts = List(Node)
+
+Law -> ConditionNode
+  ConditionNode = Node when Condition(Law) = Node
+  ConditionNode = Word("") when Condition(Law) = Nothing
+
+LawConditions = List(Node)
+
+Laws & Node & Title -> UnchangedLaws
+  UnchangedLaws = List(
+    Law(
+      Acts = False
+      & Condition = AllOf(Nodes = Negations(Nodes = LawConditions(Laws)))
+      & Fact = Word(Title)
+      & Meaning = Node
+    )
+  )
+    when Length(LawConditions(Laws)) = Length(Laws) & Length(Laws) != 0
+  UnchangedLaws = List() when Length(LawConditions(Laws)) != Length(Laws) | Length(Laws) = 0
+
+Laws -> LawConditions
+  LawConditions = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then Node when Condition(Law) = Node
+        List = List when Condition(Law) = Nothing
+      )
+  )
+
+NewPart = Node
+NewParts = List(Node)
+NewValue = Node
+NewValueLaws = List(Law)
+
+Node & Nodes -> LabelledParts
+  LabelledParts
+    = Taken(Nodes & Length(Nodes) - 1)
+        then Called(
+               Given = Lone(Nodes = FlatNodes(Node))
+               & Word = Head(Node = Lone(Nodes = Skipped(Nodes & Length(Nodes) - 1)))
+             )
+        then Skipped(FlatNodes(Node) & 1)
+
+Node & Title & View -> NewValue | Fault
+  NewValue = Asked(Nodes = LabelledParts(Comparison) & Word = SourceTitle(FoundRows(View) & Title))
+    when IsPartList(Comparison) & Node = Comparison
+  NewValue = Asked(Nodes = Together & Word = SourceTitle(FoundRows(View) & Title))
+    when Node = Together
+  NewValue = Node when Node = Change
+  NewValue = WholeValue(Node & Title & View) when IsPartList(Comparison) = False & Node = Comparison
+  NewValue = WholeValue(Node & Title & View) when Node != (Change | Comparison | Together)
+
+Node & Title & View -> WholeValue | Fault
+  Fault = Fault(Message = "a `{SourceTitle(FoundRows(View) & Title)}` is made of its parts" & Node)
+    when Contains(Titles(View) & Contained = Title) = False
+  WholeValue = Node when Contains(Titles(View) & Contained = Title)
+
+Nodes -> WithoutRepeats
+  WithoutRepeats = Folded(
+    Nodes
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Node when Skipped(List & Length(List) - 1) != List(Node)
+        List = List when Skipped(List & Length(List) - 1) = List(Node)
+      )
+  )
+
+OwnChanges = List(PlaceChange)
+PartChanges = List(PlaceChange)
+PartLaw = Law
+PartLaws = List(Law)
+
+PartName & PlaceChanges -> SamePartChanges
+  SamePartChanges = Filtered(PlaceChanges & Text(PartName(PlaceChange)) = PartName)
+
+PlaceChange & Title -> NewPart
+  NewPart = Called(Given = Word("New0{PartName(PlaceChange)}0{Title}") & Word = PartName(PlaceChange))
+
+PlaceChanges & Title & View -> RebuiltRecord
+  RebuiltRecord = Asked(
+    Nodes = Arranged(
+      Glossary(View)
+      & Kinds = Components(Glossary(View) & Kind = Simple(Title = SourceTitle(FoundRows(View) & Title)))
+      & Nodes = NewParts(PlaceChanges & Title)
+      & Record = Word(Title)
+      & Scope = ViewScope(View)
+    )
+    & Word = SourceTitle(FoundRows(View) & Title)
+  )
+
+PlaceChanges & Title -> NewParts
+  NewParts = Folded(
+    PlaceChanges
+    & List(Node)()
+    & (List(Node) & PlaceChange -> List(Node)
+        List = List then NewPart(PlaceChange & Title)
+          when Contains(Contained = NewPart(PlaceChange & Title) & List) = False
+        List = List when Contains(Contained = NewPart(PlaceChange & Title) & List)
+      )
+  )
+
+PlaceChanges & Title -> OwnChanges
+  OwnChanges = Filtered(PlaceChanges & Title(OwnerName(PlaceChange)) = Title)
+
+PlaceChanges -> ChangeLaws
+  ChangeLaws = List(PlaceChanges & (PlaceChange -> Law = Law(PlaceChange)))
+
+PlaceChanges -> ConditionNodes
+  ConditionNodes = List(ChangeLaws(PlaceChanges) & (Law -> Node = ConditionNode(Law)))
+
+PlaceChanges -> HasOneCondition
+  HasOneCondition = (Length(WithoutRepeats(Nodes = ConditionNodes(PlaceChanges))) <= 1)
+
+PlaceChanges -> PartChanges
+  PartChanges = Filtered(PlaceChanges & PartName(PlaceChange) != "")
+
+PlaceChanges -> WholeChanges
+  WholeChanges = Filtered(PlaceChanges & PartName(PlaceChange) = "")
+
+RebuiltRecord = Node
+RenewedValue = List(Law)
+SamePartChanges = List(PlaceChange)
+UnchangedLaws = List(Law)
+UnchangedWhole = List(Law)
+WholeChanges = List(PlaceChange)
+WholeLaws = List(Law)
+WholeValue = Node
+WithoutRepeats = List(Node)

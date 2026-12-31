@@ -1,5 +1,5 @@
 Bay & Bays & Bundle & Bundles & Foremost from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 IsKnot = Bool
 Knot = Text
@@ -19,9 +19,9 @@ Text -> Twists
   )
 
 Texts -> Knot
-  Knot = ":{Joint(Mark = " " & Texts)}"
+  Knot = ":{JoinedText(Mark = " " & Texts)}"
 
 Texts -> Rope
-  Rope = Joint(Mark = "," & Texts)
+  Rope = JoinedText(Mark = "," & Texts)
 
 Twists = List(Text)

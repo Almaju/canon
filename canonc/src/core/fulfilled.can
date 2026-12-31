@@ -1,6 +1,6 @@
 AnswerKind & AnswerName & Glossary & InputKinds & IsEntry & Kind & Kinds & Title & Underlying from kinds
 Arrow & Body & Expr & Inputs & Item & Operand & Operation & Parameters & Quoted & Signature & Steps & Type & Typedef from canonc
-Casts & Decision & State from decision
+Decision & RoledLaws & State from decision
 Fault & Message & Named & Node & Passage from written
 
 Abrupt = Traces
@@ -102,13 +102,13 @@ IsIdle = Bool
 IsShowing = Bool
 
 Item & Passage & Setting -> Lived
-  Decision = Decision(Casts = Heeding & Setting & State(Passage))
+  Decision = Decision(RoledLaws = Heeding & Setting & State(Passage))
     when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
   Lived = Fulfilled(
     Statements = List(Inhabited(Body(Decision) & Item))
     & Traces = (Traces(Decision)
          then Abrupt(Glossary(Setting) & Passage & Traces(Decision))
-         then Needless(Casts = Heeding & Decision & Passage & Setting & State(Passage)))
+         then Needless(RoledLaws = Heeding & Decision & Passage & Setting & State(Passage)))
   )
     when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
   Lived = Fulfilled(Statements = List(Item) & Traces = List(Trace(Fault)))

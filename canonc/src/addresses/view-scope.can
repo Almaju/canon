@@ -1,0 +1,14 @@
+Binding & Bindings & Divisors & IsLenient & Kind & Notes & Scope & Simple & Title from kinds
+
+View -> ViewScope
+  ViewScope = Scope(
+    Bindings = List(
+      (Titles(View) then Title("Request") then Title("RouteAsked") then Title("RouteBody"))
+      & (Title -> Binding = Binding(Kind = Simple(Title) & Title))
+    )
+    & Divisors = List()
+    & IsLenient = False
+    & Notes = List()
+  )
+
+ViewScope = Scope

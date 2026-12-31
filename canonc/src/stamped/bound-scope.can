@@ -14,12 +14,12 @@ StampScope & Type -> BoundScope
         & Value = Spelling(Type = PlainForm(Type))
       )
   )
-    when IsGenericName(Atlas(StampScope) & Title(Type)) & Length(Types(Type)) != 0
+    when IsGenericName(StampTables(StampScope) & Title(Type)) & Length(Types(Type)) != 0
   BoundScope = StampScope(
     StampScope
     & NamedValues = Inserted(Key = Title(Type) & Map = NamedValues(StampScope) & Value = PlainForm(Type))
   )
-    when IsGenericName(Atlas(StampScope) & Title(Type)) = False & Length(Types(Type)) != 0
+    when IsGenericName(StampTables(StampScope) & Title(Type)) = False & Length(Types(Type)) != 0
 
 StampScope & Types -> BoundScope
   BoundScope = Folded(Types & StampScope & (StampScope & Type -> StampScope = BoundScope(StampScope & Type)))

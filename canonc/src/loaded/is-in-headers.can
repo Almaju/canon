@@ -1,0 +1,33 @@
+Declared & Example & Item & Items & Node & Nodes & Passage from written
+Mentions from decision
+Title from kinds
+
+IsInHeaders = Bool
+
+Items & Text -> IsInHeaders
+  IsInHeaders = (Length(
+     Filtered(
+       Items
+       & (Item -> Bool
+           Bool = Contains(
+             Contained = Text
+             & NodeMentions(Nodes = (Inputs(Passage) then Answers(Passage)))
+           )
+             when Item = Passage
+           Bool = Contains(Contained = Text & NodeMentions(Nodes = List(Node(Declared))))
+             when Item = Declared
+           Bool = False when Item = Example
+         )
+     )
+   ) != 0)
+
+NodeMentions = List(Text)
+
+Nodes -> NodeMentions
+  NodeMentions = Folded(
+    Nodes
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List then List(Mentions(Node) & (Title -> Text = Text(Title)))
+      )
+  )

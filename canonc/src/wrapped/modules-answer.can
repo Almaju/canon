@@ -1,10 +1,10 @@
 Code & Hexed & Sleeved from canonc
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 LibraryText from shipping
 
 Code & LibraryText -> ModulesAnswer
   Exports = Filtered(ExportLines(Code) & StartsWith(Text & "[callback]") = False)
-  ModulesAnswer = "{Sleeved(Text = Hexed(Code))}{Sleeved(Text = Joint(Mark = " " & Texts = WitInterfaces))}{
+  ModulesAnswer = "{Sleeved(Text = Hexed(Code))}{Sleeved(Text = JoinedText(Mark = " " & Texts = WitInterfaces))}{
     Sleeved(Text = PackedTexts(Texts = ImportLines(Code)))
   }{Sleeved(Text = PackedTexts(Texts = Exports))}{Sleeved(Text(LibraryText))}"
   WitInterfaces
@@ -18,6 +18,6 @@ ModulesAnswer = Text
 PackedTexts = Text
 
 Texts -> PackedTexts
-  PackedTexts = Joint(Mark = "" & Texts = List(Texts & (Text -> Text = Text(Sleeved))))
+  PackedTexts = JoinedText(Mark = "" & Texts = List(Texts & (Text -> Text = Text(Sleeved))))
 
 WitInterfaces = List(Text)

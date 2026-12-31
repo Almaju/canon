@@ -1,246 +1,278 @@
-Answers & Asked & Choice & Comparison & Condition & Declared & Flat & Head & Inner & Joint & Mark & Node & Passage & Side & Sides & Table & Texts & Together & Word from written
+Answers & Asked & ChildNodes & Choice & Comparison & Condition & Declared & FlatText & Head & JoinedText & Mark & Node & Passage & Side & Sides & Table & Texts & Together & Word from written
 Nth from canonc
 
+AnswerCode = Html
 Article = Text
-Bared = Node
-Bounded = Html
-Clauses = List(Node)
+BoundText = Html
 
-Comparison & Declared -> Rendering
-  Rendering = ""
-    when (Flank(Comparison & Nth = 1) != Text(Named(Declared))
-         | IsFigure(Text = Flank(Comparison & Nth = 2)) = False
-         | IsFigure(Text = Flat(Node = Subject(Comparison))) = False)
-      & Signs(Comparison) = "<=,<="
-  Rendering = ""
-    when (Flat(Node = Subject(Comparison)) != Text(Named(Declared))
-         | IsFigure(Text = Flank(Comparison & Nth = 1)) = False)
-      & Signs(Comparison) != "<=,<="
-  Rendering = "between"
-    when Flank(Comparison & Nth = 1) = Text(Named(Declared))
-      & IsFigure(Text = Flank(Comparison & Nth = 2))
-      & IsFigure(Text = Flat(Node = Subject(Comparison)))
-      & Signs(Comparison) = "<=,<="
-  Rendering = Tongue(Signs(Comparison))
-    when Flat(Node = Subject(Comparison)) = Text(Named(Declared))
-      & IsFigure(Text = Flank(Comparison & Nth = 1))
-      & Signs(Comparison) != "<=,<="
+Comparison & Declared -> ComparisonWords
+  ComparisonWords = ""
+    when (FlatText(Node = Subject(Comparison)) != Text(Named(Declared))
+         | IsNumber(Text = SideText(Comparison & Nth = 1)) = False)
+      & Operators(Comparison) != "<=,<="
+  ComparisonWords = ""
+    when (IsNumber(Text = FlatText(Node = Subject(Comparison))) = False
+         | IsNumber(Text = SideText(Comparison & Nth = 2)) = False
+         | SideText(Comparison & Nth = 1) != Text(Named(Declared)))
+      & Operators(Comparison) = "<=,<="
+  ComparisonWords = "between"
+    when IsNumber(Text = FlatText(Node = Subject(Comparison)))
+      & IsNumber(Text = SideText(Comparison & Nth = 2))
+      & Operators(Comparison) = "<=,<="
+      & SideText(Comparison & Nth = 1) = Text(Named(Declared))
+  ComparisonWords = OperatorWords(Operators(Comparison))
+    when FlatText(Node = Subject(Comparison)) = Text(Named(Declared))
+      & IsNumber(Text = SideText(Comparison & Nth = 1))
+      & Operators(Comparison) != "<=,<="
 
-Comparison & Nth -> Flank
-  Flank = Folded(
+Comparison & Nth -> SideText
+  SideText = Folded(
     Taken(Skipped(Sides(Comparison) & Nth - 1) & 1)
     & ""
-    & (Side & Text -> Text = Flat(Node(Side)))
+    & (Side & Text -> Text = FlatText(Node(Side)))
   )
 
-Comparison -> Signs
-  Signs = Joint(Mark = "," & Texts = List(Sides(Comparison) & (Side -> Text = Text(Operator(Side)))))
+Comparison -> Operators
+  Operators = JoinedText(Mark = "," & Texts = List(Sides(Comparison) & (Side -> Text = Text(Operator(Side)))))
 
-Condition -> Clauses
-  Clauses = List() when Condition = Nothing
-  Clauses = List(Node) when Condition = Node & Node != Together
-  Clauses = Together when Condition = Node & Node = Together
+ComparisonWords = Text
 
-Declared & Desk & Node -> Bounded
-  Bounded = Html(
-    "from {Figure(Declared & Text = Flat(Node = Subject(Comparison)))} to {
-      Figure(Declared & Text = Flank(Comparison & Nth = 2))
+Condition -> Conditions
+  Conditions = List() when Condition = Nothing
+  Conditions = List(Node) when Condition = Node & Node != Together
+  Conditions = Together when Condition = Node & Node = Together
+
+Conditions = List(Node)
+Conjunction = Text
+
+Conjunction & ListedItems -> Enumerated
+  Enumerated = Html(
+    "{JoinedText(Mark = ", " & Texts = Taken(ItemTexts & Length(ItemTexts) - 1))} {Conjunction} {
+      JoinedText(Mark = "" & Texts = Skipped(ItemTexts & Length(ItemTexts) - 1))
     }"
   )
-    when Node = Comparison & Rendering(Comparison & Declared) = "between"
-  Bounded = Html("where {Coded(Desk & Script = Flat(Node))}")
-    when Node = Comparison & Rendering(Comparison & Declared) = ""
-  Bounded = Html("where {Coded(Desk & Script = Flat(Node))}") when Node != Comparison
-  Bounded = Html("{Rendering(Comparison & Declared)} {Figure(Declared & Text = Flank(Comparison & Nth = 1))}")
-    when Node = Comparison & Rendering(Comparison & Declared) != ("" | "between")
+    when Length(ItemTexts) > 1
+  Enumerated = Html(JoinedText(Mark = "" & Texts = ItemTexts)) when Length(ItemTexts) <= 1
+  ItemTexts = List(ListedItems & (Html -> Text = Text(Html)))
 
-Declared & Desk -> Limited
-  Limited = Html(
+Declared & Int -> IsCharacter
+  IsCharacter = (32 < Int < 127 & Head(Node(Declared)) = "Byte")
+
+Declared & Node & Page -> BoundText
+  BoundText = Html(
+    "from {NumberText(Declared & Text = FlatText(Node = Subject(Comparison)))} to {
+      NumberText(Declared & Text = SideText(Comparison & Nth = 2))
+    }"
+  )
+    when ComparisonWords(Comparison & Declared) = "between" & Node = Comparison
+  BoundText = Html(
+    "{ComparisonWords(Comparison & Declared)} {
+      NumberText(Declared & Text = SideText(Comparison & Nth = 1))
+    }"
+  )
+    when ComparisonWords(Comparison & Declared) != ("" | "between") & Node = Comparison
+  BoundText = Html("where {InlineCode(Page & CodeText = FlatText(Node))}")
+    when ComparisonWords(Comparison & Declared) = "" & Node = Comparison
+  BoundText = Html("where {InlineCode(Page & CodeText = FlatText(Node))}") when Node != Comparison
+
+Declared & Package -> IsHiddenAlias
+  IsHiddenAlias
+    = (IsAlias(Node(Declared))
+         & Length(Conditions(Condition(Declared))) = 0
+         & Value(Key = Text(Named(Declared)) & Map = InnerSteps(Package)) != Nothing)
+
+Declared & Page -> Described
+  Described = Html(
+    "{Described(Page & Node = Unaliased(Node(Declared) & Package(Page)))}{Limits(Declared & Page)}"
+  )
+    when HasShape(Package(Page) & Title = Text(Named(Declared)))
+  Described = Html("nothing more: its name says it all")
+    when HasShape(Package(Page) & Title = Text(Named(Declared))) = False
+
+Declared & Page -> Limits
+  Limits = Html(
     " {
       Enumerated(
-        Linking = "and"
-        & Sayings = List(Clauses(Condition(Declared)) & (Node -> Html = Bounded(Declared & Desk & Node)))
+        Conjunction = "and"
+        & ListedItems = List(Conditions(Condition(Declared)) & (Node -> Html = BoundText(Declared & Page & Node)))
       )
     }"
   )
-    when Length(Clauses(Condition(Declared))) != 0
-  Limited = Html("") when Length(Clauses(Condition(Declared))) = 0
+    when Length(Conditions(Condition(Declared))) != 0
+  Limits = Html("") when Length(Conditions(Condition(Declared))) = 0
 
-Declared & Desk -> Worded
-  Worded = Html("nothing more: its name says it all")
-    when IsTelling(Shelf(Desk) & Title = Text(Named(Declared))) = False
-  Worded = Html("{Worded(Desk & Node = Bared(Node(Declared) & Shelf(Desk)))}{Limited(Declared & Desk)}")
-    when IsTelling(Shelf(Desk) & Title = Text(Named(Declared)))
+Declared & Text -> NumberText
+  NumberText = "{Text} ({Text(Byte = Int)})" when Int(Text) = Int & IsCharacter(Declared & Int)
+  NumberText = Text when Int(Text) = Int & IsCharacter(Declared & Int) = False
+  NumberText = Text when Int(Text) = MalformedInt
 
-Declared & Int -> IsLettered
-  IsLettered = (32 < Int < 127 & Head(Node(Declared)) = "Byte")
+Described = Html
+Enumerated = Html
+Explained = Html
+FullDescription = Html
+HasShape = Bool
+InputNodes = List(Node)
+InputsText = Html
+IsAlias = Bool
+IsCharacter = Bool
+IsHiddenAlias = Bool
+IsNumber = Bool
+ItemTexts = List(Text)
+Limits = Html
+ListedItems = List(Html)
 
-Declared & Shelf -> IsPrivate
-  IsPrivate
-    = (IsAlias(Node(Declared))
-         & Length(Clauses(Condition(Declared))) = 0
-         & Value(Key = Text(Named(Declared)) & Map = Undergone(Shelf)) != Nothing)
+Node & Package -> Unaliased
+  Unaliased = Node
+    when (IsHiddenAlias(Declared & Package) = False | Node != Word)
+      & Value(Key = Head(Node) & Map = Declarations(Package)) = Declared
+  Unaliased = Node when Value(Key = Head(Node) & Map = Declarations(Package)) = Nothing
+  Unaliased = Unaliased(Node = Node(Declared) & Package)
+    when IsHiddenAlias(Declared & Package)
+      & Node = Word
+      & Value(Key = Head(Node) & Map = Declarations(Package)) = Declared
 
-Declared & Text -> Figure
-  Figure = "{Text} ({Text(Byte = Int)})" when Int(Text) = Int & IsLettered(Declared & Int)
-  Figure = Text when Int(Text) = Int & IsLettered(Declared & Int) = False
-  Figure = Text when Int(Text) = MalformedInt
-
-Desk & Node -> Expanded
-  Expanded = Html("{Worded(Desk & Node)} ({Worded(Declared & Desk)})")
-    when IsTelling(Shelf(Desk) & Title = Head(Node))
-      & Value(Key = Head(Node) & Map = Stock(Shelf(Desk))) = Declared
-  Expanded = Worded(Desk & Node)
-    when IsTelling(Shelf(Desk) & Title = Head(Node))
-      & Value(Key = Head(Node) & Map = Stock(Shelf(Desk))) = Nothing
-  Expanded = Worded(Desk & Node) when IsTelling(Shelf(Desk) & Title = Head(Node)) = False
-
-Desk & Node -> Worded
-  Worded = Coded(Desk & Script = Flat(Node))
-    when Node != (Asked | Choice | Passage | Table | Together | Word)
-  Worded = Enumerated(Linking = "and" & Sayings = List(Together & (Node -> Html = Worded(Desk & Node))))
+Node & Page -> Described
+  Described = Enumerated(
+    Conjunction = "and"
+    & ListedItems = List(Together & (Node -> Html = Described(Page & Node)))
+  )
     when Node = Together
-  Worded = Enumerated(Linking = "or" & Sayings = List(Choice & (Node -> Html = Worded(Desk & Node))))
+  Described = Enumerated(
+    Conjunction = "or"
+    & ListedItems = List(Choice & (Node -> Html = Described(Page & Node)))
+  )
     when Node = Choice
-  Worded = Html(
+  Described = Html(
     "a list of {
-      Coded(
-        Desk
-        & Script = Joint(Mark = " & " & Texts = List(Inner(Node) & (Node -> Text = Flat(Node))))
+      InlineCode(
+        Page
+        & CodeText = JoinedText(
+            Mark = " & "
+            & Texts = List(ChildNodes(Node) & (Node -> Text = FlatText(Node)))
+          )
       )
     }"
   )
     when Head(Node) = "List" & Node = Asked
-  Worded = Html("a passage {Coded(Desk & Script = Flat(Node))}") when Node = (Passage | Table)
-  Worded = Html("nothing") when Head(Node) = "Nothing" & Node = Word
-  Worded = Html("{Article(Title = Head(Node))}{Coded(Desk & Script = Flat(Node))}")
+  Described = Html("a passage {InlineCode(Page & CodeText = FlatText(Node))}")
+    when Node = (Passage | Table)
+  Described = Html("nothing") when Head(Node) = "Nothing" & Node = Word
+  Described = Html("{Article(Title = Head(Node))}{InlineCode(Page & CodeText = FlatText(Node))}")
     when Head(Node) != "List" & Node = Asked
-  Worded = Html("{Article(Title = Head(Node))}{Coded(Desk & Script = Flat(Node))}")
+  Described = Html("{Article(Title = Head(Node))}{InlineCode(Page & CodeText = FlatText(Node))}")
     when Head(Node) != "Nothing" & Node = Word
+  Described = InlineCode(Page & CodeText = FlatText(Node))
+    when Node != (Asked | Choice | Passage | Table | Together | Word)
 
-Desk & Offer -> Goal
-  Goal = Coded(
-    Desk
-    & Script = Joint(
-        Mark = ""
-        & Texts = List(Taken(Answers(Passage(Offer)) & 1) & (Node -> Text = Flat(Node)))
-      )
-  )
-
-Desk & Offer -> Sentence
-  Goal = Goal(Desk & Offer)
-  Offering = Enumerated(Linking = "and" & Sayings = List(Needs(Offer) & (Node -> Html = Worded(Desk & Node))))
-  Prompting = "Give nothing, get " when Length(Needs(Offer)) = 0
-  Prompting = "Give {Offering}, " when IsReturning(Offer) & Length(Needs(Offer)) != 0
-  Prompting = "Give {Offering}, get " when IsReturning(Offer) = False & Length(Needs(Offer)) != 0
-  Sentence = Html("{Prompting}the {Goal} comes back{Spared(Desk & Offer)}.") when IsReturning(Offer)
-  Sentence = Html("{Prompting}{Article(Title = Text(Outcome(Offer)))}{Goal}{Spared(Desk & Offer)}.")
-    when IsReturning(Offer) = False
-
-Desk & Offer -> Spared
-  Losings = Joint(Mark = "," & Texts = Refusals(Offer))
-  Spared = "" when Losings = ""
-  Spared = ", or nothing if there is none" when Losings = "Nothing"
-  Spared = ", or {
-    Enumerated(
-      Linking = "or"
-      & Sayings = List(Refusals(Offer) & (Text -> Html = Losing(Desk & Text)))
-    )
-  } if it fails"
-    when Losings != ("" | "Nothing")
-
-Desk & Text -> Losing
-  Losing = Html("nothing") when Text = "Nothing"
-  Losing = Html("{Article(Title = Text)}{Coded(Desk & Script = Text)}") when Text != "Nothing"
-
-Desk & Title -> Meant
-  Meant = Enumerated(Linking = "or" & Sayings = List(Choice & (Node -> Html = Expanded(Desk & Node))))
-    when Node(Declared) = Choice & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
-  Meant = Html("") when Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
-  Meant = Worded(Declared & Desk)
-    when Node(Declared) != Choice & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
-
-Enumerated = Html
-Expanded = Html
-Figure = Text
-Flank = Text
-Goal = Html
-IsAlias = Bool
-IsFigure = Bool
-IsLettered = Bool
-IsPrivate = Bool
-IsReturning = Bool
-IsTelling = Bool
-Limited = Html
-Linking = Text
-
-Linking & Sayings -> Enumerated
-  Enumerated = Html(
-    "{Joint(Mark = ", " & Texts = Taken(Voices & Length(Voices) - 1))} {Linking} {
-      Joint(Mark = "" & Texts = Skipped(Voices & Length(Voices) - 1))
-    }"
-  )
-    when Length(Voices) > 1
-  Enumerated = Html(Joint(Mark = "" & Texts = Voices)) when Length(Voices) <= 1
-  Voices = List(Sayings & (Html -> Text = Text(Html)))
-
-Losing = Html
-Losings = Text
-Meant = Html
-Needs = List(Node)
-
-Node & Shelf -> Bared
-  Bared = Bared(Node = Node(Declared) & Shelf)
-    when IsPrivate(Declared & Shelf)
-      & Node = Word
-      & Value(Key = Head(Node) & Map = Stock(Shelf)) = Declared
-  Bared = Node
-    when (IsPrivate(Declared & Shelf) = False | Node != Word)
-      & Value(Key = Head(Node) & Map = Stock(Shelf)) = Declared
-  Bared = Node when Value(Key = Head(Node) & Map = Stock(Shelf)) = Nothing
+Node & Page -> FullDescription
+  FullDescription = Described(Page & Node)
+    when HasShape(Package(Page) & Title = Head(Node))
+      & Value(Key = Head(Node) & Map = Declarations(Package(Page))) = Nothing
+  FullDescription = Described(Page & Node) when HasShape(Package(Page) & Title = Head(Node)) = False
+  FullDescription = Html("{Described(Page & Node)} ({Described(Declared & Page)})")
+    when HasShape(Package(Page) & Title = Head(Node))
+      & Value(Key = Head(Node) & Map = Declarations(Package(Page))) = Declared
 
 Node -> IsAlias
   IsAlias = (Head(Node) != "Nothing") when Node = Word
   IsAlias = False when Node != Word
 
-Offer -> IsReturning
-  IsReturning = Contains(Asks(Offer) & Text(Outcome(Offer)))
+NumberText = Text
+OperatorWords = Text
+Operators = Text
 
-Offer -> Needs
-  Needs = Filtered(Inputs(Passage(Offer)) & Head(Node) != "Nothing")
+Operators -> OperatorWords
+  OperatorWords = "" when Operators != ("!=" | "<" | "<=" | "=" | ">" | ">=")
+  OperatorWords = "at least" when Operators = ">="
+  OperatorWords = "at most" when Operators = "<="
+  OperatorWords = "equal to" when Operators = "="
+  OperatorWords = "less than" when Operators = "<"
+  OperatorWords = "more than" when Operators = ">"
+  OperatorWords = "other than" when Operators = "!="
 
-Offering = Html
-Prompting = Text
-Rendering = Text
-Sayings = List(Html)
+Package & Title -> HasShape
+  HasShape = (Head(Node(Declared)) != "Nothing")
+    when Value(Key = Text(Title) & Map = Declarations(Package)) = Declared
+  HasShape = False when Value(Key = Text(Title) & Map = Declarations(Package)) = Nothing
+
+Page & Signature -> AnswerCode
+  AnswerCode = InlineCode(
+    Page
+    & CodeText = JoinedText(
+        Mark = ""
+        & Texts = List(Taken(Answers(Passage(Signature)) & 1) & (Node -> Text = FlatText(Node)))
+      )
+  )
+
+Page & Signature -> RefusalsText
+  RefusalList = JoinedText(Mark = "," & Texts = Refusals(Signature))
+  RefusalsText = "" when RefusalList = ""
+  RefusalsText = ", or nothing if there is none" when RefusalList = "Nothing"
+  RefusalsText = ", or {
+    Enumerated(
+      Conjunction = "or"
+      & ListedItems = List(Refusals(Signature) & (Text -> Html = RefusalText(Page & Text)))
+    )
+  } if it fails"
+    when RefusalList != ("" | "Nothing")
+
+Page & Signature -> Sentence
+  AnswerCode = AnswerCode(Page & Signature)
+  InputsText = Enumerated(
+    Conjunction = "and"
+    & ListedItems = List(InputNodes(Signature) & (Node -> Html = Described(Page & Node)))
+  )
+  Sentence = Html(
+    "{SentenceStart}{Article(Title = Text(AnswerName(Signature)))}{AnswerCode}{
+      RefusalsText(Page & Signature)
+    }."
+  )
+    when ReturnsInput(Signature) = False
+  Sentence = Html("{SentenceStart}the {AnswerCode} comes back{RefusalsText(Page & Signature)}.")
+    when ReturnsInput(Signature)
+  SentenceStart = "Give nothing, get " when Length(InputNodes(Signature)) = 0
+  SentenceStart = "Give {InputsText}, "
+    when Length(InputNodes(Signature)) != 0 & ReturnsInput(Signature)
+  SentenceStart = "Give {InputsText}, get "
+    when Length(InputNodes(Signature)) != 0 & ReturnsInput(Signature) = False
+
+Page & Text -> RefusalText
+  RefusalText = Html("nothing") when Text = "Nothing"
+  RefusalText = Html("{Article(Title = Text)}{InlineCode(Page & CodeText = Text)}")
+    when Text != "Nothing"
+
+Page & Title -> Explained
+  Explained = Described(Declared & Page)
+    when Node(Declared) != Choice
+      & Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Declared
+  Explained = Enumerated(
+    Conjunction = "or"
+    & ListedItems = List(Choice & (Node -> Html = FullDescription(Page & Node)))
+  )
+    when Node(Declared) = Choice
+      & Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Declared
+  Explained = Html("") when Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Nothing
+
+RefusalList = Text
+RefusalText = Html
+RefusalsText = Text
+ReturnsInput = Bool
 Sentence = Html
+SentenceStart = Text
+SideText = Text
 
-Shelf & Title -> IsTelling
-  IsTelling = (Head(Node(Declared)) != "Nothing")
-    when Value(Key = Text(Title) & Map = Stock(Shelf)) = Declared
-  IsTelling = False when Value(Key = Text(Title) & Map = Stock(Shelf)) = Nothing
+Signature -> InputNodes
+  InputNodes = Filtered(Inputs(Passage(Signature)) & Head(Node) != "Nothing")
 
-Signs = Text
+Signature -> ReturnsInput
+  ReturnsInput = Contains(InputNames(Signature) & Text(AnswerName(Signature)))
 
-Signs -> Tongue
-  Tongue = "" when Signs != ("!=" | "<" | "<=" | "=" | ">" | ">=")
-  Tongue = "at least" when Signs = ">="
-  Tongue = "at most" when Signs = "<="
-  Tongue = "equal to" when Signs = "="
-  Tongue = "less than" when Signs = "<"
-  Tongue = "more than" when Signs = ">"
-  Tongue = "other than" when Signs = "!="
-
-Spared = Text
-
-Text -> IsFigure
-  IsFigure = False when Int(Text) = MalformedInt
-  IsFigure = True when Int(Text) = Int
+Text -> IsNumber
+  IsNumber = False when Int(Text) = MalformedInt
+  IsNumber = True when Int(Text) = Int
 
 Title -> Article
   Article = "a " when Contains("AEIO" & Substring(Title & From = 1 & To = 1)) = False
   Article = "an " when Contains("AEIO" & Substring(Title & From = 1 & To = 1))
 
-Tongue = Text
-Voices = List(Text)
-Worded = Html
+Unaliased = Node

@@ -1,6 +1,6 @@
 Arm & Arms & Family & Held & Label & Shape from interfaces
-Dotless & Pascal & Title from checked
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
+LastWord & Pascal & Title from checked
 
 Arms & Int -> NthHeld
   NthHeld = Held(Arm) when At(Arms & Int) = Arm
@@ -32,7 +32,7 @@ PartTexts & Twin -> TwinCount
   TwinCount = Length(PartTexts) - Length(Filtered(PartTexts & Text != Text(Twin)))
 
 PartTexts -> TogetherText
-  TogetherText = Joint(Mark = " & " & Texts = NumberedParts(Int = 1 & PartTexts))
+  TogetherText = JoinedText(Mark = " & " & Texts = NumberedParts(Int = 1 & PartTexts))
 
 Shape -> WitChoices | Unbindable
   Unbindable = "anonymous type without a name"
@@ -53,7 +53,7 @@ Shape -> WitChoices | Unbindable
   WitChoices = List("List({ChoiceText(WitChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 1)))})")
     when Family(Shape) = "list" & Length(Arms(Shape)) = 1
   WitChoices = List("Text") when Family(Shape) = ("char" | "string")
-  WitChoices = List(Text(Pascal(Label = Dotless(Title = Family(Shape)))))
+  WitChoices = List(Text(Pascal(Label = LastWord(Title = Family(Shape)))))
     when Family(Shape)
       != ("bool"
             | "borrow"
@@ -85,7 +85,7 @@ Unbindable = Text
 WitChoices = List(Text)
 
 WitChoices -> ChoiceText
-  ChoiceText = Joint(Mark = " | " & Texts = WitChoices)
+  ChoiceText = JoinedText(Mark = " | " & Texts = WitChoices)
 
 WitChoices -> PartText
   PartText = "({ChoiceText(WitChoices)})" when Length(WitChoices) != 1

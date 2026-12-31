@@ -1,0 +1,141 @@
+Asked & Called & Given & Node & Nodes & Word from written
+Assignment & Components & FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Offered & Scope & Simple & Takers & Title & WantedKinds from kinds
+IsWhole & Lone from core
+State from decision
+
+Asked & Glossary & Kinds & State & WholeNode -> WithoutRepeats
+  KeptHeads = List(KeptNodes & (Node -> Text = Head(Kind = Inferred(Glossary & Node & Scope(State)))))
+  KeptNodes = Filtered(
+    Nodes(Asked)
+    & (Contains(
+           Contained = Node(WholeNode)
+           & Nodes = WrappedWhole(Glossary & Kinds & Node & State & Title(Word(Asked)))
+         ) = False
+         & Node != Node(WholeNode))
+  )
+  MissingKinds = Filtered(
+    Kinds
+    & (Contains(
+           Contained = Node(Asked(Nodes = List(WholeNode) & Word = Text(Head(Kind))))
+           & Nodes(Asked)
+         ) = False
+         & Contains(Contained = Text(Head(Kind)) & KeptHeads) = False)
+  )
+  UnmatchedNodes = Filtered(
+    KeptNodes
+    & Contains(
+        Contained = Head(Kind = Inferred(Glossary & Node & Scope(State)))
+        & List(Kinds & (Kind -> Text = Text(Head(Kind))))
+      ) = False
+  )
+  WithoutRepeats = Asked
+    when ((Length(MissingKinds) != 1 | Length(UnmatchedNodes) != 1) & Length(UnmatchedNodes) != 0)
+      | Length(KeptNodes) = 0
+  WithoutRepeats = Asked(Asked & Nodes = KeptNodes)
+    when Length(KeptNodes) != 0 & Length(KeptNodes) = Length(Kinds) & Length(UnmatchedNodes) = 0
+  WithoutRepeats = IfAccepted(
+    Asked
+    & Glossary
+    & Nodes = (Node(WholeNode)
+         then List(
+                KeptNodes
+                & (Node -> Node
+                    Node = Called(Given = Node & Word = Text(Head(Kind = FirstKind(Kinds = MissingKinds))))
+                      when Contains(Contained = Node & Nodes = UnmatchedNodes)
+                    Node = Node when Contains(Contained = Node & Nodes = UnmatchedNodes) = False
+                  )
+              ))
+    & State
+  )
+    when ((Length(KeptNodes) != Length(Kinds) & Length(UnmatchedNodes) = 0)
+         | (Length(MissingKinds) = 1 & Length(UnmatchedNodes) = 1))
+      & Length(KeptNodes) != 0
+
+Asked & Glossary & Nodes & State -> IfAccepted
+  Assignment = Assignment(
+    Glossary
+    & Offered
+    & WantedKinds = Components(Glossary & Kind = Simple(Title(Word(Asked))))
+  )
+  IfAccepted = Asked
+    when Assignment != Unfilled
+      | Takers(Glossary & Kinds = Offered & Title(Word(Asked))) != Nobody
+      | Takers(
+          Glossary
+          & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
+          & Title(Word(Asked))
+        ) != Nobody
+  IfAccepted = Asked(Asked & Nodes)
+    when Assignment = Unfilled
+      & Takers(Glossary & Kinds = Offered & Title(Word(Asked))) = Nobody
+      & Takers(
+          Glossary
+          & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
+          & Title(Word(Asked))
+        ) = Nobody
+  Offered = Kinds(Inferences(Glossary & Nodes & Scope(State)))
+
+Asked & Glossary & State -> WithoutRepeats
+  PartKinds = Components(Glossary & Kind = Simple(Title(Word(Asked))))
+  WholeNodes
+    = Filtered(
+          Nodes(Asked)
+          & IsWhole(Glossary & Kind = Inferred(Glossary & Node & Scope(State)) & Title(Word(Asked)))
+        )
+        then Folded(
+               Nodes(Asked)
+               & List(Node)()
+               & (List(Node) & Node -> List(Node)
+                   List
+                     = List
+                         then WrappedWhole(
+                                Glossary
+                                & Kinds = PartKinds
+                                & Node
+                                & State
+                                & Title(Word(Asked))
+                              )
+                 )
+             )
+  WithoutRepeats = Asked
+    when First(WholeNodes) = Nothing & Length(Nodes(Asked)) >= 2 & Length(PartKinds) >= 2
+  WithoutRepeats = Asked when Length(Nodes(Asked)) < 2 | Length(PartKinds) < 2
+  WithoutRepeats = WithoutRepeats(Asked & Kinds = PartKinds & Glossary & WholeNode = Node & State)
+    when First(WholeNodes) = Node & Length(Nodes(Asked)) >= 2 & Length(PartKinds) >= 2
+
+Glossary & Kinds & Node & State & Title -> WrappedWhole
+  WrappedWhole = List()
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
+      & IsWhole(
+          Glossary
+          & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
+          & Title
+        ) = False
+      & Length(Nodes(Asked)) = 1
+      & Node = Asked
+  WrappedWhole = List()
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds)) = False
+      & Length(Nodes(Asked)) = 1
+      & Node = Asked
+  WrappedWhole = List() when Length(Nodes(Asked)) != 1 & Node = Asked
+  WrappedWhole = List() when Node != Asked
+  WrappedWhole = List(Lone(Nodes(Asked)))
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
+      & IsWhole(
+          Glossary
+          & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
+          & Title
+        )
+      & Length(Nodes(Asked)) = 1
+      & Node = Asked
+
+IfAccepted = Asked
+KeptHeads = List(Text)
+KeptNodes = Nodes
+MissingKinds = Kinds
+PartKinds = Kinds
+UnmatchedNodes = Nodes
+WholeNode = Node
+WholeNodes = Nodes
+WithoutRepeats = Asked
+WrappedWhole = Nodes

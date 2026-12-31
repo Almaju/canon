@@ -1,6 +1,6 @@
 Arguments & Expr & Items & Number & Type & Types from canonc
 Counted & Packed & Piped & Worded from core
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 Abode = Expr
@@ -164,7 +164,10 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when (Silhouette != "01" & Silhouette != "010" & Silhouette != "10") | IsTold = False | Tenure = 0
   Resident = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))
-  Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident)))))
+  Silhouette = JoinedText(
+    Mark = ""
+    & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident))))
+  )
   Tenure = Tenancy(
     Bay = Foremost(
       Bays = Filtered(Bays(Bay = 2) & Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Notion = Resident)))

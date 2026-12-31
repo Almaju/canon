@@ -1,5 +1,5 @@
 FirstLine & LineRest & TextLines from horizon
-Joint & Mark & Texts & Unique from written
+JoinedText & Mark & Texts & Unique from written
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -92,7 +92,7 @@ FaultGroup -> GroupPiece
                  then "@#5.{BlockPlace(FaultBlock(SettledFault))}.3"
                  then "@#2.{BlockPlace(FaultBlock(SettledFault))}.5"
                  then "@={
-                        Joint(
+                        JoinedText(
                           Mark = "\n"
                           & Texts = List(FaultGroup & (SettledFault -> Text = Text(RankText(SettledFault))))
                         )
@@ -105,7 +105,10 @@ FaultGroup -> GroupPiece
 FaultGroups = List(FaultGroup)
 
 FaultGroups -> GroupLocations
-  GroupLocations = Joint(Mark = "\n" & Texts = List(FaultGroups & (FaultGroup -> Text = GroupLocation(FaultGroup))))
+  GroupLocations = JoinedText(
+    Mark = "\n"
+    & Texts = List(FaultGroups & (FaultGroup -> Text = GroupLocation(FaultGroup)))
+  )
 
 FaultGroups -> GroupedFaults
   GroupedFaults = Folded(
@@ -156,7 +159,7 @@ PlaceRows = List(Text)
 
 PlaceRows & ReportFaults -> FaultReport
   FaultReport = "" when First(ReportFaults) = Nothing
-  FaultReport = "{BlockPlace(FaultBlock(SettledFault))} {Joint(Mark = "" & Texts = Taken(PlaceRows & 1))} {
+  FaultReport = "{BlockPlace(FaultBlock(SettledFault))} {JoinedText(Mark = "" & Texts = Taken(PlaceRows & 1))} {
     FaultMessage(SettledFault)
   }\n{FaultReport(PlaceRows = Skipped(PlaceRows & 1) & ReportFaults = Skipped(ReportFaults & 1))}"
     when First(ReportFaults) = SettledFault

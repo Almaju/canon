@@ -1,0 +1,35 @@
+Import & Named from written
+Title from kinds
+
+BodySource & FileIndex & SourceFile & Title -> IsClarifying
+  IsClarifying
+    = (Contains(Text(BodySource) & "{Title} = ")
+         & Length(
+             Paths(
+               FileIndex
+               & Home(SourceFile)
+               & SourceFiles = ProjectFiles(SourceFiles = DeclaringFiles(FileIndex & Title))
+             )
+           ) > 1)
+
+ClarifyingNeeds = NeededNames
+
+FileIndex & Import & SourceFile -> ClarifyingNeeds
+  ClarifyingNeeds = List(
+    Filtered(
+      Names(Import)
+      & IsClarifying(FileIndex & BodySource(SourceFile) & Title(Named) & SourceFile)
+    )
+    & (Named -> NeededName = NeededName(Location(SourceFile) & Path(Import) & Title(Named)))
+  )
+
+FileIndex & SourceFile -> ClarifyingNeeds
+  ClarifyingNeeds = Folded(
+    Imports(SourceFile)
+    & ClarifyingNeeds = List(NeededName)()
+    & (ClarifyingNeeds & Import -> ClarifyingNeeds
+        = ClarifyingNeeds then ClarifyingNeeds(FileIndex & Import & SourceFile)
+      )
+  )
+
+IsClarifying = Bool

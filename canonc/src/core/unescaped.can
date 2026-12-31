@@ -1,4 +1,4 @@
-Fault & Flat & Message & Node & Quoted from written
+Fault & FlatText & Message & Node & Quoted from written
 Head & IsMarkup & Kind & KindText & Root & Wanted from kinds
 
 IsPlain = Bool
@@ -12,8 +12,8 @@ Kind & Node & Setting & Wanted -> Unescaped
          & Node != Quoted)
   Unescaped = List(
     Fault(
-      Message = "a `{KindText(Kind)}` is not `Html`: `Escaped({Flat(Node)})` shows it as a text, `Html({
-        Flat(Node)
+      Message = "a `{KindText(Kind)}` is not `Html`: `Escaped({FlatText(Node)})` shows it as a text, `Html({
+        FlatText(Node)
       })` takes it as it is"
       & Node
     )

@@ -1,0 +1,89 @@
+Arguments & Expr from canonc
+
+Arguments & Expr & Goal & Receiver & Registry -> AskedCall
+  AskedCall = AskedCall(
+    Arguments
+    & Expr
+    & Goal
+    & IsMakingGoal(Goal & Registry)
+    & IsAnswered(
+        Count = Length(Arguments)
+        & Goal
+        & Registry
+        & Titles = (Receiver then CaseTitlesOf(Expr & Registry))
+      )
+    & Receiver
+    & Registry
+  )
+
+Arguments & Expr & Goal & Registry -> AskedCall
+  AskedCall = AskedCall(Arguments & Expr & Goal & Receiver = TypeTitle(Expr & Registry) & Registry)
+
+AskedCall = Arguments & Expr & Goal & IsAnswered & IsMakingGoal & Receiver & Registry
+
+AskedCall -> GivenTitles
+  GivenTitles
+    = List(Receiver(AskedCall)) then TypeTitles(Arguments(AskedCall) & Registry(AskedCall))
+
+AskedCall -> IsKnown
+  IsKnown = (IsMakingGoal(AskedCall) & IsTakingAll(AskedCall)) | IsAnswered(AskedCall)
+
+AskedCall -> IsMadeAgain
+  IsMadeAgain
+    = (Goal(AskedCall) = Receiver(AskedCall)
+         & Length(Arguments(AskedCall)) != 0
+         & Length(Slots(Registry(AskedCall) & Title = Goal(AskedCall))) >= 2)
+
+AskedCall -> IsTakingAll
+  IsTakingAll
+    = (Goal(AskedCall) = ("Err" | "Ok" | "Some")
+         | Length(Arguments(AskedCall)) = 0
+         | Length(Slots(Registry(AskedCall) & Title = Goal(AskedCall))) >= 2)
+
+AskedCall -> NotGiven
+  NotGiven = List(
+    "nothing gives a `{Goal(AskedCall)}` from {
+      Linked(Mark = " and " & Texts = List(GivenTitles(AskedCall) & (Text -> Text = "a `{Text}`")))
+    }{Suggestion(AskedCall)}"
+  )
+    when Goal(AskedCall) != ("Eprint" | "Print") & Receiver(AskedCall) != "<unknown>"
+  NotGiven = List(
+    "the value piped into `{Goal(AskedCall)}` has no type the checker can name here — give it one with a relabel (`-> Type`) before the pipe"
+  )
+    when Receiver(AskedCall) = "<unknown>"
+  NotGiven = List("a `String` goes on `{StreamTitle(Goal(AskedCall))}`, not a `{Receiver(AskedCall)}`")
+    when Goal(AskedCall) = ("Eprint" | "Print") & Receiver(AskedCall) != "<unknown>"
+
+AskedCall -> Suggestion
+  IsKnownGoal
+    = (Arity(Registry(AskedCall) & Title = Goal(AskedCall)) = Arity
+         | IsChosen(Choices(Registry(AskedCall)) & Title = Goal(AskedCall))
+         | IsLibraryWord(Goal(AskedCall) & Registry(AskedCall)))
+  Suggestion = "" when IsKnownGoal
+  Suggestion = DidYouMean(Registry(AskedCall) & Title = Goal(AskedCall)) when IsKnownGoal = False
+
+Count & Goal & Registry & Titles -> IsAnswered
+  IsAnswered = (Length(Filtered(Titles & IsOffered(Count & Goal & Registry & Title = Text))) != 0)
+
+GivenTitles = List(Text)
+
+Goal & Registry -> IsMakingGoal
+  IsMakingGoal
+    = (IsChosen(Choices(Registry) & Title = Goal)
+           | IsDeclared(Declarations(Registry) & Title = Goal)
+           | IsScalar(Title = Goal))
+        & (IsLibraryWord(Goal & Registry) = False | Length(FullMakings(Goal & Registry)) != 0)
+
+Goal -> StreamTitle
+  StreamTitle = "Stderr" when Goal = "Eprint"
+  StreamTitle = "Stdout" when Goal != "Eprint"
+
+IsAnswered = Bool
+IsKnown = Bool
+IsKnownGoal = Bool
+IsMadeAgain = Bool
+IsMakingGoal = Bool
+IsTakingAll = Bool
+NotGiven = Claims
+StreamTitle = Text
+Suggestion = Text

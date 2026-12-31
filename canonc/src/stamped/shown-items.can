@@ -1,18 +1,18 @@
 Arguments & Arm & Arrow & Body & Bound & Call & Exponent & Expr & Field & Hole & Inputs & Item & Items & Match & Method & Named & Operand & Parameter & Parameters & Pattern & Patterns & Piece & Quoted & Returned & Signature & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
 Cored from core
-Earlier & Latest & Place & Spelling & Texts & Title from checked
+ExprBefore & LastStep & Place & Spelling & Texts & Title from checked
 Title from kinds
 
-Arrow & Atlas & StampLedger -> ShownLeft | Nothing
-  AskedValue = Earlier(Expr = LeftSide) when Latest(Expr = LeftSide) = Step & Step = Match
-  AskedValue = LeftSide when Latest(Expr = LeftSide) = Nothing
-  AskedValue = LeftSide when Latest(Expr = LeftSide) = Step & Step = (Call | Field | Method | Try)
-  LeftSide = Earlier(Expr = First(Body(Arrow)))
+Arrow & StampLedger & StampTables -> ShownLeft | Nothing
+  AskedValue = ExprBefore(Expr = LeftSide) when LastStep(Expr = LeftSide) = Step & Step = Match
+  AskedValue = LeftSide when LastStep(Expr = LeftSide) = Nothing
+  AskedValue = LeftSide when LastStep(Expr = LeftSide) = Step & Step = (Call | Field | Method | Try)
+  LeftSide = ExprBefore(Expr = First(Body(Arrow)))
   LeftStamp = StampedExpr(
     Expr = AskedValue
     & StampLedger
     & StampScope(
-        Atlas
+        StampTables
         & LetterBindings = Map(Text & Type)()
         & LocalNames = Map(Text & Text)()
         & NamedValues = Map(Text & Type)()
@@ -20,7 +20,7 @@ Arrow & Atlas & StampLedger -> ShownLeft | Nothing
       )
   )
   ShownLeft = ShownValue(
-    Atlas
+    StampTables
     & Expr(StampPart(LeftStamp))
     & StepsLeft = 3
     & Type = SaidType(StampPart(LeftStamp))
@@ -32,54 +32,69 @@ Arrow & Texts -> IsGivenAny
          & Length(SpreadTypes(Types = Inputs(Arrow))) = 1)
 
 AskedValue = Expr
+CaseFallback = Text
+CasePattern = Type
 
-Atlas & Expr & ShownCases & StepsLeft -> ShownMatch | Nothing
+Expr & ShownCases & StampTables & StepsLeft -> ShownMatch | Nothing
   IsAmiss = (Length(Filtered(ShownCases & CaseFallback(ShownCase) = "")) != 0)
   Nothing when IsAmiss | Length(ShownCases) = 0
   ShownMatch = Expr(
     Expr
     & Steps = (Steps(Expr)
          then Step(
-                Match = List(ShownCases & (ShownCase -> Arm = ShownArm(Atlas & ShownCase & StepsLeft)))
+                Match = List(
+                  ShownCases
+                  & (ShownCase -> Arm = ShownArm(StampTables & ShownCase & StepsLeft))
+                )
               ))
   )
     when IsAmiss = False & Length(ShownCases) != 0
 
-Atlas & Expr & StepsLeft & Type -> ShownValue | Nothing
+Expr & StampTables & StepsLeft & Type -> ShownValue | Nothing
   Nothing when StepsLeft <= 0
-  RootName = HeadName(Type = TypeRoot(Atlas & Type))
+  RootName = HeadName(Type = TypeRoot(StampTables & Type))
   ShownValue = Expr(
     Expr
     & Steps = (Steps(Expr) then Step(Call(Arguments = List(Expr)() & Type = PlainType(Text = "String"))))
   )
-    when IsTextGiver(Atlas & RootName & Type) & RootName != "String" & StepsLeft > 0
+    when IsTextGiver(StampTables & RootName & Type) & RootName != "String" & StepsLeft > 0
   ShownValue = Expr(
     Operand(Template = (List(Piece(Words = "\"")) then Piece(Hole = Expr) then Piece(Words = "\"")))
     & Steps = List(Step)()
   )
     when RootName = "String" & StepsLeft > 0
   ShownValue = ShownMatch(
-    Atlas
+    StampTables
     & Expr
-    & ShownCases(Atlas & Type = TypeRoot(Atlas & Type))
+    & ShownCases(StampTables & Type = TypeRoot(StampTables & Type))
     & StepsLeft = StepsLeft - 1
   )
-    when IsTextGiver(Atlas & RootName & Type) = False & RootName != "String" & StepsLeft > 0
+    when IsTextGiver(StampTables & RootName & Type) = False & RootName != "String" & StepsLeft > 0
 
-Atlas & Registrant & StampLedger -> ShownBody
+HeldFirst = Type
+HeldLast = Type
+HeldValue = Expr
+IsGivenAny = Bool
+IsTextGiver = Bool
+KnownBound = Bound
+LeftSide = Expr
+LeftStamp = StampedExpr
+PlainName = Text
+
+RegisteredItem & StampLedger & StampTables -> ShownBody
   ShownBody = List(Expr = ShownLeft)
-    when Item(Registrant) = Arrow & ShownLeft(Arrow & Atlas & StampLedger) = ShownLeft
+    when Item(RegisteredItem) = Arrow & ShownLeft(Arrow & StampTables & StampLedger) = ShownLeft
   ShownBody = List(Expr)()
-    when Item(Registrant) = Arrow & ShownLeft(Arrow & Atlas & StampLedger) = Nothing
-  ShownBody = List(Expr)() when Item(Registrant) = (Signature | Typedef)
+    when Item(RegisteredItem) = Arrow & ShownLeft(Arrow & StampTables & StampLedger) = Nothing
+  ShownBody = List(Expr)() when Item(RegisteredItem) = (Signature | Typedef)
 
-Atlas & Registrants & StampLedger -> ShownItems
+RegisteredItems & StampLedger & StampTables -> ShownItems
   ShownItems = List(
-    Filtered(Registrants & ItemMark(Registrant) = "x")
-    & (Registrant -> Item
+    Filtered(RegisteredItems & ItemMark(RegisteredItem) = "x")
+    & (RegisteredItem -> Item
         = Item(
             Arrow(
-              Body = ShownBody(Atlas & Registrant & StampLedger)
+              Body = ShownBody(StampTables & RegisteredItem & StampLedger)
               & Inputs = List(Type)()
               & Parameters = List(Parameter)()
               & Type = PlainType(Text = "String")
@@ -88,48 +103,60 @@ Atlas & Registrants & StampLedger -> ShownItems
       )
   )
 
-Atlas & RootName & Type -> IsTextGiver
+RootName = Text
+
+RootName & StampTables & Type -> IsTextGiver
   IsTextGiver
     = ((Length(
               Filtered(
-                ArrowRow = PlainArrows(Atlas & checked.Title = "String")
+                ArrowRow = PlainArrows(StampTables & checked.Title = "String")
                 & IsGivenAny(
                     Arrow
-                    & Texts = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
+                    & Texts = List(TypeKin(StampTables & Type) & (Type -> Text = HeadName(Type)))
                   )
               )
             ) != 0
             & RootName != "Bool")
          | RootName = ("Float" | "Int"))
 
-Atlas & ShownCase & StepsLeft -> HeldValue | Nothing
+ShownArm = Arm
+ShownBody = Body
+ShownCase = Bound & CaseFallback & CasePattern
+
+ShownCase & StampTables & StepsLeft -> HeldValue | Nothing
   HeldValue = ShownValue(
-    Atlas
-    & Expr(Operand(Word = Spelling(Type = FlatType(Atlas & Type))) & Steps = List(Step)())
+    StampTables
+    & Expr(Operand(Word = Spelling(Type = FlatType(StampTables & Type))) & Steps = List(Step)())
     & StepsLeft
     & Type
   )
     when Bound(ShownCase) = Type
 
-Atlas & ShownCase & StepsLeft -> ShownArm
+ShownCase & StampTables & StepsLeft -> ShownArm
   ShownArm = Arm(
     Body = List(Expr = HeldValue)
     & Patterns = List(Pattern(Variant = CasePattern(ShownCase)))
     & Returned(Type = PlainType(Text = "String"))
   )
-    when HeldValue(Atlas & ShownCase & StepsLeft) = HeldValue
+    when HeldValue(StampTables & ShownCase & StepsLeft) = HeldValue
   ShownArm = Arm(
     Body = List(Expr(Operand(Quoted = CaseFallback(ShownCase)) & Steps = List(Step)()))
     & Patterns = List(Pattern(Variant = CasePattern(ShownCase)))
     & Returned(Type = PlainType(Text = "String"))
   )
-    when HeldValue(Atlas & ShownCase & StepsLeft) = Nothing
+    when HeldValue(StampTables & ShownCase & StepsLeft) = Nothing
 
-Atlas & Type -> KnownBound
-  KnownBound = Nothing when ItemOf(Atlas & checked.Title(Type)) = Nothing
-  KnownBound = Type when ItemOf(Atlas & checked.Title(Type)) != Nothing
+ShownCases = List(ShownCase)
+ShownItems = Items
+ShownLeft = Expr
+ShownMatch = Expr
+ShownValue = Expr
 
-Atlas & Type -> ShownCases
+StampTables & Type -> KnownBound
+  KnownBound = Nothing when ItemOf(StampTables & checked.Title(Type)) = Nothing
+  KnownBound = Type when ItemOf(StampTables & checked.Title(Type)) != Nothing
+
+StampTables & Type -> ShownCases
   HeldFirst = FirstType(Types(Type))
   HeldLast = LastType(Types(Type))
   ShownCases
@@ -156,11 +183,11 @@ Atlas & Type -> ShownCases
         )
         then ShownCase(
                Bound = HeldFirst
-               & CaseFallback = PlainName(Type = FlatType(Atlas & Type = HeldFirst))
+               & CaseFallback = PlainName(Type = FlatType(StampTables & Type = HeldFirst))
                & CasePattern = Type(
                    Exponent = 1
                    & Named = "Some"
-                   & Types = List(FlatType(Atlas & Type = HeldFirst))
+                   & Types = List(FlatType(StampTables & Type = HeldFirst))
                  )
              )
     when HeadName(Type) = "Option"
@@ -168,52 +195,35 @@ Atlas & Type -> ShownCases
     = List(
           ShownCase(
             Bound = Nothing
-            & CaseFallback = PlainName(Type = FlatType(Atlas & Type = HeldLast))
-            & CasePattern = Type(Exponent = 1 & Named = "Err" & Types = List(FlatType(Atlas & Type = HeldLast)))
+            & CaseFallback = PlainName(Type = FlatType(StampTables & Type = HeldLast))
+            & CasePattern = Type(
+                Exponent = 1
+                & Named = "Err"
+                & Types = List(FlatType(StampTables & Type = HeldLast))
+              )
           )
         )
         then ShownCase(
                Bound = HeldFirst
-               & CaseFallback = PlainName(Type = FlatType(Atlas & Type = HeldFirst))
+               & CaseFallback = PlainName(Type = FlatType(StampTables & Type = HeldFirst))
                & CasePattern = Type(
                    Exponent = 1
                    & Named = "Ok"
-                   & Types = List(FlatType(Atlas & Type = HeldFirst))
+                   & Types = List(FlatType(StampTables & Type = HeldFirst))
                  )
              )
     when HeadName(Type) = "Result"
   ShownCases = List(
-    CasesOf(Atlas & Type)
+    CasesOf(StampTables & Type)
     & (Type -> ShownCase
         = ShownCase(
-            Bound = KnownBound(Atlas & Type)
-            & CaseFallback = PlainName(Type = FlatType(Atlas & Type))
-            & CasePattern = FlatType(Atlas & Type)
+            Bound = KnownBound(StampTables & Type)
+            & CaseFallback = PlainName(Type = FlatType(StampTables & Type))
+            & CasePattern = FlatType(StampTables & Type)
           )
       )
   )
     when HeadName(Type) != ("Bool" | "Option" | "Result")
-
-CaseFallback = Text
-CasePattern = Type
-HeldFirst = Type
-HeldLast = Type
-HeldValue = Expr
-IsGivenAny = Bool
-IsTextGiver = Bool
-KnownBound = Bound
-LeftSide = Expr
-LeftStamp = StampedExpr
-PlainName = Text
-RootName = Text
-ShownArm = Arm
-ShownBody = Body
-ShownCase = Bound & CaseFallback & CasePattern
-ShownCases = List(ShownCase)
-ShownItems = Items
-ShownLeft = Expr
-ShownMatch = Expr
-ShownValue = Expr
 
 Type -> PlainName
   PlainName = "" when Length(Types(Type)) != 0

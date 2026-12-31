@@ -1,0 +1,347 @@
+Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Expr & Field & Item & Markup & Match & Method & Number & Operand & Quoted & Signature & Step & Template & Type & Typedef & Types & Variants & Word from canonc
+
+AllTakers & Arguments & Goal & Registry -> TakerGuess
+  Fitting = Filtered(AllTakers & Length(Components(Arrow)) = Length(Arguments) + 1)
+  TakerGuess = Answers(Makings = AllTakers)
+    when IsPlain(Registry & Title = Goal) = False & Length(AllTakers) != 0 & Length(Fitting) = 0
+  TakerGuess = Answers(Makings = AllTakers) when Length(AllTakers) = 0 | Length(Fitting) != 0
+  TakerGuess = List(Goal)
+    when IsPlain(Registry & Title = Goal) & Length(AllTakers) != 0 & Length(Fitting) = 0
+
+Answers = Guesses
+AppliedGuess = Guesses
+
+Arguments & Expr & Goal & Receiver & Registry -> LikelyGuesses
+  LikelyGuesses
+    = AppliedGuess(Arguments & Goal & Registry)
+        then FoldedGuess(Arguments & Goal)
+        then TakerGuess(
+               Arguments
+               & Goal
+               & Registry
+               & StartingTitles = (CaseTitlesOf(Expr & Registry) then Receiver)
+             )
+
+Arguments & Expr & Goal & Receiver & Registry -> TypeTitle
+  Guesses
+    = SameGuess(Goal & Receiver & Registry)
+        then ChoiceOfCase(Registry & Title = Goal)
+        then NewtypeGuess(Goal & Registry)
+        then Primitive(Goal & Lineage(Registry & Title = Receiver) & Registry)
+        then PlainGuess(Arguments & Goal & Registry)
+  TypeTitle = Text when First(LikelyGuesses(Arguments & Expr & Goal & Receiver & Registry)) = Text
+  TypeTitle = TypeTitle(Guesses)
+    when First(LikelyGuesses(Arguments & Expr & Goal & Receiver & Registry)) = Nothing
+
+Arguments & Goal & Lineage & Registry -> TakerGuess
+  TakerGuess
+    = Answers(Makings = CommandMakings(Goal & Lineage & Registry))
+        then Folded(
+               Lineage
+               & TakerGuess = List(Text)()
+               & (TakerGuess & Text -> TakerGuess
+                   = TakerGuess
+                       then TakerGuess(
+                              Arguments
+                              & Goal
+                              & Registry
+                              & AllTakers = TakersOf(Goal & Registry & Title = Text)
+                            )
+                 )
+             )
+
+Arguments & Goal & Registry & StartingTitles -> TakerGuess
+  TakerGuess = Folded(
+    StartingTitles
+    & TakerGuess = List(Text)()
+    & (TakerGuess & Text -> TakerGuess
+        TakerGuess = TakerGuess when Length(TakerGuess) != 0
+        TakerGuess = TakerGuess(Arguments & Goal & Lineage(Registry & Title = Text) & Registry)
+          when Length(TakerGuess) = 0
+      )
+  )
+
+Arguments & Goal & Registry -> AppliedGuess
+  AppliedGuess = List(Text)()
+    when Contains(Contained = Goal & WordsSaid(Arguments))
+      & Item = Signature
+      & Length(Lambdas(Arguments)) = 0
+      & Value(Key = Goal & Map = Declarations(Registry)) = Item
+  AppliedGuess = List(Text)()
+    when Item = (Arrow | Typedef) & Value(Key = Goal & Map = Declarations(Registry)) = Item
+  AppliedGuess = List(Text)()
+    when Item = Signature
+      & Length(Lambdas(Arguments)) != 0
+      & Value(Key = Goal & Map = Declarations(Registry)) = Item
+  AppliedGuess = List(Text)() when Value(Key = Goal & Map = Declarations(Registry)) = Nothing
+  AppliedGuess = List(Title(Type = Answer(Arrow(Signature))))
+    when Contains(Contained = Goal & WordsSaid(Arguments)) = False
+      & Item = Signature
+      & Length(Lambdas(Arguments)) = 0
+      & Value(Key = Goal & Map = Declarations(Registry)) = Item
+
+Arguments & Goal & Registry -> CallGuess
+  CallGuess = CallGuess(Goal & Lineage = List(Text)() & Registry & TypeTitle = Goal)
+    when First(Arguments) = Nothing
+  CallGuess = CallGuess(Goal & Lineage = List(Text)() & TypeTitle = "<unknown>" & Registry)
+    when First(Arguments) = Expr & Length(Arguments) > 1
+  CallGuess = CallGuess(Goal & Lineage(Registry & Title = TypeTitle) & TypeTitle & Registry)
+    when First(Arguments) = Expr & Length(Arguments) <= 1 & TypeTitle(Expr & Registry) = TypeTitle
+
+Arguments & Goal & Registry -> PlainGuess
+  PlainGuess = List(Goal) when IsPlain(Registry & Title = Goal) & Length(Arguments) = 0
+  PlainGuess = List(Text)() when IsPlain(Registry & Title = Goal) = False & Length(Arguments) = 0
+  PlainGuess = List(Text)() when Length(Arguments) != 0
+
+Arguments & Goal -> FoldedGuess
+  FoldedGuess = List(Text)() when Goal != "Folded"
+  FoldedGuess = Taken(Lambdas(Arguments) & 1) when Goal = "Folded"
+
+Arguments -> Lambdas
+  Lambdas = Folded(
+    Arguments
+    & Lambdas = List(Text)()
+    & (Expr & Lambdas -> Lambdas
+        Lambdas = Lambdas then Title(Type(Arrow)) when Lambda(Expr) = Arrow
+        Lambdas = Lambdas when Lambda(Expr) = Nothing
+      )
+  )
+
+Arguments -> WordsSaid
+  WordsSaid = Folded(
+    Arguments
+    & WordsSaid = List(Text)()
+    & (Expr & WordsSaid -> WordsSaid
+        WordsSaid = WordsSaid then Text when WordHeard(Expr) = Text
+        WordsSaid = WordsSaid when WordHeard(Expr) = Nothing
+      )
+  )
+
+Arms & Registry -> TypeTitle
+  TypeTitle = "<unknown>" when First(Arms) = Arm & Returned(Arm) = Nothing
+  TypeTitle = "<unknown>" when First(Arms) = Nothing
+  TypeTitle = Title(Type) when First(Arms) = Arm & Returned(Arm) = Type
+
+CallGuess = Guesses
+CaseTitlesOf = List(Text)
+EmptyMade = Guesses
+
+Expr & Registry & Step -> TypeTitle
+  TypeTitle = "<unknown>" when CallMade(Step) = Nothing & Step = (Call | Method)
+  TypeTitle = TypeTitle(
+    Arguments(CallMade)
+    & Expr
+    & Goal(CallMade)
+    & Receiver = TypeTitle(Expr & Registry)
+    & Registry
+  )
+    when CallMade(Step) = CallMade & Step = (Call | Method)
+  TypeTitle = TypeTitle(
+    Receiver = TypeTitle(Expr & Registry)
+    & Field
+    & WordHeard = HeardOrNone(Expr)
+    & Registry
+  )
+    when Step = Field
+  TypeTitle = TypeTitle(Arms = Match & Registry) when Step = Match
+  TypeTitle = TypeTitle(Guesses = UnwrappedTitles(Expr & Registry)) when Step = Try
+
+Expr & Registry -> CaseTitlesOf
+  CaseTitlesOf = Filtered(
+    StartTitles(Expr)
+    & (IsDeclared(Declarations(Registry) & Title = Text)
+         & IsChosen(Choices(Registry) & Title = Text))
+  )
+
+Expr & Registry -> TypeTitle
+  TypeTitle = TypeTitle(Expr = ExprBefore(Expr) & Registry & Step) when LastStep(Expr) = Step
+  TypeTitle = TypeTitle(Operand(Expr) & Registry) when LastStep(Expr) = Nothing
+
+Expr -> HeardOrNone
+  HeardOrNone = "" when WordHeard(Expr) = Nothing
+  HeardOrNone = Text when WordHeard(Expr) = Text
+
+Expr -> StartTitles
+  StartTitles = List(Goal(FirstCall)) when FirstCall(Expr) = FirstCall
+  StartTitles = List(Text)() when FirstCall(Expr) = Nothing & WordHeard(Expr) = Nothing
+  StartTitles = List(WordHeard) when FirstCall(Expr) = Nothing & WordHeard(Expr) = WordHeard
+
+Field & Receiver & Registry & WordHeard -> TypeTitle
+  Guesses
+    = Folded(
+          Lineage(Registry & Title = Receiver)
+          & Guesses = List(Text)()
+          & (Guesses & Text -> Guesses = Guesses then FieldGuess(Field & Registry & Title = Text))
+        )
+        then Field
+  TypeTitle = Repeating(Registry & Title = Receiver) when Int(Field) = Int & WordHeard = ""
+  TypeTitle = Repeating(Registry & Title = WordHeard) when Int(Field) = Int & WordHeard != ""
+  TypeTitle = TypeTitle(Guesses) when Int(Field) = MalformedInt
+
+Field & Registry & Title -> FieldGuess
+  FieldGuess
+    = Primitive(Goal = Field & Lineage = List(Title) & Registry)
+        then Answers(Makings = Taken(TakersOf(Goal = Field & Registry & Title) & 1))
+    when Field != Title
+  FieldGuess = List(Field) when Field = Title
+
+FieldGuess = Guesses
+FoldedGuess = Guesses
+FullMakings = Makings
+
+Goal & Lineage & Registry & TypeTitle -> CallGuess
+  CallGuess
+    = ChoiceOfCase(Registry & Title = Goal) then EmptyMade(Goal & TypeTitle & Registry) then Goal
+    when Arity(Registry & Title = Goal) = Arity & Length(Fitting) = 0
+  CallGuess = EmptyMade(Goal & TypeTitle & Registry) then Goal
+    when Arity(Registry & Title = Goal) = Arity & Goal = TypeTitle & Length(Fitting) != 0
+  CallGuess = Fitting then Goal
+    when Arity(Registry & Title = Goal) = Arity & Goal != TypeTitle & Length(Fitting) != 0
+  CallGuess = List("<unknown>") when Arity(Registry & Title = Goal) = Nothing
+  Fitting = Answers(Makings = AllTakers(Goal & Lineage & Registry))
+
+Goal & Lineage & Registry -> Primitive
+  Primitive = Folded(
+    Lineage
+    & Primitive = List(Text)()
+    & (Primitive & Text -> Primitive
+        Primitive = Primitive then Text(Outcome)
+          when Value(Key = "{Text} {Goal}" & Map = Outcomes(Registry)) = Outcome
+        Primitive = Primitive when Value(Key = "{Text} {Goal}" & Map = Outcomes(Registry)) = Nothing
+      )
+  )
+    when Goal != "Unfolded"
+  Primitive = List("Stream") when Goal = "Unfolded"
+
+Goal & Receiver & Registry -> SameGuess
+  SameGuess = List(
+    CarriedTitles(ContainerTitles = RowContainers() & Registry & Title = Goal)
+    & (Text -> Text = Goal)
+  )
+    when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = False
+      & Receiver = ("<unknown>" | "List")
+  SameGuess = List(Goal) when Contains(Contained = Goal & Lineage(Registry & Title = Receiver))
+  SameGuess = List(Text)()
+    when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = False
+      & Receiver != ("<unknown>" | "List")
+
+Goal & Registry & TypeTitle -> EmptyMade
+  EmptyMade = Answers(
+    Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
+  )
+    when Goal = TypeTitle
+  EmptyMade = List(Text)() when Goal != TypeTitle
+
+Goal & Registry -> FullMakings
+  FullMakings = Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) != 0)
+
+Goal & Registry -> IsLibraryWord
+  IsLibraryWord = Contains(Key = Goal & Map = LibraryWordSet(Registry))
+
+Goal & Registry -> IsStated
+  IsStated = IsDeclared(Declarations(Registry) & Title = Goal)
+    when Goal != ("Bool" | "Float" | "Int" | "String")
+  IsStated = True when Goal = ("Bool" | "Float" | "Int" | "String")
+
+Goal & Registry -> NewtypeGuess
+  IsNewtypeMade
+    = (IsLibraryWord(Goal & Registry) = False
+         & IsStated(Goal & Registry)
+         & Length(FullMakings(Goal & Registry)) = 0)
+  NewtypeGuess = List(Goal) when IsNewtypeMade
+  NewtypeGuess = List(Text)() when IsNewtypeMade = False
+
+Guesses = List(Text)
+
+Guesses -> TypeTitle
+  TypeTitle = "<unknown>" when First(Guesses) = Nothing
+  TypeTitle = Text when First(Guesses) = Text
+
+HeardOrNone = WordHeard
+IsLibraryWord = Bool
+IsNewtypeMade = Bool
+IsPlain = Bool
+IsStated = Bool
+
+Item -> Multiple
+  Multiple = Filtered(Factors & Exponent(Type) != 1)
+    when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
+  Multiple = List(Type)() when Item = (Arrow | Signature)
+  Multiple = List(Type)() when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
+  Multiple = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
+
+Lambdas = List(Text)
+LibraryWordSet = Map(Text & Bool)
+LibraryWords = List(Text)
+LikelyGuesses = Guesses
+
+Makings -> Answers
+  Answers = List(Makings & (Arrow -> Text = Title(Type = Answer(Arrow))))
+
+Multiple = Types
+Multiples = Types
+NewtypeGuess = Guesses
+
+Nothing -> LibraryWordSet
+  LibraryWordSet = Folded(
+    LibraryWords()
+    & LibraryWordSet = Map(Text & Bool)()
+    & (LibraryWordSet & Text -> LibraryWordSet
+        = Inserted(Key = Text & Map = LibraryWordSet & Value = True)
+      )
+  )
+
+Nothing -> LibraryWords
+  LibraryWords = Split(
+    Separator = " "
+    & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Quotient_ Remainder Remainder_ ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+  )
+
+Operand & Registry -> TypeTitle
+  TypeTitle = "Float" when Operand = Decimal
+  TypeTitle = "Html" when Operand = Markup
+  TypeTitle = "Int" when Operand = Number
+  TypeTitle = "Json" when Operand = Datum
+  TypeTitle = "String" when Operand = (Quoted | Template)
+  TypeTitle = Spelling(Arrow) when Operand = Arrow
+  TypeTitle = TypeTitle(Guesses = CallGuess(Arguments(Call) & Goal = Title(Type(Call)) & Registry))
+    when Operand = Call
+  TypeTitle = Value(Key = Word & Map = Choices(Registry))
+    when IsDeclared(Declarations(Registry) & Title = Word) = False
+      & Operand = Word
+      & Value(Key = Word & Map = Choices(Registry)) = Text
+  TypeTitle = Word
+    when (IsDeclared(Declarations(Registry) & Title = Word)
+         | Value(Key = Word & Map = Choices(Registry)) = Nothing)
+      & Operand = Word
+
+PlainGuess = Guesses
+Primitive = Guesses
+Receiver = Text
+
+Registry & Title -> IsPlain
+  IsPlain = (Arity = 0) when Arity(Registry & Title) = Arity
+  IsPlain = False when Arity(Registry & Title) = Nothing
+
+Registry & Title -> Multiples
+  Multiples = Folded(
+    Lineage(Registry & Title)
+    & Multiples = List(Type)()
+    & (Multiples & Text -> Multiples
+        Multiples = Multiples then Multiple(Item)
+          when Value(Key = Text & Map = Declarations(Registry)) = Item
+        Multiples = Multiples when Value(Key = Text & Map = Declarations(Registry)) = Nothing
+      )
+  )
+
+Registry & Title -> Repeating
+  Repeating = Title when First(Multiples(Registry & Title)) = Nothing
+  Repeating = Title(Type) when First(Multiples(Registry & Title)) = Type
+
+Repeating = Text
+SameGuess = Guesses
+StartTitles = List(Text)
+StartingTitles = List(Text)
+TakerGuess = Guesses
+TypeTitle = Text
+WordsSaid = List(Text)

@@ -1,5 +1,5 @@
 Arguments & Arm & Arrow & Body & Call & Emitted & Exponent & Expr & Factors & Foraged & Inputs & Item & Items & Match & Named & Nth & Number & Operand & Parameter & Parameters & Parsed & Pattern & Patterns & Quoted & Returned & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Variant & Word from canonc
-Capabilities & Imported & Made & Own & Spelling & Texts & Title & Tried from checked
+Capabilities & Imported & Made & OwnItems & Spelling & Texts & Title & TrialArrows from checked
 CapabilityNames & IsOwnRow & RosterRow & RosterRows & RowItems from canonc.roster
 LibraryText from shipping
 PlainType from canonc.stamped
@@ -77,8 +77,8 @@ Arrow -> TestExpr
   )
   TestName = Title(Type = Made(Arrow))
 
-Capabilities & Tried -> TakenNames
-  SoughtNames = Filtered(Capabilities & Length(Filtered(Tried & IsTakingName(Arrow & Text))) != 0)
+Capabilities & TrialArrows -> TakenNames
+  SoughtNames = Filtered(Capabilities & Length(Filtered(TrialArrows & IsTakingName(Arrow & Text))) != 0)
   TakenNames = List("Unit") when Length(SoughtNames) = 0
   TakenNames = SoughtNames when Length(SoughtNames) != 0
 
@@ -219,7 +219,7 @@ Sheets -> ExampleDraft
 
 Sheets -> Rehearsed
   Capabilities = CapabilityNames(RosterRows(Sheets))
-  Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
+  OwnItems = RowItems(IsOwnRow = True & RosterRows(Sheets))
   RehearsalItem = Item(
     Arrow(
       Body = (List(
@@ -250,7 +250,7 @@ Sheets -> Rehearsed
                                     ))
                           ))
               ))
-      & Inputs = List(TakenNames(Capabilities & Tried) & (Text -> Type = PlainType(Text)))
+      & Inputs = List(TakenNames(Capabilities & TrialArrows) & (Text -> Type = PlainType(Text)))
       & Parameters = List(Parameter)()
       & Type = PlainType(Text = "Run")
     )
@@ -259,14 +259,15 @@ Sheets -> Rehearsed
   Rehearsed = Emitted(
     Items = Foraged(
       Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
-      & Own = (Own then Items(ExampleDraft(Sheets)) then RehearsalItem)
+      & OwnItems = (OwnItems then Items(ExampleDraft(Sheets)) then RehearsalItem)
     )
     & LibraryText = ""
     & Texts = Skipped(Sheets & 5)
   )
     when Length(ScoreExprs) != 0
-  ScoreExprs = List(Tried & (Arrow -> Expr = TestExpr(Arrow))) then ScoreExprs(ExampleDraft(Sheets))
-  Tried = Tried(Capabilities & Own)
+  ScoreExprs
+    = List(TrialArrows & (Arrow -> Expr = TestExpr(Arrow))) then ScoreExprs(ExampleDraft(Sheets))
+  TrialArrows = TrialArrows(Capabilities & OwnItems)
 
 SoleArrows = List(Arrow)
 SoughtNames = Texts

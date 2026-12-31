@@ -9,45 +9,46 @@ Arrow -> Components
     when IsAlone(Arrow) = False | Length(Inputs(Arrow)) != 1
   Components = List(Text)() when IsAlone(Arrow) & Length(Inputs(Arrow)) = 1
 
-Arrow -> Errand | Nothing
-  Errand = Title(Type) when First(Others) = Type & IsErrand
-  IsErrand
-    = (Length(Inputs(Arrow)) = 2
+Arrow -> GivenBeside | Nothing
+  GivenBeside = Title(Type) when First(Others) = Type & IsTwoInputs
+  IsTwoInputs
+    = (EntryKind(Arrow) != Handler
+         & Length(Inputs(Arrow)) = 2
          & Length(Others) = 1
-         & Length(Several) = 0
-         & Realm(Arrow) != Handler)
-  Nothing when First(Others) = Type & IsErrand = False
+         & Length(RepeatedInputs) = 0)
+  Nothing when First(Others) = Type & IsTwoInputs = False
   Others = Filtered(Inputs(Arrow) & Spelling(Type) != Spelling(Type = Made(Arrow)))
-  Several = Filtered(Inputs(Arrow) & Exponent(Type) != 1)
+  RepeatedInputs = Filtered(Inputs(Arrow) & Exponent(Type) != 1)
 
 Arrow -> IsAlone
   IsAlone = (Spelling(Type) = "Unit") when First(Inputs(Arrow)) = Type
   IsAlone = False when First(Inputs(Arrow)) = Nothing
 
 Arrow -> Label
-  Label = "-> {Text}" when Contains(Contained = Text & Scalars()) = False & Errand(Arrow) = Text
+  Label = "-> {Text}"
+    when Contains(Contained = Text & Scalars()) = False & GivenBeside(Arrow) = Text
   Label = Title(Type = Made(Arrow))
-    when Contains(Contained = Text & Scalars()) & Errand(Arrow) = Text
-  Label = Title(Type = Made(Arrow)) when Errand(Arrow) = Nothing
+    when Contains(Contained = Text & Scalars()) & GivenBeside(Arrow) = Text
+  Label = Title(Type = Made(Arrow)) when GivenBeside(Arrow) = Nothing
 
 Components = List(Text)
-Errand = Text
 
 Exponent & Title -> Repeated
   Repeated = List(Text)() when Exponent <= 0
   Repeated = List(Title) then Repeated(Exponent = Exponent - 1 & Title) when Exponent > 1
   Repeated = List(Title) when Exponent = 1
 
+GivenBeside = Text
 IsAlone = Bool
-IsErrand = Bool
+IsTwoInputs = Bool
 
-Item & Makers -> Stocked
-  Stocked = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(List(Arrow)))
-    when Item = Arrow & Realm(Arrow) = Ordinary & Value(Key = Label(Arrow) & Map = Makers) = Nothing
-  Stocked = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(Makings then Arrow))
-    when Item = Arrow & Realm(Arrow) = Ordinary & Value(Key = Label(Arrow) & Map = Makers) = Makings
-  Stocked = Makers when Item = (Signature | Typedef)
-  Stocked = Makers when Item = Arrow & Realm(Arrow) != Ordinary
+Item & Makers -> WithMaker
+  WithMaker = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(List(Arrow)))
+    when EntryKind(Arrow) = Ordinary & Item = Arrow & Value(Key = Label(Arrow) & Map = Makers) = Nothing
+  WithMaker = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(Makings then Arrow))
+    when EntryKind(Arrow) = Ordinary & Item = Arrow & Value(Key = Label(Arrow) & Map = Makers) = Makings
+  WithMaker = Makers when EntryKind(Arrow) != Ordinary & Item = Arrow
+  WithMaker = Makers when Item = (Signature | Typedef)
 
 Label = Text
 Makers = Map(Text & Makings)
@@ -69,9 +70,9 @@ Others = Types
 
 Program -> Makers
   Makers = Folded(
-    Every(Program)
+    AllItems(Program)
     & Makers = Map(Text & Makings)()
-    & (Item & Makers -> Makers = Stocked(Item & Makers))
+    & (Item & Makers -> Makers = WithMaker(Item & Makers))
   )
 
 Registry & Title -> Makings
@@ -80,6 +81,6 @@ Registry & Title -> Makings
     when Value(Key = Title & Map = Makers(Registry)) = Makings
 
 Repeated = List(Text)
+RepeatedInputs = Types
 Scalars = List(Text)
-Several = Types
-Stocked = Makers
+WithMaker = Makers

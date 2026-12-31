@@ -1,0 +1,207 @@
+Path from written
+Title from kinds
+
+BundledFiles = SourceFiles
+Competitors = SourceFiles
+DeclaresType = Bool
+DeclaringFiles = SourceFiles
+DistinctFiles = SourceFiles
+ElsewhereFiles = SourceFiles
+FileIndex = BareCases & FilesByLocation & FilesByName & Owner
+
+FileIndex & Home & Path & Title -> ModuleFiles
+  DeclaringFiles = DeclaringFiles(FileIndex & Title)
+  ElsewhereFiles = Filtered(
+    DeclaringFiles
+    & ((Module(Home(SourceFile)) = "" & Path = PackageLabel(FileIndex & Home(SourceFile)))
+         | Path = "{PackageLabel(FileIndex & Home(SourceFile))}.{Module(Home(SourceFile))}")
+  )
+  ModuleFiles = ElsewhereFiles when Length(SameOrigin) = 0
+  ModuleFiles = SameOrigin when Length(SameOrigin) != 0
+  SameOrigin = Filtered(
+    DeclaringFiles
+    & (((Module(Home(SourceFile)) = "" & Path = PackageLabel(FileIndex & Home))
+            | (Module(Home(SourceFile)) = Path & Path != ""))
+         & Origin(Home(SourceFile)) = Origin(Home))
+  )
+
+FileIndex & Home & TargetHome -> Route
+  Route = "{PackageLabel(FileIndex & Home = TargetHome)}.{Module(TargetHome)}"
+    when Module(TargetHome) != "" & Origin(Home) != Origin(TargetHome)
+  Route = Module(TargetHome) when Module(TargetHome) != "" & Origin(Home) = Origin(TargetHome)
+  Route = PackageLabel(FileIndex & Home = TargetHome) when Module(TargetHome) = ""
+
+FileIndex & Home -> PackageLabel
+  PackageLabel = Origin(Home) when Origin(Home) != ""
+  PackageLabel = Owner(FileIndex) when Origin(Home) = ""
+
+FileIndex & IsBinding & Title -> LibraryFiles
+  BundledFiles = Filtered(HoldingFiles(FilesByName(FileIndex) & Title) & Origin(Home(SourceFile)) = "canon")
+  LibraryFiles = BundledFiles
+    when DeclaresType(Title & SourceFiles = BundledFiles)
+      & DeclaresType(Title & SourceFiles = SameKind) = False
+      & Length(SameKind) != 0
+  LibraryFiles = BundledFiles when Length(SameKind) = 0
+  LibraryFiles = SameKind
+    when (DeclaresType(Title & SourceFiles = BundledFiles) = False
+         | DeclaresType(Title & SourceFiles = SameKind))
+      & Length(SameKind) != 0
+  SameKind = Filtered(BundledFiles & IsBinding(Home(SourceFile)) = IsBinding)
+
+FileIndex & SourceFile & SourceFiles & Title -> Competitors
+  Competitors = Filtered(
+    ProjectFiles(SourceFiles = DeclaringFiles(FileIndex & Title))
+    & (Length(Renderings(Title & SourceFile)) != 0 & Origin(Home(SourceFile)) != "")
+  )
+    when Length(ProjectFiles(SourceFiles)) = 0 & Length(SourceFiles) != 0 & Origin(Home(SourceFile)) = ""
+  Competitors = List()
+    when Length(ProjectFiles(SourceFiles)) != 0
+      | Length(SourceFiles) = 0
+      | Origin(Home(SourceFile)) != ""
+
+FileIndex & SourceFile & Title -> ImpliedFiles
+  Folder = Substring(
+    Location(SourceFile)
+    & From = 1
+    & To = Length(Location(SourceFile)) - Length(Text(FileName(Place(SourceFile))))
+  )
+  ImpliedFiles = SameFolder then LibraryFiles(FileIndex & IsBinding = False & Title)
+    when DeclaresType(Title & SourceFiles = SameFolder) = False
+  ImpliedFiles = SameFolder when DeclaresType(Title & SourceFiles = SameFolder)
+  SameFolder = Filtered(
+    (FilesAt(Location = "{Folder}{KebabName(Title)}.can" & FilesByLocation(FileIndex))
+       then FilesAt(Location = "{Folder}{KebabName(Title)}.md" & FilesByLocation(FileIndex)))
+    & Contains(Entries(SourceFile) & Key = Title)
+  )
+
+FileIndex & SourceFile & Title -> SeenFiles
+  SeenFiles = ImpliedFiles(FileIndex & Title & SourceFile)
+    when Value(Key = Title & Routes(SourceFile)) = Nothing
+  SeenFiles = ModuleFiles(FileIndex & Home(SourceFile) & Path = Value & Title)
+    when Value(Key = Title & Routes(SourceFile)) = Value
+
+FileIndex & SourceFiles & Title -> IsReplacing
+  IsReplacing
+    = (Length(LibraryFiles(FileIndex & IsBinding = False & Title)) != 0
+         & Length(ProjectFiles(SourceFiles)) = Length(SourceFiles)
+         & Length(SourceFiles) != 0)
+
+FileIndex & Title -> DeclaringFiles
+  DeclaringFiles = DistinctFiles(
+    SourceFiles = (ProjectFiles(SourceFiles = HoldingFiles(FilesByName(FileIndex) & Title))
+       then LibraryFiles(FileIndex & IsBinding = True & Title)
+       then LibraryFiles(FileIndex & IsBinding = False & Title))
+  )
+
+FileIndex & Title -> IsShadowing
+  IsShadowing = (Length(
+     Filtered(
+       HoldingFiles(FilesByName(FileIndex) & Title)
+       & (FileStem(Place(SourceFile)) = KebabName(Title)
+            & Length(Renderings(Title & SourceFile)) != 0
+            & Origin(Home(SourceFile)) = "")
+     )
+   ) != 0)
+
+FilesAt = SourceFiles
+FilesByLocation = Map(Text & SourceFile)
+
+FilesByLocation & Location -> FilesAt
+  FilesAt = List() when Value(Key = Text(Location) & FilesByLocation) = Nothing
+  FilesAt = List(Value) when Value(Key = Text(Location) & FilesByLocation) = Value
+
+FilesByName = Map(Title & SourceFiles)
+
+FilesByName & Title -> HoldingFiles
+  HoldingFiles = List() when Value(FilesByName & Key = Title) = Nothing
+  HoldingFiles = Value when Value(FilesByName & Key = Title) = Value
+
+Folder = Text
+HoldingFiles = SourceFiles
+ImpliedFiles = SourceFiles
+IsReplacing = Bool
+IsShadowing = Bool
+IsTest = Bool
+LibraryFiles = SourceFiles
+Locations = List(Location)
+ModuleFiles = SourceFiles
+Owner = Text
+
+Owner & SourceFiles -> FileIndex
+  FileIndex = FileIndex(
+    BareCases(SourceFiles = Filtered(SourceFiles & IsTest(Place(SourceFile)) = False))
+    & FilesByName(SourceFiles = Filtered(SourceFiles & IsTest(Place(SourceFile)) = False))
+    & Owner
+    & FilesByLocation = Folded(
+        SourceFiles
+        & FilesByLocation = Map(Text & SourceFile)()
+        & (FilesByLocation & SourceFile -> FilesByLocation
+            = Inserted(
+                Key = Text(Location(SourceFile))
+                & Map = FilesByLocation
+                & Value = SourceFile
+              )
+          )
+      )
+  )
+
+PackageLabel = Text
+
+Place -> IsTest
+  IsTest = (Substring(Text(Place) & From = Length(Text(Place)) - 8 & To = Length(Text(Place))) = "_test.can")
+
+ProjectFiles = SourceFiles
+Route = Path
+SameFolder = SourceFiles
+SameKind = SourceFiles
+SameOrigin = SourceFiles
+SeenFiles = SourceFiles
+
+SourceFile & Title -> Renderings
+  Renderings = List() when Value(Entries(SourceFile) & Key = Title) = Nothing
+  Renderings = Value when Value(Entries(SourceFile) & Key = Title) = Value
+
+SourceFiles = List(SourceFile)
+
+SourceFiles & Title -> DeclaresType
+  DeclaresType = (Length(Filtered(SourceFiles & Length(Renderings(Title & SourceFile)) != 0)) != 0)
+
+SourceFiles -> DistinctFiles
+  DistinctFiles = Folded(
+    SourceFiles
+    & DistinctFiles = List(SourceFile)()
+    & (DistinctFiles & SourceFile -> DistinctFiles
+        DistinctFiles = DistinctFiles
+          when Contains(Contained = Location(SourceFile) & Locations(SourceFiles = DistinctFiles))
+        DistinctFiles = DistinctFiles then SourceFile
+          when Contains(Contained = Location(SourceFile) & Locations(SourceFiles = DistinctFiles))
+            = False
+      )
+  )
+
+SourceFiles -> FilesByName
+  FilesByName = Folded(
+    SourceFiles
+    & FilesByName = Map(Title & SourceFiles)()
+    & (FilesByName & SourceFile -> FilesByName
+        = Folded(
+            Keys(Entries(SourceFile))
+            & FilesByName
+            & (FilesByName & Title -> FilesByName
+                = Inserted(
+                    Key = Title
+                    & Map = FilesByName
+                    & Value = (HoldingFiles(FilesByName & Title) then SourceFile)
+                  )
+              )
+          )
+      )
+  )
+
+SourceFiles -> Locations
+  Locations = List(SourceFiles & (SourceFile -> Location = Location(SourceFile)))
+
+SourceFiles -> ProjectFiles
+  ProjectFiles = Filtered(SourceFiles & Origin(Home(SourceFile)) != "canon")
+
+TargetHome = Home

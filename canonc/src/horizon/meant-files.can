@@ -1,0 +1,154 @@
+Cored from core
+DeclaresType & DeclaringFiles & DistinctFiles & FileIndex & Home & IsBare & IsShadowing & Location & ModuleKey & Nearest & Origin & ProjectFiles & Rendering & Renderings & Route & SameFolder & SeenFiles & SourceFile & SourceFiles & TargetHome & WrittenNames from loaded
+Import & Path from written
+Title from kinds
+
+Candidate = Home & Rendering
+Candidates = List(Candidate)
+
+Candidates & FileIndex & IsGeneral & SourceFile & Title -> NearestRendering
+  NearRoutes = NearRoutes(
+    FileIndex
+    & Home(SourceFile)
+    & SourceFiles = Nearest(FileIndex & WrittenNames = NearNames(FileIndex & SourceFile) & Title & SourceFile)
+  )
+  NearestRendering = RenderingKey(
+    Candidates = Filtered(
+      ReachableCandidates
+      & Contains(
+          Contained = Text(Route(FileIndex & Home(SourceFile) & TargetHome = Home(Candidate)))
+          & NearRoutes
+        )
+    )
+  )
+    when (IsGeneral | Length(ReachableCandidates) > 1)
+      & Value(Key = Title & Routes(SourceFile)) = Nothing
+  NearestRendering = RenderingKey(Candidates = ReachableCandidates)
+    when (IsGeneral = False & Length(ReachableCandidates) <= 1)
+      | Value(Key = Title & Routes(SourceFile)) != Nothing
+  ReachableCandidates = Filtered(
+    Candidates
+    & (Contains(
+           Contained = Text(Route(FileIndex & Home(SourceFile) & TargetHome = Home(Candidate)))
+           & List(Imports(SourceFile) & (Import -> Text = Text(Path(Import))))
+         )
+         | IsGeneral)
+  )
+
+Candidates & FileIndex & SourceFile & Title -> ImportedRendering
+  ImportedRendering = RenderingKey(
+    Candidates = Taken(
+      Filtered(
+        Candidates
+        & (Candidate -> Bool
+            Bool = (Home(Candidate) = Home(SourceFile))
+              when Value(Key = Title & Routes(SourceFile)) = Nothing
+            Bool = (Route(FileIndex & Home(SourceFile) & TargetHome = Home(Candidate)) = Value)
+              when Value(Key = Title & Routes(SourceFile)) = Value
+          )
+      )
+      & 1
+    )
+  )
+
+Candidates -> RenderingKey
+  RenderingKey = List() when Length(Candidates) != 1
+  RenderingKey = List(Candidates & (Candidate -> Text = "{ModuleKey(Home(Candidate))} {Rendering(Candidate)}"))
+    when Length(Candidates) = 1
+
+FileIndex & Home & SourceFiles -> NearRoutes
+  NearRoutes = List(
+    SourceFiles
+    & (SourceFile -> Text = Text(Route(FileIndex & Home & TargetHome = Home(SourceFile))))
+  )
+
+FileIndex & SourceFile & Title -> MeantFiles
+  Candidates = Candidates(Title & SourceFiles)
+  Home = Home(SourceFile)
+  IsGeneral
+    = (DeclaresType(
+           Title
+           & SourceFiles = Filtered(SourceFiles & Origin(Home(SourceFile)) = "canon")
+         )
+         & IsShadowing(FileIndex & Title) = False)
+  MatchingFiles = Filtered(
+    SourceFiles
+    & (((IsGeneral = False & Length(WantedRendering) = 0)
+            | ImportedRendering(Candidates & FileIndex & Title & SourceFile) = WantedRendering
+            | Length(ImportedRendering(Candidates & FileIndex & Title & SourceFile)) = 0)
+         & Location(SourceFile) != OwnBerth)
+  )
+  MatchingLibraryFiles = Filtered(MatchingFiles & Origin(Home(SourceFile)) = "canon")
+  MatchingProjectFiles = ProjectFiles(SourceFiles = MatchingFiles)
+  MeantFiles = List() when IsBare(FileIndex & Title & SourceFile)
+  MeantFiles = MatchingProjectFiles
+    when IsBare(FileIndex & Title & SourceFile) = False
+      & Length(OwnRendering) != 0
+      & Origin(Home(SourceFile)) != "canon"
+      & OwnRendering != RenderingKey(Title & SourceFiles = MatchingLibraryFiles)
+  MeantFiles = MatchingProjectFiles then MatchingLibraryFiles
+    when (Length(OwnRendering) = 0
+         | Origin(Home(SourceFile)) = "canon"
+         | OwnRendering = RenderingKey(Title & SourceFiles = MatchingLibraryFiles))
+      & IsBare(FileIndex & Title & SourceFile) = False
+  OwnBerth = Location(SourceFile)
+  OwnRendering = RenderingKey(Title & SourceFiles = (List(SourceFile) then MatchingProjectFiles))
+  SourceFiles = DistinctFiles(
+    SourceFiles = (SeenFiles(FileIndex & Title & SourceFile)
+       then Filtered(DeclaringFiles(FileIndex & Title) & Home(SourceFile) = Home)
+       then DeclaringFiles(FileIndex & Title))
+  )
+  WantedRendering = Taken(
+    (ImportedRendering(Candidates & FileIndex & Title & SourceFile)
+       then NearestRendering(Candidates & FileIndex & IsGeneral & Title & SourceFile))
+    & 1
+  )
+
+FileIndex & SourceFile -> NearNames
+  NearNames = Folded(
+    (Keys(Routes(SourceFile)) then Keys(Entries(SourceFile)) then NeighbourTitles)
+    & NearNames = Map(Text & Bool)()
+    & (NearNames & Title -> NearNames
+        = Inserted(Key = Text(Cored(Title)) & Map = NearNames & Value = True)
+      )
+  )
+  NeighbourTitles = Filtered(
+    List(Keys(WrittenNames(Source(SourceFile))) & (Text -> Title = Title(Cored(Title = Text))))
+    & Length(SameFolder(FileIndex & Home(SourceFile) & Title)) != 0
+  )
+
+ImportedRendering = RenderingKey
+IsGeneral = Bool
+MatchingFiles = SourceFiles
+MeantFiles = SourceFiles
+NearNames = WrittenNames
+NearRoutes = List(Text)
+NearestRendering = RenderingKey
+NeighbourTitles = List(Title)
+RenderingKey = List(Text)
+
+SourceFiles & Title -> Candidates
+  Candidates = Folded(
+    ProjectFiles(SourceFiles)
+    & List(Candidate)()
+    & (List(Candidate) & SourceFile -> List(Candidate)
+        List
+          = List
+              then List(
+                     Taken(Renderings(Title & SourceFile) & 1)
+                     & (Text -> Candidate = Candidate(Home(SourceFile) & Rendering = Text))
+                   )
+      )
+  )
+
+SourceFiles & Title -> RenderingKey
+  RenderingKey = Taken(
+    Folded(
+      SourceFiles
+      & List(Text)()
+      & (List(Text) & SourceFile -> List(Text)
+          List = List then Taken(Renderings(Title & SourceFile) & 1)
+        )
+    )
+    & 1
+  )

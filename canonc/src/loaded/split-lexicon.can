@@ -1,0 +1,149 @@
+JoinedText & Mark & Texts from written
+Title from kinds
+
+DifferingHomes = Homes
+
+Home & HomeLocations & Lexicon & Links & Title & Titles -> SensesText
+  HomeLocation = "" when Value(Key = Text(HomeKey(Home & Title)) & HomeLocations) = Nothing
+  HomeLocation = Value when Value(Key = Text(HomeKey(Home & Title)) & HomeLocations) = Value
+  SensesText = JoinedText(
+    Mark = " "
+    & Texts = List(
+        Titles
+        & (WantedTitle -> Text
+            = "{
+                Int(
+                  SensePosition(
+                    Location = HomeLocation
+                    & Links
+                    & Home
+                    & Senses = Meanings(Lexicon & Title = WantedTitle)
+                    & Title = WantedTitle
+                  )
+                )
+              }"
+          )
+      )
+  )
+
+HomeLocation = Location
+HomeLocations = Map(Text & Location)
+
+HomeLocations & Lexicon & Links & Sense & Title -> DifferingHomes
+  DifferingHomes = Filtered(
+    Homes(Sense)
+    & Contains(
+        Contained = Text(SensesText(Lexicon & Links & Home & HomeLocations & Title & Titles = SeveralMeanings))
+        & SensesTexts
+      ) = False
+  )
+    when Length(Homes(Sense)) > 1 & Length(SeveralMeanings) != 0
+  DifferingHomes = List() when Length(Homes(Sense)) <= 1 | Length(SeveralMeanings) = 0
+  SensesTexts = List(
+    Taken(Homes(Sense) & 1)
+    & (Home -> Text
+        = Text(
+            SensesText(Lexicon & Links & Home & HomeLocations & Title & Titles = SeveralMeanings)
+          )
+      )
+  )
+  SeveralMeanings = Filtered(Titles(Sense) & Length(Meanings(Lexicon & Title)) > 1)
+
+HomeLocations & Lexicon & Links & Senses & Title -> KeptSenses
+  KeptSenses = List(
+    Senses
+    & (Sense -> Sense
+        = Sense(
+            Sense
+            & Homes = Filtered(
+                Homes(Sense)
+                & Contains(
+                    Contained = Home
+                    & DifferingHomes(Lexicon & Links & Sense & HomeLocations & Title)
+                  ) = False
+              )
+          )
+      )
+  )
+
+HomeLocations & Lexicon & Links & Senses & Title -> SplitSenses
+  SplitSenses = List(
+    Filtered(Senses & Length(DifferingHomes(Lexicon & Links & Sense & HomeLocations & Title)) != 0)
+    & (Sense -> Sense
+        = Sense(Sense & Homes = DifferingHomes(Lexicon & Links & Sense & HomeLocations & Title))
+      )
+  )
+
+HomeLocations & Lexicon & Links -> SplitLexicon
+  NextLexicon = SplitOnce(Lexicon & Links & HomeLocations)
+  SplitLexicon = Lexicon when MeaningCount(Lexicon) = MeaningCount(Lexicon = NextLexicon)
+  SplitLexicon = SplitLexicon(Lexicon = NextLexicon & Links & HomeLocations)
+    when MeaningCount(Lexicon) != MeaningCount(Lexicon = NextLexicon)
+
+HomeLocations & Lexicon & Links -> SplitOnce
+  SplitOnce = Folded(
+    Keys(Lexicon)
+    & SplitOnce = Map(Title & Senses)()
+    & (SplitOnce & Title -> SplitOnce
+        = Inserted(
+            Key = Title
+            & Map = SplitOnce
+            & Value = (KeptSenses(
+                   Lexicon
+                   & Links
+                   & Senses = Meanings(Lexicon & Title)
+                   & HomeLocations
+                   & Title
+                 )
+                 then SplitSenses(
+                        Lexicon
+                        & Links
+                        & Senses = Meanings(Lexicon & Title)
+                        & HomeLocations
+                        & Title
+                      ))
+          )
+      )
+  )
+
+KeptSenses = Senses
+
+Lexicon -> MeaningCount
+  MeaningCount = Folded(
+    Keys(Lexicon)
+    & MeaningCount = 0
+    & (MeaningCount & Title -> MeaningCount = MeaningCount + Length(Meanings(Lexicon & Title)))
+  )
+
+MeaningCount = Int
+
+NameEntries -> HomeLocations
+  HomeLocations = Folded(
+    NameEntries
+    & HomeLocations = Map(Text & Location)()
+    & (HomeLocations & NameEntry -> HomeLocations
+        HomeLocations = HomeLocations
+          when Contains(
+            Key = Text(HomeKey(Home(SourceFile(NameEntry)) & Title(NameEntry)))
+            & HomeLocations
+          )
+        HomeLocations = Inserted(
+          Key = Text(HomeKey(Home(SourceFile(NameEntry)) & Title(NameEntry)))
+          & Map = HomeLocations
+          & Value = Location(SourceFile(NameEntry))
+        )
+          when Contains(
+            Key = Text(HomeKey(Home(SourceFile(NameEntry)) & Title(NameEntry)))
+            & HomeLocations
+          ) = False
+      )
+  )
+
+NextLexicon = Lexicon
+SensesText = Text
+SensesTexts = List(Text)
+SeveralMeanings = Titles
+SplitLexicon = Lexicon
+SplitOnce = Lexicon
+SplitSenses = Senses
+WantedTitle = Title

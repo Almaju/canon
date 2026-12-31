@@ -1,0 +1,242 @@
+Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Giving & Goal & IsCase & IsSeveral & Metered & Overweight & Possibilities & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
+Applied & Cases & Chain & FirstKind & Glossary & Head & IsLetter & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Simple & Title & Wanted from kinds
+Arguments & Body & Expr from canonc
+Fault & Head & Law & Message & Node from written
+
+AnswerExpr = Coerced
+AnswerFaults = Traces
+
+AnswerPlace & Climbers & Expr & Node & Setting & Wanted -> WithClimbers
+  Coerced = Coerced(Expr = Raised(Expr) & Kind = FirstKind(Kinds = Climbers) & Node & Setting & Wanted)
+    when AnswerPlace != 1
+  Coerced = Coerced(Expr = Raised(Expr) & Traces = List()) when AnswerPlace = 1
+  WithClimbers = Coerced(Coerced & Traces = (List(Trace(Escaping = Climbers)) then Traces(Coerced)))
+
+AnswerPlace & Expr & Kind & Node & Setting & Wanted -> AnswerExpr
+  AnswerExpr = Coerced(Expr & Traces = List())
+    when AnswerPlace = 1
+      & IsPassedOn(Kind & Setting)
+      & IsPlainLaw(Kind & Setting) = False
+      & Length(Goal(Setting)) > 1
+  AnswerExpr = InAnswer(
+    Coerced = ClimbingExpr(Expr & Kind & Node & AnswerPlace & Setting & Wanted)
+    & Setting
+    & Which = AnswerPlace
+  )
+    when AnswerPlace != 1
+  AnswerExpr = InAnswer(Coerced(Expr & Kind & Node & Setting & Wanted) & Setting & Which = 1)
+    when AnswerPlace = 1
+      & IsPassedOn(Kind & Setting) = False
+      & IsPlainLaw(Kind & Setting) = False
+      & Length(Goal(Setting)) > 1
+  AnswerExpr = PlacedExpr(Expr & Kind & Node & Setting)
+    when AnswerPlace = 1 & IsPlainLaw(Kind & Setting) & Length(Goal(Setting)) > 1
+  AnswerExpr = WithAnswerType(
+    Coerced = ClimbingExpr(Expr & Kind & Node & AnswerPlace & Setting & Wanted)
+    & Setting
+  )
+    when AnswerPlace = 1 & Length(Goal(Setting)) <= 1
+
+AnswerPlace & Expr & Kind & Node & Setting & Wanted -> AnswerFaults
+  AnswerFaults
+    = Discords(Kind & Node & Setting & Wanted)
+        then Overweight(Metered = Metered(Glossary(Setting) & Kind & Wanted) & Node)
+        then Presumed(Expr & Kind & Node & Setting & AnswerPlace & Wanted)
+        then MisplacedFaults(Kind & Node & AnswerPlace & Setting)
+
+AnswerPlace & Expr & Kind & Node & Setting & Wanted -> ClimbingExpr
+  Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
+  ClimbingExpr = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when AnswerPlace != 1 & Length(Climbers) = 0
+  ClimbingExpr = Coerced(Expr & Traces = List())
+    when IsSeveral(Glossary(Setting) & Kind = Wanted) & Length(Climbers) != 0
+  ClimbingExpr = FittedExpr(Expr & Kind & Node & Setting & Wanted)
+    when AnswerPlace = 1 & Length(Climbers) = 0
+  ClimbingExpr = WithClimbers(Climbers & Expr & Node & AnswerPlace & Setting & Wanted)
+    when IsSeveral(Glossary(Setting) & Kind = Wanted) = False & Length(Climbers) != 0
+
+AnswerPlace & Kind & Node & Setting -> MisplacedFaults
+  IsOtherAnswer
+    = (AnswerPlace = 1
+         & Contains(Contained = Kind & Kinds = Skipped(Goal(Setting) & 1))
+         & IsLaw(Setting) = False
+         & Suiting(Glossary(Setting) & Kind & Wanted = FirstKind(Kinds = Goal(Setting))) = "none")
+  MisplacedFaults = List() when IsOtherAnswer = False
+  MisplacedFaults = List(Fault(Message = "this answer is another: say it as `{KindText(Kind)} when …`" & Node))
+    when IsOtherAnswer
+
+AnswerPlace & Law & Setting & State -> LawDecision
+  AnswerExpr = AnswerExpr(
+    Expr(LawValue)
+    & Kind(LawValue)
+    & Node = FaultNode(Law)
+    & AnswerPlace
+    & Setting
+    & Wanted
+  )
+  LawDecision = Decision(
+    Body = List(Expr(AnswerExpr))
+    & Traces = (Traces(LawValue)
+         then GivenTraces(Kind(LawValue) & Setting)
+         then AnswerFaults(
+                Expr(LawValue)
+                & Kind(LawValue)
+                & Node = FaultNode(Law)
+                & AnswerPlace
+                & Setting
+                & Wanted
+              )
+         then Unescaped(Kind(LawValue) & Node = FaultNode(Law) & Setting & Wanted)
+         then Traces(AnswerExpr))
+  )
+  LawValue = LawValue(Law & Setting & State & Wanted)
+  Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & AnswerPlace - 1))
+
+AnswerSide = Int
+ClimbingExpr = Coerced
+
+Coerced & Setting & Which -> InAnswer
+  InAnswer = Coerced(
+    Coerced
+    & Expr = Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which)
+  )
+
+Coerced & Setting -> WithAnswerType
+  WithAnswerType = Coerced(Coerced & Expr = Retyped(Expr(Coerced) & Type = Resulting(Kinds = Goal(Setting))))
+
+Demanded & Provided & Setting -> HasInnerCase
+  HasInnerCase
+    = HasInnerCase(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Setting)
+        | IsCase(Kind & Setting & Wanted = FirstWanted)
+    when First(Demanded) = FirstWanted & First(Provided) = Kind
+  HasInnerCase = False when First(Demanded) = Nothing | First(Provided) = Nothing
+
+ExpectedValue = Valued
+
+Expr & Kind & Node & Setting & Wanted -> FittedExpr
+  FittedExpr = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when IsOwnKind(Glossary(Setting) & Kind & Wanted) = False & IsProperty(Setting) = False
+  FittedExpr = Coerced(Expr & Traces = List())
+    when IsOwnKind(Glossary(Setting) & Kind & Wanted) | IsProperty(Setting)
+
+Expr & Kind & Node & Setting -> PlacedExpr
+  AnswerSide = AnswerSide(Kind & Setting)
+  PlacedExpr = InAnswer(
+    Coerced = FittedExpr(
+      Expr
+      & Kind
+      & Node
+      & Setting
+      & Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & AnswerSide - 1))
+    )
+    & Setting
+    & Which = AnswerSide
+  )
+
+FactValue = Valued
+FaultNode = Node
+FirstSure = Int
+FittedExpr = Coerced
+GivenTraces = Traces
+
+Glossary & Kind & Kinds -> FirstSure
+  FirstSure = 0 when First(Kinds) = Nothing
+  FirstSure = 1 when First(Kinds) = FirstWanted & IsSureFit(Glossary & Kind & Wanted = FirstWanted)
+  FirstSure = NextIndex(RefusalIndex = FirstSure(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
+    when First(Kinds) = FirstWanted & IsSureFit(Glossary & Kind & Wanted = FirstWanted) = False
+
+Glossary & Kind & Wanted -> IsOwnKind
+  IsOwnKind
+    = (Contains(Contained = kinds.Head(Kind) & kinds.Head(Chain(Glossary & Kind = Wanted)))
+           | kinds.Head(Kind) = "")
+        & (IsSeveral(Glossary & Kind = Wanted) = False | Kind != Nil)
+
+Glossary & Kind & Wanted -> IsSureFit
+  IsSureFit
+    = (IsLetter(Title = Title(kinds.Head(Kind = Wanted))) = False
+         & Suiting(Glossary & Kind & Wanted) = "outright")
+
+HasInnerCase = Bool
+InAnswer = Coerced
+IsFitting = Bool
+IsOtherAnswer = Bool
+IsOwnKind = Bool
+IsPassedOn = Bool
+IsPlainLaw = Bool
+IsSureFit = Bool
+
+Kind & Kinds -> KindIndex
+  KindIndex = 0 when Contains(Contained = Kind & Kinds) = False
+  KindIndex = KindIndex(Kind & Kinds = Taken(Kinds & Length(Kinds) - 1))
+    when Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1))
+      & Contains(Contained = Kind & Kinds)
+  KindIndex = Length(Kinds)
+    when Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1)) = False
+      & Contains(Contained = Kind & Kinds)
+
+Kind & Setting -> AnswerSide
+  AnswerSide = 1 when (IsFitting | SameIndex = 0) & OwnIndex = 0 & SureIndex = 0
+  AnswerSide = OwnIndex when OwnIndex != 0
+  AnswerSide = SameIndex when IsFitting = False & OwnIndex = 0 & SameIndex != 0 & SureIndex = 0
+  AnswerSide = SureIndex when OwnIndex = 0 & SureIndex != 0
+  IsFitting = (Suiting(Glossary(Setting) & Kind & Wanted = FirstKind(Kinds = Goal(Setting))) != "none")
+  OwnIndex = KindIndex(Kind & Kinds = Goal(Setting))
+  SameIndex = RefusalIndex(Glossary(Setting) & Kind & Kinds = Goal(Setting))
+  SureIndex = FirstSure(Glossary(Setting) & Kind & Kinds = Goal(Setting))
+
+Kind & Setting -> GivenTraces
+  GivenTraces = List() when IsSeveral(Glossary(Setting) & Kind) = False
+  GivenTraces = List(Trace(Giving = Possibilities(Glossary(Setting) & Kind)))
+    when IsSeveral(Glossary(Setting) & Kind)
+
+Kind & Setting -> IsPassedOn
+  IsPassedOn
+    = (Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = OutcomeKinds)
+         & HasInnerCase(Demanded = Goal(Setting) & Provided = OutcomeKinds & Setting) = False
+         & Length(OutcomeKinds) = Length(Goal(Setting)))
+    when OutcomeKinds(Glossary(Setting) & Kind) = OutcomeKinds
+  IsPassedOn = False when OutcomeKinds(Glossary(Setting) & Kind) = Nothing
+
+Kind & Setting -> IsPlainLaw
+  IsPlainLaw = (IsLaw(Setting) & IsSeveral(Glossary(Setting) & Kind) = False & Kind != Nil)
+
+KindIndex = Int
+
+Law & Setting & State & Wanted -> LawValue
+  LawValue = ExpectedValue(Node & Setting & State & Wanted) when Meaning(Law) = Node
+  LawValue = FactValue(State & Title = Title(written.Head(Node = Fact(Law))))
+    when Kind(Wanted) != Nil & Meaning(Law) = Nothing
+  LawValue = Valued(Expr = Worded(Title = "Unit") & Kind = Nil & Traces = List())
+    when Kind(Wanted) = Nil & Meaning(Law) = Nothing
+
+Law -> FaultNode
+  FaultNode = Fact(Law) when Meaning(Law) = Nothing
+  FaultNode = Node when Meaning(Law) = Node
+
+LawDecision = Decision
+LawValue = Valued
+MisplacedFaults = Traces
+
+Node & Setting & State & Wanted -> ExpectedValue
+  ExpectedValue = Destined(Node & Setting & State & Wanted)
+    when Crafted(Node & Setting & State & Wanted) = Nothing
+  ExpectedValue = Valued(Expr(Crafted) & Kind(Wanted) & Traces(Crafted))
+    when Crafted(Node & Setting & State & Wanted) = Crafted
+
+OwnIndex = Int
+PlacedExpr = Coerced
+SameIndex = Int
+
+State & Title -> FactValue
+  FactValue = Valued(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind = Simple(Title)
+    & Traces = List()
+  )
+    when Reading(State & Title) = Nothing
+  FactValue = Valued(Expr(Reading) & Kind(Reading) & Traces = List())
+    when Reading(State & Title) = Reading
+
+SureIndex = Int
+WithAnswerType = Coerced
+WithClimbers = Coerced

@@ -1,0 +1,208 @@
+Applied & Cases & Coined & FirstKind & Glossary & Head & IsLetter & IsPrimitive & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Root & Simple & Success & Title from kinds
+Arguments & Expr & Pattern & Stem & Type & Types from canonc
+Barred & Built & Cored & IsMissing & Plain & Refused & Shaped & Worded from core
+FlatText & Laws & Node & Word from written
+
+CaseBranch = Branch
+CaseBranches = Branches
+CaseEntries = List(CaseEntry)
+CaseEntry = Head & Kind
+
+CaseEntry 1 & CaseEntry 2 -> Order
+  Order = Order(Head(CaseEntry 1) & Head(CaseEntry 2))
+
+CaseExpr = Expr
+CaseNumber = Int
+
+CaseNumber & Glossary & IsUnion & Kinds & Laws & Node & State & Title -> CaseBranches
+  CaseBranches
+    = CaseBranch(
+          Glossary
+          & Kind
+          & Laws
+          & Node
+          & State
+          & Type = Plain(Title = "{Title}{CaseNumber}" & Types = List())
+          & WrapTitle = ""
+        )
+        then CaseBranches(
+               Glossary
+               & IsUnion
+               & CaseNumber = CaseNumber + 1
+               & Laws
+               & Node
+               & Kinds = Skipped(Kinds & 1)
+               & State
+               & Title
+             )
+    when First(Kinds) = Kind & IsUnion
+  CaseBranches
+    = CaseBranch(Glossary & Kind & Laws & Node & State & Type = Shaped(Kind) & WrapTitle = "")
+        then CaseBranches(
+               Glossary
+               & IsUnion
+               & CaseNumber = CaseNumber + 1
+               & Laws
+               & Node
+               & Kinds = Skipped(Kinds & 1)
+               & State
+               & Title
+             )
+    when First(Kinds) = Kind & IsUnion = False
+  CaseBranches = List() when First(Kinds) = Nothing
+
+Expr & Kind & Laws & Node & State -> WithCaseName
+  WithCaseName = State
+    when Head(Kind) != "" & IsNameFree(Kind & Laws & Node & State) = False & Node != Word(Head(Kind))
+  WithCaseName = State when Head(Kind) = ""
+  WithCaseName = WithReading(Reading(Expr & Kind & Title = Title(Head(Kind))) & State)
+    when (IsNameFree(Kind & Laws & Node & State) | Node = Word(Head(Kind))) & Head(Kind) != ""
+
+Expr & Kind & Node & State -> WithKnownCase
+  WithKnownCase = State(
+    State = WithStep(State & Text = "{FlatText(Node)} = {KindText(Kind = Success(Kind))}")
+    & Tellings = (Tellings(State) then Telling(Expr & Kind & Node))
+  )
+
+Glossary & Kind & Laws & Node & State & Type & WrapTitle -> CaseBranch
+  CaseBranch = Branch(
+    Glossary
+    & Pattern = MadePattern(Type & WrapTitle)
+    & State = WithCaseName(
+        Expr = CaseExpr(Glossary & Kind & Type)
+        & Kind
+        & Laws
+        & Node
+        & State = WithKnownCase(Expr = CaseExpr(Glossary & Kind & Type) & Kind & Node & State)
+      )
+  )
+
+Glossary & Kind & Laws & Node & State -> KindBranches
+  KindBranches = CaseBranches(
+    Glossary
+    & CaseNumber = 1
+    & IsUnion = (Head(Kind) = Refused(Kinds = Cases) & Kinds(Cases) = Kinds(SortedKinds(Kinds = Cases)))
+    & Laws
+    & Node
+    & Kinds = Cases
+    & State
+    & Title = Title(Refused(Kinds = Cases))
+  )
+    when Root = Cases
+  KindBranches = List() when Root != (Cases | Outcomes)
+  KindBranches = OutcomeBranches(Glossary & Kinds = Outcomes & Laws & Node & State)
+    when Root = Outcomes
+  Root = Root(Glossary & Kind)
+
+Glossary & Kind & Type -> CaseExpr
+  CaseExpr = Built(Arguments = List() & Title = Cored(Title = Title(Head(Kind))))
+    when IsEmptyCase(Glossary & Kind)
+  CaseExpr = Worded(Title = Title(Stem(Named(Type)))) when IsEmptyCase(Glossary & Kind) = False
+
+Glossary & Kind -> IsEmptyCase
+  IsEmptyCase
+    = (((IsPrimitive(Title = Title(Head(Kind))) = False & TypeRoot = Kind(Kind)) | TypeRoot = Nil)
+         & Head(Kind) != ""
+         & IsLetter(Title = Title(Head(Kind))) = False)
+  TypeRoot = Root(Glossary & Kind = Simple(Title = Title(Head(Kind))))
+
+Glossary & Kinds & Laws & Node & State -> OutcomeBranches
+  OutcomeBranches
+    = Branch(
+          Glossary
+          & Pattern = MadePattern(PatternTitle = "None")
+          & State = WithKnownCase(
+              Expr = Built(Arguments = List() & Title = "None")
+              & Kind = Nil
+              & Node
+              & State
+            )
+        )
+        then CaseBranch(
+               Glossary
+               & Kind = FirstKind(Kinds)
+               & Laws
+               & Node
+               & State
+               & Type = Shaped(Kind = FirstKind(Kinds))
+               & WrapTitle = "Some"
+             )
+    when Length(Barred(Kinds)) = 0
+  OutcomeBranches
+    = CaseBranch(
+          Glossary = WithRefusals(Glossary & Kinds = Barred(Kinds))
+          & Kind = Refusal(Kinds = Barred(Kinds))
+          & Laws
+          & Node
+          & State
+          & Type = Shaped(Kind = Refusal(Kinds = Barred(Kinds)))
+          & WrapTitle = "Err"
+        )
+        then CaseBranch(
+               Glossary
+               & Kind = SuccessKind(Kinds)
+               & Laws
+               & Node
+               & State
+               & Type = Shaped(Kind = SuccessKind(Kinds))
+               & WrapTitle = "Ok"
+             )
+    when Length(Barred(Kinds)) != 0
+
+Glossary & Kinds -> WithRefusals
+  WithRefusals = Glossary when Length(Kinds) <= 1
+  WithRefusals = Glossary(
+    Glossary
+    & Coined = Inserted(Key = Title(Refused(Kinds)) & Coined(Glossary) & Value = Cases(SortedKinds(Kinds)))
+  )
+    when Length(Kinds) > 1
+
+HeldWord & Laws & Node & State & Title -> IsAnotherValue
+  IsAnotherValue
+    = (IsComparedTo(Laws & Node = Node(Telling) & Title) = False & Node(Telling) != Node)
+    when First(PastTellings) = Telling & HeldWord != "" & IsComparedTo(Laws & Node & Title)
+  IsAnotherValue = False
+    when First(PastTellings) = Nothing & HeldWord != "" & IsComparedTo(Laws & Node & Title)
+  IsAnotherValue = False when HeldWord = "" | IsComparedTo(Laws & Node & Title) = False
+  PastTellings = Filtered(Tellings(State) & HeldWord(Expr(Telling)) = HeldWord)
+
+IsAnotherValue = Bool
+IsComparedTo = Bool
+IsEmptyCase = Bool
+IsNameFree = Bool
+IsUnion = Bool
+
+Kind & Laws & Node & State -> IsNameFree
+  IsNameFree = IsAnotherValue(
+    HeldWord = HeldWord(Expr(Reading))
+    & Laws
+    & Node
+    & State
+    & Title = Title(Head(Kind))
+  )
+    when Reading(State & Title = Title(Head(Kind))) = Reading
+  IsNameFree = True when Reading(State & Title = Title(Head(Kind))) = Nothing
+
+KindBranches = Branches
+
+Kinds -> SortedKinds
+  SortedKinds = List(
+    Sorted(List(Kinds & (Kind -> CaseEntry = CaseEntry(Head(Kind) & Kind))))
+    & (CaseEntry -> Kind = Kind(CaseEntry))
+  )
+
+Kinds -> SuccessKind
+  SuccessKind = FirstKind(Kinds) when IsMissing(Kinds) = False
+  SuccessKind = Kind(Outcomes(FirstKind(Kinds) then Kind(Nil))) when IsMissing(Kinds)
+
+Laws & Node & Title -> IsComparedTo
+  IsComparedTo = (Length(Filtered(AllCompared(Laws & Node) & (Node = Word(Title)))) != 0)
+
+OutcomeBranches = Branches
+PastTellings = Tellings
+SortedKinds = Kinds
+SuccessKind = Kind
+TypeRoot = Kind
+WithCaseName = State
+WithKnownCase = State
+WithRefusals = Glossary

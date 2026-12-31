@@ -1,35 +1,35 @@
 AfterText & BeforeText from score
-Joint & Mark & Texts from written
-Lodging & Origin & Place from loaded
+Home & Origin & Place from loaded
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
+ImportLine = ImportNames & ImportPlace
+ImportLines = List(ImportLine)
 ImportNames = Text
 ImportPlace = Text
 
-ImportPlace & NearOrigin & OwnerName -> SoughtFolder
-  SoughtFolder = ""
+ImportPlace & NearOrigin & OwnerName -> WantedFolder
+  WantedFolder = ""
     when (ImportPlace = NearOrigin & NearOrigin != "") | (ImportPlace = OwnerName & NearOrigin = "")
-  SoughtFolder = Text(ImportPlace)
+  WantedFolder = Text(ImportPlace)
     when (ImportPlace != NearOrigin | NearOrigin = "") & (ImportPlace != OwnerName | NearOrigin != "")
 
-ImportPlace & NearRow & OpenNear & OwnerName -> IsSought
-  IsSought
+ImportPlace & NearRow & OpenNear & OwnerName -> IsWanted
+  IsWanted
     = (NearFolder(NearRow) = AfterText(Separator = "." & Text(ImportPlace))
            & NearOrigin(NearRow) = BeforeText(Separator = "." & Text(ImportPlace)))
-        | (NearFolder(NearRow) = SoughtFolder(ImportPlace & NearOrigin(OpenNear) & OwnerName)
+        | (NearFolder(NearRow) = WantedFolder(ImportPlace & NearOrigin(OpenNear) & OwnerName)
              & NearOrigin(NearRow) = NearOrigin(OpenNear))
 
-ImportSight = ImportNames & ImportPlace
-ImportSights = List(ImportSight)
-IsSought = Bool
-NearBerth = Text
+IsWanted = Bool
 NearFolder = Text
+NearLocation = Text
 NearNth = Int
 
 NearNth & Sheets -> NearRow
   NearRow = NearRow(
-    NearBerth = Text(Sheet(Nth = 3 & Sheets))
-    & NearFolder = Text(Module(Lodging(Origin = Sheet(Nth = 2 & Sheets) & Place = Sheet(Nth = 3 & Sheets))))
+    NearFolder = Text(Module(Home(Origin = Sheet(Nth = 2 & Sheets) & Place = Sheet(Nth = 3 & Sheets))))
+    & NearLocation = Text(Sheet(Nth = 3 & Sheets))
     & NearOrigin = Text(Sheet(Nth = 2 & Sheets))
     & NearPath = Text(Sheet(Nth = 1 & Sheets))
     & NearNth
@@ -37,7 +37,7 @@ NearNth & Sheets -> NearRow
 
 NearOrigin = Text
 NearPath = Text
-NearRow = NearBerth & NearFolder & NearNth & NearOrigin & NearPath
+NearRow = NearFolder & NearLocation & NearNth & NearOrigin & NearPath
 NearRows = List(NearRow)
 OpenNear = NearRow
 OwnerName = Text
@@ -51,12 +51,10 @@ Sheets -> NearRows
       )
   )
 
-SoughtFolder = Text
-
-Text -> ImportSight
-  ImportSight = ImportSight(
+Text -> ImportLine
+  ImportLine = ImportLine(
     ImportNames = " {
-      Joint(
+      JoinedText(
         Mark = " "
         & Texts = Split(
             Separator = " & "
@@ -67,11 +65,13 @@ Text -> ImportSight
     & ImportPlace = "{Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text))}"
   )
 
-Text -> ImportSights
-  ImportSights = List(
+Text -> ImportLines
+  ImportLines = List(
     Filtered(
       Lines(Sheet(Nth = 1 & Sheets = Split(Separator = "\n\n" & Text)))
       & (Contains(Text & " from ") & Contains(Text & "=") = False)
     )
-    & (Text -> ImportSight = ImportSight(Text))
+    & (Text -> ImportLine = ImportLine(Text))
   )
+
+WantedFolder = Text

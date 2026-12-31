@@ -1,0 +1,146 @@
+AnswerName & Known & Pass & Title from kinds
+Cored from core
+Declared & Example & Item & Passage from written
+Home & HomeId & IsQualified & Location & SourceFile & SourceFiles & Titles from loaded
+
+AddedGuess = Homes
+GuessTable = Map(Title & Homes)
+
+GuessTable & Title -> Guesses
+  Guesses = List() when Value(Key = Title & Map = GuessTable) = Nothing
+  Guesses = Value when Value(Key = Title & Map = GuessTable) = Value
+
+Guesses = Homes
+HasForeignNames = Bool
+HeaderBook = Map(Text & HeaderNames)
+
+HeaderBook & HeaderKey -> HeaderNames
+  HeaderNames = Map(Text & HeaderName)()
+    when Value(Key = Text(HeaderKey) & Map = HeaderBook) = Nothing
+  HeaderNames = Value when Value(Key = Text(HeaderKey) & Map = HeaderBook) = Value
+
+HeaderBook & HomeTable & Item & SourceFile -> ItemBook
+  ItemBook = Folded(
+    HeaderTitles(Item)
+    & HeaderBook
+    & (HeaderBook & Title -> HeaderBook
+        HeaderBook = HeaderBook when NameHome(HomeTable & Title & SourceFile) = Nothing
+        HeaderBook = Inserted(
+          Key = Text(HeaderKey(HomeTable & Title = ItemTitle(Item) & SourceFile))
+          & Map = HeaderBook
+          & Value = Inserted(
+              Key = "{Title} {HomeId(Home = NameHome)}"
+              & Map = HeaderNames(
+                  HeaderBook
+                  & HeaderKey(HomeTable & Title = ItemTitle(Item) & SourceFile)
+                )
+              & Value = HeaderName(Home = NameHome & Title)
+            )
+        )
+          when NameHome(HomeTable & Title & SourceFile) = NameHome
+      )
+  )
+
+HeaderBook & HomeTable & SourceFile & Titles -> GuessTable
+  GuessTable = Folded(
+    Titles
+    & GuessTable = Map(Title & Homes)()
+    & (GuessTable & Title -> GuessTable
+        = Folded(
+            Values(HeaderNames(HeaderBook & HeaderKey(HomeTable & Title & SourceFile)))
+            & GuessTable
+            & (GuessTable & HeaderName -> GuessTable
+                GuessTable = GuessTable
+                  when IsGuess(HomeTable & HeaderName & Title & SourceFile) = False
+                GuessTable = Inserted(
+                  Key = Title(HeaderName)
+                  & Map = GuessTable
+                  & Value = AddedGuess(Homes = Guesses(GuessTable & Title = Title(HeaderName)) & HeaderName)
+                )
+                  when IsGuess(HomeTable & HeaderName & Title & SourceFile)
+              )
+          )
+      )
+  )
+
+HeaderBook & HomeTable & SourceFile & Titles -> WithGuessedHomes
+  WithGuessedHomes = Folded(
+    Keys(GuessTable(HomeTable & HeaderBook & Titles & SourceFile))
+    & WithGuessedHomes = HomeTable
+    & (Title & WithGuessedHomes -> WithGuessedHomes
+        Homes = Guesses(GuessTable(HomeTable & HeaderBook & Titles & SourceFile) & Title)
+        WithGuessedHomes = Inserted(Key = "{Location(SourceFile)} {Title}" & Map = WithGuessedHomes & Value = Home)
+          when First(Homes) = Home & Length(Homes) = 1
+        WithGuessedHomes = WithGuessedHomes when First(Homes) = Nothing | Length(Homes) != 1
+      )
+  )
+
+HeaderKey = Text
+HeaderName = Home & Title
+
+HeaderName & HomeTable & SourceFile & Title -> IsGuess
+  IsGuess
+    = (NameHome(HomeTable & Title(HeaderName) & SourceFile) = Nothing & Title(HeaderName) != Title)
+
+HeaderName & HomeTable & SourceFile -> IsForeign
+  IsForeign = (NameHome != Home(HeaderName))
+    when NameHome(HomeTable & Title(HeaderName) & SourceFile) = NameHome
+  IsForeign = True when NameHome(HomeTable & Title(HeaderName) & SourceFile) = Nothing
+
+HeaderName & Homes -> AddedGuess
+  AddedGuess = Homes then Home(HeaderName)
+    when Contains(Contained = Home(HeaderName) & Homes) = False
+  AddedGuess = Homes when Contains(Contained = Home(HeaderName) & Homes)
+
+HeaderNames = Map(Text & HeaderName)
+
+HeaderNames & HomeTable & SourceFile -> HasForeignNames
+  HasForeignNames = Folded(
+    Values(HeaderNames)
+    & HasForeignNames = False
+    & (HasForeignNames & HeaderName -> HasForeignNames
+        = HasForeignNames | IsForeign(HomeTable & HeaderName & SourceFile)
+      )
+  )
+
+HomeTable & SourceFile & Title -> HeaderKey
+  HeaderKey = "{Title} {HomeText(HomeTable & Title & SourceFile)}"
+
+HomeTable & SourceFiles -> HeaderBook
+  HeaderBook = Folded(
+    Filtered(SourceFiles & Origin(Home(SourceFile)) != "canon")
+    & HeaderBook = Map(Text & HeaderNames)()
+    & (HeaderBook & SourceFile -> HeaderBook
+        = Folded(
+            Items(SourceFile)
+            & HeaderBook
+            & (HeaderBook & Item -> HeaderBook
+                = ItemBook(HomeTable & Item & HeaderBook & SourceFile)
+              )
+          )
+      )
+  )
+
+Homes = List(Home)
+IsForeign = Bool
+IsGuess = Bool
+
+Item -> ItemTitle
+  ItemTitle = "" when Item = Example
+  ItemTitle = Cored(Title = AnswerName(Passage)) when Item = Passage
+  ItemTitle = Cored(Title(Named(Declared))) when Item = Declared
+
+ItemBook = HeaderBook
+ItemTitle = Title
+
+Known -> QualifiedTitles
+  QualifiedTitles = Folded(
+    Passes(Known)
+    & QualifiedTitles = List(Title)()
+    & (Pass & QualifiedTitles -> QualifiedTitles
+        = QualifiedTitles then Filtered(HeaderTitles(Item = Passage(Pass)) & IsQualified(Title))
+      )
+  )
+
+QualifiedTitles = List(Title)
+WithGuessedHomes = HomeTable

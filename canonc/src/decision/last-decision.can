@@ -1,0 +1,121 @@
+Applied & Cases & FirstKind & Glossary & Kind & Kinds & Known & Mapping & Outcomes & Parts & Pass & Root & Title from kinds
+Body from canonc
+Enclosed & Setting & Traces & Which & Worded from core
+Fault & Head & Node & Nodes & World from written
+
+Acts = RoledLaws
+
+Acts & Glossary -> OrderedActs
+  OrderedActs
+    = Filtered(Acts & IsExiting(Glossary & Node = Fact(Law(RoledLaw))) = False)
+        then Filtered(Acts & IsExiting(Glossary & Node = Fact(Law(RoledLaw))))
+
+AnswerDecision = Decision
+
+Decision & NextDecision -> JoinedDecision
+  JoinedDecision = Decision(
+    Body = (Body(Decision) then Body(NextDecision))
+    & Traces = (Traces(Decision) then Traces(NextDecision))
+  )
+
+Decision & RoledLaws & Setting & State & WinningLaws -> AnswerDecision | Fault
+  AnswerDecision = Decision when First(WinningLaws) = TrueLaw & Role(TrueLaw) = (Act | NamedTerm)
+  AnswerDecision = JoinedDecision(
+    Decision
+    & NextDecision = LawDecision(Law(TrueLaw) & AnswerPlace & Setting & State)
+  )
+    when First(WinningLaws) = TrueLaw & Role(TrueLaw) = AnswerPlace
+  AnswerDecision = JoinedDecision(Decision & NextDecision = RelayDecision(RoledLaws & Setting & State))
+    when First(WinningLaws) = Nothing
+      & Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting))) != Nil
+  AnswerDecision = UnitDecision(Decision & Setting)
+    when First(WinningLaws) = Nothing
+      & Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting))) = Nil
+
+Decision & Setting -> UnitDecision
+  UnitDecision = Decision when Length(Body(Decision)) != 0 & Length(Goal(Setting)) <= 1
+  UnitDecision = Decision(
+    Decision
+    & Body = (Body(Decision)
+         then Enclosed(
+                Expr = Worded(Title = "Unit")
+                & Glossary(Setting)
+                & Kinds = Goal(Setting)
+                & Which = 1
+              ))
+  )
+    when Length(Body(Decision)) = 0 | Length(Goal(Setting)) > 1
+
+FirstWaited = Title
+
+Glossary & Node -> IsExiting
+  IsExiting = (Length(
+     Filtered(
+       Passes(Known(Title = Title(Head(Node)) & Vocabulary(Glossary)))
+       & IsExitWorld(World(Passage(Pass)))
+     )
+   ) != 0)
+
+Glossary & Nodes & RoledLaws & State -> FirstWaited | Nothing
+  FirstWaited = FirstWaited(RoledLaws & Glossary & Nodes = Skipped(Nodes & 1) & State)
+    when First(Nodes) = Node & WaitedTitle(RoledLaws & Glossary & Node & State) = Nothing
+  FirstWaited = WaitedTitle
+    when First(Nodes) = Node & WaitedTitle(RoledLaws & Glossary & Node & State) = WaitedTitle
+
+IsExitWorld = Bool
+IsExiting = Bool
+JoinedDecision = Decision
+LastDecision = Decision
+NextDecision = Decision
+OrderedActs = RoledLaws
+
+OrderedActs & WinningLaws -> UsedNodes
+  UsedNodes = Folded(
+    OrderedActs
+    & Folded(
+        Taken(WinningLaws & 1)
+        & List(Node)()
+        & (List(Node) & TrueLaw -> List(Node)
+            List = List then MeaningNodes(Meaning(Law(TrueLaw)))
+          )
+      )
+    & (List(Node) & RoledLaw -> List(Node)
+        List = List then Fact(Law(RoledLaw)) then MeaningNodes(Meaning(Law(RoledLaw)))
+      )
+  )
+
+RoledLaws & Setting & State & WinningLaws -> LastDecision | Fault
+  LastDecision = AnswerDecision(
+    RoledLaws
+    & Decision = ActsDecision(
+        Acts = OrderedActs
+        & Decision = Decision(Body = List() & Traces = List())
+        & PastFacts = List()
+        & Setting
+        & State
+      )
+    & Setting
+    & State
+    & WinningLaws
+  )
+    when FirstWaited(
+      RoledLaws
+      & Glossary(Setting)
+      & Nodes = UsedNodes(OrderedActs & WinningLaws)
+      & State
+    ) = Nothing
+  LastDecision = TitleDecision(RoledLaws & Setting & State & Title)
+    when FirstWaited(
+      RoledLaws
+      & Glossary(Setting)
+      & Nodes = UsedNodes(OrderedActs & WinningLaws)
+      & State
+    ) = Title
+  OrderedActs = OrderedActs(Acts = Filtered(RoledLaws & Role(RoledLaw) = Act) & Glossary(Setting))
+
+UnitDecision = Decision
+UsedNodes = List(Node)
+
+World -> IsExitWorld
+  IsExitWorld = (Head(Node) = "Exit") when First(World) = Node & Length(World) = 1
+  IsExitWorld = False when First(World) = Nothing | Length(World) != 1

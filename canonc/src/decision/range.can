@@ -1,30 +1,65 @@
 Operator from written
 
-Allowed = List(Range)
+AboveLimit = List(Range)
+AllowedRanges = List(Range)
 
-Allowed & Range -> Crossing
-  Crossing = Filtered(
+AllowedRanges & Range -> Overlaps
+  High = High(Range)
+  Low = Low(Range)
+  Overlaps = Filtered(
     List(
-      Allowed
+      AllowedRanges
       & (Range -> Range
           = Range(High = Minimum(High & High(Range)) & Low = Maximum(Low & Low(Range)))
         )
     )
     & Low(Range) <= High(Range)
   )
-  High = High(Range)
-  Low = Low(Range)
 
-Beyond = List(Range)
-Crossing = List(Range)
-Exact = List(Range)
+AtLimit = List(Range)
+BelowLimit = List(Range)
 High = Int
 Highest = Int
-Kept = List(Range)
-Latest = Range
+KeptRanges = List(Range)
+LastRange = Range
+Limit = Int
+
+Limit & Ranges & SignCode -> KeptRanges
+  KeptRanges = Folded(
+    Folded(
+      Ranges
+      & List(Range)()
+      & (List(Range) & Range -> List(Range)
+          List = List then Overlaps(AllowedRanges(Limit & SignCode) & Range)
+        )
+    )
+    & List(Range)()
+    & (List(Range) & Range -> List(Range)
+        List = MergedRanges(Range & Ranges = List)
+      )
+  )
+
+Limit & SignCode -> AboveLimit
+  AboveLimit = List() when BitAnd(SignCode & 4) = 0 | Limit = Highest()
+  AboveLimit = List(Range(High = Highest() & Low = Limit + 1))
+    when BitAnd(SignCode & 4) != 0 & Limit != Highest()
+
+Limit & SignCode -> AllowedRanges
+  AllowedRanges
+    = BelowLimit(Limit & SignCode) then AtLimit(Limit & SignCode) then AboveLimit(Limit & SignCode)
+
+Limit & SignCode -> AtLimit
+  AtLimit = List() when BitAnd(SignCode & 2) = 0
+  AtLimit = List(Range(High = Limit & Low = Limit)) when BitAnd(SignCode & 2) != 0
+
+Limit & SignCode -> BelowLimit
+  BelowLimit = List() when BitAnd(SignCode & 1) = 0 | Limit = Lowest()
+  BelowLimit = List(Range(High = Limit - 1 & Low = Lowest()))
+    when BitAnd(SignCode & 1) != 0 & Limit != Lowest()
+
 Low = Int
 Lowest = Int
-Merging = List(Range)
+MergedRanges = List(Range)
 
 Nothing -> Highest
   Highest = 9223372036854775807
@@ -32,75 +67,43 @@ Nothing -> Highest
 Nothing -> Lowest
   Lowest = 0 - 9223372036854775807 - 1
 
-Operator -> Stance
-  Stance = 1 when Operator = "<"
-  Stance = 2 when Operator = "="
-  Stance = 3 when Operator = "<="
-  Stance = 4 when Operator = ">"
-  Stance = 5 when Operator != ("<" | "<=" | "=" | ">" | ">=")
-  Stance = 6 when Operator = ">="
+Operator -> SignCode
+  SignCode = 1 when Operator = "<"
+  SignCode = 2 when Operator = "="
+  SignCode = 3 when Operator = "<="
+  SignCode = 4 when Operator = ">"
+  SignCode = 5 when Operator != ("<" | "<=" | "=" | ">" | ">=")
+  SignCode = 6 when Operator = ">="
 
-Pivot = Int
-
-Pivot & Ranges & Stance -> Kept
-  Kept = Folded(
-    Folded(
-      Ranges
-      & List(Range)()
-      & (List(Range) & Range -> List(Range)
-          List = List then Crossing(Allowed(Pivot & Stance) & Range)
-        )
-    )
-    & List(Range)()
-    & (List(Range) & Range -> List(Range)
-        List = Merging(Range & Ranges = List)
-      )
-  )
-
-Pivot & Stance -> Allowed
-  Allowed = Short(Pivot & Stance) then Exact(Pivot & Stance) then Beyond(Pivot & Stance)
-
-Pivot & Stance -> Beyond
-  Beyond = List() when BitAnd(Stance & 4) = 0 | Pivot = Highest()
-  Beyond = List(Range(High = Highest() & Low = Pivot + 1))
-    when BitAnd(Stance & 4) != 0 & Pivot != Highest()
-
-Pivot & Stance -> Exact
-  Exact = List() when BitAnd(Stance & 2) = 0
-  Exact = List(Range(High = Pivot & Low = Pivot)) when BitAnd(Stance & 2) != 0
-
-Pivot & Stance -> Short
-  Short = List() when BitAnd(Stance & 1) = 0 | Pivot = Lowest()
-  Short = List(Range(High = Pivot - 1 & Low = Lowest()))
-    when BitAnd(Stance & 1) != 0 & Pivot != Lowest()
-
+Overlaps = List(Range)
 Range = High & Low
 
-Range & Ranges -> Merging
-  Merging = Ranges then Range
-    when (High(Latest) + 1 != Low(Range) | High(Latest) = Highest())
-      & At(Ranges & Length(Ranges)) = Latest
-  Merging = Ranges then Range when At(Ranges & Length(Ranges)) = Nothing
-  Merging = Taken(Ranges & Length(Ranges) - 1) then Range(Range & Low(Latest))
-    when At(Ranges & Length(Ranges)) = Latest & High(Latest) != Highest() & High(Latest) + 1 = Low(Range)
+Range & Ranges -> MergedRanges
+  MergedRanges = Ranges then Range
+    when (High(LastRange) + 1 != Low(Range) | High(LastRange) = Highest())
+      & At(Ranges & Length(Ranges)) = LastRange
+  MergedRanges = Ranges then Range when At(Ranges & Length(Ranges)) = Nothing
+  MergedRanges = Taken(Ranges & Length(Ranges) - 1) then Range(Range & Low(LastRange))
+    when At(Ranges & Length(Ranges)) = LastRange
+      & High(LastRange) != Highest()
+      & High(LastRange) + 1 = Low(Range)
 
 Ranges = List(Range)
-Short = List(Range)
-Stance = Int
+SignCode = Int
 
-Stance -> Operator
-  Operator = "!=" when Stance != (1 | 2 | 3 | 4 | 6)
-  Operator = "<" when Stance = 1
-  Operator = "<=" when Stance = 3
-  Operator = "=" when Stance = 2
-  Operator = ">" when Stance = 4
-  Operator = ">=" when Stance = 6
+SignCode -> Operator
+  Operator = "!=" when SignCode != (1 | 2 | 3 | 4 | 6)
+  Operator = "<" when SignCode = 1
+  Operator = "<=" when SignCode = 3
+  Operator = "=" when SignCode = 2
+  Operator = ">" when SignCode = 4
+  Operator = ">=" when SignCode = 6
 
-Stance -> Turned
-  Turned = 1 when Stance = 4
-  Turned = 3 when Stance = 6
-  Turned = 4 when Stance = 1
-  Turned = 6 when Stance = 3
-  Turned = Stance when Stance != (1 | 3 | 4 | 6)
+SignCode -> TurnedCode
+  TurnedCode = 1 when SignCode = 4
+  TurnedCode = 3 when SignCode = 6
+  TurnedCode = 4 when SignCode = 1
+  TurnedCode = 6 when SignCode = 3
+  TurnedCode = SignCode when SignCode != (1 | 3 | 4 | 6)
 
-Turned = Int
+TurnedCode = Int

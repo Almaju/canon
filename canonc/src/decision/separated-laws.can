@@ -1,0 +1,190 @@
+Asked & ChildNodes & Comparison & Condition & Emptied & Fault & FlatText & JoinedText & Law & Left & Mark & Meaning & Message & Node & Nodes & Operator & Passage & Right & Side & Sides & Subject & Swap & Swaps & Texts & Together & WithSwappedParts & Word from written
+Glossary & Inferred & Kind & Scope & Title from kinds
+Setting from core
+
+ConflictingLaws = RoledLaws
+
+Glossary & Law & State & Title -> IsReadInLaw
+  IsReadInLaw = (Length(Filtered(LabelNodes(Nodes = LawNodes) & IsReadHere(Glossary & Node & State & Title)))
+     < Length(Filtered(LawNodes & IsReadHere(Glossary & Node & State & Title))))
+  LawNodes = Nested(
+    Nodes = (Filtered(Premises(Law) & SaysWhatIs(Node & Title) = False) then MeaningNodes(Meaning(Law)))
+  )
+
+Glossary & Node & OtherOwners & RoledLaw & State & Title -> IsConflicting
+  IsConflicting
+    = (IsAlias(Glossary & Node & State & Title)
+           | IsReadInLaw(Glossary & Law(RoledLaw) & State & Title))
+        & Contains(Premises(Law(RoledLaw)) & Contained = TitleEquation(Node & Title))
+    when OtherOwner(Law(RoledLaw) & OtherOwners & Title) = OtherOwner
+  IsConflicting = False when OtherOwner(Law(RoledLaw) & OtherOwners & Title) = Nothing
+
+Glossary & Node & OtherOwners & RoledLaw & State & Title -> LawReplaced
+  LawReplaced = RoledLaw when OtherOwner(Law(RoledLaw) & OtherOwners & Title) = Nothing
+  LawReplaced = RoledLaw(
+    RoledLaw
+    & Law = Law(
+        Law(RoledLaw)
+        & Condition = Node(
+            Together(
+              List(
+                Premises(Law(RoledLaw))
+                & (Node -> Node
+                    Node = Node when SaysWhatIs(Node & Title)
+                    Node = TitleReplaced(ValueNode = OtherOwner & Node & Title)
+                      when SaysWhatIs(Node & Title) = False
+                  )
+              )
+            )
+          )
+        & Meaning = MeaningReplaced(ValueNode = OtherOwner & Meaning(Law(RoledLaw)) & Title)
+      )
+  )
+    when OtherOwner(Law(RoledLaw) & OtherOwners & Title) = OtherOwner
+
+Glossary & Node & State & Title -> IsAlias
+  Inferred = Inferred(Glossary & Node & Scope(State))
+  IsAlias = False
+    when CaseVerdict(Glossary & Kind = Inferred & Node & SoughtKind = Kind(Node = Word(Title)) & State)
+      = CaseVerdict
+  IsAlias = True
+    when CaseVerdict(Glossary & Kind = Inferred & Node & SoughtKind = Kind(Node = Word(Title)) & State)
+      = Nothing
+
+Glossary & Node & State & Title -> IsReadHere
+  IsReadHere = False when Node != Word
+  IsReadHere = IsPartOfTitle(ReadTitle = Title(Word) & Glossary & State & Title) when Node = Word
+
+Glossary & OtherOwners & RoledLaw & State & Title -> IsKeepingTitle
+  IsKeepingTitle
+    = (IsReadInLaw(Glossary & Law(RoledLaw) & State & Title)
+         & Length(
+             Filtered(
+               Premises(Law(RoledLaw))
+               & (Contains(
+                      Contained = Node
+                      & List(OtherOwners & (Node -> Node = TitleEquation(Node & Title)))
+                    ) = False
+                    & SaysWhatIs(Node & Title))
+             )
+           ) = 0)
+
+IsAlias = Bool
+IsConflicting = Bool
+IsKeepingTitle = Bool
+IsReadHere = Bool
+IsReadInLaw = Bool
+LabelNodes = List(Node)
+
+Law & OtherOwners & Title -> OtherOwner | Nothing
+  OtherOwner = First(Filtered(OtherOwners & Contains(Premises(Law) & Contained = TitleEquation(Node & Title))))
+
+LawNodes = List(Node)
+LawReplaced = RoledLaw
+LawsReplaced = RoledLaws
+
+Meaning & Title & ValueNode -> MeaningReplaced
+  MeaningReplaced = Nothing when Meaning = Nothing
+  MeaningReplaced = TitleReplaced(ValueNode & Node & Title) when Meaning = Node
+
+MeaningReplaced = Meaning
+NamedNodes = List(Node)
+
+Node & RoledLaws & Setting & State & Titles -> SeparatedLaws | Fault
+  ConflictingLaws
+    = Filtered(
+          RoledLaws
+          & IsConflicting(RoledLaw & Glossary(Setting) & OtherOwners & Node & State & Title)
+        )
+        then Filtered(
+               LawsReplaced
+               & IsKeepingTitle(RoledLaw & Glossary(Setting) & OtherOwners & State & Title)
+             )
+    when First(Titles) = Title
+  Fault = Fault(
+    Message = "`{Title}` is both what `{
+      JoinedText(Mark = "` and `" & Texts = List(OtherOwners & (Node -> Text = FlatText(Node))))
+    }` and what `{FlatText(Node)}` is: one of the two needs a name of its own"
+    & Node = TitleEquation(Node & Title)
+  )
+    when First(ConflictingLaws) = RoledLaw & First(Titles) = Title & Length(OtherOwners) != 0
+  LawsReplaced = List(
+    RoledLaws
+    & (RoledLaw -> RoledLaw
+        = LawReplaced(RoledLaw & Glossary(Setting) & OtherOwners & Node & State & Title)
+      )
+  )
+    when First(Titles) = Title
+  OtherOwners = OtherOwners(Node & State & Title) when First(Titles) = Title
+  SeparatedLaws = RoledLaws when First(Titles) = Nothing
+  SeparatedLaws = SeparatedLaws(RoledLaws & Node & Setting & State & Titles = Skipped(Titles & 1))
+    when First(Titles) = Title & Length(OtherOwners) = 0
+  SeparatedLaws = SeparatedLaws(RoledLaws = LawsReplaced & Node & Setting & State & Titles = Skipped(Titles & 1))
+    when First(ConflictingLaws) = Nothing & First(Titles) = Title & Length(OtherOwners) != 0
+
+Node & State & Title -> OtherOwners
+  OtherOwners
+    = List(
+          Filtered(Tellings(State) & (IsRead(Expr(Telling) & Title) & Node(Telling) != Node))
+          & (Telling -> Node = Node(Telling))
+        )
+        then List(
+               Filtered(Loans(State) & (Node(Loan) != Node & Title(Loan) = Title))
+               & (Loan -> Node = Node(Loan))
+             )
+    when Contains(Contained = Word(Title) & Nested(Node)) = False
+  OtherOwners = List() when Contains(Contained = Word(Title) & Nested(Node))
+
+Node & Title & ValueNode -> TitleReplaced
+  TitleReplaced = Node when Node = (Emptied | Passage)
+  TitleReplaced = Node when Node = Word & Text(Word) != Text(Title)
+  TitleReplaced = Node(
+    Comparison(
+      Comparison
+      & Sides = List(
+          Sides(Comparison)
+          & (Side -> Side = Side(Side & Node = TitleReplaced(ValueNode & Node(Side) & Title)))
+        )
+    )
+  )
+    when Node = Comparison & Subject(Comparison) = Word(Title)
+  TitleReplaced = ValueNode when Node = Word & Text(Word) = Text(Title)
+  TitleReplaced = WithSwappedParts(Node & Swaps = TitleSwaps)
+    when Node != (Comparison | Emptied | Passage | Word)
+  TitleReplaced = WithSwappedParts(Node & Swaps = TitleSwaps)
+    when Node = Comparison & Subject(Comparison) != Word(Title)
+  TitleSwaps = List(
+    ChildNodes(Node)
+    & (Node -> Swap = Swap(Left = Node & Right = TitleReplaced(ValueNode & Node & Title)))
+  )
+
+Node & Title -> TitleEquation
+  TitleEquation = Node(Comparison(Sides = List(Side(Node = Word(Title) & Operator = "=")) & Subject = Node))
+
+Nodes -> LabelNodes
+  LabelNodes = Folded(
+    Nodes
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then NamedNodes(Nodes = Nodes(Asked)) when Node = Asked
+        List = List when Node != Asked
+      )
+  )
+
+Nodes -> NamedNodes
+  NamedNodes = Folded(
+    Nodes
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Subject(Comparison) when Node = Comparison
+        List = List when Node != Comparison
+      )
+  )
+
+OtherOwner = Node
+OtherOwners = List(Node)
+SeparatedLaws = RoledLaws
+TitleEquation = Node
+TitleReplaced = Node
+TitleSwaps = Swaps
+ValueNode = Node

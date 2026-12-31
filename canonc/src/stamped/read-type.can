@@ -2,22 +2,6 @@ Exponent & Named & Stem & Type & Types from canonc
 Title from checked
 
 AngleDepth = Int
-
-Atlas & Type -> ReadType
-  ReadType = SpelledType(Text = Named(Type))
-    when IsGenericName(Atlas & Title = Stem(Named(Type)))
-      & Length(Types(Type)) = 0
-      & Stem(Named(Type)) != Named(Type)
-  ReadType = Type
-    when (IsGenericName(Atlas & Title = Stem(Named(Type))) = False | Stem(Named(Type)) = Named(Type))
-      & Length(Types(Type)) = 0
-  ReadType = Type(
-    Type
-    & Named = Title(Type)
-    & Types = List(Types(Type) & (Type -> Type = ReadType(Atlas & Type)))
-  )
-    when Length(Types(Type)) != 0
-
 CutText = Text
 
 CutText & PieceTexts -> NextCut
@@ -32,6 +16,22 @@ ReadType = Type
 SpelledCut = OpenText & PieceTexts
 SpelledParts = List(Text)
 SpelledType = Type
+
+StampTables & Type -> ReadType
+  ReadType = SpelledType(Text = Named(Type))
+    when IsGenericName(StampTables & Title = Stem(Named(Type)))
+      & Length(Types(Type)) = 0
+      & Stem(Named(Type)) != Named(Type)
+  ReadType = Type
+    when (IsGenericName(StampTables & Title = Stem(Named(Type))) = False
+         | Stem(Named(Type)) = Named(Type))
+      & Length(Types(Type)) = 0
+  ReadType = Type(
+    Type
+    & Named = Title(Type)
+    & Types = List(Types(Type) & (Type -> Type = ReadType(StampTables & Type)))
+  )
+    when Length(Types(Type)) != 0
 
 Text -> AngleDepth
   AngleDepth = Length(Split(Separator = "<" & Text)) - Length(Split(Separator = ">" & Text))

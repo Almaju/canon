@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PathFolder & PathName from command
 
@@ -61,7 +61,9 @@ PathFolder & Sheets -> StemFolders
     = Text(PathFolder)
         then List(
                Filtered(Split(Separator = " " & Text = Sheet(Nth = 1 & Sheets)) & Text != "")
-               & (Text -> Text = "{Joint(Mark = "/" & Texts = Split(Separator = "." & Text))}/")
+               & (Text -> Text
+                   = "{JoinedText(Mark = "/" & Texts = Split(Separator = "." & Text))}/"
+                 )
              )
 
 PlaceNames = List(Text)

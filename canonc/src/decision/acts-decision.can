@@ -1,0 +1,142 @@
+Applied & Cases & Glossary & Head & Inferred & ItemKind & Kind & Mapping & MeasureKind & Outcomes & Parts & Root & Scope & Title from kinds
+Arguments & Body from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Given & Head & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Cored & Piped & Principal & Setting & Traces & Worded from core
+
+ActDecision = Decision
+
+Acts & Decision & PastFacts & Setting & State -> ActsDecision | Fault
+  ActsDecision = ActsDecision(
+    Acts = Skipped(Acts & 1)
+    & Decision = JoinedDecision(
+        Decision
+        & NextDecision = CheckedAct(PastFacts & Law(RoledLaw) & Setting & State)
+      )
+    & PastFacts = (PastFacts then Fact(Law(RoledLaw)))
+    & Setting
+    & State
+  )
+    when First(Acts) = RoledLaw
+  ActsDecision = Decision when First(Acts) = Nothing
+
+ActsDecision = Decision
+CallDecision = Decision
+CheckedAct = Decision
+DoubleChange = Fault
+FirstPiece = Node
+
+Glossary & Node & State -> ShownPiece
+  ShownPiece = Asked(Nodes = List(Node) & Word = "Text")
+    when kinds.Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
+  ShownPiece = Node
+    when kinds.Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
+
+IsOldPlace = Bool
+KeepsPlace = Bool
+
+Law & PastFacts & Setting & State -> CheckedAct | Fault
+  CheckedAct = ActDecision(Law & Setting & State) when DoubleChange(PastFacts & Law) = Nothing
+  Fault = DoubleChange when DoubleChange(PastFacts & Law) = DoubleChange
+
+Law & PastFacts -> DoubleChange | Nothing
+  DoubleChange = Fault(
+    Message = "two lines change `{FlatText(Node = Given(Moment))}`, and nothing says which is first: write `new {
+      FlatText(Node = Given(Moment))
+    } = old {FlatText(Node = Given(Moment))} then … then …`"
+    & Node = Fact(Law)
+  )
+    when Contains(Contained = Fact(Law) & PastFacts) & Fact(Law) = Moment & Word(Moment) = "new"
+  Nothing
+    when (Contains(Contained = Fact(Law) & PastFacts) = False | Word(Moment) != "new")
+      & Fact(Law) = Moment
+  Nothing when Fact(Law) != Moment
+
+Law & Setting & State -> ActDecision | Fault
+  ActDecision = CallDecision(Node = Fact(Law) & Setting & State)
+    when (Meaning(Law) = Nothing | Word(Moment) != "new") & Fact(Law) = Moment
+  ActDecision = CallDecision(Node = Fact(Law) & Setting & State) when Fact(Law) != Moment
+  ActDecision = PlaceWriting(Node & Setting & State & Title = Title(written.Head(Node = Given(Moment))))
+    when Fact(Law) = Moment & Meaning(Law) = Node & Word(Moment) = "new"
+
+NewPieces = List(Node)
+
+Node & Setting & State & Title -> PieceWriting
+  PieceKind = ItemKind(Glossary(Setting) & Kind(Principal))
+    when ItemKind(Glossary(Setting) & Kind(Principal)) != Unknown
+  PieceKind = Kind(Principal) when ItemKind(Glossary(Setting) & Kind(Principal)) = Unknown
+  PieceWriting = Decision(
+    Body = List(
+      Piped(
+        Arguments = List(Worded(Title = Cored(Title)))
+        & Expr(Principal)
+        & Title = PrintTitle(Title)
+      )
+    )
+    & Traces(Principal)
+  )
+    when Root(Glossary(Setting) & Kind = PieceKind) != Nil
+  PieceWriting = Decision(Body = List(Expr(Principal)) & Traces(Principal))
+    when Root(Glossary(Setting) & Kind = PieceKind) = Nil
+  Principal = Principal(Node & Setting & State)
+
+Node & Setting & State & Title -> PlaceWriting | Fault
+  Fault = Fault(Message = Objection & Node) when Objection(Node & State & Title) = Objection
+  PlaceWriting = Folded(
+    NewPieces(Node)
+    & Decision(Body = List() & Traces = List())
+    & (Decision & Node -> Decision
+        = JoinedDecision(
+            Decision
+            & NextDecision = PieceWriting(
+                Node = ShownPiece(Glossary(Setting) & Node & State)
+                & Setting
+                & State
+                & Title
+              )
+          )
+      )
+  )
+    when Objection(Node & State & Title) = Nothing
+
+Node & Setting & State -> CallDecision
+  CallDecision = Decision(Body = List(Expr(Principal)) & Traces(Principal))
+  Principal = Principal(Node & Setting & State)
+
+Node & State & Title -> Objection | Nothing
+  Nothing
+    when Contains(Contained = Title & WorldTitles(State))
+      & KeepsPlace(Node & Title)
+      & Title = ("Errors" | "Output")
+  Objection = "`{Title}` changes here: the header names it after `!`"
+    when Contains(Contained = Title & WorldTitles(State)) = False & Title = ("Errors" | "Output")
+  Objection = "`{Title}` is not a place" when Title != ("Errors" | "Output")
+  Objection = "what is on `{Title}` stays: `new {Title} = old {Title} then …`"
+    when Contains(Contained = Title & WorldTitles(State))
+      & KeepsPlace(Node & Title) = False
+      & Title = ("Errors" | "Output")
+
+Node & Title -> IsOldPlace
+  IsOldPlace = (Given(Moment) = Word(Title) & Word(Moment) = "old") when Node = Moment
+  IsOldPlace = False when Node != Moment
+
+Node & Title -> KeepsPlace
+  KeepsPlace = False when First(Sequence) = Nothing & Node = Sequence
+  KeepsPlace = False when Node != Sequence
+  KeepsPlace = IsOldPlace(Node = FirstPiece & Title)
+    when First(Sequence) = FirstPiece & Node = Sequence
+
+Node -> NewPieces
+  NewPieces = List() when Node != Sequence
+  NewPieces = Skipped(Sequence & 1) when Node = Sequence
+
+Objection = Text
+PastFacts = List(Node)
+PieceKind = Kind
+PieceWriting = Decision
+PlaceWriting = Decision
+PrintTitle = Title
+ShownPiece = Node
+
+Title -> PrintTitle
+  PrintTitle = "Eprint" when Title = "Errors"
+  PrintTitle = "Print" when Title != "Errors"

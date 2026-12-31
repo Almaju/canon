@@ -1,0 +1,219 @@
+Arm & Arms & Family & FlatWidth & Form & HoldsStream & IsPassable & Payloads & ReturnsStream & Shape & Shapes from interfaces
+Arrow & Exponent & Plain & Signature & Type & Typedef & Types from canonc
+Cored from core
+
+Address = Text
+
+Address & Arrow & Registry & Shape & Shapes -> NotLowered
+  NotLowered = BindingClaims(
+    Address
+    & Text = " has a `stream` or `future` in its WIT signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+  )
+    when HoldsStream(Form = Shape & Shapes) & ReturnsStream(Form = Shape & Shapes) = False
+  NotLowered = BindingClaims(
+    Address
+    & Text = ": the code generator does not implement binding parameters and results beyond the lowered shapes yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+  )
+    when HoldsStream(Form = Shape & Shapes) = False
+      & IsLowered(Arrow & Shapes & Registry & Shape) = False
+  NotLowered = List(Text)()
+    when HoldsStream(Form = Shape & Shapes) & ReturnsStream(Form = Shape & Shapes)
+  NotLowered = List(Text)()
+    when HoldsStream(Form = Shape & Shapes) = False & IsLowered(Arrow & Shapes & Registry & Shape)
+
+Address & Arrow & Registry & Shapes -> BindingFaults
+  BindingFaults = BindingClaims(
+    Address
+    & Text = " takes a `stream`, which Canon spells `Stream<String>`: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+  )
+    when Address = "wasi:cli/stdout@0.3.3#write-via-stream"
+      & IsRuntimeOwned(Address)
+      & IsStreaming(WitInputs(Arrow & Registry) & Registry) = False
+  BindingFaults = BindingClaims(Address & Text = " is not a function of any WIT the project declares (`wit/`)")
+    when IsRuntimeOwned(Address) = False & Value(Key = Address & Map = Shapes) = Nothing
+  BindingFaults = List(Text)()
+    when (Address != "wasi:cli/stdout@0.3.3#write-via-stream"
+         | IsStreaming(WitInputs(Arrow & Registry) & Registry))
+      & IsRuntimeOwned(Address)
+  BindingFaults = NotLowered(Address & Arrow & Shapes & Registry & Shape)
+    when IsRuntimeOwned(Address) = False & Value(Key = Address & Map = Shapes) = Shape
+
+Address & Text -> BindingClaims
+  BindingClaims = List("`{Address}`{Text}")
+
+Address -> IsRuntimeOwned
+  IsRuntimeOwned
+    = (Address
+           = ("wasi:cli/stdout@0.3.3#write-via-stream"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.read-directory"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream"
+                 | "wasi:http/client@0.3.3#send"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.connect"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.receive"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.send")
+         | StartsWith(Address & "wasi:http/types@0.3.3"))
+
+Arm & Shapes & Type -> IsSpelled
+  IsSpelled = (Title(Type) = "Unit") when First(Payloads(Arm)) = Nothing
+  IsSpelled = IsSpelled(Form = Shape & Shapes & Type) when First(Payloads(Arm)) = Shape
+
+Arms & Registry & Shapes & WitInputs -> IsInputsFit
+  IsInputsFit
+    = (IsCarrying(Arm & Shapes & Registry & Type)
+         & IsInputsFit(
+             Arms = Skipped(Arms & 1)
+             & WitInputs = Skipped(WitInputs & 1)
+             & Shapes
+             & Registry
+           )
+         & Length(Filtered(Payloads(Arm) & IsPassable(Form = Shape & Shapes))) = 1)
+    when First(Arms) = Arm & First(WitInputs) = Type
+  IsInputsFit = False when First(Arms) = Arm & First(WitInputs) = Nothing
+  IsInputsFit = False when First(Arms) = Nothing & First(WitInputs) = Type
+  IsInputsFit = True when First(Arms) = Nothing & First(WitInputs) = Nothing
+
+Arms & Shapes & Types -> IsArmsSpelled
+  IsArmsSpelled
+    = IsSpelled(Arm & Shapes & Type)
+        & IsArmsSpelled(Arms = Skipped(Arms & 1) & Shapes & Types = Skipped(Types & 1))
+    when First(Arms) = Arm & First(Types) = Type
+  IsArmsSpelled = False when First(Arms) = Arm & First(Types) = Nothing
+  IsArmsSpelled = True when First(Arms) = Nothing
+
+Arms & Shapes & Types -> OrderedTypes
+  OrderedTypes = Folded(
+    Picks
+    & OrderedTypes = List(Type)()
+    & (Int & OrderedTypes -> OrderedTypes = OrderedTypes then Taken(Skipped(Types & Int - 1) & 1))
+  )
+    when Length(Picks) = Length(Arms) & Length(Types) = Length(Arms)
+  OrderedTypes = Types when Length(Picks) != Length(Arms) | Length(Types) != Length(Arms)
+  Picks = Picks(
+    TickRows = List(Arms & (Arm -> Ticks = List(Types & (Type -> Bool = IsSpelled(Arm & Shapes & Type)))))
+  )
+
+Arrow & Payloads & Registry & Shapes -> IsReturned
+  IsReturned = (TypeWidth(OuterTitles = List(Text)() & Registry & Type = Answer(Arrow)) <= 1)
+    when First(Payloads) = Nothing
+  IsReturned = (TypeWidth(OuterTitles = List(Text)() & Registry & Type = Answer(Arrow)) <= 1)
+    when First(Payloads) = Shape & FlatWidth(Form = Shape & Shapes) <= 1
+  IsReturned = IsShapeFit(Form = Shape & Shapes & Registry & Type = Answer(Arrow))
+    when First(Payloads) = Shape & FlatWidth(Form = Shape & Shapes) > 1
+
+Arrow & Registry & Shape & Shapes -> IsLowered
+  IsLowered
+    = (IsFewFields(WitInputs & Registry) | Title(Type(Arrow)) != "Future")
+        & IsInputsFit(Arms = Skipped(Arms(Shape) & 1) & WitInputs & Shapes & Registry)
+        & IsReturned(Arrow & Payloads = Payloads(Arms = Taken(Arms(Shape) & 1)) & Shapes & Registry)
+  WitInputs = OrderedTypes(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = WitInputs(Arrow & Registry))
+
+Arrow & Registry -> WitInputs
+  WitInputs = Filtered(
+    Inputs(Arrow)
+    & (Exponent(Type) != 1 | Title(Type = PlainForm(Registry & Type)) != "Unit")
+  )
+
+Binding = Address & Place
+BindingClaims = List(Text)
+BindingFaults = List(Text)
+Bindings = List(Binding)
+
+Form & Shapes & Type -> IsSpelled
+  IsSpelled
+    = (Cored(Title = LastWord(Title(Type))) = Pascal(Label = LastWord(Title = Family(Shape = Form)))
+         & Exponent(Type) = 1
+         & Length(Types(Type)) = 0)
+    when Value(Key = Family(Shape = Form) & Map = Shapes) = Shape
+  IsSpelled = False
+    when Exponent(Type) != 1 & Value(Key = Family(Shape = Form) & Map = Shapes) = Nothing
+  IsSpelled = IsShapeSpelled(Shapes & Shape = Form & Type)
+    when Exponent(Type) = 1 & Value(Key = Family(Shape = Form) & Map = Shapes) = Nothing
+
+Header & Program & Registry -> BindingFaults
+  BindingFaults = Folded(
+    Filtered(Bindings(Program) & Place(Binding) = Place(Header))
+    & BindingFaults = List(Text)()
+    & (Binding & BindingFaults -> BindingFaults
+        = BindingFaults then BindingFaults(Address(Binding) & Arrow & Shapes(Program) & Registry)
+      )
+  )
+    when Item(Header) = Arrow
+  BindingFaults = List(Text)() when Item(Header) = (Signature | Typedef)
+
+IsArmsSpelled = Bool
+IsFewFields = Bool
+IsInputsFit = Bool
+IsLowered = Bool
+IsReturned = Bool
+IsRuntimeOwned = Bool
+IsShapeSpelled = Bool
+IsSpelled = Bool
+IsStreaming = Bool
+NotLowered = List(Text)
+OrderedTypes = Types
+
+Registry & WitInputs -> IsFewFields
+  IsFewFields
+    = (Folded(
+           WitInputs
+           & FieldCount = 0
+           & (FieldCount & Type -> FieldCount
+               = FieldCount + TypeWidth(OuterTitles = List(Text)() & Registry & Type)
+             )
+         ) <= 4
+         | Length(
+             Filtered(WitInputs & Title(Type = PlainForm(Registry & Type)) = ("Float" | "Int"))
+           ) = 0)
+
+Registry & WitInputs -> IsStreaming
+  IsStreaming = (Title(Type = PlainForm(Registry & Type)) = "Stream") when First(WitInputs) = Type
+  IsStreaming = False when First(WitInputs) = Nothing
+
+Shape & Shapes & Type -> IsShapeSpelled
+  IsShapeSpelled
+    = (IsArmsSpelled(
+           Arms = Taken(
+             (Arms(Shape) then AtLeastOne(Arms = List(Arm)()) then AtLeastOne(Arms = List(Arm)()))
+             & 2
+           )
+           & Shapes
+           & Types = Taken((Types(Type) then Plain("Unit")) & 2)
+         )
+         & Title(Type) = ("Option" | "Result"))
+    when Family(Shape) = ("option" | "result")
+  IsShapeSpelled
+    = (IsArmsSpelled(Arms(Shape) & Shapes & Types(Type))
+         & Length(Arms(Shape)) = 1
+         & Title(Type) = "List")
+    when Family(Shape) = "list"
+  IsShapeSpelled = (Length(Types(Type)) = 0 & Title(Type) = "Bool") when Family(Shape) = "bool"
+  IsShapeSpelled = (Length(Types(Type)) = 0 & Title(Type) = "Float")
+    when Family(Shape) = ("f32" | "f64")
+  IsShapeSpelled = (Length(Types(Type)) = 0 & Title(Type) = "Int")
+    when Family(Shape) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
+  IsShapeSpelled = (Length(Types(Type)) = 0 & Title(Type) = "String")
+    when Family(Shape) = ("char" | "string")
+  IsShapeSpelled = False
+    when Family(Shape)
+      != ("bool"
+            | "borrow"
+            | "char"
+            | "f32"
+            | "f64"
+            | "list"
+            | "option"
+            | "result"
+            | "s16"
+            | "s32"
+            | "s64"
+            | "s8"
+            | "string"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u8")
+  IsShapeSpelled = IsArmsSpelled(Arms(Shape) & Shapes & Types = List(Type))
+    when Family(Shape) = "borrow"
+
+WitInputs = Types

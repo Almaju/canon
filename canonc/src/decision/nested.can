@@ -1,25 +1,24 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Hole & Law & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word & Words from written
 
 Clauses = List(Node)
+InnerNodes = List(Node)
 
 Law -> Clauses
-  Clauses = Fact(Law) then Stating(Meaning(Law)) then Stating(Meaning = Condition(Law))
+  Clauses = Fact(Law) then MeaningNodes(Meaning(Law)) then MeaningNodes(Meaning = Condition(Law))
 
-Meaning -> Stating
-  Stating = List() when Meaning = Nothing
-  Stating = List(Node) when Meaning = Node
+Meaning -> MeaningNodes
+  MeaningNodes = List() when Meaning = Nothing
+  MeaningNodes = List(Node) when Meaning = Node
 
+MeaningNodes = List(Node)
 Nested = List(Node)
 
-Node -> Nested
-  Nested = Node then Under(Node)
-
-Node -> Under
-  Under
+Node -> InnerNodes
+  InnerNodes
     = Nested(Node = Subject(Comparison))
         then Nested(Nodes = List(Sides(Comparison) & (Side -> Node = Node(Side))))
     when Node = Comparison
-  Under = Folded(
+  InnerNodes = Folded(
     Laws(Passage)
     & List(Node)()
     & (Law & List(Node) -> List(Node)
@@ -27,22 +26,25 @@ Node -> Under
       )
   )
     when Node = Passage
-  Under = List() when Node = (Decimal | Measure | Whole | Word)
-  Under = Nested(Node = Given(Called)) when Node = Called
-  Under = Nested(Node = Given(Moment)) when Node = Moment
-  Under = Nested(Node = Given(Numbered)) when Node = Numbered
-  Under = Nested(Node = Left(Arithmetic)) then Nested(Node = Right(Arithmetic))
+  InnerNodes = List() when Node = (Decimal | Measure | Whole | Word)
+  InnerNodes = Nested(Node = Given(Called)) when Node = Called
+  InnerNodes = Nested(Node = Given(Moment)) when Node = Moment
+  InnerNodes = Nested(Node = Given(Numbered)) when Node = Numbered
+  InnerNodes = Nested(Node = Left(Arithmetic)) then Nested(Node = Right(Arithmetic))
     when Node = Arithmetic
-  Under = Nested(Node = Left(Change)) then Nested(Node = Right(Change)) when Node = Change
-  Under = Nested(Node = Left(Table)) then Nested(Node = Right(Table)) when Node = Table
-  Under = Nested(Nodes = Choice) when Node = Choice
-  Under = Nested(Nodes = List(Node(Asked(Nodes(Emptied) & Word(Emptied))))) when Node = Emptied
-  Under = Nested(Nodes = Nodes(Asked)) when Node = Asked
-  Under = Nested(Nodes = Sequence) when Node = Sequence
-  Under = Nested(Nodes = Together) when Node = Together
-  Under = Nested(Pieces = Datum) when Node = Datum
-  Under = Nested(Pieces = Markup) when Node = Markup
-  Under = Nested(Pieces = Quoted) when Node = Quoted
+  InnerNodes = Nested(Node = Left(Change)) then Nested(Node = Right(Change)) when Node = Change
+  InnerNodes = Nested(Node = Left(Table)) then Nested(Node = Right(Table)) when Node = Table
+  InnerNodes = Nested(Nodes = Choice) when Node = Choice
+  InnerNodes = Nested(Nodes = List(Node(Asked(Nodes(Emptied) & Word(Emptied))))) when Node = Emptied
+  InnerNodes = Nested(Nodes = Nodes(Asked)) when Node = Asked
+  InnerNodes = Nested(Nodes = Sequence) when Node = Sequence
+  InnerNodes = Nested(Nodes = Together) when Node = Together
+  InnerNodes = Nested(Pieces = Datum) when Node = Datum
+  InnerNodes = Nested(Pieces = Markup) when Node = Markup
+  InnerNodes = Nested(Pieces = Quoted) when Node = Quoted
+
+Node -> Nested
+  Nested = Node then InnerNodes(Node)
 
 Nodes -> Nested
   Nested = Folded(
@@ -62,6 +64,3 @@ Pieces -> Nested
         List = List when Piece = Words
       )
   )
-
-Stating = List(Node)
-Under = List(Node)

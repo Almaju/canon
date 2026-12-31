@@ -2,18 +2,14 @@ Message & Place & Title from checked
 Named & Type & Types from canonc
 
 AppliedType = StampedType
-
-Atlas & Types -> BareArgument | Nothing
-  BareArgument = Title(First(Filtered(Types & (IsGenericName(Atlas & Title(Type)) & Length(Types(Type)) = 0))))
-
 BareArgument = Text
 InnerStamps = StampedTypes
 LetteredType = StampedType
 
 StampLedger & StampScope & Type -> AppliedType
   AppliedType = LetteredType(StampLedger & StampScope & Type)
-    when BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
-      & IsGenericName(Atlas(StampScope) & Title(Type))
+    when BareArgument(StampTables(StampScope) & Types(Type)) = Nothing
+      & IsGenericName(StampTables(StampScope) & Title(Type))
       & Length(Types(Type)) = 0
   AppliedType = StampedType(
     StampLedger = FaultedLedger(
@@ -23,20 +19,20 @@ StampLedger & StampScope & Type -> AppliedType
     )
     & Type = PlainType(Text = Title(Type))
   )
-    when BareArgument(Atlas(StampScope) & Types(Type)) = BareArgument
-      & IsGenericName(Atlas(StampScope) & Title(Type))
+    when BareArgument(StampTables(StampScope) & Types(Type)) = BareArgument
+      & IsGenericName(StampTables(StampScope) & Title(Type))
   AppliedType = StampedType(
     StampLedger = QueuedLedger(Place = "{Place(StampScope)}.1" & StampLedger & Type)
     & Type
   )
-    when BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
-      & IsGenericName(Atlas(StampScope) & Title(Type))
+    when BareArgument(StampTables(StampScope) & Types(Type)) = Nothing
+      & IsGenericName(StampTables(StampScope) & Title(Type))
       & Length(Types(Type)) != 0
   AppliedType = StampedType(StampLedger & Type)
-    when IsGenericName(Atlas(StampScope) & Title(Type)) = False
+    when IsGenericName(StampTables(StampScope) & Title(Type)) = False
 
 StampLedger & StampScope & Type -> LetteredType
-  LetterNames = SchemaLetters(Atlas(StampScope) & Title(Type))
+  LetterNames = SchemaLetters(StampTables(StampScope) & Title(Type))
   LetteredType = StampedType(
     StampLedger = FaultedLedger(
       Message = "generic `{Title(Type)}` referenced without arguments and parameter `{Text}` is not bound here — apply it explicitly"
@@ -77,6 +73,11 @@ StampLedger & StampScope & Type -> StampedType
     & Type = FilledType(LetterBindings(StampScope) & Type)
   )
     when Length(Types(Type)) = 0 & Value(Key = Title(Type) & Map = LetterBindings(StampScope)) != Nothing
+
+StampTables & Types -> BareArgument | Nothing
+  BareArgument = Title(
+    First(Filtered(Types & (IsGenericName(StampTables & Title(Type)) & Length(Types(Type)) = 0)))
+  )
 
 StampedType = StampLedger & Type
 WholeType = Type

@@ -2,16 +2,21 @@ Arrow & Signature & Typedef from canonc
 
 MessageTable = Map(Text & Bool)
 
-Registrants -> MessageTable
+RegisteredItems -> MessageTable
   MessageTable = Folded(
-    Registrants
+    RegisteredItems
     & MessageTable = Map(Text & Bool)()
-    & (MessageTable & Registrant -> MessageTable
+    & (MessageTable & RegisteredItem -> MessageTable
         MessageTable = Inserted(Key = MessageName & Map = MessageTable & Value = True)
-          when Item(Registrant) = Arrow & ItemMark(Registrant) != "l" & MessageName(Arrow) = MessageName
+          when Item(RegisteredItem) = Arrow
+            & ItemMark(RegisteredItem) != "l"
+            & MessageName(Arrow) = MessageName
         MessageTable = MessageTable
-          when Item(Registrant) = Arrow & ItemMark(Registrant) != "l" & MessageName(Arrow) = Nothing
-        MessageTable = MessageTable when Item(Registrant) = (Signature | Typedef)
-        MessageTable = MessageTable when Item(Registrant) = Arrow & ItemMark(Registrant) = "l"
+          when Item(RegisteredItem) = Arrow
+            & ItemMark(RegisteredItem) != "l"
+            & MessageName(Arrow) = Nothing
+        MessageTable = MessageTable
+          when Item(RegisteredItem) = Arrow & ItemMark(RegisteredItem) = "l"
+        MessageTable = MessageTable when Item(RegisteredItem) = (Signature | Typedef)
       )
   )

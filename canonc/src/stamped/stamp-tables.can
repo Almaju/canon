@@ -1,0 +1,29 @@
+RegisteredItems & SplitTable -> StampTables
+  StampTables = StampTables(
+    FormTable(RegisteredItems)
+    & ArrowTable(RegisteredItems)
+    & BoundTable(RegisteredItems)
+    & CaseTable(RegisteredItems)
+    & CommandTable(Schemas(RegisteredItems))
+    & ProofTable(RegisteredItems)
+    & FamilyTable(Schemas(RegisteredItems))
+    & HomeTable(RegisteredItems)
+    & MessageTable(RegisteredItems)
+    & SchemaTable(RegisteredItems)
+    & SplitTable
+    & UnionTable(RegisteredItems)
+  )
+
+StampTables
+  = ArrowTable
+      & BoundTable
+      & CaseTable
+      & CommandTable
+      & FamilyTable
+      & FormTable
+      & HomeTable
+      & MessageTable
+      & ProofTable
+      & SchemaTable
+      & SplitTable
+      & UnionTable

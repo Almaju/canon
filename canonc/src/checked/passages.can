@@ -1,22 +1,22 @@
 Arrow & Signature & Type & Typedef from canonc
 
 Arrow -> Message
-  Message = "two passages give a `Response`" when Realm(Arrow) = Handler
+  Message = "two passages give a `Response`" when EntryKind(Arrow) = Handler
   Message = "two passages give a `{Title(Type = Made(Arrow))}` from `{
     Linked(Mark = " & " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))
   }`"
-    when Realm(Arrow) != Handler
+    when EntryKind(Arrow) != Handler
 
 Header -> Passages
   Passages = List(Mention)() when Item(Header) = (Signature | Typedef)
   Passages = Mentions(
     List(Mention(Fault(Message = "a program has one `Run`" & Place(Header)) & Claim = "Run"))
   )
-    when Item(Header) = Arrow & Realm(Arrow) = Command
+    when EntryKind(Arrow) = Command & Item(Header) = Arrow
   Passages = Mentions(
     List(Mention(Fault(Message(Arrow) & Place = "{Place(Header)}.0") & Claim = Message(Arrow)))
   )
-    when Item(Header) = Arrow & Realm(Arrow) != Command
+    when EntryKind(Arrow) != Command & Item(Header) = Arrow
 
 Headers -> Passages
   Passages = Folded(

@@ -1,6 +1,6 @@
 Arguments & Expr from canonc
 Chain & Glossary & Head & Inferred & Kind & KindText & Kinds & Scope & Simple & Title & Wanted from kinds
-Joint & Mark & Message & Node & Nodes & Texts from written
+JoinedText & Mark & Message & Node & Nodes & Texts from written
 State from decision
 
 Demands = Kinds
@@ -37,7 +37,7 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
       IsWhole = False
       & Valued = Barren(
           Message = "a `{Title}` is made of {
-            Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
+            JoinedText(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
           }, not of `{KindText(Kind = Offer)}`"
           & Node
         )

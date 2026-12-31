@@ -1,0 +1,3 @@
+Item from canonc
+
+RegisteredItem = Item & ItemMark & SchemaPlace

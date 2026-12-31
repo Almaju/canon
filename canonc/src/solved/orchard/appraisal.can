@@ -1,5 +1,5 @@
 Bay & IsNamed & Leading & Model & Notion & Notions & Pointed & Precept & Precepts & Rebuff & Tally & Titles from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 Anchor & Sight -> Descried
@@ -223,7 +223,7 @@ Stipulation = Appraisal
 Strand = Title
 
 Text & Title & Wreath -> Plied
-  Plied = ":{Joint(Mark = " " & Texts = Taken(Twists(Text) & 1))} {Title}" when IsKnot(Text)
+  Plied = ":{JoinedText(Mark = " " & Texts = Taken(Twists(Text) & 1))} {Title}" when IsKnot(Text)
   Plied = "{Title}" when Contains(Contained = Text & Wreath) & IsKnot(Text) = False
   Plied = Text when Contains(Contained = Text & Wreath) = False & IsKnot(Text) = False
 

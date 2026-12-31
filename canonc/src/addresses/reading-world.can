@@ -1,0 +1,7 @@
+Node & Word from written
+
+Reading -> ReadingWorld
+  ReadingWorld = List() when Status(Reading) != 500
+  ReadingWorld = List(Word("Disk")) when Status(Reading) = 500
+
+ReadingWorld = List(Node)

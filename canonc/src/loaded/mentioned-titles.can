@@ -1,0 +1,97 @@
+Arrow & Bound & Call & Capital & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word from canonc
+CalledName & MentionedTypes & Subexpressions & TypeNames from derived
+Title from kinds
+
+Arrow -> MentionedTitles
+  MentionedTitles = WithoutLetters(
+    Parameters(Arrow)
+    & TypeNames = (TypeNames(Types = (Inputs(Arrow) then Type(Arrow)))
+         then Folded(
+                Subexpressions(Body(Arrow))
+                & List(Title)()
+                & (Expr & List(Title) -> List(Title)
+                    List = List then ExprMentions(Expr)
+                  )
+              ))
+  )
+
+Expr -> ExprMentions
+  ExprMentions = ExprMentions(Step) then ReceiverTitles(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Length(Steps(Expr)) != 0
+  ExprMentions = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Length(Steps(Expr)) != 0
+  ExprMentions = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != (Arrow | Call)
+  ExprMentions = MentionedTypes(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+  ExprMentions = TypeNames(Types = List(Type(Call)))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+
+Expr -> ReceiverTitles
+  ReceiverTitles = List()
+    when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1 & Step = (Field | Match | Try)
+  ReceiverTitles = List() when First(Steps(Expr)) = Nothing
+  ReceiverTitles = List() when First(Steps(Expr)) = Step & Length(Steps(Expr)) != 1
+  ReceiverTitles = ReceiverTitles(Operand(Expr))
+    when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1 & Step = (Call | Method)
+
+ExprMentions = List(Title)
+IsUnitPassage = Bool
+
+Item -> IsUnitPassage
+  IsUnitPassage
+    = (Contains(MentionTexts & Contained = "UnitDigits") & Stem(Named(Type(Arrow))) = "Encoded")
+        | (Contains(MentionTexts & Contained = "UnitsRead") & Length(Inputs(Arrow)) = 1)
+    when Item = Arrow
+  IsUnitPassage = False when Item = (Signature | Typedef)
+  MentionTexts = List(MentionedTitles(Arrow) & (Title -> Text = Title)) when Item = Arrow
+
+Item -> MentionedTitles
+  MentionedTitles = MentionedTitles(Arrow(Signature)) when Item = Signature
+  MentionedTitles = MentionedTitles(Arrow) when Item = Arrow
+  MentionedTitles = WithoutLetters(
+    Parameters = List(Types(Type(Typedef)) & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type))))
+    & TypeNames(Types = Factors)
+  )
+    when Item = Typedef & Shape(Typedef) = Factors
+  MentionedTitles = WithoutLetters(
+    Parameters = List(Types(Type(Typedef)) & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type))))
+    & TypeNames(Types = Variants)
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+
+MentionTexts = List(Text)
+MentionedTitles = List(Title)
+
+Operand -> ReceiverTitles
+  ReceiverTitles = List() when Capital(Named = Word) != Word & Operand = Word
+  ReceiverTitles = List() when Operand != Word
+  ReceiverTitles = List(Title(Word)) when Capital(Named = Word) = Word & Operand = Word
+
+Parameters & TypeNames -> WithoutLetters
+  WithoutLetters = Filtered(
+    TypeNames
+    & Contains(
+        Contained = Text(Title)
+        & List(Parameters & (Parameter -> Text = Text(Named(Parameter))))
+      ) = False
+  )
+
+Program -> MentionedTitles
+  MentionedTitles = Folded(
+    Filtered(Program & IsUnitPassage(Item) = False)
+    & List(Title)()
+    & (Item & List(Title) -> List(Title)
+        List = List then MentionedTitles(Item)
+      )
+  )
+
+ReceiverTitles = List(Title)
+
+Step -> ExprMentions
+  ExprMentions = "Byte" then CalledName(Step) when CalledName(Step) = "ByteAt" & Step = Call
+  ExprMentions = List() when Contains(Field & ".") = False & Step = Field
+  ExprMentions = List() when Step = (Method | Try)
+  ExprMentions = List(Title(Field)) when Contains(Field & ".") & Step = Field
+  ExprMentions = MentionedTypes(Step) when CalledName(Step) != "ByteAt" & Step = Call
+  ExprMentions = MentionedTypes(Step) when Step = Match
+
+WithoutLetters = List(Title)

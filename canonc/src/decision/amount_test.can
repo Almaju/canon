@@ -1,32 +1,39 @@
 Decimal & Holds & Measurand & Measure & Node & Unit from written
 
-Node -> Tally
-  Tally = "none" when Amount(Node) = Nothing
-  Tally = "{Amount}" when Amount(Node) = Amount
+Node -> NumberBranches
+  NumberBranches = "none" when Amount(Node) = Nothing
+  NumberBranches = "{Amount}" when Amount(Node) = Amount
 
-Tally = Text
+NumberBranches = Text
 
-Counting(
+AmountText(
   Amount = -5
   & Node = Measure(Decimal = "1" & Holds = 100 & Measurand = "Dollars" & Unit = "$")
 )
   = "-0.05 $"
 
-Counting(
+AmountText(
   Amount = 1500000000
   & Node = Measure(Decimal = "1" & Holds = 1000000000 & Measurand = "Duration" & Unit = "s")
 )
   = "1.5 s"
 
-Counting(
+AmountText(
   Amount = 9000
   & Node = Measure(Decimal = "1" & Holds = 100 & Measurand = "Share" & Unit = "%")
 )
   = "90 %"
 
-Tally(Node = Measure(Decimal = "-0.05" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "-5"
-Tally(Node = Measure(Decimal = "0.001" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "none"
-Tally(Node = Measure(Decimal = "10" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "1000"
+NumberBranches(Node = Measure(Decimal = "-0.05" & Holds = 100 & Measurand = "Dollars" & Unit = "$"))
+  = "-5"
 
-Tally(Node = Measure(Decimal = "2" & Holds = 60000000000 & Measurand = "Duration" & Unit = "min"))
+NumberBranches(Node = Measure(Decimal = "0.001" & Holds = 100 & Measurand = "Dollars" & Unit = "$"))
+  = "none"
+
+NumberBranches(Node = Measure(Decimal = "10" & Holds = 100 & Measurand = "Dollars" & Unit = "$"))
+  = "1000"
+
+NumberBranches(
+  Node = Measure(Decimal = "2" & Holds = 60000000000 & Measurand = "Duration" & Unit = "min")
+)
   = "120000000000"

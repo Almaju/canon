@@ -1,35 +1,35 @@
 Methods = Text
 
-Methods & Outcome & Outcomes -> Recorded
-  Recorded = Folded(
+Methods & Outcome & Outcomes -> WithOutcome
+  WithOutcome = Folded(
     Split(Separator = ", " & Text = Methods)
     & Outcomes
     & (Outcomes & Text -> Outcomes = Inserted(Key = Text & Map = Outcomes & Value = Outcome))
   )
 
 Nothing -> Outcomes
-  Outcomes = Recorded(
+  Outcomes = WithOutcome(
     Methods = "Bool Eprint, Bool Print, Float Eprint, Float Print, Int Eprint, Int Print, String Eprint, String Print"
     & Outcome = "Unit"
-    & Outcomes = Recorded(
+    & Outcomes = WithOutcome(
         Methods = "String Joined, String Substring"
         & Outcome = "String"
-        & Outcomes = Recorded(
+        & Outcomes = WithOutcome(
             Methods = "List Stream, Stream Mapped, Stream Take"
             & Outcome = "Stream"
-            & Outcomes = Recorded(
+            & Outcomes = WithOutcome(
                 Methods = "Int Quotient_, Int Remainder_, List At, List First, Stream First, String ByteAt"
                 & Outcome = "Option"
-                & Outcomes = Recorded(
+                & Outcomes = WithOutcome(
                     Methods = "List Append, List Joined, List Skip, List Take"
                     & Outcome = "List"
-                    & Outcomes = Recorded(
+                    & Outcomes = WithOutcome(
                         Methods = "Float Int, Int BitAnd, Int BitOr, Int BitXor, Int Difference, Int Product, Int Quotient, Int Remainder, Int ShiftedLeft, Int ShiftedRight, Int Sum, List Length, String Length"
                         & Outcome = "Int"
-                        & Outcomes = Recorded(
+                        & Outcomes = WithOutcome(
                             Methods = "Float Difference, Float Product, Float Quotient, Float Remainder, Float Sum, Int Float"
                             & Outcome = "Float"
-                            & Outcomes = Recorded(
+                            & Outcomes = WithOutcome(
                                 Methods = "Float Eq, Float Lt, Int Eq, Int Lt, String Eq, String Lt"
                                 & Outcome = "Bool"
                                 & Outcomes = Map(Text & Outcome)()
@@ -44,4 +44,4 @@ Nothing -> Outcomes
 
 Outcome = Text
 Outcomes = Map(Text & Outcome)
-Recorded = Outcomes
+WithOutcome = Outcomes

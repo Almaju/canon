@@ -1,12 +1,12 @@
+AllReached & EntryKind & Imported & IsGenerated & Linked & Made & Mark & OwnItems & ReachedTitles & Texts & Title & TitlesToVisit & Uses & UsesByItem from checked
 Arrow & Body & Exponent & Expr & Item & Items & Operand & Shape & Sheets & Signature & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
-Expanse & Frontier & Imported & IsMade & Linked & Made & Mark & Own & Reaching & Realm & Ropes & Texts & Title & Uses from checked
 IsOwnRow & RosterRows & RowItems from canonc.roster
 MessageName from canonc.stamped
 
 AnswerWord = WitWord
 AnswerWording = WitWording
 
-Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger -> WitCandidate | NoShape
+Arrow & ShapeTable & UsesByItem & WaitingTitles & WitLedger -> WitCandidate | NoShape
   AnswerWording = ArmWording(ShapeTable & Type(Arrow) & WitLedger(InputsWording))
   InputsWording = InputsWording(
     InputLabels = List(Text)()
@@ -20,28 +20,28 @@ Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger -> WitCandidate | NoShape
     AnswerWord = WitWord(AnswerWording)
     & Arrow
     & InputLabels(InputsWording)
-    & IsWaiting = IsWaiting(Arrow & Ropes & WaitingTitles)
+    & IsWaiting = IsWaiting(Arrow & UsesByItem & WaitingTitles)
     & PartsWord(InputsWording)
     & WitLedger(AnswerWording)
     & WitName
   )
     when WitName(Title(Type = Made(Arrow))) = WitName
 
-Arrow & Ropes & WaitingTitles -> IsWaiting
-  Expanse = Reaching(
-    Expanse = Map(Text & Bool)()
-    & Frontier = (List(Title(Type = Made(Arrow))) then Uses(Arrow))
-    & Ropes
+Arrow & UsesByItem & WaitingTitles -> IsWaiting
+  IsWaiting = (Length(Filtered(WaitingTitles & Contains(Key = Text & Map = ReachedTitles))) != 0)
+  ReachedTitles = AllReached(
+    ReachedTitles = Map(Text & Bool)()
+    & TitlesToVisit = (List(Title(Type = Made(Arrow))) then Uses(Arrow))
+    & UsesByItem
   )
-  IsWaiting = (Length(Filtered(WaitingTitles & Contains(Key = Text & Map = Expanse))) != 0)
 
 Arrow -> IsListed
   IsListed
-    = (IsMade(Texts = Split(Separator = "0" & Text = Title(Type = Made(Arrow)))) = False
+    = (EntryKind(Arrow) != Command
+         & IsGenerated(Texts = Split(Separator = "0" & Text = Title(Type = Made(Arrow)))) = False
          & Length(Filtered((Inputs(Arrow) then Made(Arrow)) & StartsWith(Title(Type) & "found-")))
              = 0
          & MessageName(Arrow) = Nothing
-         & Realm(Arrow) != Command
          & Title(Type = Made(Arrow)) != "JsonKey"
          & Urn(Arrow) = "")
 
@@ -55,21 +55,21 @@ FunctionLines = Text
 FunctionText = Text
 FunctionWord = Text
 
-Imported & Own -> LibraryDraft
+Imported & OwnItems -> LibraryDraft
   LibraryDraft = Folded(
-    Own
+    OwnItems
     & LibraryDraft(
         SkippedLines = ""
         & WitCandidates = List(WitCandidate)()
         & WitLedger(WitDefs = Map(Text & Text)() & WitOwners = Map(Text & Text)())
       )
     & (Item & LibraryDraft -> LibraryDraft
-        = DraftedItem(Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles)
+        = DraftedItem(Item & LibraryDraft & UsesByItem & ShapeTable & WaitingTitles)
       )
   )
-  Ropes = Ropes(Items = (Imported then Own))
-  ShapeTable = ShapeTable(Items = (Imported then Own))
-  WaitingTitles = WaitingTitles(Items = (Imported then Own))
+  ShapeTable = ShapeTable(Items = (Imported then OwnItems))
+  UsesByItem = UsesByItem(Items = (Imported then OwnItems))
+  WaitingTitles = WaitingTitles(Items = (Imported then OwnItems))
 
 InputLabels = List(Text)
 
@@ -100,7 +100,7 @@ IsFree = Bool
 IsListed = Bool
 IsWaiting = Bool
 
-Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem
+Item & LibraryDraft & ShapeTable & UsesByItem & WaitingTitles -> DraftedItem
   DraftedItem = LibraryDraft when IsListed(Arrow) = False & Item = Arrow
   DraftedItem = LibraryDraft when Item = (Signature | Typedef)
   DraftedItem = LibraryDraft(
@@ -109,7 +109,8 @@ Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem
   )
     when IsListed(Arrow)
       & Item = Arrow
-      & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft)) = NoShape
+      & WitCandidate(Arrow & UsesByItem & ShapeTable & WaitingTitles & WitLedger(LibraryDraft))
+          = NoShape
   DraftedItem = LibraryDraft(
     LibraryDraft
     & WitCandidates = (WitCandidates(LibraryDraft) then WitCandidate)
@@ -117,7 +118,7 @@ Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem
   )
     when IsListed(Arrow)
       & Item = Arrow
-      & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft))
+      & WitCandidate(Arrow & UsesByItem & ShapeTable & WaitingTitles & WitLedger(LibraryDraft))
           = WitCandidate
 
 Items -> ShapeTable
@@ -221,7 +222,7 @@ Sheets -> LibraryAnswer
 Sheets -> LibraryDraft
   LibraryDraft = LibraryDraft(
     Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
-    & Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
+    & OwnItems = RowItems(IsOwnRow = True & RosterRows(Sheets))
   )
 
 SkippedLines = Text

@@ -3,9 +3,11 @@ Ranges -> Shown
 
 Shown = Text
 
-Operator(Stance = 5) = "!="
-Shown(Ranges = Kept(Pivot = 3 & Ranges = List(Range(High = 2 & Low = 1)) & Stance = 6)) = ""
-Shown(Ranges = Kept(Pivot = 3 & Ranges = List(Range(High = 9 & Low = 1)) & Stance = 3)) = "[1 3]"
+Operator(SignCode = 5) = "!="
+Shown(Ranges = KeptRanges(Limit = 3 & Ranges = List(Range(High = 2 & Low = 1)) & SignCode = 6)) = ""
 
-Shown(Ranges = Kept(Pivot = 3 & Ranges = List(Range(High = 9 & Low = 1)) & Stance = 5))
+Shown(Ranges = KeptRanges(Limit = 3 & Ranges = List(Range(High = 9 & Low = 1)) & SignCode = 3))
+  = "[1 3]"
+
+Shown(Ranges = KeptRanges(Limit = 3 & Ranges = List(Range(High = 9 & Low = 1)) & SignCode = 5))
   = "[1 2][4 9]"

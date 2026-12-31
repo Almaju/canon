@@ -1,8 +1,0 @@
-Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
-
-Expr -> Handling
-  Handling = "" when Length(Steps(Expr)) != 0 & Operand(Expr) = Word
-  Handling = "" when Operand(Expr) != Word
-  Handling = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
-
-Handling = Text

@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
 DiagnosedReply = Text
@@ -8,7 +8,7 @@ DiagnosticSheets = List(Text)
 DiagnosticSheets & FileUri -> DiagnosedReply
   DiagnosedReply = "{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{{\"uri\":{
     Encoded(FileUri)
-  },\"diagnostics\":[{Joint(Mark = "," & Texts = DiagnosticItems(DiagnosticSheets))}]}}}}"
+  },\"diagnostics\":[{JoinedText(Mark = "," & Texts = DiagnosticItems(DiagnosticSheets))}]}}}}"
 
 DiagnosticSheets -> DiagnosticItems
   DiagnosticItems

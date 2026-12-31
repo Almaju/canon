@@ -1,0 +1,87 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Fill & FirstKind & Glossary & Index & Inferences & Kind & Kinds & Scope & Taker & Takers & Title from kinds
+
+AskedTitle = Title
+GivenNodes = List(Node)
+
+Glossary & Index & Kind & Node & State & Takers -> PartVerdict | Nothing
+  Nothing
+    when IsLostKind(Glossary & Kind(Telling) & Node & State) = False
+      & IsTakenAsIs(Index & Takers) = False
+      & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+      & Telling(Node & State) = Telling
+  Nothing when IsTakenAsIs(Index & Takers) & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  PartVerdict = CaseQuestion(Kind & Node)
+    when IsClimbing(Glossary & Kinds = OutcomeKinds & State) = False
+      & IsTakenAsIs(Index & Takers) = False
+      & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+      & Telling(Node & State) = Nothing
+  PartVerdict = No
+    when IsLostKind(Glossary & Kind(Telling) & Node & State)
+      & IsTakenAsIs(Index & Takers) = False
+      & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+      & Telling(Node & State) = Telling
+
+Glossary & Index & Kinds & Nodes & State & Takers -> PartsVerdict | Nothing
+  PartsVerdict = PartVerdict
+    when At(Nodes & Index) = Node
+      & PartVerdict(
+          Glossary
+          & Index
+          & Kind = FirstKind(Kinds = Skipped(Kinds & Index - 1))
+          & Node
+          & State
+          & Takers
+        ) = PartVerdict
+  PartsVerdict = PartsVerdict(Glossary & Index = Index + 1 & Kinds & Nodes & State & Takers)
+    when At(Nodes & Index) = Node
+      & PartVerdict(
+          Glossary
+          & Index
+          & Kind = FirstKind(Kinds = Skipped(Kinds & Index - 1))
+          & Node
+          & State
+          & Takers
+        ) = Nothing
+
+Glossary & Node & State -> DeepestVerdict | Nothing
+  DeepestVerdict = InnerVerdict
+    when InnerVerdict(Glossary & Nodes = GivenNodes & State) = InnerVerdict
+  DeepestVerdict = PartsVerdict
+    when InnerVerdict(Glossary & Nodes = GivenNodes & State) = Nothing
+      & PartsVerdict(
+          Glossary
+          & Index = 1
+          & Kinds
+          & Nodes = GivenNodes
+          & State
+          & Takers = Takers(Glossary & Kinds & Title = AskedTitle(Node))
+        ) = PartsVerdict
+  GivenNodes = GivenNodes(Node)
+  Kinds = Inferences(Glossary & Nodes = GivenNodes & Scope = ScopeBefore(Nodes = GivenNodes & State))
+
+Glossary & Nodes & State -> InnerVerdict | Nothing
+  InnerVerdict = DeepestVerdict
+    when DeepestVerdict(Glossary & Node & State) = DeepestVerdict & First(Nodes) = Node
+  InnerVerdict = InnerVerdict(Glossary & Nodes = Skipped(Nodes & 1) & State)
+    when DeepestVerdict(Glossary & Node & State) = Nothing & First(Nodes) = Node
+
+Index & Takers -> IsTakenAsIs
+  IsTakenAsIs = (Length(Filtered(Fills(Taker) & (Index(Fill) = Index & Manner(Fill) = ThroughSuccess))) = 0)
+    when Takers = Taker
+  IsTakenAsIs = False when Takers = Nobody
+
+InnerVerdict = Verdict
+IsTakenAsIs = Bool
+
+Node -> AskedTitle
+  AskedTitle = "" when Node != Asked
+  AskedTitle = Title(Word(Asked)) when Node = Asked
+
+Node -> GivenNodes
+  GivenNodes = Left(Arithmetic) then Right(Arithmetic) when Node = Arithmetic
+  GivenNodes = List() when Node != (Arithmetic | Asked)
+  GivenNodes = Nodes(Asked) when Node = Asked
+
+PartVerdict = Verdict
+PartsVerdict = Verdict

@@ -1,5 +1,5 @@
 Arm & Arms & Family & Form & Held & IsPassable & Label & Shape & Shapes from interfaces
-Dotless & Pascal & Title from checked
+LastWord & Pascal & Title from checked
 Texts & Unique from written
 
 Arm & Shapes -> IsPassed
@@ -96,7 +96,7 @@ KeyLeaf -> IsFreeLeaf
   IsFreeLeaf = (StartsWith(Text(KeyLeaf) & "[") = False)
 
 KeyLeaf -> LeafTitle
-  LeafTitle = Pascal(Label = Dotless(Title = Text(KeyLeaf))) when IsBuilder(KeyLeaf) = False
+  LeafTitle = Pascal(Label = LastWord(Title = Text(KeyLeaf))) when IsBuilder(KeyLeaf) = False
   LeafTitle = Pascal(Label = Substring(Text(KeyLeaf) & From = 14 & To = Length(KeyLeaf)))
     when IsBuilder(KeyLeaf)
 

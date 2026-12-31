@@ -1,0 +1,76 @@
+Asked & Fault & Items & Message & Node & Nodes & Word from written
+Chain & Head & Kind & Kinds & Simple & Title from kinds
+Key & Row & Table from tables
+
+HoldsRows = Bool
+
+Key & Kinds & StoredPlace -> HoldsRows
+  HoldsRows = (Key(Table) = Key & Length(Filtered(Kinds & Head(Kind) = Row(Table))) != 0)
+    when StoredTable(StoredPlace) = Table
+  HoldsRows = False when StoredTable(StoredPlace) = Nothing
+
+Key & Node & Query & RequestPlan & Row -> WithLookup | Fault
+  Fault = Fault(
+    Message = "`{Key}({Row})` is looked for in a table, and the header names none after `!`"
+    & Node
+  )
+    when First(StoredPlaces) = Nothing
+  StoredPlaces = Filtered(
+    StoredPlaces(View(RequestPlan))
+    & HoldsRows(
+        Key
+        & Kinds = Chain(Glossary(View(RequestPlan)) & Kind = Simple(Title(Row)))
+        & StoredPlace
+      )
+  )
+  WithLookup = WithLookup(Row & StoredPlace & RequestPlan & Query)
+    when First(StoredPlaces) = StoredPlace
+
+Lookups = List(Step)
+
+Query & RequestPlan & Row & StoredPlace & Table -> WithLookup
+  WithLookup = RequestPlan(
+    RequestPlan
+    & Lookups = (Lookups(RequestPlan)
+         then Reading(
+                Query = Asked(
+                  Nodes = (Query then Rows(Table & StoredPlace))
+                  & Word = "Found0{Title(Table)}"
+                )
+                & Status = 404
+                & Title = Title(Row)
+              ))
+    & View = View(
+        View(RequestPlan)
+        & FoundRows = (FoundRows(View(RequestPlan)) then FoundRow(Row = Row(Table) & Title = Title(Row)))
+      )
+  )
+
+Query & RequestPlan & Row & StoredPlace -> WithLookup
+  WithLookup = RequestPlan when StoredTable(StoredPlace) = Nothing
+  WithLookup = WithLookup(Table & Row & StoredPlace & RequestPlan & Query)
+    when StoredTable(StoredPlace) = Table
+
+Reading & RequestPlan -> WithReadStep
+  WithReadStep = RequestPlan(
+    RequestPlan
+    & Steps = (Steps(RequestPlan) then Step(Reading))
+    & View = WithTitle(Title(Reading) & View(RequestPlan))
+  )
+
+RequestPlan = Items & Lookups & Steps & View
+Rows = Node
+
+StoredPlace & Table -> Rows
+  Rows = Asked(Nodes = List(Word(Title(StoredPlace))) & Word = Title(Table))
+    when Title(StoredPlace) != Title(Table)
+  Rows = Word(Title(StoredPlace)) when Title(StoredPlace) = Title(Table)
+
+Title & View -> WithTitle
+  WithTitle = View when Contains(Titles(View) & Contained = Title)
+  WithTitle = View(View & Titles = (Titles(View) then Title))
+    when Contains(Titles(View) & Contained = Title) = False
+
+WithLookup = RequestPlan
+WithReadStep = RequestPlan
+WithTitle = View

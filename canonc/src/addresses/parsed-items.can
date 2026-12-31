@@ -1,0 +1,17 @@
+Declared & Example & Fault & Item & Law & Laws & Message & Node & Parsed & Passage & Source & SwappedLaw & Swaps & Unread & Word from written
+
+Item & Swaps -> SwappedItem
+  SwappedItem = Item when Item = (Declared | Example)
+  SwappedItem = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = SwappedLaw(Law & Swaps))))
+    when Item = Passage
+
+ParsedItems = List(Item)
+SourceText = Text
+
+SourceText & Swaps -> ParsedItems | Fault
+  Fault = Fault(Message = Unread & Node = Word(Text(SourceText)))
+    when Parsed(Source = SourceText) = Unread
+  ParsedItems = List(Items(Parsed) & (Item -> Item = SwappedItem(Item & Swaps)))
+    when Parsed(Source = SourceText) = Parsed
+
+SwappedItem = Item

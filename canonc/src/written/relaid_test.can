@@ -1,4 +1,0 @@
-Relaid(
-  Draft(Frontispiece = "" & Source = "Run -> 0 | 1\n  0 when 1 = 2\n  1 = \"no\" when 1 = 1\n")
-)
-  = "=Run -> Nothing | Text\n  Nothing when 1 = 2\n  Text = \"no\" when 1 = 1\n"

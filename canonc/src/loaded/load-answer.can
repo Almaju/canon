@@ -1,0 +1,148 @@
+Cored & SpokenMessage from core
+FlatText & JoinedText & Mark & Source & Texts & Unread from written
+Nth & Sheet & Sheets & Sleeved from canonc
+Title from kinds
+
+AskedLocations = Locations
+DerivedSheets = Text
+
+EarlierRound & FileIndex & LoadResult & Locations -> RoundAnswer
+  NextRound = NextRound(Locations & LoadResult & FileIndex & EarlierRound & Spellings)
+  RoundAnswer = "+{NextRound}" when NextRound != ""
+  RoundAnswer = LoadAnswer(LoadResult & EarlierRound & Spellings) when NextRound = ""
+  Spellings = Spellings(LoadResult & FileIndex)
+
+EarlierRound & FileIndex & Sheets -> StartLocations
+  StartLocations = Folded(
+    Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets))
+    & StartLocations = (Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
+         then Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets(Text = EarlierRound))))
+    & (StartLocations & Text -> StartLocations
+        = StartLocations
+            then List(
+                   LibraryFiles(FileIndex & IsBinding = False & Title = Text)
+                   & (SourceFile -> Location = Location(SourceFile))
+                 )
+      )
+  )
+
+EarlierRound & LoadRequest -> RoundAnswer
+  FileIndex = FileIndex(
+    Owner = Sheet(Nth = 1 & Sheets)
+    & SourceFiles = WithDerivedItems(EarlierRound & SourceFiles = ReadFiles(Sheets = Skipped(Sheets & 4)))
+  )
+  RoundAnswer = "{Sleeved(Text = SpokenMessage(Text = Message(Fault)))}{Sleeved(Text = FlatText(Node(Fault)))}{
+    Sleeved(Text = "")
+  }{Sleeved(Text = "")}{Sleeved(Text = Text(Location(Fault)))}"
+    when LoadResult(
+      FileIndex
+      & SourceFiles = StartFiles(Locations = StartLocations(FileIndex & EarlierRound & Sheets) & FileIndex)
+    ) = Fault
+  RoundAnswer = RoundAnswer(Locations = AskedLocations(Sheets) & LoadResult & FileIndex & EarlierRound)
+    when LoadResult(
+      FileIndex
+      & SourceFiles = StartFiles(Locations = StartLocations(FileIndex & EarlierRound & Sheets) & FileIndex)
+    ) = LoadResult
+  Sheets = Sheets(Text = LoadRequest)
+
+EarlierRound & LoadResult & Spellings -> LoadAnswer
+  LoadAnswer = "{Sleeved(Text = "")}{
+    Sleeved(
+      Text = JoinedText(
+        Mark = "\n"
+        & Texts = List(
+            Loaded(LoadResult)
+            & (SourceFile -> Text = "{Location(SourceFile)} {HomeId(Home(SourceFile))}")
+          )
+      )
+    )
+  }{
+    Sleeved(
+      Text = JoinedText(
+        Mark = "\n"
+        & Texts = List(
+            NeededNames(LoadResult)
+            & (NeededName -> Text
+                = "{Location(NeededName)} {Cored(Title(NeededName))} from {Path(NeededName)}"
+              )
+          )
+      )
+    )
+  }{
+    Sleeved(
+      Text = JoinedText(
+        Mark = "\n"
+        & Texts = List(
+            Spellings
+            & (Spelling -> Text = "{Location(Spelling)} {Title(Spelling)} {Text(Spelling)}")
+          )
+      )
+    )
+  }{DerivedSheets(Sheets(Text = Sheet(Nth = 3 & Sheets(Text = EarlierRound))))}"
+
+EveryOther = List(Text)
+
+FileIndex & Locations -> StartFiles
+  StartFiles = Folded(
+    Locations
+    & StartFiles = List(SourceFile)()
+    & (Location & StartFiles -> StartFiles
+        = StartFiles then FilesAt(Location & FilesByLocation(FileIndex))
+      )
+  )
+
+LoadAnswer = Text
+LoadRequest = Text
+
+LoadRequest & RoundAnswer -> LoadAnswer
+  LoadAnswer = LoadAnswer(
+    RoundAnswer = RoundAnswer(
+      EarlierRound = Substring(RoundAnswer & From = 2 & To = Length(RoundAnswer))
+      & LoadRequest
+    )
+    & LoadRequest
+  )
+    when StartsWith(RoundAnswer & "+")
+  LoadAnswer = RoundAnswer when StartsWith(RoundAnswer & "+") = False
+
+LoadRequest -> LoadAnswer
+  LoadAnswer = LoadAnswer(RoundAnswer = RoundAnswer(EarlierRound = "" & LoadRequest) & LoadRequest)
+
+ReadFile = SourceFile
+ReadFiles = SourceFiles
+RoundAnswer = Text
+
+Sheets -> AskedLocations
+  AskedLocations = List(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & (Text -> Location = Text))
+
+Sheets -> DerivedSheets
+  DerivedSheets = "{Sleeved(Text = JoinedText(Mark = "\n" & Texts = EveryOther(Sheets)))}{
+    Sleeved(
+      Text = JoinedText(
+        Mark = ""
+        & Texts = List(EveryOther(Sheets = Skipped(Sheets & 1)) & (Text -> Text = Sleeved(Text)))
+      )
+    )
+  }"
+
+Sheets -> EveryOther
+  EveryOther = List(Text) then EveryOther(Sheets = Skipped(Sheets & 2)) when First(Sheets) = Text
+  EveryOther = List(Text)() when First(Sheets) = Nothing
+
+Sheets -> ReadFile | Unread
+  ReadFile = SourceFile(
+    Origin = Text(Sheet(Nth = 1 & Sheets))
+    & Place = Text(Sheet(Nth = 2 & Sheets))
+    & Program(Raw = Sheet(Nth = 4 & Sheets))
+    & Source = Text(Sheet(Nth = 3 & Sheets))
+  )
+
+Sheets -> ReadFiles
+  ReadFiles = List() when First(Sheets) = Nothing
+  ReadFiles = List(SourceFile) then ReadFiles(Sheets = Skipped(Sheets & 4))
+    when First(Sheets) = Text & ReadFile(Sheets) = SourceFile
+  ReadFiles = ReadFiles(Sheets = Skipped(Sheets & 4))
+    when First(Sheets) = Text & ReadFile(Sheets) = Unread
+
+StartFiles = SourceFiles
+StartLocations = Locations

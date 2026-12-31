@@ -1,5 +1,5 @@
 Chain & FirstKind & Head & InputKinds & IsPrimitive & Kind & KindText & Kinds & Known & Pass & Passes & Simple & Success & Title from kinds
-Fault & Headline & Joint & Mark & Message & Node & Texts from written
+Fault & HeaderText & JoinedText & Mark & Message & Node & Texts from written
 
 Chain & Kind -> IsReceived
   IsReceived
@@ -30,14 +30,14 @@ Kind & Node & Setting & Title -> Shortfall
   Shortfall = List(
     Fault(
       Message = "a `{Title}` from a `{KindText(Kind)}` misses {
-        Joint(
+        JoinedText(
           Mark = " and "
           & Texts = List(
               Omitted(Chain & Kinds = InputKinds(Passage(Pass)))
               & (Kind -> Text = "`{KindText(Kind)}`")
             )
         )
-      }: there is `{Headline(Passage(Pass))}`"
+      }: there is `{HeaderText(Passage(Pass))}`"
       & Node
     )
   )

@@ -1,0 +1,5 @@
+Home -> ModuleKey
+  ModuleKey = "canon" when Origin(Home) = "canon"
+  ModuleKey = "{Origin(Home)}:{Module(Home)}" when Origin(Home) != "canon"
+
+ModuleKey = Text

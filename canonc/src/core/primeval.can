@@ -1,7 +1,7 @@
 Applied & Form & Glossary & Head & Inferred & InnerKinds & IsPrimitive & Kind & Label & MeasureKind & Root & Scope & Title & Unrefused from kinds
 Arguments & Arm & Arms & Body & Expr & Patterns & Returned & Types from canonc
 Called & Left & Node & Nodes & Right & Word from written
-Mismatch & Shell & State & Wrap & Yielding from decision
+MadePattern & Mismatch & PatternTitle & State & WrapTitle from decision
 
 Divisor = Node
 
@@ -25,7 +25,7 @@ Expr & Kind & Setting & Traces -> Regauged
     Expr = Told(
       Arms = (Arm(
            Body = List(Built(Arguments = List() & Title = "None"))
-           & Patterns = List(Shell(Yielding = "None"))
+           & Patterns = List(MadePattern(PatternTitle = "None"))
            & Returned = Shaped(Kind)
          )
          then Arm(
@@ -38,7 +38,9 @@ Expr & Kind & Setting & Traces -> Regauged
                     & Title = "Some"
                   )
                 )
-                & Patterns = List(Shell(Type = Plain(Title = "Int" & Types = List()) & Wrap = "Some"))
+                & Patterns = List(
+                    MadePattern(Type = Plain(Title = "Int" & Types = List()) & WrapTitle = "Some")
+                  )
                 & Returned = Shaped(Kind)
               ))
       & Expr

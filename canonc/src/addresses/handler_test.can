@@ -1,0 +1,123 @@
+Address & Declared & Example & Expanded & Fault & FlatText & Imports & Item & Items & JoinedText & Law & LawNodes & Laws & Layout & Listing & Mark & Node & Parsed & Passage & Row & Source & Texts & Unread from written
+Glossary from kinds
+
+Added = Tale
+Aired = Text
+Dumped = Text
+Enquired = Tale
+
+Expanded & Items & Tale -> Gone
+  Gone = Gone(
+    Expanded
+    & Items = Skipped(Items & 1)
+    & Tale = Added(
+        Glossary = Glossary(Items = (Items(Expanded) then DerivedItems(Expanded)))
+        & Item
+        & Tale
+      )
+  )
+    when First(Items) = Item
+  Gone = Tale when First(Items) = Nothing
+
+Expanded -> Dumped
+  Dumped = Text(Tale = Gone(Expanded & Items = Items(Expanded) & Tale = Tale(Items = List() & Text = "")))
+
+Glossary & Item & Tale -> Added
+  Added = Enquired when Enquired(Glossary & Passage & Tale) = Enquired & Item = Passage
+  Added = Tale when Item = (Declared | Example)
+  Added = Tale(Tale & Text = "{Text(Tale)}error {Message(Fault)}\n")
+    when Enquired(Glossary & Passage & Tale) = Fault & Item = Passage
+
+Glossary & Passage & Tale -> Enquired | Fault
+  Enquired = Tale when Address(Passage) = Nothing
+  Enquired = Tale(Items(RequestPlan(Handler)) & Text = "{Text(Tale)}{Shown(Handler & Laws(Passage))}")
+    when Address(Passage) = Address
+  Handler = Handler(Address & Glossary & Items(Tale) & Passage)
+
+Gone = Tale
+
+Handler & Laws -> Shown
+  Shown = "world {JoinedText(Mark = "," & Texts = OtherWorld(Handler))}\nchanged {
+    Folded(ChangedPlaces(Handler) & "" & (StoredPlace & Text -> Text = Text(Title(StoredPlace))))
+  }\n{Shown(Label = "step" & Steps(RequestPlan(Handler)))}{
+    Shown(Label = "read" & Steps = PlaceReadings(Handler))
+  }{Shown(Label = "find" & Steps = Lookups(RequestPlan(Handler)))}{
+    Folded(Laws & "" & (Law & Text -> Text = "{Text}{Shown(Law & View(RequestPlan(Handler)))}"))
+  }{
+    Folded(
+      Items(RequestPlan(Handler))
+      & ""
+      & (Item & Text -> Text = "{Text}{Layout(Listing(Imports = List() & Items = List(Item)))}")
+    )
+  }"
+
+Label = Text
+
+Label & Steps -> Shown
+  Shown = Folded(Steps & "" & (Step & Text -> Text = "{Text}{Label} {Lined(Step)}\n"))
+
+Law & View -> Shown
+  Shown = Folded(LawNodes(Law) & "" & (Node & Text -> Text = "{Text}{Aired(Node & View)}"))
+
+Lined = Text
+
+Node & View -> Aired
+  Aired = "then {FlatText(Node = TimedNode)}\n" when TimedNode(Node & View) = TimedNode
+  Aired = "then! {Message(Fault)}\n" when TimedNode(Node & View) = Fault
+
+Reported = Text
+Shown = Text
+
+Source -> Reported | Unread
+  Reported = Text(Dumped(Expanded(Parsed(Source))))
+
+Step -> Lined
+  Lined = "{Status(Reading)} {Title(Reading)} := {FlatText(Node = Query(Reading))}"
+    when Step = Reading
+  Lined = "{Status(ValueCheck)}  := {FlatText(Node = Query(ValueCheck))}" when Step = ValueCheck
+
+Tale = Items & Text
+
+Reported(
+  Source = "Id = Text\n\nTitle = Text where Title != \"\"\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTodos -> Place\n  Place = \"todos.json\"\n\nGet(\"/todos/{{Zed}}\") -> (200 & Todos) | 404 | 500 ! Todos"
+)
+  = "error `Zed` is no part of an address: it is a type, or `Id(Todo)`\n"
+
+Reported(
+  Source = "Id = Text\n\nTitle = Text where Title != \"\"\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTodos -> Place\n  Place = \"todos.json\"\n\nPost(\"/todos/{{Id(Todo)}}\") & Title -> (200 & new Todo) | 400 | 404 | 500 ! Todos\n  ! new Todo = old Todo with Title"
+)
+  = JoinedText(
+      Mark = "\n"
+      & Texts = ("world "
+           then "changed Todos"
+           then "step 404 Id0Todo := Id(Text = RoutePart(RouteAsked & WordAt = 3))"
+           then "step 400 RouteBody := Text(Chunks(Request))"
+           then "step 400 Title := Title(Decoded(Field(Json(RouteBody) & \"title\")))"
+           then "step 400  := Holds0Title(Title)"
+           then "read 500 Todos := Todos(Json(PlaceRead(PlacePath = \"todos.json\" & PlaceText = \"[]\")))"
+           then "read 500  := Holds0Todos(Todos)"
+           then "find 404 Todo := Found0Todos(Id0Todo & Todos)"
+           then "then New0Todo"
+           then "then Todo with Title"
+           then "Id0Todo = Id"
+           then "Holds0Title = Bool"
+           then "Title -> Holds0Title"
+           then "  Holds0Title = False when Title = \"\""
+           then "  Holds0Title = True when Title != \"\""
+           then "Holds0Todo = Bool"
+           then "Todo -> Holds0Todo"
+           then "  Holds0Todo = False when Holds0Title(Title(Todo)) != True"
+           then "  Holds0Todo = True when Holds0Title(Title(Todo)) = True"
+           then "Holds0Todos = Bool"
+           then "Todos -> Holds0Todos"
+           then "  Holds0Todos = False"
+           then "    when Length(Filtered(Todos & (Todo -> Bool = Holds0Todo(Todo)))) != Length(Todos)"
+           then "  Holds0Todos = True"
+           then "    when Length(Filtered(Todos & (Todo -> Bool = Holds0Todo(Todo)))) = Length(Todos)"
+           then "")
+    )
+
+Reported(
+  Source = "Id = Text\n\nTitle = Text where Title != \"\"\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)\n\nTodos -> Place\n  Place = \"todos.json\"\n\nPost(\"/todos/{{Id(Todo)}}\") -> (200 & Todos) | 404 | 500 ! Todos\n  ! new Colour = \"red\""
+)
+  = "error nothing here has a `Colour`\n"

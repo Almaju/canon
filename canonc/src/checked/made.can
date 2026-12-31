@@ -1,27 +1,29 @@
 Arrow & Type from canonc
 
+Arrow -> EntryKind
+  EntryKind = EntryKind(Type(Arrow)) when Length(Body(Arrow)) != 0
+  EntryKind = Ordinary when Length(Body(Arrow)) = 0
+
 Arrow -> Made
   Made = Made(Type(Arrow))
 
-Arrow -> Realm
-  Realm = Ordinary when Length(Body(Arrow)) = 0
-  Realm = Realm(Type(Arrow)) when Length(Body(Arrow)) != 0
-
+EntryKind = Command | Handler | Ordinary
 Made = Type
-Realm = Command | Handler | Ordinary
+
+Type -> EntryKind
+  EntryKind = Command when Title(Type) = ("Run" | "Unit")
+  EntryKind = Handler
+    when EntryKind(First(Types(Type))) = Handler & First(Types(Type)) != Nothing & Title(Type) = "Result"
+  EntryKind = Handler when Title(Type) = "Response"
+  EntryKind = Ordinary
+    when EntryKind(First(Types(Type))) != Handler
+      & First(Types(Type)) != Nothing
+      & Title(Type) = "Result"
+  EntryKind = Ordinary when First(Types(Type)) = Nothing & Title(Type) = "Result"
+  EntryKind = Ordinary when Title(Type) != ("Response" | "Result" | "Run" | "Unit")
 
 Type -> Made
   Made = Made(First(Types(Type)))
     when First(Types(Type)) != Nothing & Title(Type) = ("Future" | "Option" | "Result")
   Made = Type when First(Types(Type)) = Nothing & Title(Type) = ("Future" | "Option" | "Result")
   Made = Type when Title(Type) != ("Future" | "Option" | "Result")
-
-Type -> Realm
-  Realm = Command when Title(Type) = ("Run" | "Unit")
-  Realm = Handler
-    when First(Types(Type)) != Nothing & Realm(First(Types(Type))) = Handler & Title(Type) = "Result"
-  Realm = Handler when Title(Type) = "Response"
-  Realm = Ordinary
-    when First(Types(Type)) != Nothing & Realm(First(Types(Type))) != Handler & Title(Type) = "Result"
-  Realm = Ordinary when First(Types(Type)) = Nothing & Title(Type) = "Result"
-  Realm = Ordinary when Title(Type) != ("Response" | "Result" | "Run" | "Unit")

@@ -3,13 +3,13 @@ Title from checked
 
 CaseTable = Map(Text & LetterNames)
 
-Registrants -> CaseTable
+RegisteredItems -> CaseTable
   CaseTable = Folded(
-    Registrants
+    RegisteredItems
     & CaseTable = Map(Text & LetterNames)()
-    & (CaseTable & Registrant -> CaseTable
-        CaseTable = CaseTable when Item(Registrant) = (Arrow | Signature)
-        CaseTable = CaseTable when Item(Registrant) = Typedef & Shape(Typedef) = Factors
+    & (CaseTable & RegisteredItem -> CaseTable
+        CaseTable = CaseTable when Item(RegisteredItem) = (Arrow | Signature)
+        CaseTable = CaseTable when Item(RegisteredItem) = Typedef & Shape(Typedef) = Factors
         CaseTable = Folded(
           Filtered(Variants & Length(Types(Type)) = 0)
           & CaseTable
@@ -19,6 +19,6 @@ Registrants -> CaseTable
                 when Length(ItemLetters(Item = Typedef)) != 0
             )
         )
-          when Item(Registrant) = Typedef & Shape(Typedef) = Variants
+          when Item(RegisteredItem) = Typedef & Shape(Typedef) = Variants
       )
   )

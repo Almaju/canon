@@ -1,5 +1,5 @@
 Amount from decision
-Fault & Flat & Measurand & Measure & Message & Node from written
+Fault & FlatText & Measurand & Measure & Message & Node from written
 Head & Kind & Title & UnitKind from kinds
 Number from canonc
 
@@ -20,7 +20,7 @@ Node & Setting -> Tallied
     when Amount(Node) = Amount & Node = Measure
 
 Node -> Miscounted
-  Miscounted = "`{Flat(Node)}` is finer than what is counted"
+  Miscounted = "`{FlatText(Node)}` is finer than what is counted"
     when (Measurand(Measure) != "" & Node = Measure) | Node != Measure
   Miscounted = "no type counts in `{Unit(Measure)}`: one says what it holds, `1 {Unit(Measure)} = 100`"
     when Measurand(Measure) = "" & Node = Measure

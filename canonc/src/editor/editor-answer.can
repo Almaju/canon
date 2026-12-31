@@ -13,8 +13,8 @@ Sheets -> EditorAnswer
     & FileUri = Sheet(Nth = 2 & Sheets)
   )
     when Sheet(Nth = 1 & Sheets) = "diagnosed"
-  EditorAnswer = EditorHeard(Json & ServerVersion = Sheet(Nth = 2 & Sheets))
+  EditorAnswer = EditorMessage(Json & ServerVersion = Sheet(Nth = 2 & Sheets))
     when Json(Text = Text(Sheet(Nth = 3 & Sheets))) = Json & Sheet(Nth = 1 & Sheets) = "heard"
-  EditorAnswer = EditorReply(EditorErrand = Sheet(Nth = 1 & Sheets) & Json & Sheets = Skipped(Sheets & 2))
+  EditorAnswer = EditorReply(EditorTask = Sheet(Nth = 1 & Sheets) & Json & Sheets = Skipped(Sheets & 2))
     when Json(Text = Text(Sheet(Nth = 2 & Sheets))) = Json
       & Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")

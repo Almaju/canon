@@ -1,0 +1,76 @@
+Cored from core
+Entries from loaded
+Expanded & Import & Imports & Items & JoinedText & Mark & Named & Parsed & Path & Source & Texts & Unread from written
+Title from kinds
+
+Folders = List(Text)
+Home = IsBinding & Module & Origin
+
+Imports & WrittenNames -> Routes
+  Routes = Folded(
+    Imports
+    & Routes = Map(Title & Path)()
+    & (Import & Routes -> Routes
+        = Folded(
+            Names(Import)
+            & Routes
+            & (Named & Routes -> Routes
+                Routes = Inserted(Key = Title(Cored(Title(Named))) & Map = Routes & Value = Path(Import))
+                  when Contains(WrittenNames & Key = "{Path(Import)}.{Named}") = False
+                Routes = Routes when Contains(WrittenNames & Key = "{Path(Import)}.{Named}")
+              )
+          )
+      )
+  )
+
+IsBinding = Bool
+Location = Text
+Module = Text
+Origin = Text
+
+Origin & Place & Program & Source -> SourceFile | Unread
+  Expanded = Expanded(Parsed)
+  Items = Items(Expanded) then DerivedItems(Expanded)
+  Parsed = Parsed(Source = CanonSource(Place & Source))
+  SourceFile = SourceFile(
+    Entries(Items)
+    & Imports(Parsed)
+    & Items
+    & Home(Origin & Place)
+    & Place
+    & Program
+    & Routes(WrittenNames(Source = CanonSource(Place & Source)) & Imports(Parsed))
+    & Source = CanonSource(Place & Source)
+  )
+
+Origin & Place -> Home
+  Folders = Folders(Place)
+  Home = Home(
+    IsBinding = (Contains(Text(Place) & "@") & Length(Folders) >= 3 & Origin = "canon")
+    & Module = JoinedText(Mark = "." & Texts = List(Folders & (Text -> Text = Unversioned(Segment = Text))))
+    & Origin
+  )
+
+Place = Text
+
+Place -> Folders
+  Folders = Parents when First(Parents) != "bindgen"
+  Folders = Parents when First(Parents) = Nothing
+  Folders = Skipped(Parents & 1) when First(Parents) = "bindgen"
+  Parents = Taken(Segments & Length(Segments) - 1)
+  Segments = Split(Separator = "/" & Text = Place)
+
+Routes = Map(Title & Path)
+Segment = Text
+
+Segment -> Unversioned
+  Unversioned = Segment when SplitAt(Separator = "@" & Text = Segment) = 0
+  Unversioned = Substring(Segment & From = 1 & To = SplitAt(Separator = "@" & Text = Segment) - 1)
+    when SplitAt(Separator = "@" & Text = Segment) != 0
+
+SourceFile = Entries & Home & Imports & Items & Place & Program & Routes & Source
+
+SourceFile -> Location
+  Location = "{Origin(Home(SourceFile))}:{Place(SourceFile)}"
+
+Unversioned = Text

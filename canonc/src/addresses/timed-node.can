@@ -1,0 +1,53 @@
+Arithmetic & Asked & Called & Change & ChildNodes & Choice & Comparison & Datum & Decimal & Emptied & Fault & Left & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Right & Sequence & Swap & Swapped & Swaps & Table & Together & Whole & Word from written
+
+Moment & View -> MomentNode | Fault
+  MomentNode = Asked(Nodes = List(Word(MomentWord)) & Word)
+    when Given(Moment) = Word & Word != OwnerName
+  MomentNode = Swapped(
+    Node = Given(Moment)
+    & Swaps = List(Swap(Left = Word(OwnerName) & Right = Word(MomentWord)))
+  )
+    when Given(Moment) != Word
+  MomentNode = Word(MomentWord) when Given(Moment) = Word & Word = OwnerName
+  MomentWord = "New0{OwnerName}" when Word(Moment) = "new"
+  MomentWord = OwnerName when Word(Moment) != "new"
+  OwnerName = OwnerName(Node = Given(Moment) & View)
+
+MomentNode = Node
+MomentSwaps = List(Swap)
+MomentWord = Text
+Moments = List(Moment)
+
+Moments & Swaps & View -> MomentSwaps | Fault
+  MomentSwaps = MomentSwaps(
+    Moments = Skipped(Moments & 1)
+    & Swaps = (Swaps then Swap(Left = Moment & Right = MomentNode(Moment & View)))
+    & View
+  )
+    when First(Moments) = Moment
+  MomentSwaps = Swaps when First(Moments) = Nothing
+
+Node & View -> TimedNode | Fault
+  TimedNode = Swapped(Node & Swaps = MomentSwaps(Moments(Node) & Swaps = List() & View))
+
+Node -> Moments
+  Moments = List(Moment) when IsWorldOutput(Moment) = False & Node = Moment
+  Moments = Moments(Nodes = ChildNodes(Node)) when IsWorldOutput(Moment) & Node = Moment
+  Moments = Moments(Nodes = ChildNodes(Node)) when Node != Moment
+
+Nodes -> Moments
+  Moments = Folded(
+    Nodes
+    & List(Moment)()
+    & (List(Moment) & Node -> List(Moment)
+        List = Folded(
+          Moments(Node)
+          & List
+          & (List(Moment) & Moment -> List(Moment)
+              List = List then Moment
+            )
+        )
+      )
+  )
+
+TimedNode = Node

@@ -13,7 +13,7 @@ Address & Segments -> Route
   )
 
 Address -> Segments | Fault
-  Segments = Sliced(Node(Address) & Pieces(Address) & Segments = List())
+  Segments = SplitSegments(Node(Address) & Pieces(Address) & Segments = List())
 
 Addresses = List(Address)
 
@@ -28,7 +28,6 @@ Asked -> IsMethod
   IsMethod
     = (Contains(" Delete Get Patch Post Put " & " {Word(Asked)} ") & Length(Nodes(Asked)) = 1)
 
-Entered = List(Entrance)
 Entrance = Passage & Route
 Entrances = List(Entrance)
 
@@ -36,16 +35,16 @@ Entrances & Items -> Entrances | Fault
   Entrances = Entrances when First(Items) = Nothing
   Entrances = Entrances(Entrances & Items = Skipped(Items & 1))
     when First(Items) = Item & Item = (Declared | Example)
-  Entrances = Entrances(Entrances = Entered(Entrances & Passage) & Items = Skipped(Items & 1))
+  Entrances = Entrances(Entrances = WithEntrance(Entrances & Passage) & Items = Skipped(Items & 1))
     when First(Items) = Item & Item = Passage
 
-Entrances & Passage -> Entered | Fault
-  Entered = Entrances then Entrance(Passage & Route)
-    when Address(Passage) = Address & IsTaken(Entrances & Route) = False
-  Entered = Entrances when Address(Passage) = Nothing
-  Fault = Fault(Message = "`{Flat(Node(Address))}` is answered twice" & Node = Passage)
+Entrances & Passage -> WithEntrance | Fault
+  Fault = Fault(Message = "`{FlatText(Node(Address))}` is answered twice" & Node = Passage)
     when Address(Passage) = Address & IsTaken(Entrances & Route)
   Route = Route(Address & Segments = Segments(Address))
+  WithEntrance = Entrances then Entrance(Passage & Route)
+    when Address(Passage) = Address & IsTaken(Entrances & Route) = False
+  WithEntrance = Entrances when Address(Passage) = Nothing
 
 Entrances & Route -> IsTaken
   IsTaken = (Length(Filtered(Entrances & Route(Entrance) = Route)) != 0)
@@ -59,7 +58,7 @@ Listing -> Entrances | Fault
 
 Method = Text
 
-Node & Pieces & Segments -> Sliced | Fault
+Node & Pieces & Segments -> SplitSegments | Fault
   Fault = Fault(
     Message = "an address starts with `/`, and a part of it is all that stands between two"
     & Node
@@ -67,14 +66,14 @@ Node & Pieces & Segments -> Sliced | Fault
     when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/") = False
   Fault = Fault(Message = "a part of an address is all that stands between two `/`" & Node = Hole)
     when First(Pieces) = Piece & IsOpen(Segments) = False & Piece = Hole
-  Sliced = Segments when First(Pieces) = Nothing
-  Sliced = Sliced(
+  SplitSegments = Segments when First(Pieces) = Nothing
+  SplitSegments = SplitSegments(
     Node
     & Pieces = Skipped(Pieces & 1)
     & Segments = (Taken(Segments & Length(Segments) - 1) then Piece(Hole))
   )
     when First(Pieces) = Piece & IsOpen(Segments) & Piece = Hole
-  Sliced = Sliced(
+  SplitSegments = SplitSegments(
     Node
     & Pieces = Skipped(Pieces & 1)
     & Segments = Folded(
@@ -114,4 +113,5 @@ Segments -> IsOpen
   IsOpen = False when First(Skipped(Segments & Length(Segments) - 1)) = Nothing
   IsOpen = False when First(Skipped(Segments & Length(Segments) - 1)) = Piece & Piece = Hole
 
-Sliced = List(Piece)
+SplitSegments = List(Piece)
+WithEntrance = List(Entrance)

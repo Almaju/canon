@@ -1,0 +1,60 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Variants from canonc
+
+Arrow & Place & Registry -> NeedlessPassages
+  NeedlessPassages = List(
+    Fault(
+      Message = "`{Title(Type = Made(Arrow))}` from `{InputText(Arrow)}` is an operation of the library: give this type another name"
+      & Place = "{Place}.0"
+    )
+  )
+    when IsLibraryOwn(Arrow & Registry)
+  NeedlessPassages = List(
+    Fault(
+      Message = "`{Title(Type = Made(Arrow))}` is a part of `{InputText(Arrow)}`, so this passage is never asked: delete it, or give what it answers another name"
+      & Place = "{Place}.0"
+    )
+  )
+    when IsLibraryOwn(Arrow & Registry) = False & IsPart(Arrow & Registry)
+  NeedlessPassages = List()
+    when IsLibraryOwn(Arrow & Registry) = False & IsPart(Arrow & Registry) = False
+
+Arrow & Registry -> IsLibraryOwn
+  IsLibraryOwn = Contains(
+    Contained = "{Title(Type = Made(Arrow))} {Linked(Mark = " " & Texts = OwnBases)}"
+    & Split(
+        Separator = ", "
+        & Text = "At Int List, At Int Stream, BitAnd Int Int, BitOr Int Int, BitXor Int Int, ByteAt Int String, First List, First Stream, Length List, Length String, Quotient Int Int, Remainder Int Int, ShiftedLeft Int Int, ShiftedRight Int Int, Skipped Int List, Skipped Int Stream, Substring Int Int String, Taken Int List, Taken Int Stream"
+      )
+  )
+  OwnBases = Sorted(List(Components(Arrow) & (Text -> Text = Root(Registry & Title = Text))))
+
+Arrow & Registry -> IsPart
+  IsPart = Contains(Contained = Title(Type = Made(Arrow)) & PartTitles(Registry & Title = Title(Type)))
+    when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1
+  IsPart = False when First(Inputs(Arrow)) = Nothing
+  IsPart = False when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) != 1
+
+Arrow -> InputText
+  InputText = Linked(Mark = " & " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))
+
+Header & Registry -> NeedlessPassages
+  NeedlessPassages = List() when Item(Header) = (Signature | Typedef)
+  NeedlessPassages = NeedlessPassages(Arrow & Place(Header) & Registry) when Item(Header) = Arrow
+
+InputText = Text
+IsLibraryOwn = Bool
+IsPart = Bool
+
+Item -> PartTitles
+  PartTitles = List() when Item = (Arrow | Signature)
+  PartTitles = List() when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
+  PartTitles = List() when Item = Typedef & Shape(Typedef) = Variants
+  PartTitles = List(Filtered(Factors & Exponent(Type) = 1) & (Type -> Text = Title(Type)))
+    when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
+
+NeedlessPassages = Faults
+PartTitles = List(Text)
+
+Registry & Title -> PartTitles
+  PartTitles = List() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  PartTitles = PartTitles(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item

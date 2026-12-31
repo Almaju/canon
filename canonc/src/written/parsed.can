@@ -9,21 +9,48 @@ Acts & Cursor & Margin & Node & Source -> LawAt | Unread
   WhenAt = WhenAt(Cursor(MeaningAt) & Margin & Seen = "when" & Source)
 
 After = Int
-Agreed = List(Node)
-Answered = Node
+AllowsComparison = Bool
+
+AllowsComparison & Cursor & Link & Margin & Nodes & Source -> LinkAt | Unread
+  LinkAt = LinkAt(
+    AllowsComparison
+    & Cursor(NodeAt)
+    & Link
+    & Margin
+    & Nodes = Several(Link & Node(NodeAt) & Nodes)
+    & Source
+  )
+    when IsLink(Lexeme(Token)) & Lexeme(Token) = Link
+  LinkAt = NodeAt(Cursor & Node = LinkedNode(Link & Nodes)) when IsLink(Lexeme(Token)) = False
+  NodeAt = NodeAt(AllowsComparison & Cursor = Stop(Token) & Margin & Source)
+  Token = Token(Cursor & Margin & Source)
+  Unread = Unread(Cursor & Source & Wanted = "parentheses around what one of the signs joins")
+    when IsLink(Lexeme(Token)) & Lexeme(Token) != Link
+
+AllowsComparison & Cursor & Margin & Source -> LinkAt | Unread
+  LinkAt = LinkAt(
+    AllowsComparison
+    & Cursor(NodeAt)
+    & Link = Lexeme(Token(Cursor(NodeAt) & Margin & Source))
+    & Margin
+    & Nodes = List(Node(NodeAt))
+    & Source
+  )
+  NodeAt = NodeAt(AllowsComparison & Cursor & Margin & Source)
+
+AllowsComparison & Cursor & Margin & Source -> NodeAt | Unread
+  NodeAt = ComparisonAt(Cursor & Margin & Source) when AllowsComparison
+  NodeAt = SumAt(Cursor & Margin & Source) when AllowsComparison = False
+
+AnswerNode = Node
 ArgumentsAt = SeveralAt
-ArrowedAt = NodeAt
-Asserted = Node
-Begun = Int
+ArrowAt = NodeAt
+AssertedNode = Node
+AssertedNodes = List(Node)
 BlankEdge = Int
 BoundsAt = SeveralAt
-
-Bracketed -> Gathered
-  Gathered = Node when First(Bracketed) = Node & Length(Bracketed) = 1
-  Gathered = Together(Bracketed) when First(Bracketed) = Nothing & Length(Bracketed) = 1
-  Gathered = Together(Bracketed) when Length(Bracketed) != 1
-
-Chosen = List(Node)
+CharacterAt = Text
+ChoiceParts = List(Node)
 Close = Text
 
 Close & Cursor & Pieces & Source -> FollowingAt | Unread
@@ -47,64 +74,31 @@ Close & Cursor & Pieces & Source -> MembersAt | Unread
     when Lexeme(Token) = Close
   Token = Token(Cursor & Margin = 0 & Source)
 
-ClosedAt = Int
+CloseTagEnd = Int
 Colon = Int
-Compares = Bool
 
-Compares & Cursor & Link & Margin & Nodes & Source -> LinkAt | Unread
-  LinkAt = LinkAt(
-    Compares
-    & Cursor(NodeAt)
-    & Link
-    & Margin
-    & Nodes = Several(Link & Node(NodeAt) & Nodes)
-    & Source
-  )
-    when IsLink(Lexeme(Token)) & Lexeme(Token) = Link
-  LinkAt = NodeAt(Cursor & Node = Gathered(Link & Nodes)) when IsLink(Lexeme(Token)) = False
-  NodeAt = NodeAt(Compares & Cursor = Stop(Token) & Margin & Source)
-  Token = Token(Cursor & Margin & Source)
-  Unread = Unread(Cursor & Source & Wanted = "parentheses around what one of the signs joins")
-    when IsLink(Lexeme(Token)) & Lexeme(Token) != Link
-
-Compares & Cursor & Margin & Source -> LinkAt | Unread
-  LinkAt = LinkAt(
-    Compares
-    & Cursor(NodeAt)
-    & Link = Lexeme(Token(Cursor(NodeAt) & Margin & Source))
-    & Margin
-    & Nodes = List(Node(NodeAt))
-    & Source
-  )
-  NodeAt = NodeAt(Compares & Cursor & Margin & Source)
-
-Compares & Cursor & Margin & Source -> NodeAt | Unread
-  NodeAt = ComparisonAt(Cursor & Margin & Source) when Compares
-  NodeAt = SumAt(Cursor & Margin & Source) when Compares = False
-
-Comparison -> Fresh
-  Fresh = Called(Given = Node(Side) & Word)
-    when First(Sides(Comparison)) = Side & IsNaming(Comparison) & Subject(Comparison) = Word
-  Fresh = Comparison
-    when First(Sides(Comparison)) = Nothing & IsNaming(Comparison) & Subject(Comparison) = Word
-  Fresh = Comparison when IsNaming(Comparison) & Subject(Comparison) != Word
-  Fresh = Comparison when IsNaming(Comparison) = False
-
-Comparison -> IsNaming
-  IsNaming = (Operator(Side) = "=")
+Comparison -> IsNamedArgument
+  IsNamedArgument = (Operator(Side) = "=")
     when First(Sides(Comparison)) = Side & Length(Sides(Comparison)) = 1
-  IsNaming = False when First(Sides(Comparison)) = Nothing & Length(Sides(Comparison)) = 1
-  IsNaming = False when Length(Sides(Comparison)) != 1
+  IsNamedArgument = False when First(Sides(Comparison)) = Nothing & Length(Sides(Comparison)) = 1
+  IsNamedArgument = False when Length(Sides(Comparison)) != 1
+
+Comparison -> NamedArgument
+  NamedArgument = Called(Given = Node(Side) & Word)
+    when First(Sides(Comparison)) = Side & IsNamedArgument(Comparison) & Subject(Comparison) = Word
+  NamedArgument = Comparison
+    when First(Sides(Comparison)) = Nothing & IsNamedArgument(Comparison) & Subject(Comparison) = Word
+  NamedArgument = Comparison when IsNamedArgument(Comparison) & Subject(Comparison) != Word
+  NamedArgument = Comparison when IsNamedArgument(Comparison) = False
 
 ComparisonAt = NodeAt
 ConditionAt = NodeAt
 
 Cursor & Depth & Pieces & Source -> MarkupAt | Unread
-  ClosedAt = ClosedAt(Cursor & Source)
-  Ended = Pieces then Piece(Words = Substring(Source & From = Cursor & To = ClosedAt - 1))
-  Halt = Halt(Cursor & Source)
+  CloseTagEnd = CloseTagEnd(Cursor & Source)
+  Ended = Pieces then Piece(Words = Substring(Source & From = Cursor & To = CloseTagEnd - 1))
   HoleAt = HoleAt(Cursor = Cursor + 1 & Source)
-  IsSealed
+  IsSelfClosing
     = IsClosed(TagAt)
         | IsVoid(
             Tag = Substring(Source & From = Cursor + 1 & To = WordEdge(Cursor = Cursor + 1 & Source) - 1)
@@ -112,85 +106,92 @@ Cursor & Depth & Pieces & Source -> MarkupAt | Unread
   MarkupAt = MarkupAt(
     Cursor = Cursor + 1
     & Depth
-    & Pieces = (Pieces then Piece(Words = Gap(Cursor & Source)))
+    & Pieces = (Pieces then Piece(Words = CharacterAt(Cursor & Source)))
     & Source
   )
-    when Halt = Cursor & Opening != ("" | "<" | "</" | "{{" | "{{{{" | "}}}}")
+    when Opening != ("" | "<" | "</" | "{{" | "{{{{" | "}}}}") & PieceEnd = Cursor
   MarkupAt = MarkupAt(
     Cursor = Cursor + 2
     & Depth
-    & Pieces = (Pieces then Piece(Words = Gap(Cursor & Source)))
+    & Pieces = (Pieces then Piece(Words = CharacterAt(Cursor & Source)))
     & Source
   )
-    when Halt = Cursor & Opening = ("{{{{" | "}}}}")
+    when Opening = ("{{{{" | "}}}}") & PieceEnd = Cursor
   MarkupAt = MarkupAt(
-    Cursor = Halt
+    Cursor = PieceEnd
     & Depth
-    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = Halt - 1)))
+    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = PieceEnd - 1)))
     & Source
   )
-    when Halt != Cursor
-  MarkupAt = MarkupAt(Cursor = ClosedAt & Depth = Depth - 1 & Pieces = Ended & Source)
-    when Depth > 1 & Halt = Cursor & Opening = "</"
+    when PieceEnd != Cursor
+  MarkupAt = MarkupAt(Cursor = CloseTagEnd & Depth = Depth - 1 & Pieces = Ended & Source)
+    when Depth > 1 & Opening = "</" & PieceEnd = Cursor
   MarkupAt = MarkupAt(Cursor(HoleAt) & Depth & Pieces = (Pieces then Piece(Hole = Node(HoleAt))) & Source)
-    when Halt = Cursor & Opening = "{{"
+    when Opening = "{{" & PieceEnd = Cursor
   MarkupAt = MarkupAt(Cursor(TagAt) & Depth & Pieces(TagAt) & Source)
-    when Depth > 0 & Halt = Cursor & IsSealed & Opening = "<"
+    when Depth > 0 & IsSelfClosing & Opening = "<" & PieceEnd = Cursor
   MarkupAt = MarkupAt(Cursor(TagAt) & Depth = Depth + 1 & Pieces(TagAt) & Source)
-    when Halt = Cursor & IsSealed = False & Opening = "<"
-  MarkupAt = PiecesAt(Cursor = ClosedAt & Pieces = Ended)
-    when Depth <= 1 & Halt = Cursor & Opening = "</"
+    when IsSelfClosing = False & Opening = "<" & PieceEnd = Cursor
+  MarkupAt = PiecesAt(Cursor = CloseTagEnd & Pieces = Ended)
+    when Depth <= 1 & Opening = "</" & PieceEnd = Cursor
   MarkupAt = PiecesAt(Cursor(TagAt) & Pieces(TagAt))
-    when Depth <= 0 & Halt = Cursor & IsSealed & Opening = "<"
+    when Depth <= 0 & IsSelfClosing & Opening = "<" & PieceEnd = Cursor
   Opening = Opening(Cursor & Source)
+  PieceEnd = PieceEnd(Cursor & Source)
   TagAt = TagAt(Cursor & IsQuoted = False & Pieces & Source)
   Unread = Unread(Cursor & Source & Wanted = "the end of an element")
-    when Halt = Cursor & Opening = ""
+    when Opening = "" & PieceEnd = Cursor
 
 Cursor & Imports & Items & Source -> Parsed | Unread
-  Begun = Start(Cursor & Source)
-  ImportAt = ImportAt(Cursor = Begun & Source)
-  ItemAt = ItemAt(Cursor = Begun & Source)
+  ImportAt = ImportAt(Cursor = ItemStart & Source)
+  ItemAt = ItemAt(Cursor = ItemStart & Source)
+  ItemStart = Start(Cursor & Source)
   Parsed = Parsed(Cursor(ImportAt) & Imports = (Imports then Import(ImportAt)) & Items & Source)
-    when Column(Cursor = Begun & Source) = 1
-      & Gap(Cursor = Begun & Source) != ""
+    when CharacterAt(Cursor = ItemStart & Source) != ""
+      & Column(Cursor = ItemStart & Source) = 1
       & IsImport(Row)
       & Length(Items) = 0
   Parsed = Parsed(Cursor(ItemAt) & Imports & Items = (Items then Item(ItemAt)) & Source)
-    when Column(Cursor = Begun & Source) = 1 & Gap(Cursor = Begun & Source) != "" & IsImport(Row) = False
-  Parsed = Parsed(Imports & Items) when Gap(Cursor = Begun & Source) = ""
-  Row = Substring(Source & From = Begun & To = LineEdge(Cursor = Begun & Source) - 1)
-  Unread = Unread(Cursor = Begun & Source & Wanted = "a law under the passage it speaks of")
-    when Column(Cursor = Begun & Source) != 1 & Gap(Cursor = Begun & Source) != ""
-  Unread = Unread(Cursor = Begun & Source & Wanted = "the imports before the declarations")
-    when Column(Cursor = Begun & Source) = 1
-      & Gap(Cursor = Begun & Source) != ""
+    when CharacterAt(Cursor = ItemStart & Source) != ""
+      & Column(Cursor = ItemStart & Source) = 1
+      & IsImport(Row) = False
+  Parsed = Parsed(Imports & Items) when CharacterAt(Cursor = ItemStart & Source) = ""
+  Row = Substring(Source & From = ItemStart & To = LineEdge(Cursor = ItemStart & Source) - 1)
+  Unread = Unread(Cursor = ItemStart & Source & Wanted = "a law under the passage it speaks of")
+    when CharacterAt(Cursor = ItemStart & Source) != "" & Column(Cursor = ItemStart & Source) != 1
+  Unread = Unread(Cursor = ItemStart & Source & Wanted = "the imports before the declarations")
+    when CharacterAt(Cursor = ItemStart & Source) != ""
+      & Column(Cursor = ItemStart & Source) = 1
       & IsImport(Row)
       & Length(Items) != 0
 
 Cursor & IsQuoted & Pieces & Source -> TagAt | Unread
-  Halt = Halt(Cursor = Cursor + 1 & Source)
   HoleAt = HoleAt(Cursor = Cursor + 1 & Source)
   Opening = Opening(Cursor & Source)
-  Shut = Pieces then Piece(Words = Gap(Cursor & Source))
+  PieceEnd = PieceEnd(Cursor = Cursor + 1 & Source)
   TagAt = TagAt(
-    Cursor = Halt
+    Cursor = Cursor + 1
+    & IsClosed = (CharacterAt(Cursor = Cursor - 1 & Source) = "/")
+    & Pieces = WithCharacter
+  )
+    when CharacterAt(Cursor & Source) = ">" & IsQuoted = False & Opening != ("" | "{{" | "{{{{" | "}}}}")
+  TagAt = TagAt(
+    Cursor = PieceEnd
     & IsQuoted
-    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = Halt - 1)))
+    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = PieceEnd - 1)))
     & Source
   )
-    when Gap(Cursor & Source) != (">" | "\"") & Opening != ("" | "{{" | "{{{{" | "}}}}")
-  TagAt = TagAt(Cursor = Cursor + 1 & IsClosed = (Gap(Cursor = Cursor - 1 & Source) = "/") & Pieces = Shut)
-    when Gap(Cursor & Source) = ">" & IsQuoted = False & Opening != ("" | "{{" | "{{{{" | "}}}}")
-  TagAt = TagAt(Cursor = Cursor + 1 & IsQuoted & Pieces = Shut & Source)
-    when Gap(Cursor & Source) = ">" & IsQuoted & Opening != ("" | "{{" | "{{{{" | "}}}}")
-  TagAt = TagAt(Cursor = Cursor + 1 & IsQuoted = (IsQuoted = False) & Pieces = Shut & Source)
-    when Gap(Cursor & Source) = "\"" & Opening != ("" | "{{" | "{{{{" | "}}}}")
-  TagAt = TagAt(Cursor = Cursor + 2 & IsQuoted & Pieces = Shut & Source)
+    when CharacterAt(Cursor & Source) != (">" | "\"") & Opening != ("" | "{{" | "{{{{" | "}}}}")
+  TagAt = TagAt(Cursor = Cursor + 1 & IsQuoted & Pieces = WithCharacter & Source)
+    when CharacterAt(Cursor & Source) = ">" & IsQuoted & Opening != ("" | "{{" | "{{{{" | "}}}}")
+  TagAt = TagAt(Cursor = Cursor + 1 & IsQuoted = (IsQuoted = False) & Pieces = WithCharacter & Source)
+    when CharacterAt(Cursor & Source) = "\"" & Opening != ("" | "{{" | "{{{{" | "}}}}")
+  TagAt = TagAt(Cursor = Cursor + 2 & IsQuoted & Pieces = WithCharacter & Source)
     when Opening = ("{{{{" | "}}}}")
   TagAt = TagAt(Cursor(HoleAt) & IsQuoted & Pieces = (Pieces then Piece(Hole = Node(HoleAt))) & Source)
     when Opening = "{{"
   Unread = Unread(Cursor & Source & Wanted = "the end of a tag") when Opening = ""
+  WithCharacter = Pieces then Piece(Words = CharacterAt(Cursor & Source))
 
 Cursor & Laws & Source -> LawsAt | Unread
   LawAt = LawAt(Cursor = Start(Token) & Margin = Column(Cursor = Start(Token) & Source) & Source)
@@ -199,12 +200,12 @@ Cursor & Laws & Source -> LawsAt | Unread
   Token = Token(Cursor & Margin = 0 & Source)
 
 Cursor & Laws & Source -> RulesAt | Unread
-  Begun = Start(Cursor & Source)
   Ending = Ending(Cursor & Margin = 3 & Source)
-  LawAt = LawAt(Cursor = Begun & Margin = 3 & Source)
-  RulesAt = LawsAt(Cursor = Ending & Laws) when Column(Cursor = Begun & Source) != 3
+  ItemStart = Start(Cursor & Source)
+  LawAt = LawAt(Cursor = ItemStart & Margin = 3 & Source)
+  RulesAt = LawsAt(Cursor = Ending & Laws) when Column(Cursor = ItemStart & Source) != 3
   RulesAt = RulesAt(Cursor(LawAt) & Laws = (Laws then Law(LawAt)) & Source)
-    when Column(Cursor = Begun & Source) = 3
+    when Column(Cursor = ItemStart & Source) = 3
 
 Cursor & Lexeme & Node & Source & Start -> ItemAt | Unread
   ConditionAt = ConditionAt(Cursor = Start & Margin = 1 & Source)
@@ -214,14 +215,17 @@ Cursor & Lexeme & Node & Source & Start -> ItemAt | Unread
     & Item = Example(Left = Node(ConditionAt) & Right = Word("True"))
   )
     when IsFact(Cursor = Start & Lexeme & Node & Source)
-  ItemAt = ItemAt(Cursor(RulesAt) & Item = Worded(Passage = Passage(Passage(HeaderAt) & Laws(RulesAt))))
+  ItemAt = ItemAt(
+    Cursor(RulesAt)
+    & Item = ExitCodePassage(Passage = Passage(Passage(HeaderAt) & Laws(RulesAt)))
+  )
     when IsFact(Cursor = Start & Lexeme & Node & Source) = False & Lexeme = "->"
   ItemAt = StatedAt(Cursor = After(Cursor & Margin = 1 & Seen = "=" & Source) & Node & Source)
     when IsFact(Cursor = Start & Lexeme & Node & Source) = False & Lexeme != "->"
   RulesAt = RulesAt(Cursor(HeaderAt) & Laws = List() & Source)
 
 Cursor & Lexeme & Node & Source -> IsFact
-  IsFact = (Gap(Cursor = Start(Cursor & Source) & Source) != "(")
+  IsFact = (CharacterAt(Cursor = Start(Cursor & Source) & Source) != "(")
     when Lexeme = "=" & Node = (Choice | Together)
   IsFact = False when Lexeme != ("!=" | "<" | "<=" | "=" | ">" | ">=")
   IsFact = False when Lexeme = "=" & Node != (Choice | Together)
@@ -231,8 +235,8 @@ Cursor & Margin & Node & Sides & Source -> ValueAt | Unread
   SumAt = SumAt(Cursor = Stop(Token) & Margin & Source)
   Token = Token(Cursor & Margin & Source)
   ValueAt = NodeAt(Cursor & Node = Comparison(Sides & Subject = Node))
-    when IsCompared(Lexeme(Token)) = False & Length(Sides) != 0
-  ValueAt = NodeAt(Cursor & Node) when IsCompared(Lexeme(Token)) = False & Length(Sides) = 0
+    when IsComparisonSign(Lexeme(Token)) = False & Length(Sides) != 0
+  ValueAt = NodeAt(Cursor & Node) when IsComparisonSign(Lexeme(Token)) = False & Length(Sides) = 0
   ValueAt = ValueAt(
     Cursor(SumAt)
     & Margin
@@ -240,21 +244,21 @@ Cursor & Margin & Node & Sides & Source -> ValueAt | Unread
     & Sides = (Sides then Side(Node(SumAt) & Operator = Lexeme(Token)))
     & Source
   )
-    when IsCompared(Lexeme(Token))
+    when IsComparisonSign(Lexeme(Token))
 
 Cursor & Margin & Node & Source -> HeaderAt | Unread
   BoundsAt = SeveralAt(Cursor(WorldAt) & Margin & Seen = "where" & Source)
   HeaderAt = HeaderAt(
     Cursor(BoundsAt)
     & Passage(
-        Answers = Chosen(Node(LinkAt))
+        Answers = ChoiceParts(Node(LinkAt))
         & Bounds = Several(BoundsAt)
-        & Inputs = Parted(Node)
+        & Inputs = TogetherParts(Node)
         & Laws = List()
         & World = Several(WorldAt)
       )
   )
-  LinkAt = LinkAt(Compares = False & Cursor & Margin & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor & Margin & Source)
   WorldAt = SeveralAt(Cursor(LinkAt) & Margin & Seen = "!" & Source)
 
 Cursor & Margin & Node & Source -> ProductAt | Unread
@@ -288,11 +292,11 @@ Cursor & Margin & Seen & Source -> After | Unread
 
 Cursor & Margin & Seen & Source -> SeveralAt | Unread
   ConditionAt = ConditionAt(Cursor = Stop(Token) & Margin & Source)
-  LinkAt = LinkAt(Compares = False & Cursor = Stop(Token) & Margin & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor = Stop(Token) & Margin & Source)
   SeveralAt = SeveralAt(Cursor & Several = List()) when Lexeme(Token) != Seen
-  SeveralAt = SeveralAt(Cursor(ConditionAt) & Several = Parted(Node(ConditionAt)))
+  SeveralAt = SeveralAt(Cursor(ConditionAt) & Several = TogetherParts(Node(ConditionAt)))
     when Lexeme(Token) = Seen & Seen = "where"
-  SeveralAt = SeveralAt(Cursor(LinkAt) & Several = Parted(Node(LinkAt)))
+  SeveralAt = SeveralAt(Cursor(LinkAt) & Several = TogetherParts(Node(LinkAt)))
     when Lexeme(Token) = Seen & Seen != "where"
   Token = Token(Cursor & Margin & Source)
 
@@ -303,15 +307,15 @@ Cursor & Margin & Seen & Source -> WhenAt | Unread
   WhenAt = WhenAt(Condition = Nothing & Cursor) when Lexeme(Token) != Seen
 
 Cursor & Margin & Source -> ComparisonAt | Unread
-  ComparisonAt = NodeAt(ValueAt & Node = Fresh(Node(ValueAt)))
+  ComparisonAt = NodeAt(ValueAt & Node = NamedArgument(Node(ValueAt)))
     when IsComparison(Node(SumAt)) = False
   ComparisonAt = ValueAt when IsComparison(Node(SumAt))
   SumAt = SumAt(Cursor & Margin & Source)
   ValueAt = ValueAt(Cursor(SumAt) & Margin & Node(SumAt) & Sides = List() & Source)
 
 Cursor & Margin & Source -> ConditionAt | Unread
-  ConditionAt = NodeAt(LinkAt & Node = Asserted(Node(LinkAt)))
-  LinkAt = LinkAt(Compares = True & Cursor & Margin & Source)
+  ConditionAt = NodeAt(LinkAt & Node = AssertedNode(Node(LinkAt)))
+  LinkAt = LinkAt(AllowsComparison = True & Cursor & Margin & Source)
 
 Cursor & Margin & Source -> Ending | Unread
   Ending = Cursor when Lexeme(Token(Cursor & Margin & Source)) = ""
@@ -324,7 +328,7 @@ Cursor & Margin & Source -> FactAt | Unread
   FactAt = ConditionAt(Cursor & Margin & Source) when IsFact
   FactAt = LinkAt when IsFact = False
   IsFact = IsFact(Cursor & Lexeme(Token(Cursor(LinkAt) & Margin & Source)) & Node(LinkAt) & Source)
-  LinkAt = LinkAt(Compares = False & Cursor & Margin & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor & Margin & Source)
 
 Cursor & Margin & Source -> FactorAt | Unread
   FactorAt = FactorAt(Margin & Source & Token = Token(Cursor & Margin & Source))
@@ -339,7 +343,7 @@ Cursor & Margin & Source -> LawAt | Unread
   Token = Token(Cursor & Margin & Source)
 
 Cursor & Margin & Source -> MeaningAt | Unread
-  LinkAt = LinkAt(Compares = False & Cursor = Stop(Token) & Margin & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor = Stop(Token) & Margin & Source)
   MeaningAt = MeaningAt(Cursor & Meaning = Nothing) when Lexeme(Token) != "="
   MeaningAt = MeaningAt(Cursor(ValueAt) & Meaning = Node(ValueAt)) when Lexeme(Token) = "="
   Token = Token(Cursor & Margin & Source)
@@ -356,39 +360,40 @@ Cursor & Margin & Source -> SumAt | Unread
 Cursor & Names & Source -> NamesAt | Unread
   Following = Token(Cursor = Stop(Token) & Margin = 3 & Source)
   NamesAt = NamesAt(Cursor = Stop(Following) & Names = (Names then Named(Lexeme(Token))) & Source)
-    when Lexeme(Following) = "&" & Sort(Lexeme(Token)) = "name"
+    when Lexeme(Following) = "&" & LexemeKind(Lexeme(Token)) = "name"
   NamesAt = NamesAt(Cursor = Stop(Token) & Names = (Names then Named(Lexeme(Token))))
-    when Lexeme(Following) != "&" & Sort(Lexeme(Token)) = "name"
+    when Lexeme(Following) != "&" & LexemeKind(Lexeme(Token)) = "name"
   Token = Token(Cursor & Margin = 3 & Source)
-  Unread = Unread(Cursor & Source & Wanted = "a name to import") when Sort(Lexeme(Token)) != "name"
+  Unread = Unread(Cursor & Source & Wanted = "a name to import")
+    when LexemeKind(Lexeme(Token)) != "name"
 
-Cursor & Node & Source -> ArrowedAt | Unread
-  ArrowedAt = NodeAt(Cursor & Node) when Lexeme(Token) != "->"
-  ArrowedAt = NodeAt(LinkAt & Node = Table(Left = Node & Right = Node(LinkAt)))
+Cursor & Node & Source -> ArrowAt | Unread
+  ArrowAt = NodeAt(Cursor & Node) when Lexeme(Token) != "->"
+  ArrowAt = NodeAt(LinkAt & Node = Table(Left = Node & Right = Node(LinkAt)))
     when Lexeme(Token) = "->"
-  LinkAt = LinkAt(Compares = False & Cursor = Stop(Token) & Margin = 1 & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor = Stop(Token) & Margin = 1 & Source)
   Token = Token(Cursor & Margin = 1 & Source)
 
 Cursor & Node & Source -> NumberedAt | Unread
   Edge = DigitEdge(Cursor = Cursor + 1 & Source)
-  NumberedAt = NodeAt(Cursor & Node) when Edge = Cursor + 1 & Gap(Cursor & Source) = " "
-  NumberedAt = NodeAt(Cursor & Node) when Gap(Cursor & Source) != " "
+  NumberedAt = NodeAt(Cursor & Node) when CharacterAt(Cursor & Source) != " "
+  NumberedAt = NodeAt(Cursor & Node) when CharacterAt(Cursor & Source) = " " & Edge = Cursor + 1
   NumberedAt = NodeAt(Cursor = Edge & Node = Numbered(Given = Node & Which))
-    when Edge != Cursor + 1
-      & Gap(Cursor & Source) = " "
+    when CharacterAt(Cursor & Source) = " "
+      & Edge != Cursor + 1
       & Int(Substring(Source & From = Cursor + 1 & To = Edge - 1)) = Which
   Unread = Unread(Cursor & Source & Wanted = "a smaller number")
-    when Edge != Cursor + 1
-      & Gap(Cursor & Source) = " "
+    when CharacterAt(Cursor & Source) = " "
+      & Edge != Cursor + 1
       & Int(Substring(Source & From = Cursor + 1 & To = Edge - 1)) = MalformedInt
 
 Cursor & Node & Source -> PassageAt | Unread
   HeaderAt = HeaderAt(Cursor & Margin = 1000000000 & Node & Source)
   LawsAt = LawsAt(Cursor(HeaderAt) & Laws = List() & Source)
-  LinkAt = LinkAt(Compares = True & Cursor = Stop(Token) & Margin = 0 & Source)
-  PassageAt = NodeAt(Cursor(LawsAt) & Node = Written(Laws(LawsAt) & Node & Passage(HeaderAt)))
+  LinkAt = LinkAt(AllowsComparison = True & Cursor = Stop(Token) & Margin = 0 & Source)
+  PassageAt = NodeAt(Cursor(LawsAt) & Node = PassageNode(Laws(LawsAt) & Node & Passage(HeaderAt)))
     when Lexeme(Token) != "="
-  PassageAt = NodeAt(Cursor(RestAt) & Node = Written(Laws(RestAt) & Node & Passage(HeaderAt)))
+  PassageAt = NodeAt(Cursor(RestAt) & Node = PassageNode(Laws(RestAt) & Node & Passage(HeaderAt)))
     when Lexeme(Token) = "="
   RestAt = LawsAt(
     Cursor(LinkAt)
@@ -396,8 +401,8 @@ Cursor & Node & Source -> PassageAt | Unread
         Law(
           Acts = False
           & Condition = Nothing
-          & Fact = Answered(Nodes = Taken(Answers(Passage(HeaderAt)) & 1))
-          & Meaning = Plain(Node(LinkAt))
+          & Fact = AnswerNode(Nodes = Taken(Answers(Passage(HeaderAt)) & 1))
+          & Meaning = PlainNode(Node(LinkAt))
         )
       )
     & Source
@@ -405,37 +410,37 @@ Cursor & Node & Source -> PassageAt | Unread
   Token = Token(Cursor(HeaderAt) & Margin = 0 & Source)
 
 Cursor & Node & Source -> StatedAt | Unread
-  ArrowedAt = ArrowedAt(Cursor(LinkAt) & Node(LinkAt) & Source)
+  ArrowAt = ArrowAt(Cursor(LinkAt) & Node(LinkAt) & Source)
   Declared = Declared(
     Condition(WhenAt)
-    & Node(ArrowedAt)
-    & Parameters(Titled)
-    & Named(Titled)
-    & Yardsticks = List()
+    & Node(ArrowAt)
+    & Parameters(TypeHeader)
+    & Named(TypeHeader)
+    & UnitDefinitions = List()
   )
-  LinkAt = LinkAt(Compares = False & Cursor & Margin = 1 & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor & Margin = 1 & Source)
   StatedAt = ItemAt(
     Cursor = Ending(Cursor(ValueAt) & Margin = 1 & Source)
     & Item = Example(Left = Node & Right = Node(ValueAt))
   )
-    when Titled(Node) = Nothing
+    when TypeHeader(Node) = Nothing
   StatedAt = ItemAt(Cursor = Ending(Cursor(WhenAt) & Margin = 1 & Source) & Item = Declared)
-    when Titled(Node) = Titled
+    when TypeHeader(Node) = TypeHeader
   ValueAt = ValueAt(Cursor(LinkAt) & Margin = 1 & Node(LinkAt) & Sides = List() & Source)
-  WhenAt = WhenAt(Cursor(ArrowedAt) & Margin = 1 & Seen = "where" & Source)
+  WhenAt = WhenAt(Cursor(ArrowAt) & Margin = 1 & Seen = "where" & Source)
 
 Cursor & Numeral & Source -> NumberAt | Unread
   NumberAt = NodeAt(
-    Cursor = Cursor + 1 + Length(Measured(Cursor & Source))
-    & Node = Measure(Decimal = Numeral & Holds = 0 & Measurand = "" & Unit = Measured(Cursor & Source))
+    Cursor = Cursor + 1 + Length(UnitText(Cursor & Source))
+    & Node = Measure(Decimal = Numeral & Holds = 0 & Measurand = "" & Unit = UnitText(Cursor & Source))
   )
-    when Measured(Cursor & Source) != ""
+    when UnitText(Cursor & Source) != ""
   NumberAt = NodeAt(Cursor & Node = Decimal(DecimalText(Numeral)))
-    when IsDecimal(Numeral) & Measured(Cursor & Source) = ""
+    when IsDecimal(Numeral) & UnitText(Cursor & Source) = ""
   NumberAt = NodeAt(Cursor & Node = Whole)
-    when Int(Numeral) = Whole & IsDecimal(Numeral) = False & Measured(Cursor & Source) = ""
+    when Int(Numeral) = Whole & IsDecimal(Numeral) = False & UnitText(Cursor & Source) = ""
   Unread = Unread(Cursor = Cursor - Length(Numeral) & Source & Wanted = "a number that fits")
-    when Int(Numeral) = MalformedInt & IsDecimal(Numeral) = False & Measured(Cursor & Source) = ""
+    when Int(Numeral) = MalformedInt & IsDecimal(Numeral) = False & UnitText(Cursor & Source) = ""
 
 Cursor & Pieces & Source -> DatumAt | Unread
   DatumAt = MembersAt(
@@ -449,40 +454,49 @@ Cursor & Pieces & Source -> DatumAt | Unread
     when Lexeme(Token) = "["
   DatumAt = PiecesAt(Cursor = Stop(Token) & Pieces = (Pieces then Piece(Words = Lexeme(Token))))
     when Lexeme(Token) = ("false" | "null" | "true")
-  DatumAt = PiecesAt(Cursor(LinkAt) & Pieces = (Pieces then Stated(Node(LinkAt))))
+  DatumAt = PiecesAt(Cursor(LinkAt) & Pieces = (Pieces then DatumPiece(Node(LinkAt))))
     when Lexeme(Token) != ("[" | "false" | "null" | "true" | "{{")
-  LinkAt = LinkAt(Compares = False & Cursor & Margin = 0 & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor & Margin = 0 & Source)
   Token = Token(Cursor & Margin = 0 & Source)
 
 Cursor & Pieces & Source -> QuotedAt | Unread
   EscapeAt = EscapeAt(Cursor = Cursor + 1 & Source)
-  Halt = Halt(Cursor & Source)
   HoleAt = HoleAt(Cursor = Cursor + 1 & Source)
-  QuotedAt = PiecesAt(Cursor = Halt + 1 & Pieces) when Gap(Cursor & Source) = "\"" & Halt = Cursor
+  PieceEnd = PieceEnd(Cursor & Source)
+  QuotedAt = PiecesAt(Cursor = PieceEnd + 1 & Pieces)
+    when CharacterAt(Cursor & Source) = "\"" & PieceEnd = Cursor
   QuotedAt = QuotedAt(
     Cursor = Cursor + 1
-    & Pieces = (Pieces then Piece(Words = Gap(Cursor & Source)))
+    & Pieces = (Pieces then Piece(Words = CharacterAt(Cursor & Source)))
     & Source
   )
-    when Gap(Cursor & Source) = ("<" | ">") & Halt = Cursor
+    when CharacterAt(Cursor & Source) = ("<" | ">") & PieceEnd = Cursor
   QuotedAt = QuotedAt(
-    Cursor = Halt
-    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = Halt - 1)))
+    Cursor = PieceEnd
+    & Pieces = (Pieces then Piece(Words = Substring(Source & From = Cursor & To = PieceEnd - 1)))
     & Source
   )
-    when Halt != Cursor
+    when PieceEnd != Cursor
   QuotedAt = QuotedAt(Cursor = Cursor + 2 & Pieces = (Pieces then Piece(Words = "{{")) & Source)
-    when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) = "{{" & Halt = Cursor
+    when CharacterAt(Cursor & Source) = "{{"
+      & CharacterAt(Cursor = Cursor + 1 & Source) = "{{"
+      & PieceEnd = Cursor
   QuotedAt = QuotedAt(Cursor = Cursor + 2 & Pieces = (Pieces then Piece(Words = "}}")) & Source)
-    when Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) = "}}" & Halt = Cursor
+    when CharacterAt(Cursor & Source) = "}}"
+      & CharacterAt(Cursor = Cursor + 1 & Source) = "}}"
+      & PieceEnd = Cursor
   QuotedAt = QuotedAt(Cursor(EscapeAt) & Pieces = (Pieces then Piece(Words(EscapeAt))) & Source)
-    when Gap(Cursor & Source) = "\\" & Halt = Cursor
+    when CharacterAt(Cursor & Source) = "\\" & PieceEnd = Cursor
   QuotedAt = QuotedAt(Cursor(HoleAt) & Pieces = (Pieces then Piece(Hole = Node(HoleAt))) & Source)
-    when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) != "{{" & Halt = Cursor
+    when CharacterAt(Cursor & Source) = "{{"
+      & CharacterAt(Cursor = Cursor + 1 & Source) != "{{"
+      & PieceEnd = Cursor
   Unread = Unread(Cursor & Source & Wanted = "a brace written twice")
-    when Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) != "}}" & Halt = Cursor
+    when CharacterAt(Cursor & Source) = "}}"
+      & CharacterAt(Cursor = Cursor + 1 & Source) != "}}"
+      & PieceEnd = Cursor
   Unread = Unread(Cursor & Source & Wanted = "the end of a text")
-    when Gap(Cursor & Source) != ("<" | ">" | "\"" | "\\" | "{{" | "}}") & Halt = Cursor
+    when CharacterAt(Cursor & Source) != ("<" | ">" | "\"" | "\\" | "{{" | "}}") & PieceEnd = Cursor
 
 Cursor & Source & Wanted -> Unread
   Seen = Substring(Source & From = Start & To = Stop(Source & Start) - 1)
@@ -494,82 +508,79 @@ Cursor & Source & Word -> NamedAt | Unread
   ArgumentsAt = ArgumentsAt(Cursor = Cursor + 1 & Source)
   Asked = Asked(Nodes = Several(ArgumentsAt) & Word)
   NamedAt = NodeAt(Cursor = Cursor(ArgumentsAt) + 2 & Node = Emptied(Nodes = Several(ArgumentsAt) & Word))
-    when Gap(Cursor & Source) = "("
+    when CharacterAt(Cursor & Source) = "("
       & Length(Several(ArgumentsAt)) != 0
       & Substring(Source & From = Cursor(ArgumentsAt) & To = Cursor(ArgumentsAt) + 1) = "()"
-  NamedAt = NumberedAt(Cursor & Node = Word & Source) when Gap(Cursor & Source) != "("
+  NamedAt = NumberedAt(Cursor & Node = Word & Source) when CharacterAt(Cursor & Source) != "("
   NamedAt = NumberedAt(Cursor(ArgumentsAt) & Node = Asked & Source)
     when (Length(Several(ArgumentsAt)) = 0
          | Substring(Source & From = Cursor(ArgumentsAt) & To = Cursor(ArgumentsAt) + 1) != "()")
-      & Gap(Cursor & Source) = "("
+      & CharacterAt(Cursor & Source) = "("
 
 Cursor & Source -> ArgumentsAt | Unread
-  After = After(Cursor(HeldAt) & Margin = 0 & Seen = ")" & Source)
-  ArgumentsAt = SeveralAt(Cursor = After & Several = Parted(Node(HeldAt))) when Lexeme(Token) != ")"
+  After = After(Cursor(InsideAt) & Margin = 0 & Seen = ")" & Source)
+  ArgumentsAt = SeveralAt(Cursor = After & Several = TogetherParts(Node(InsideAt)))
+    when Lexeme(Token) != ")"
   ArgumentsAt = SeveralAt(Cursor = Stop(Token) & Several = List()) when Lexeme(Token) = ")"
-  HeldAt = HeldAt(Cursor & Source)
+  InsideAt = InsideAt(Cursor & Source)
   Token = Token(Cursor & Margin = 0 & Source)
 
 Cursor & Source -> BlankEdge
   BlankEdge = BlankEdge(Cursor = Cursor + 1 & Source)
-    when Gap(Cursor & Source) != (" " | "" | "\n" | "\r" | "\t")
-  BlankEdge = Cursor when Gap(Cursor & Source) = (" " | "" | "\n" | "\r" | "\t")
+    when CharacterAt(Cursor & Source) != (" " | "" | "\n" | "\r" | "\t")
+  BlankEdge = Cursor when CharacterAt(Cursor & Source) = (" " | "" | "\n" | "\r" | "\t")
 
-Cursor & Source -> ClosedAt
-  ClosedAt = ClosedAt(Cursor = Cursor + 1 & Source) when Gap(Cursor & Source) != ("" | ">")
-  ClosedAt = Cursor + 1 when Gap(Cursor & Source) = ">"
-  ClosedAt = Cursor when Gap(Cursor & Source) = ""
+Cursor & Source -> CharacterAt
+  CharacterAt = Substring(Source & From = Cursor & To = Cursor)
+
+Cursor & Source -> CloseTagEnd
+  CloseTagEnd = CloseTagEnd(Cursor = Cursor + 1 & Source)
+    when CharacterAt(Cursor & Source) != ("" | ">")
+  CloseTagEnd = Cursor + 1 when CharacterAt(Cursor & Source) = ">"
+  CloseTagEnd = Cursor when CharacterAt(Cursor & Source) = ""
 
 Cursor & Source -> EscapeAt | Unread
-  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\n") when Gap(Cursor & Source) = "n"
-  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\r") when Gap(Cursor & Source) = "r"
-  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\t") when Gap(Cursor & Source) = "t"
-  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\u0000") when Gap(Cursor & Source) = "0"
-  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = Gap(Cursor & Source))
-    when Gap(Cursor & Source) = ("\"" | "\\")
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\n") when CharacterAt(Cursor & Source) = "n"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\r") when CharacterAt(Cursor & Source) = "r"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\t") when CharacterAt(Cursor & Source) = "t"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\u0000")
+    when CharacterAt(Cursor & Source) = "0"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = CharacterAt(Cursor & Source))
+    when CharacterAt(Cursor & Source) = ("\"" | "\\")
   EscapeAt = EscapeAt(Cursor = Cursor + 5 & Words = Letter)
-    when Gap(Cursor & Source) = "u" & Letter(Cursor & Source) = Letter
+    when CharacterAt(Cursor & Source) = "u" & Letter(Cursor & Source) = Letter
   Unread = Unread(Cursor & Source & Wanted = "`\"`, `\\`, `n`, `r`, `t` or `u` after `\\`")
-    when Gap(Cursor & Source) != ("0" | "\"" | "\\" | "n" | "r" | "t" | "u")
+    when CharacterAt(Cursor & Source) != ("0" | "\"" | "\\" | "n" | "r" | "t" | "u")
   Unread = Unread(Cursor & Source & Wanted = "four hexadecimal digits")
-    when Gap(Cursor & Source) = "u" & Letter(Cursor & Source) = MalformedJson
-
-Cursor & Source -> Gap
-  Gap = Substring(Source & From = Cursor & To = Cursor)
+    when CharacterAt(Cursor & Source) = "u" & Letter(Cursor & Source) = MalformedJson
 
 Cursor & Source -> GroupAt | Unread
-  After = After(Cursor(HeldAt) & Margin = 0 & Seen = ")" & Source)
-  GroupAt = NodeAt(Cursor = After & Node = Settled(Node(HeldAt)))
-  HeldAt = HeldAt(Cursor & Source)
-
-Cursor & Source -> Halt
-  Halt = Cursor when Byte = (10 | 123 | 125 | 34 | 60 | 62 | 92) & ByteAt(Source & Cursor) = Byte
-  Halt = Cursor when ByteAt(Source & Cursor) = Nothing
-  Halt = Halt(Cursor = Cursor + 1 & Source)
-    when Byte != (10 | 123 | 125 | 34 | 60 | 62 | 92) & ByteAt(Source & Cursor) = Byte
-
-Cursor & Source -> HeldAt | Unread
-  HeldAt = NodeAt(LinkAt & Node = Kept(Node(LinkAt))) when Lexeme(Token) != "->"
-  HeldAt = PassageAt(Cursor = Stop(Token) & Node = Plain(Node(LinkAt)) & Source)
-    when Lexeme(Token) = "->"
-  LinkAt = LinkAt(Compares = True & Cursor & Margin = 0 & Source)
-  Token = Token(Cursor(LinkAt) & Margin = 0 & Source)
+  After = After(Cursor(InsideAt) & Margin = 0 & Seen = ")" & Source)
+  GroupAt = NodeAt(Cursor = After & Node = GroupNode(Node(InsideAt)))
+  InsideAt = InsideAt(Cursor & Source)
 
 Cursor & Source -> HoleAt | Unread
   After = After(Cursor(LinkAt) & Margin = 0 & Seen = "}}" & Source)
-  HoleAt = NodeAt(Cursor = After & Node = Plain(Node(LinkAt)))
-  LinkAt = LinkAt(Compares = True & Cursor & Margin = 0 & Source)
+  HoleAt = NodeAt(Cursor = After & Node = PlainNode(Node(LinkAt)))
+  LinkAt = LinkAt(AllowsComparison = True & Cursor & Margin = 0 & Source)
 
 Cursor & Source -> ImportAt | Unread
   ImportAt = ImportAt(
-    Cursor = BlankEdge(Cursor = Pathed & Source)
+    Cursor = BlankEdge(Cursor = PathStart & Source)
     & Import(
         Names(NamesAt)
-        & Path = Substring(Source & From = Pathed & To = BlankEdge(Cursor = Pathed & Source) - 1)
+        & Path = Substring(Source & From = PathStart & To = BlankEdge(Cursor = PathStart & Source) - 1)
       )
   )
   NamesAt = NamesAt(Cursor & Names = List() & Source)
-  Pathed = Start(Cursor = After(Cursor(NamesAt) & Margin = 3 & Seen = "from" & Source) & Source)
+  PathStart = Start(Cursor = After(Cursor(NamesAt) & Margin = 3 & Seen = "from" & Source) & Source)
+
+Cursor & Source -> InsideAt | Unread
+  InsideAt = NodeAt(LinkAt & Node = InsideNode(Node(LinkAt))) when Lexeme(Token) != "->"
+  InsideAt = PassageAt(Cursor = Stop(Token) & Node = PlainNode(Node(LinkAt)) & Source)
+    when Lexeme(Token) = "->"
+  LinkAt = LinkAt(AllowsComparison = True & Cursor & Margin = 0 & Source)
+  Token = Token(Cursor(LinkAt) & Margin = 0 & Source)
 
 Cursor & Source -> ItemAt | Unread
   ItemAt = ItemAt(
@@ -579,155 +590,176 @@ Cursor & Source -> ItemAt | Unread
     & Source
     & Start = Cursor
   )
-  LinkAt = LinkAt(Compares = False & Cursor & Margin = 3 & Source)
+  LinkAt = LinkAt(AllowsComparison = False & Cursor & Margin = 3 & Source)
 
 Cursor & Source -> Letter | MalformedJson
   Letter = Decoded(Json("\"\\{Substring(Source & From = Cursor & To = Cursor + 4)}\""))
 
 Cursor & Source -> LineEdge
-  LineEdge = Cursor when Gap(Cursor & Source) = ("" | "\n")
-  LineEdge = LineEdge(Cursor = Cursor + 1 & Source) when Gap(Cursor & Source) != ("" | "\n")
-
-Cursor & Source -> Measured
-  Measured = "" when Gap(Cursor & Source) != " " | IsUnit(Unit) = False
-  Measured = Unit when Gap(Cursor & Source) = " " & IsUnit(Unit)
-  Unit = Substring(Source & From = Cursor + 1 & To = UnitEdge(Cursor = Cursor + 1 & Source) - 1)
+  LineEdge = Cursor when CharacterAt(Cursor & Source) = ("" | "\n")
+  LineEdge = LineEdge(Cursor = Cursor + 1 & Source) when CharacterAt(Cursor & Source) != ("" | "\n")
 
 Cursor & Source -> Opening
-  Opening = "" when Gap(Cursor & Source) = ""
+  Opening = "" when CharacterAt(Cursor & Source) = ""
   Opening = "<"
-    when Gap(Cursor & Source) = "<"
-      & Gap(Cursor = Cursor + 1 & Source) != "/"
-      & Sort(Lexeme = Gap(Cursor = Cursor + 1 & Source)) = "name"
-  Opening = "</" when Gap(Cursor & Source) = "<" & Gap(Cursor = Cursor + 1 & Source) = "/"
+    when CharacterAt(Cursor & Source) = "<"
+      & CharacterAt(Cursor = Cursor + 1 & Source) != "/"
+      & LexemeKind(Lexeme = CharacterAt(Cursor = Cursor + 1 & Source)) = "name"
+  Opening = "</"
+    when CharacterAt(Cursor & Source) = "<" & CharacterAt(Cursor = Cursor + 1 & Source) = "/"
   Opening = "text"
-    when Gap(Cursor & Source) = "<"
-      & Gap(Cursor = Cursor + 1 & Source) != "/"
-      & Sort(Lexeme = Gap(Cursor = Cursor + 1 & Source)) != "name"
-  Opening = "text" when Gap(Cursor & Source) != ("" | "<" | "{{" | "}}")
-  Opening = "text" when Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) != "}}"
-  Opening = "{{" when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) != "{{"
-  Opening = "{{{{" when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) = "{{"
-  Opening = "}}}}" when Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) = "}}"
+    when CharacterAt(Cursor & Source) = "<"
+      & CharacterAt(Cursor = Cursor + 1 & Source) != "/"
+      & LexemeKind(Lexeme = CharacterAt(Cursor = Cursor + 1 & Source)) != "name"
+  Opening = "text"
+    when CharacterAt(Cursor & Source) = "}}" & CharacterAt(Cursor = Cursor + 1 & Source) != "}}"
+  Opening = "text" when CharacterAt(Cursor & Source) != ("" | "<" | "{{" | "}}")
+  Opening = "{{"
+    when CharacterAt(Cursor & Source) = "{{" & CharacterAt(Cursor = Cursor + 1 & Source) != "{{"
+  Opening = "{{{{"
+    when CharacterAt(Cursor & Source) = "{{" & CharacterAt(Cursor = Cursor + 1 & Source) = "{{"
+  Opening = "}}}}"
+    when CharacterAt(Cursor & Source) = "}}" & CharacterAt(Cursor = Cursor + 1 & Source) = "}}"
+
+Cursor & Source -> PieceEnd
+  PieceEnd = Cursor
+    when Byte = (10 | 123 | 125 | 34 | 60 | 62 | 92) & ByteAt(Source & Cursor) = Byte
+  PieceEnd = Cursor when ByteAt(Source & Cursor) = Nothing
+  PieceEnd = PieceEnd(Cursor = Cursor + 1 & Source)
+    when Byte != (10 | 123 | 125 | 34 | 60 | 62 | 92) & ByteAt(Source & Cursor) = Byte
 
 Cursor & Source -> UnitEdge
-  UnitEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsUnitary(Byte) = False
+  UnitEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsUnitByte(Byte) = False
   UnitEdge = Cursor when ByteAt(Source & Cursor) = Nothing
   UnitEdge = UnitEdge(Cursor = Cursor + 1 & Source)
-    when ByteAt(Source & Cursor) = Byte & IsUnitary(Byte)
+    when ByteAt(Source & Cursor) = Byte & IsUnitByte(Byte)
+
+Cursor & Source -> UnitText
+  Unit = Substring(Source & From = Cursor + 1 & To = UnitEdge(Cursor = Cursor + 1 & Source) - 1)
+  UnitText = "" when CharacterAt(Cursor & Source) != " " | IsUnit(Unit) = False
+  UnitText = Unit when CharacterAt(Cursor & Source) = " " & IsUnit(Unit)
 
 DatumAt = PiecesAt
+DatumPiece = Piece
 Depth = Int
 Ended = List(Piece)
 Ending = Int
 Equalities = List(Node)
 Equality = Node
 EscapeAt = Cursor & Words
+ExitCodeNode = Node
+ExitCodePassage = Passage
 FactAt = NodeAt
 FactorAt = NodeAt
+FirstNode = Node
 Following = Token
 FollowingAt = PiecesAt
-Foremost = Node
-Fresh = Node
-Gap = Text
-Gathered = Node
 GroupAt = NodeAt
-Halt = Int
+GroupNode = Node
 HasHole = Bool
-Headed = List(Named)
 HeaderAt = Cursor & Passage
-HeldAt = NodeAt
 HoleAt = NodeAt
 ImportAt = Cursor & Import
+InsideAt = NodeAt
+InsideNode = Node
 
-Int -> IsUnitary
-  IsUnitary = (48 <= Int <= 57 | 65 <= Int <= 90 | 97 <= Int <= 122 | Int = (36 | 37) | Int >= 128)
+Int -> IsUnitByte
+  IsUnitByte = (48 <= Int <= 57 | 65 <= Int <= 90 | 97 <= Int <= 122 | Int = (36 | 37) | Int >= 128)
 
-IsAny = Bool
-IsClaim = Bool
 IsClosed = Bool
-IsCoded = Bool
-IsCompared = Bool
+IsComparisonSign = Bool
+IsConditionNode = Bool
 IsDecimal = Bool
+IsExitCodeRun = Bool
 IsFact = Bool
 IsHole = Bool
 IsImport = Bool
 IsLink = Bool
-IsNaming = Bool
+IsNamedArgument = Bool
 IsQuoted = Bool
-IsSealed = Bool
+IsSelfClosing = Bool
+IsTypeLetter = Bool
 IsTyped = Bool
 IsUnit = Bool
-IsUnitary = Bool
+IsUnitByte = Bool
 IsVoid = Bool
 ItemAt = Cursor & Item
-Kept = Node
+ItemStart = Int
+
+JoinedRanges -> LinkedNode
+  LinkedNode = Node when First(JoinedRanges) = Node & Length(JoinedRanges) = 1
+  LinkedNode = Together(JoinedRanges) when First(JoinedRanges) = Nothing & Length(JoinedRanges) = 1
+  LinkedNode = Together(JoinedRanges) when Length(JoinedRanges) != 1
+
 KeyAt = PiecesAt
 LawAt = Cursor & Law
 
-Laws & Node & Passage -> Written
-  Written = Passage(Passage & Laws) when Length(Laws) != 0
-  Written = Table(Left = Node & Right = Answered(Nodes = Answers(Passage))) when Length(Laws) = 0
+Laws & Node & Passage -> PassageNode
+  PassageNode = Passage(Passage & Laws) when Length(Laws) != 0
+  PassageNode = Table(Left = Node & Right = AnswerNode(Nodes = Answers(Passage)))
+    when Length(Laws) = 0
 
 LawsAt = Cursor & Laws
 Letter = Text
 
-Lexeme -> IsCompared
-  IsCompared = False when Lexeme != ("!=" | "<" | "<=" | "=" | ">" | ">=")
-  IsCompared = True when Lexeme = ("!=" | "<" | "<=" | "=" | ">" | ">=")
+Lexeme -> IsComparisonSign
+  IsComparisonSign = False when Lexeme != ("!=" | "<" | "<=" | "=" | ">" | ">=")
+  IsComparisonSign = True when Lexeme = ("!=" | "<" | "<=" | "=" | ">" | ">=")
 
 Lexeme -> IsLink
   IsLink = False when Lexeme != ("&" | "then" | "with" | "without" | "|")
   IsLink = True when Lexeme = ("&" | "then" | "with" | "without" | "|")
 
-Lexeme -> Sort
-  Sort = "mark"
+Lexeme -> LexemeKind
+  LexemeKind = "mark"
     when ByteAt(Lexeme & 1) = Byte
       & IsDigit(Byte) = False
       & IsLetter(Byte) = False
       & Lexeme != ("" | "from" | "new" | "old" | "then" | "when" | "where" | "with" | "without")
-  Sort = "name"
+  LexemeKind = "name"
     when ByteAt(Lexeme & 1) = Byte
       & IsLetter(Byte)
       & Lexeme != ("" | "from" | "new" | "old" | "then" | "when" | "where" | "with" | "without")
-  Sort = "number"
+  LexemeKind = "number"
     when ByteAt(Lexeme & 1) = Byte
       & IsDigit(Byte)
       & IsLetter(Byte) = False
       & Lexeme != ("" | "from" | "new" | "old" | "then" | "when" | "where" | "with" | "without")
-  Sort = "word"
+  LexemeKind = "word"
     when ByteAt(Lexeme & 1) = Nothing
       & Lexeme != ("" | "from" | "new" | "old" | "then" | "when" | "where" | "with" | "without")
-  Sort = "word"
+  LexemeKind = "word"
     when Lexeme = ("" | "from" | "new" | "old" | "then" | "when" | "where" | "with" | "without")
 
+LexemeKind = Text
 Line = Int
 LineEdge = Int
 Link = Text
 
 Link & Node & Nodes -> Several
-  Several = List(Node(Change(Left = Foremost & Operator = Link & Right = Fresh(Node))))
-    when First(Nodes) = Foremost & Link = "with"
-  Several = List(Node(Change(Left = Foremost & Operator = Link & Right = Node)))
-    when First(Nodes) = Foremost & Link = "without"
+  Several = List(Node(Change(Left = FirstNode & Operator = Link & Right = NamedArgument(Node))))
+    when First(Nodes) = FirstNode & Link = "with"
+  Several = List(Node(Change(Left = FirstNode & Operator = Link & Right = Node)))
+    when First(Nodes) = FirstNode & Link = "without"
   Several = List(Node) when First(Nodes) = Nothing & Link = ("with" | "without")
   Several = Nodes then Node when Link != ("with" | "without")
 
-Link & Nodes -> Gathered
-  Gathered = Choice(Nodes) when Link = "|"
-  Gathered = Gathered(Bracketed(Nodes)) when Link = "&"
-  Gathered = Node when First(Nodes) = Node & Link != ("&" | "then" | "|")
-  Gathered = Sequence(Nodes) when Link = "then"
-  Gathered = Word("") when First(Nodes) = Nothing & Link != ("&" | "then" | "|")
+Link & Nodes -> LinkedNode
+  LinkedNode = Choice(Nodes) when Link = "|"
+  LinkedNode = LinkedNode(JoinedRanges(Nodes)) when Link = "&"
+  LinkedNode = Node when First(Nodes) = Node & Link != ("&" | "then" | "|")
+  LinkedNode = Sequence(Nodes) when Link = "then"
+  LinkedNode = Word("") when First(Nodes) = Nothing & Link != ("&" | "then" | "|")
 
 LinkAt = NodeAt
+LinkedNode = Node
 
 Margin & Source & Token -> FactorAt | Unread
   DatumAt = DatumAt(Cursor = Start(Token) & Pieces = List() & Source)
   FactorAt = GroupAt(Cursor = Stop(Token) & Source) when Lexeme(Token) = "("
   FactorAt = NamedAt(Cursor = Stop(Token) & Source & Word = Lexeme(Token))
     when Lexeme(Token) != ("(" | "-" | "<" | "[" | "\"" | "new" | "old" | "{{")
-      & Sort(Lexeme(Token)) = "name"
+      & LexemeKind(Lexeme(Token)) = "name"
   FactorAt = NodeAt(Cursor(DatumAt) & Node = Datum(Pieces(DatumAt)))
     when Lexeme(Token) = ("[" | "{{")
   FactorAt = NodeAt(Cursor(MarkupAt) & Node = Markup(Pieces(MarkupAt))) when Lexeme(Token) = "<"
@@ -735,115 +767,116 @@ Margin & Source & Token -> FactorAt | Unread
   FactorAt = NodeAt(MomentAt & Node = Moment(Given = Node(MomentAt) & Word = Lexeme(Token)))
     when Lexeme(Token) = ("new" | "old")
   FactorAt = NumberAt(Cursor = Stop(Following) & Numeral = "-{Lexeme(Following)}" & Source)
-    when Lexeme(Token) = "-" & Sort(Lexeme(Following)) = "number"
+    when Lexeme(Token) = "-" & LexemeKind(Lexeme(Following)) = "number"
   FactorAt = NumberAt(Cursor = Stop(Token) & Numeral = Lexeme(Token) & Source)
     when Lexeme(Token) != ("(" | "-" | "<" | "[" | "\"" | "new" | "old" | "{{")
-      & Sort(Lexeme(Token)) = "number"
+      & LexemeKind(Lexeme(Token)) = "number"
   Following = Token(Cursor = Stop(Token) & Margin & Source)
   MarkupAt = MarkupAt(Cursor = Start(Token) & Depth = 0 & Pieces = List() & Source)
   MomentAt = FactorAt(Cursor = Stop(Token) & Margin & Source)
   QuotedAt = QuotedAt(Cursor = Stop(Token) & Pieces = List() & Source)
   Unread = Unread(Cursor = Start(Token) & Source & Wanted = "a name or a value")
     when Lexeme(Token) != ("(" | "-" | "<" | "[" | "\"" | "new" | "old" | "{{")
-      & Sort(Lexeme(Token)) != ("name" | "number")
+      & LexemeKind(Lexeme(Token)) != ("name" | "number")
   Unread = Unread(Cursor = Stop(Token) & Source & Wanted = "a number")
-    when Lexeme(Token) = "-" & Sort(Lexeme(Following)) != "number"
+    when Lexeme(Token) = "-" & LexemeKind(Lexeme(Following)) != "number"
 
 MarkupAt = PiecesAt
 MeaningAt = Cursor & Meaning
-Measured = Text
 MemberAt = PiecesAt
 MembersAt = PiecesAt
 MomentAt = NodeAt
+NamedArgument = Node
 NamedAt = NodeAt
 NamesAt = Cursor & Names
 
-Node -> Asserted
-  Asserted = Choice(Agreed(Nodes = Choice)) when Node = Choice
-  Asserted = Equality(Node) when Node != (Choice | Together)
-  Asserted = Together(Agreed(Nodes = Together)) when Node = Together
+Node -> AssertedNode
+  AssertedNode = Choice(AssertedNodes(Nodes = Choice)) when Node = Choice
+  AssertedNode = Equality(Node) when Node != (Choice | Together)
+  AssertedNode = Together(AssertedNodes(Nodes = Together)) when Node = Together
 
-Node -> Chosen
-  Chosen = Choice when Node = Choice
-  Chosen = List(Node) when Node != Choice
+Node -> ChoiceParts
+  ChoiceParts = Choice when Node = Choice
+  ChoiceParts = List(Node) when Node != Choice
+
+Node -> DatumPiece
+  DatumPiece = Hole(Node) when HasHole(Pieces = Quoted) & Node = Quoted
+  DatumPiece = Hole(Node) when Node != (Decimal | Quoted | Whole)
+  DatumPiece = Words("\"{EscapedText(WordsText(Pieces = Quoted))}\"")
+    when HasHole(Pieces = Quoted) = False & Node = Quoted
+  DatumPiece = Words(Decimal) when Node = Decimal
+  DatumPiece = Words(Text(Whole)) when Node = Whole
 
 Node -> Equality
   Equality = Comparison(Sides = List(Side(Node = Given(Called) & Operator = "=")) & Subject = Word(Called))
     when Node = Called
   Equality = Node when Node != Called
 
-Node -> Fresh
-  Fresh = Fresh(Comparison) when Node = Comparison
-  Fresh = Node when Node != Comparison
+Node -> ExitCodeNode
+  ExitCodeNode = Node when Node != Whole
+  ExitCodeNode = Node when Node = Whole & Whole != (0 | 1)
+  ExitCodeNode = Word("Nothing") when Node = Whole & Whole = 0
+  ExitCodeNode = Word("Text") when Node = Whole & Whole = 1
 
-Node -> IsAny
-  IsAny = (Length(Text(Word)) = 1) when Node = Word
-  IsAny = False when Node != Word
+Node -> GroupNode
+  GroupNode = PlainNode(Node)
+    when Length(Filtered(Nodes = Together & IsConditionNode(Node))) != 0 & Node = Together
+  GroupNode = PlainNode(Node) when Node != Together
+  GroupNode = Together
+    when Length(Filtered(Nodes = Together & IsConditionNode(Node))) = 0 & Node = Together
 
-Node -> IsClaim
-  IsClaim = False when Node != (Choice | Comparison)
-  IsClaim = True when Node = (Choice | Comparison)
+Node -> InsideNode
+  InsideNode = Node when Node != (Choice | Sequence)
+  InsideNode = PlainNode(Node) when Node = (Choice | Sequence)
 
-Node -> Kept
-  Kept = Node when Node != (Choice | Sequence)
-  Kept = Plain(Node) when Node = (Choice | Sequence)
+Node -> IsConditionNode
+  IsConditionNode = False when Node != (Choice | Comparison)
+  IsConditionNode = True when Node = (Choice | Comparison)
 
-Node -> Parted
-  Parted = List(Node) when Node != Together
-  Parted = Together when Node = Together
+Node -> IsTypeLetter
+  IsTypeLetter = (Length(Text(Word)) = 1) when Node = Word
+  IsTypeLetter = False when Node != Word
 
-Node -> Plain
-  Plain = Choice(Equalities(Nodes = Choice)) when Node = Choice
-  Plain = Equality(Node) when Node != (Choice | Sequence | Together)
-  Plain = Sequence(Equalities(Nodes = Sequence)) when Node = Sequence
-  Plain = Together(Equalities(Nodes = Together)) when Node = Together
+Node -> NamedArgument
+  NamedArgument = NamedArgument(Comparison) when Node = Comparison
+  NamedArgument = Node when Node != Comparison
 
-Node -> Reworded
-  Reworded = Node when Node != Whole
-  Reworded = Node when Node = Whole & Whole != (0 | 1)
-  Reworded = Word("Nothing") when Node = Whole & Whole = 0
-  Reworded = Word("Text") when Node = Whole & Whole = 1
+Node -> PlainNode
+  PlainNode = Choice(Equalities(Nodes = Choice)) when Node = Choice
+  PlainNode = Equality(Node) when Node != (Choice | Sequence | Together)
+  PlainNode = Sequence(Equalities(Nodes = Sequence)) when Node = Sequence
+  PlainNode = Together(Equalities(Nodes = Together)) when Node = Together
 
-Node -> Settled
-  Settled = Plain(Node)
-    when Length(Filtered(Nodes = Together & IsClaim(Node))) != 0 & Node = Together
-  Settled = Plain(Node) when Node != Together
-  Settled = Together when Length(Filtered(Nodes = Together & IsClaim(Node))) = 0 & Node = Together
+Node -> TogetherParts
+  TogetherParts = List(Node) when Node != Together
+  TogetherParts = Together when Node = Together
 
-Node -> Stated
-  Stated = Hole(Node) when HasHole(Pieces = Quoted) & Node = Quoted
-  Stated = Hole(Node) when Node != (Decimal | Quoted | Whole)
-  Stated = Words("\"{EscapedText(Spelled(Pieces = Quoted))}\"")
-    when HasHole(Pieces = Quoted) = False & Node = Quoted
-  Stated = Words(Decimal) when Node = Decimal
-  Stated = Words(Text(Whole)) when Node = Whole
-
-Node -> Titled | Nothing
+Node -> TypeHeader | Nothing
   Nothing
-    when (Length(Filtered(Nodes(Asked) & IsAny(Node) = False)) != 0 | Length(Nodes(Asked)) = 0)
+    when (Length(Filtered(Nodes(Asked) & IsTypeLetter(Node) = False)) != 0 | Length(Nodes(Asked)) = 0)
       & Node = Asked
   Nothing when Node != (Asked | Word)
-  Titled = Titled(Named = Text(Word(Asked)) & Parameters = Headed(Nodes(Asked)))
-    when Length(Filtered(Nodes(Asked) & IsAny(Node) = False)) = 0
+  TypeHeader = TypeHeader(Named = Text(Word(Asked)) & Parameters = ParameterNames(Nodes(Asked)))
+    when Length(Filtered(Nodes(Asked) & IsTypeLetter(Node) = False)) = 0
       & Length(Nodes(Asked)) != 0
       & Node = Asked
-  Titled = Titled(Named = Text(Word) & Parameters = List()) when Node = Word
+  TypeHeader = TypeHeader(Named = Text(Word) & Parameters = List()) when Node = Word
 
 NodeAt = Cursor & Node
 
-Nodes -> Agreed
-  Agreed = List(Nodes & (Node -> Node = Asserted(Node)))
+Nodes -> AnswerNode
+  AnswerNode = Choice(Nodes) when Length(Nodes) != 1
+  AnswerNode = Node when First(Nodes) = Node & Length(Nodes) = 1
+  AnswerNode = Word("") when First(Nodes) = Nothing & Length(Nodes) = 1
 
-Nodes -> Answered
-  Answered = Choice(Nodes) when Length(Nodes) != 1
-  Answered = Node when First(Nodes) = Node & Length(Nodes) = 1
-  Answered = Word("") when First(Nodes) = Nothing & Length(Nodes) = 1
+Nodes -> AssertedNodes
+  AssertedNodes = List(Nodes & (Node -> Node = AssertedNode(Node)))
 
 Nodes -> Equalities
   Equalities = List(Nodes & (Node -> Node = Equality(Node)))
 
-Nodes -> Headed
-  Headed = List(
+Nodes -> ParameterNames
+  ParameterNames = List(
     Nodes
     & (Node -> Named
         Named = "" when Node != Word
@@ -858,36 +891,39 @@ Numeral -> IsDecimal
   IsDecimal = Contains(Numeral & ".") | Contains(Numeral & "e")
 
 Opening = Text
+ParameterNames = List(Named)
 Parsed = Listing
-Parted = List(Node)
 
-Passage -> IsCoded
-  IsCoded
+Passage -> ExitCodePassage
+  ExitCodePassage = Passage when IsExitCodeRun(Passage) = False
+  ExitCodePassage = Passage(
+    Passage
+    & Answers = List(Answers(Passage) & (Node -> Node = ExitCodeNode(Node)))
+    & Laws = List(Laws(Passage) & (Law -> Law = Law(Law & Fact = ExitCodeNode(Node = Fact(Law)))))
+  )
+    when IsExitCodeRun(Passage)
+
+Passage -> IsExitCodeRun
+  IsExitCodeRun
     = (First(Answers(Passage)) = Node(Whole = 0)
          & First(Inputs(Passage)) = Node(Word("Run"))
          & Length(Inputs(Passage)) = 1)
 
-Passage -> Worded
-  Worded = Passage when IsCoded(Passage) = False
-  Worded = Passage(
-    Passage
-    & Answers = List(Answers(Passage) & (Node -> Node = Reworded(Node)))
-    & Laws = List(Laws(Passage) & (Law -> Law = Law(Law & Fact = Reworded(Node = Fact(Law)))))
-  )
-    when IsCoded(Passage)
-
 PassageAt = NodeAt
-Pathed = Int
+PassageNode = Node
+PathStart = Int
 
 Piece -> IsHole
   IsHole = False when Piece = Words
   IsHole = True when Piece = Hole
 
+PieceEnd = Int
+
 Pieces -> HasHole
   HasHole = (Length(Filtered(Pieces & IsHole(Piece))) != 0)
 
-Pieces -> Spelled
-  Spelled = Folded(
+Pieces -> WordsText
+  WordsText = Folded(
     Pieces
     & ""
     & (Piece & Text -> Text
@@ -897,11 +933,10 @@ Pieces -> Spelled
   )
 
 PiecesAt = Cursor & Pieces
-Plain = Node
+PlainNode = Node
 ProductAt = NodeAt
 QuotedAt = PiecesAt
 RestAt = LawsAt
-Reworded = Node
 Row = Text
 
 Row -> IsImport
@@ -909,17 +944,12 @@ Row -> IsImport
 
 RulesAt = LawsAt
 Seen = Text
-Settled = Node
 Several = List(Node)
 SeveralAt = Cursor & Several
-Shut = List(Piece)
-Sort = Text
 
 Source -> Parsed | Unread
   Parsed = Parsed(Cursor = 1 & Imports = List() & Items = List() & Source)
 
-Spelled = Text
-Stated = Piece
 StatedAt = ItemAt
 SumAt = NodeAt
 Tag = Text
@@ -928,21 +958,23 @@ Tag -> IsVoid
   IsVoid = Contains(" area base br col embed hr img input link meta param source track wbr " & " {Tag} ")
 
 TagAt = Cursor & IsClosed & Pieces
-Titled = Named & Parameters
+TogetherParts = List(Node)
+TypeHeader = Named & Parameters
 
 Unit -> IsUnit
   IsUnit
     = ((Int(Byte) < 48 | Int(Byte) > 90)
-         & IsUnitary(Int(Byte))
+         & IsUnitByte(Int(Byte))
          & Unit != ("from" | "new" | "old" | "then" | "when" | "where" | "with" | "without"))
     when ByteAt(Unit & 1) = Byte
   IsUnit = False when ByteAt(Unit & 1) = Nothing
 
 UnitEdge = Int
+UnitText = Text
 Unread = Text
 ValueAt = NodeAt
 Wanted = Text
 WhenAt = Condition & Cursor
-Worded = Passage
+WithCharacter = List(Piece)
+WordsText = Text
 WorldAt = SeveralAt
-Written = Node

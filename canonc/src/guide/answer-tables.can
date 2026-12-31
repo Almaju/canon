@@ -1,0 +1,323 @@
+ArgumentTexts & Asked & Called & ChildNodes & Comparison & FlatText & Head & JoinedText & Law & LawLine & Laws & Mark & MeaningNode & Moment & Node & Nodes & Operator & Passage & Texts & Unique & Word from written
+Nth from canonc
+
+AllSubjects = List(Text)
+AlwaysLines = List(Html)
+AnswerTables = Html
+AxiomLines = List(Html)
+CaseAnswer = Html
+CaseCondition = ConditionSubject & RequiredValue
+CaseConditions = List(CaseCondition)
+
+CaseConditions & ConditionSubject & Page -> Cell
+  Cell = <td>{
+    Html(
+      JoinedText(
+        Mark = " and "
+        & Texts = List(
+            Filtered(CaseConditions & ConditionSubject(CaseCondition) = ConditionSubject)
+            & (CaseCondition -> Text
+                = Text(InlineCode(Page & CodeText = Text(RequiredValue(CaseCondition))))
+              )
+          )
+      )
+    )
+  }</td>
+
+CaseTable = Html
+Cell = Html
+Columns = List(Text)
+ConditionSubject = Text
+
+ConditionSubject & Laws -> IsInAllLaws
+  IsInAllLaws = (Length(
+     Filtered(
+       Laws
+       & Contains(
+           List(
+             CaseConditions(Law)
+             & (CaseCondition -> Text = Text(ConditionSubject(CaseCondition)))
+           )
+           & Text(ConditionSubject)
+         ) = False
+     )
+   ) = 0)
+
+ConditionSubjects = List(Text)
+CoversAll = Bool
+Guarantees = Html
+Heading = Html
+Headings = List(Html)
+Htmls = List(Html)
+
+Htmls -> JoinedHtml
+  JoinedHtml = Html(Folded(Htmls & "" & (Html & Text -> Text = "{Text}{Html}")))
+
+InputText = Text
+InverseLines = List(Html)
+InverseName = Text
+IsCase = Bool
+IsInAllLaws = Bool
+IsRefusal = Bool
+
+IsRefusal -> RowClass
+  RowClass = "" when IsRefusal = False
+  RowClass = "no" when IsRefusal
+
+IsUnconditional = Bool
+JoinedHtml = Html
+
+Law & Page & Signature -> CaseAnswer
+  CaseAnswer = Html(
+    "{InlineCode(Page & CodeText = FlatText(Node = Fact(Law)))} {
+      InlineCode(Page & CodeText = FlatText(Node))
+    }"
+  )
+    when Head(Node = Fact(Law)) != AnswerName(Signature)
+      & IsRefusal(Law & Signature)
+      & Meaning(Law) = Node
+  CaseAnswer = InlineCode(Page & CodeText = "{FlatText(Node = Fact(Law))} = {FlatText(Node)}")
+    when Head(Node = Fact(Law)) != AnswerName(Signature)
+      & IsRefusal(Law & Signature) = False
+      & Meaning(Law) = Node
+  CaseAnswer = InlineCode(Page & CodeText = FlatText(Node = Fact(Law))) when Meaning(Law) = Nothing
+  CaseAnswer = InlineCode(Page & CodeText = FlatText(Node))
+    when Head(Node = Fact(Law)) = AnswerName(Signature) & Meaning(Law) = Node
+
+Law & Page & Signature -> LawSentence
+  LawSentence = <p>For anything else, {InlineCode(Page & CodeText = FlatText(Node = MeaningNode(Law)))}.</p>
+    when CoversAll(Law & Signature) & Length(LawsOfKind(Signature & LawKind = "listed")) != 0
+  LawSentence = <p>The same as {InlineCode(Page & CodeText = FlatText(Node = MeaningNode(Law)))}.</p>
+    when CoversAll(Law & Signature) & Length(LawsOfKind(Signature & LawKind = "listed")) = 0
+  LawSentence = <p>{InlineCode(Page & CodeText = LawLine(Law))}</p>
+    when CoversAll(Law & Signature) = False
+
+Law & Signature -> CoversAll
+  CoversAll = (Text(FlatText(Node = Fact(Law))) = Text(AnswerName(Signature)))
+    when Condition(Law) = Nothing & Meaning(Law) = Node
+  CoversAll = False when Condition(Law) = Node | Meaning(Law) = Nothing
+
+Law & Signature -> IsRefusal
+  IsRefusal = Contains(Refusals(Signature) & Text(Head(Node = Fact(Law))))
+
+Law & Signature -> LawKind
+  LawKind = "always"
+    when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) != AnswerName(Signature)
+      & IsCase(Law) = False
+      & IsUnconditional(Law)
+  LawKind = "axiom" when Fact(Law) = Comparison & Meaning(Law) = Nothing
+  LawKind = "case" when (Fact(Law) != Comparison | Meaning(Law) = Node) & IsCase(Law)
+  LawKind = "listed"
+    when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) = AnswerName(Signature)
+      & InverseName(Law) = ""
+      & IsCase(Law) = False
+      & IsUnconditional(Law)
+  LawKind = "mirror"
+    when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) = AnswerName(Signature)
+      & InverseName(Law) != ""
+      & IsCase(Law) = False
+      & IsUnconditional(Law)
+  LawKind = "rest"
+    when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & IsCase(Law) = False
+      & IsUnconditional(Law) = False
+
+Law -> CaseConditions
+  CaseConditions = List(Conditions(Condition(Law)) & (Node -> CaseCondition = CaseCondition(Node)))
+
+Law -> InputText
+  InputText = JoinedText(
+    Mark = ""
+    & Texts = List(
+        ChildNodes(Node = Fact(Law))
+        & (Node -> Text
+            Text = FlatText(Node = Given(Called)) when Node = Called
+            Text = FlatText(Node) when Node != Called
+          )
+      )
+  )
+    when Length(ChildNodes(Node = Fact(Law))) = 1
+  InputText = JoinedText(Mark = " & " & Texts = ArgumentTexts(Nodes = ChildNodes(Node = Fact(Law))))
+    when Length(ChildNodes(Node = Fact(Law))) != 1
+
+Law -> InverseName
+  InverseName = "" when Length(ChildNodes(Node = Fact(Law))) != 1
+  InverseName = JoinedText(
+    Mark = ""
+    & Texts = List(
+        Filtered(
+          ChildNodes(Node = Fact(Law))
+          & FlatText(Node) = "{Head(Node)}({FlatText(Node = MeaningNode(Law))})"
+        )
+        & (Node -> Text = Head(Node))
+      )
+  )
+    when Length(ChildNodes(Node = Fact(Law))) = 1
+
+Law -> IsCase
+  IsCase = (Fact(Law) = (Moment | Word)) when Condition(Law) = Node
+  IsCase = False when Condition(Law) = Nothing
+
+Law -> IsUnconditional
+  IsUnconditional = (Fact(Law) = Asked) when Condition(Law) = Nothing & Meaning(Law) = Node
+  IsUnconditional = False when Condition(Law) = Node | Meaning(Law) = Nothing
+
+LawKind = Text
+
+LawKind & Signature -> LawsOfKind
+  LawsOfKind = Filtered(Laws(Passage(Signature)) & LawKind(Law & Signature) = LawKind)
+
+LawSentence = Html
+
+Laws & Page & Signature -> CaseTable
+  AllSubjects = Unique(Texts = ConditionSubjects(Laws))
+  CaseTable = <div class="scroll"><table><thead><tr>{JoinedHtml(Htmls = Headings)}<th>you get</th></tr></thead><tbody>{
+    JoinedHtml(Htmls = Rows)
+  }</tbody></table></div>
+    when Length(Laws) != 0
+  CaseTable = Html("") when Length(Laws) = 0
+  Columns
+    = Filtered(AllSubjects & IsInAllLaws(Laws & ConditionSubject = Text))
+        then Filtered(AllSubjects & IsInAllLaws(Laws & ConditionSubject = Text) = False)
+  Headings = List(Columns & (Text -> Html = <th>when {InlineCode(Page & CodeText = Text)} is</th>))
+  Ordered
+    = Filtered(Laws & IsRefusal(Law & Signature) = False)
+        then Filtered(Laws & IsRefusal(Law & Signature))
+  Rows = List(
+    Ordered
+    & (Law -> Html
+        = <tr class="{RowClass(IsRefusal(Law & Signature))}">{
+            JoinedHtml(
+              Htmls = List(
+                Columns
+                & (Text -> Html = Cell(Page & CaseConditions(Law) & ConditionSubject = Text))
+              )
+            )
+          }<td>{CaseAnswer(Page & Law & Signature)}</td></tr>
+      )
+  )
+
+Laws & Page -> ValueTable
+  ValueTable = <div class="scroll"><table><thead><tr><th>for</th><th>you get</th></tr></thead><tbody>{
+    JoinedHtml(
+      Htmls = List(
+        Laws
+        & (Law -> Html
+            = <tr><td>{InlineCode(Page & CodeText = InputText(Law))}</td><td>{
+                InlineCode(Page & CodeText = FlatText(Node = MeaningNode(Law)))
+              }</td></tr>
+          )
+      )
+    )
+  }</tbody></table></div>
+    when Length(Laws) != 0
+  ValueTable = Html("") when Length(Laws) = 0
+
+Laws -> ConditionSubjects
+  ConditionSubjects = Folded(
+    Laws
+    & ConditionSubjects = List(Text)()
+    & (ConditionSubjects & Law -> ConditionSubjects
+        = ConditionSubjects
+            then List(
+                   CaseConditions(Law)
+                   & (CaseCondition -> Text = Text(ConditionSubject(CaseCondition)))
+                 )
+      )
+  )
+
+LawsOfKind = Laws
+NeedsInnerSteps = Bool
+
+Node -> CaseCondition
+  CaseCondition = CaseCondition(
+    ConditionSubject = FlatText(Node = Subject(Comparison))
+    & RequiredValue = "{
+        OperatorSign(
+          Operator = JoinedText(
+            Mark = ","
+            & Texts = Taken(Split(Separator = "," & Text(Operators(Comparison))) & 1)
+          )
+        )
+      }{SideText(Comparison & Nth = 1)}"
+  )
+    when Length(Sides(Comparison)) = 1 & Node = Comparison
+  CaseCondition = CaseCondition(
+    ConditionSubject = SideText(Comparison & Nth = 1)
+    & RequiredValue = "{FlatText(Node = Subject(Comparison))} to {SideText(Comparison & Nth = 2)}"
+  )
+    when Length(Sides(Comparison)) != 1 & Node = Comparison & Operators(Comparison) = "<=,<="
+  CaseCondition = CaseCondition(ConditionSubject = FlatText(Node) & RequiredValue = "True")
+    when Length(Sides(Comparison)) != 1 & Node = Comparison & Operators(Comparison) != "<=,<="
+  CaseCondition = CaseCondition(ConditionSubject = FlatText(Node) & RequiredValue = "True")
+    when Node != Comparison
+
+Operator -> OperatorSign
+  OperatorSign = "" when Operator = "="
+  OperatorSign = "not " when Operator = "!="
+  OperatorSign = "{Operator} " when Operator != ("!=" | "<=" | "=" | ">=")
+  OperatorSign = "≤ " when Operator = "<="
+  OperatorSign = "≥ " when Operator = ">="
+
+OperatorSign = Text
+
+Package & Signature -> NeedsInnerSteps
+  NeedsInnerSteps = (Length(
+     Filtered(
+       Laws(Passage(Signature))
+       & (Law -> Bool
+           Bool = (Length(
+              Filtered(
+                AskedNames(Node = MeaningNode(Law))
+                & Value(Key = Text & Map = InnerSteps(Package)) != Nothing
+              )
+            ) != 0)
+             when Condition(Law) = Nothing
+           Bool = False when Condition(Law) = Node
+         )
+     )
+   ) != 0)
+
+Page & Signature -> AnswerTables
+  AnswerTables = Html("") when NeedsInnerSteps(Signature & Package(Page))
+  AnswerTables = JoinedHtml(
+    Htmls = (CaseTable(Page & Laws = LawsOfKind(Signature & LawKind = "case") & Signature)
+       then ValueTable(Page & Laws = LawsOfKind(Signature & LawKind = "listed"))
+       then List(
+              LawsOfKind(Signature & LawKind = "rest")
+              & (Law -> Html = LawSentence(Page & Law & Signature))
+            ))
+  )
+    when NeedsInnerSteps(Signature & Package(Page)) = False
+
+Page & Signature -> Guarantees
+  AlwaysLines = List(
+    LawsOfKind(Signature & LawKind = "always")
+    & (Law -> Html = <p class="fact">Always {InlineCode(Page & CodeText = LawLine(Law))}.</p>)
+  )
+  AxiomLines = List(
+    LawsOfKind(Signature & LawKind = "axiom")
+    & (Law -> Html
+        = <p class="fact">Whatever you give, {
+            InlineCode(Page & CodeText = FlatText(Node = Fact(Law)))
+          }.</p>
+      )
+  )
+  Guarantees = JoinedHtml(Htmls = (AxiomLines then InverseLines then AlwaysLines))
+  InverseLines = List(
+    LawsOfKind(Signature & LawKind = "mirror")
+    & (Law -> Html
+        = <p class="fact">Undoes {InlineCode(Page & CodeText = InverseName(Law))}: whatever the {
+            InlineCode(Page & CodeText = FlatText(Node = MeaningNode(Law)))
+          }, it comes back.</p>
+      )
+  )
+
+RequiredValue = Text
+Row = Html
+RowClass = Text
+Rows = List(Html)
+ValueTable = Html

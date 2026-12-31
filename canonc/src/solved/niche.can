@@ -1,5 +1,5 @@
 Arms & Expr & Factors & Item & Items & Parameter & Parameters & Shape & Stem & Type & Typedef & Types from canonc
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Plain & Worded from core
 Title from kinds
 
@@ -75,5 +75,5 @@ Synonym = Item
 
 Type -> Sobriquet
   Sobriquet = "{Stem(Named(Type))}{
-    Joint(Mark = "" & Texts = List(Types(Type) & (Type -> Text = Sobriquet(Type))))
+    JoinedText(Mark = "" & Texts = List(Types(Type) & (Type -> Text = Sobriquet(Type))))
   }"

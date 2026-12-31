@@ -1,5 +1,5 @@
 Bay & Bays from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 Bay & LetterOrder & RenamedHead & Text -> RenamedText
   RenamedText = RenamedHead when Bay > Length(Text)
@@ -51,7 +51,7 @@ Bay & OrderHead & Text -> LetterOrder
 DenseRanks = LetterRanks
 
 InputWords & ScopeWords -> PlotKey
-  PlotKey = Joint(
+  PlotKey = JoinedText(
     Mark = "\n"
     & Texts = (List(InputWords & (SymbolWord -> Text = SymbolWord))
          then List(ScopeWords & (SymbolWord -> Text = SymbolWord)))
@@ -74,7 +74,7 @@ LetterOrder & SignCode -> RenamedCode
 LetterPlace = Bay
 
 LetterRanks -> DenseRanks
-  DenseRanks = Joint(
+  DenseRanks = JoinedText(
     Mark = ""
     & Texts = List(
         Bays(Bay = Length(LetterRanks))

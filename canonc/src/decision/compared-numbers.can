@@ -1,0 +1,57 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Laws & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+
+ComparedNumbers = List(Int)
+
+ComparedNumbers & RangeQuestion & Ranges -> IsNumberChoice
+  IsNumberChoice
+    = ((IsNamed(Node(RangeQuestion)) = False | Length(ComparedNumbers) > 1)
+         & Length(Filtered(ComparedNumbers & Int < 0)) = 0
+         & Length(
+             Folded(
+               ComparedNumbers
+               & Ranges
+               & (Int & Ranges -> Ranges = KeptRanges(Limit = Int & Ranges & SignCode = 5))
+             )
+           ) != 0
+         & SignCode(RangeQuestion) = (2 | 5))
+    when Like(RangeQuestion) = Whole
+  IsNumberChoice = False when Like(RangeQuestion) != Whole
+
+IsNamed = Bool
+IsNumberChoice = Bool
+
+Laws & RangeQuestion & State -> ComparedNumbers
+  ComparedNumbers = ComparedNumbers(
+    Nodes = AllCompared(Laws & Node(RangeQuestion))
+    & Ranges = RangesLeft(Node(RangeQuestion) & State)
+  )
+
+Laws & RangeQuestion & State -> IsNumberChoice
+  IsNumberChoice = IsNumberChoice(
+    ComparedNumbers(Laws & RangeQuestion & State)
+    & Ranges = RangesLeft(Node(RangeQuestion) & State)
+    & RangeQuestion
+  )
+
+Node -> IsNamed
+  IsNamed = False when Node != Word
+  IsNamed = True when Node = Word
+
+Nodes & Ranges -> ComparedNumbers
+  ComparedNumbers = Sorted(
+    Folded(
+      Nodes
+      & List(Int)()
+      & (List(Int) & Node -> List(Int)
+          List = List
+            when (Contains(Contained = Whole & List)
+                 | Length(KeptRanges(Limit = Whole & Ranges & SignCode = 2)) = 0)
+              & Node = Whole
+          List = List then Whole
+            when Contains(Contained = Whole & List) = False
+              & Length(KeptRanges(Limit = Whole & Ranges & SignCode = 2)) != 0
+              & Node = Whole
+          List = List when Node != Whole
+        )
+    )
+  )

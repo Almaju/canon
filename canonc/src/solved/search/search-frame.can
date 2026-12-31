@@ -1,6 +1,6 @@
 Bay & Bays & Bundles & Foremost from solved
 Genre & MeasureName from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 Bays & Text -> TallestRow
@@ -43,12 +43,12 @@ Plots = List(Plot)
 RowGoals = Text
 
 RowGroups & SearchTask & Title -> RowLines
-  RowLines = Joint(
+  RowLines = JoinedText(
     Mark = ""
     & Texts = List(
         RowGroups
         & (RowGroup -> Text
-            = Joint(
+            = JoinedText(
                 Mark = ""
                 & Texts = List(
                     GroupRows(RowGroup)

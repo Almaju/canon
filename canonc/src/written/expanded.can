@@ -1,95 +1,95 @@
 Node from written
 
-Accepting = List(Node)
-
-Asked & Registry -> IsKey
+Asked & PlainTypes -> IsKey
   IsKey
-    = (IsKnown(Named = Leading(Nodes(Asked)) & Registry)
-         & IsKnown(Named = Text(Word(Asked)) & Registry)
+    = (IsKnown(Named = Leading(Nodes(Asked)) & PlainTypes)
+         & IsKnown(Named = Text(Word(Asked)) & PlainTypes)
          & Length(Nodes(Asked)) = 1)
 
 Asked -> KeyName
   KeyName = "{Word(Asked)}0{Leading(Nodes(Asked))}"
 
 Asked -> KeyText
-  KeyText = Joint(
+  KeyText = JoinedText(
     Mark = "\n"
     & Texts = ("{KeyName(Asked)} = {Word(Asked)}"
          then ""
          then "{KeyName(Asked)} -> JsonKey"
-         then "  \"{Snake(Named = Leading(Nodes(Asked)))}\""
+         then "  \"{SnakeCase(Named = Leading(Nodes(Asked)))}\""
          then ""
          then "")
   )
 
-Asking = Text
+CallText = Text
 
-Declared & Registry -> Implied
-  Implied = "" when IsRows(Registry & Table) = False & Node(Declared) = Table
-  Implied = "" when Node(Declared) != (Table | Together)
-  Implied = Folded(Keys(Registry & Together) & "" & (Asked & Text -> Text = "{Text}{KeyText(Asked)}"))
+Declared & PlainTypes -> ImpliedSource
+  ImpliedSource = "" when IsRows(PlainTypes & Table) = False & Node(Declared) = Table
+  ImpliedSource = "" when Node(Declared) != (Table | Together)
+  ImpliedSource = Folded(Keys(PlainTypes & Together) & "" & (Asked & Text -> Text = "{Text}{KeyText(Asked)}"))
     when Node(Declared) = Together
-  Implied = RowsText(Key = Head(Node = Left(Table)) & Named(Declared) & Row = Head(Node = Right(Table)))
-    when IsRows(Registry & Table) & Node(Declared) = Table
+  ImpliedSource = RowsText(Key = Head(Node = Left(Table)) & Named(Declared) & Row = Head(Node = Right(Table)))
+    when IsRows(PlainTypes & Table) & Node(Declared) = Table
 
-Declared & Registry -> Restated
-  Restated = Declared when IsRows(Registry & Table) = False & Node(Declared) = Table
-  Restated = Declared when Node(Declared) != (Table | Together)
-  Restated = Declared(
+Declared & PlainTypes -> LoweredItem
+  LoweredItem = Declared when IsRows(PlainTypes & Table) = False & Node(Declared) = Table
+  LoweredItem = Declared when Node(Declared) != (Table | Together)
+  LoweredItem = Declared(
     Declared
-    & Condition = Revised(Condition(Declared) & Swaps = Swaps(Registry & Together))
+    & Condition = SwappedCondition(Condition(Declared) & Swaps = Swaps(PlainTypes & Together))
     & Node = Together(
-        List(Together & (Node -> Node = Replaced(Node & Swaps = Swaps(Registry & Together))))
+        List(Together & (Node -> Node = SwappedKey(Node & Swaps = Swaps(PlainTypes & Together))))
       )
   )
     when Node(Declared) = Together
-  Restated = Declared(Declared & Node = Asked(Nodes = List(Right(Table)) & Word = "List"))
-    when IsRows(Registry & Table) & Node(Declared) = Table
+  LoweredItem = Declared(Declared & Node = Asked(Nodes = List(Right(Table)) & Word = "List"))
+    when IsRows(PlainTypes & Table) & Node(Declared) = Table
 
-Declared & Table -> IsHeld
-  IsHeld
+Declared & Table -> IsRowOf
+  IsRowOf
     = (Contains(Heads(Node(Declared)) & Contained = Head(Node = Left(Table)))
          & Named(Declared) = Head(Node = Right(Table)))
 
-Expanded = Items & Made
-Final = Text
+DerivedItems = List(Item)
+Expanded = DerivedItems & Items
+HeaderKey = KeyAnswer & KeyInputs
+HeaderKeys = List(HeaderKey)
 Heads = List(Text)
-Implied = Text
-IsHeld = Bool
+ImpliedSource = Text
 IsKey = Bool
 IsKind = Bool
 IsKnown = Bool
+IsRowOf = Bool
 IsRows = Bool
 IsSorting = Bool
 IsWritten = Bool
 
 Item & Items -> IsWritten
-  IsWritten = Contains(Contained = Rubric(Passage) & Rubrics(Items)) when Item = Passage
+  IsWritten = Contains(Contained = HeaderKey(Passage) & HeaderKeys(Items)) when Item = Passage
   IsWritten = False when Item = (Declared | Example)
 
-Item & Registry -> Implied
-  Implied = "" when Item = Example
-  Implied = Implied(Declared & Registry) when Item = Declared
-  Implied = Implied(Passage & Registry) when Item = Passage
+Item & PlainTypes -> ImpliedSource
+  ImpliedSource = "" when Item = Example
+  ImpliedSource = ImpliedSource(Declared & PlainTypes) when Item = Declared
+  ImpliedSource = ImpliedSource(Passage & PlainTypes) when Item = Passage
 
-Item & Registry -> Restated
-  Restated = Item when Item = (Example | Passage)
-  Restated = Restated(Declared & Registry) when Item = Declared
+Item & PlainTypes -> LoweredItem
+  LoweredItem = Item when Item = (Example | Passage)
+  LoweredItem = LoweredItem(Declared & PlainTypes) when Item = Declared
 
-Items -> Rubrics
-  Rubrics = Folded(
+Items -> HeaderKeys
+  HeaderKeys = Folded(
     Items
-    & Rubrics = List(Rubric)()
-    & (Item & Rubrics -> Rubrics
-        Rubrics = Rubrics then Rubric(Passage) when Item = Passage
-        Rubrics = Rubrics when Item = (Declared | Example)
+    & HeaderKeys = List(HeaderKey)()
+    & (HeaderKeys & Item -> HeaderKeys
+        HeaderKeys = HeaderKeys then HeaderKey(Passage) when Item = Passage
+        HeaderKeys = HeaderKeys when Item = (Declared | Example)
       )
   )
 
 Key = Text
 
 Key & Named & Row -> RowsText
-  RowsText = Joint(
+  RowsText = JoinedText(
     Mark = "\n"
     & Texts = ("Cut0{Named} = {Named}"
          then ""
@@ -111,37 +111,45 @@ Key & Named & Row -> RowsText
          then "")
   )
 
+KeyAnswer = List(Node)
+KeyInputs = List(Node)
 KeyName = Text
 KeyText = Text
 Keys = List(Asked)
 Kind = Text
 
-Kind & Named & Registry -> IsKind
-  IsKind = (Length(Filtered(Registry & (Head(Node(Declared)) = Kind & Named(Declared) = Named))) != 0)
+Kind & Named & PlainTypes -> IsKind
+  IsKind = (Length(Filtered(PlainTypes & (Head(Node(Declared)) = Kind & Named(Declared) = Named))) != 0)
+
+LastLetter = Text
 
 Listing -> Expanded | Unread
   Expanded = Expanded(
-    Items = Metrical
-    & Made = (Items(
-           Parsed(
-             Source = Folded(Refits & "" & (Item & Text -> Text = "{Text}{Implied(Item & Registry)}"))
+    DerivedItems = (Items(
+         Parsed(
+           Source = Folded(
+             TextChoiceItems
+             & ""
+             & (Item & Text -> Text = "{Text}{ImpliedSource(Item & PlainTypes)}")
            )
          )
-         then Filtered(
-                Items(
-                  Parsed(
-                    Source = Folded(Metrical & "" & (Item & Text -> Text = "{Text}{Displayed(Item)}"))
-                  )
+       )
+       then Filtered(
+              Items(
+                Parsed(
+                  Source = Folded(MeasuredItems & "" & (Item & Text -> Text = "{Text}{DisplaySource(Item)}"))
                 )
-                & IsWritten(Item & Refits) = False
-              ))
+              )
+              & IsWritten(Item & TextChoiceItems) = False
+            ))
+    & Items = MeasuredItems
   )
-  Metrical = List(Refits & (Item -> Item = Gauged(Item = Restated(Item & Registry))))
-  Refits = Refits(IsCurt = False & Items(Listing))
-  Registry = Registry(Listing(Listing & Items = Refits))
+  MeasuredItems = List(TextChoiceItems & (Item -> Item = WithUnits(Item = LoweredItem(Item & PlainTypes))))
+  PlainTypes = PlainTypes(Listing(Listing & Items = TextChoiceItems))
+  TextChoiceItems = TextChoiceItems(IsShort = False & Items(Listing))
 
-Listing -> Registry
-  Registry = Folded(
+Listing -> PlainTypes
+  PlainTypes = Folded(
     Items(Listing)
     & List(Declared)()
     & (Item & List(Declared) -> List(Declared)
@@ -151,102 +159,99 @@ Listing -> Registry
       )
   )
 
-Made = List(Item)
-Metrical = Items
+LoweredItem = Item
+MeasuredItems = Items
 
 Named & Node & Passage -> SortLine
-  Asking = "{Leading(Nodes = Answers(Passage))}({Leading(Nodes = Inputs(Passage))})"
-  SortLine = "  Is0{Named} = {Verdict(Named & Node)} when {Asking} = {Head(Node)}\n"
+  CallText = "{Leading(Nodes = Answers(Passage))}({Leading(Nodes = Inputs(Passage))})"
+  SortLine = "  Is0{Named} = {TrueOrFalse(Named & Node)} when {CallText} = {Head(Node)}\n"
 
-Named & Node -> Verdict
-  Verdict = "False" when Head(Node) != Named
-  Verdict = "True" when Head(Node) = Named
+Named & Node -> TrueOrFalse
+  TrueOrFalse = "False" when Head(Node) != Named
+  TrueOrFalse = "True" when Head(Node) = Named
 
 Named & Passage -> SortText
-  SortText = "{Sorting}\nIs0{Named} = Bool\n"
-  Sorting = Folded(
+  SortHeader = Folded(
     Answers(Passage)
     & "{Leading(Nodes = Inputs(Passage))} -> Is0{Named}\n"
     & (Node & Text -> Text = "{Text}{SortLine(Named & Node & Passage)}")
   )
+  SortText = "{SortHeader}\nIs0{Named} = Bool\n"
 
-Named & Registry -> IsKnown
-  IsKnown = (Length(Filtered(Registry & Named(Declared) = Named)) != 0)
+Named & PlainTypes -> IsKnown
+  IsKnown = (Length(Filtered(PlainTypes & Named(Declared) = Named)) != 0)
 
-Named -> Snake
-  Final = Substring(Named & From = Length(Named) & To = Length(Named))
-  Rest = Substring(Named & From = 1 & To = Length(Named) - 1)
-  Snake = "" when Length(Named) = 0
-  Snake = "{Snake(Named = Rest)}_{Lowercased(Final)}"
-    when Length(Named) > 1 & Lowercased(Final) != Final
-  Snake = "{Snake(Named = Rest)}{Final}" when Length(Named) != 0 & Lowercased(Final) = Final
-  Snake = Lowercased(Final) when Length(Named) = 1 & Lowercased(Final) != Final
+Named -> SnakeCase
+  LastLetter = Substring(Named & From = Length(Named) & To = Length(Named))
+  SnakeCase = "" when Length(Named) = 0
+  SnakeCase = "{SnakeCase(Named = WithoutLast)}_{Lowercased(LastLetter)}"
+    when Length(Named) > 1 & Lowercased(LastLetter) != LastLetter
+  SnakeCase = "{SnakeCase(Named = WithoutLast)}{LastLetter}"
+    when Length(Named) != 0 & Lowercased(LastLetter) = LastLetter
+  SnakeCase = Lowercased(LastLetter) when Length(Named) = 1 & Lowercased(LastLetter) != LastLetter
+  WithoutLast = Substring(Named & From = 1 & To = Length(Named) - 1)
 
-Node & Swaps -> Replaced
-  Replaced = Node when Swap(Node & Swaps) = Nothing
-  Replaced = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
+Node & Swaps -> SwappedKey
+  SwappedKey = Node when Swap(Node & Swaps) = Nothing
+  SwappedKey = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
 
 Node -> Heads
   Heads = List() when Node != Together
   Heads = List(Together & (Node -> Text = Head(Node))) when Node = Together
 
-Outgoing = List(Node)
-
-Passage & Registry -> Implied
-  Implied = "" when IsSorting(Passage & Registry) = False
-  Implied = Folded(
+Passage & PlainTypes -> ImpliedSource
+  ImpliedSource = "" when IsSorting(Passage & PlainTypes) = False
+  ImpliedSource = Folded(
     Answers(Passage)
     & ""
     & (Node & Text -> Text = "{Text}{SortText(Named = Head(Node) & Passage)}\n")
   )
-    when IsSorting(Passage & Registry)
+    when IsSorting(Passage & PlainTypes)
 
-Passage & Registry -> IsSorting
+Passage & PlainTypes -> IsSorting
   IsSorting
     = (First(Inputs(Passage)) = Word(Kind)
          & Length(Answers(Passage)) >= 2
-         & Length(Filtered(Answers(Passage) & IsKind(Kind & Named = Head(Node) & Registry) = False))
-             = 0
-         & Length(Filtered(Laws(Passage) & Purport(Law) != Word(Kind))) = 0
+         & Length(
+             Filtered(Answers(Passage) & IsKind(Kind & Named = Head(Node) & PlainTypes) = False)
+           ) = 0
+         & Length(Filtered(Laws(Passage) & MeaningNode(Law) != Word(Kind))) = 0
          & Length(Inputs(Passage)) = 1)
   Kind = Leading(Nodes = Inputs(Passage))
 
-Passage -> Rubric
-  Rubric = Rubric(Accepting = Inputs(Passage) & Outgoing = Taken(Answers(Passage) & 1))
+Passage -> HeaderKey
+  HeaderKey = HeaderKey(KeyAnswer = Taken(Answers(Passage) & 1) & KeyInputs = Inputs(Passage))
 
-Registry = List(Declared)
+PlainTypes = List(Declared)
 
-Registry & Table -> IsRows
+PlainTypes & Table -> IsRows
   IsRows
     = (IsName(Node = Left(Table))
          & IsName(Node = Right(Table))
-         & Length(Filtered(Registry & IsHeld(Declared & Table))) != 0)
+         & Length(Filtered(PlainTypes & IsRowOf(Declared & Table))) != 0)
 
-Registry & Together -> Keys
+PlainTypes & Together -> Keys
   Keys = Folded(
     Together
     & List(Asked)()
     & (List(Asked) & Node -> List(Asked)
-        List = List then Asked when IsKey(Asked & Registry) & Node = Asked
-        List = List when IsKey(Asked & Registry) = False & Node = Asked
+        List = List then Asked when IsKey(Asked & PlainTypes) & Node = Asked
+        List = List when IsKey(Asked & PlainTypes) = False & Node = Asked
         List = List when Node != Asked
       )
   )
 
-Registry & Together -> Swaps
+PlainTypes & Together -> Swaps
   Swaps = List(
-    Keys(Registry & Together)
+    Keys(PlainTypes & Together)
     & (Asked -> Swap = Swap(Left = Asked & Right = Word(KeyName(Asked))))
   )
 
-Replaced = Node
-Rest = Text
-Restated = Item
 RowsText = Text
-Rubric = Accepting & Outgoing
-Rubrics = List(Rubric)
-Snake = Text
+SnakeCase = Text
+SortHeader = Text
 SortLine = Text
 SortText = Text
-Sorting = Text
-Verdict = Text
+SwappedKey = Node
+TrueOrFalse = Text
+WithoutLast = Text

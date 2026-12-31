@@ -1,45 +1,45 @@
 AnswerName & Title from kinds
 Cored & IsOrdering from core
-Declared & Example & Item & Items & Passage & Yardstick from written
+Declared & Example & Item & Items & Passage & UnitDefinition from written
 
-Entered = Entries
 Entries = Map(Title & Renderings)
 
-Entries & Item -> Entered
-  Entered = Entered(Entries & Renderings = List() & Title = "Ord")
-    when IsOrdering(Passage) & Item = Passage
-  Entered = Entered(Entries & Renderings = List() & Title = Cored(Title = AnswerName(Passage)))
-    when AnswerName(Passage) != "" & IsOrdering(Passage) = False & Item = Passage
-  Entered = Entries when AnswerName(Passage) = "" & IsOrdering(Passage) = False & Item = Passage
-  Entered = Entries when Item = Example
-  Entered = Folded(
-    Yardsticks(Declared)
-    & Entered = Entered(
+Entries & Item -> WithEntry
+  WithEntry = Entries when AnswerName(Passage) = "" & IsOrdering(Passage) = False & Item = Passage
+  WithEntry = Entries when Item = Example
+  WithEntry = Folded(
+    UnitDefinitions(Declared)
+    & WithEntry = WithEntry(
         Entries
         & Renderings = List(Rendering(Declared))
         & Title = Cored(Title(Named(Declared)))
       )
-    & (Entered & Yardstick -> Entered
-        = Entered(
-            Entries = Entered
+    & (UnitDefinition & WithEntry -> WithEntry
+        = WithEntry(
+            Entries = WithEntry
             & Renderings = List(Rendering(Declared))
-            & Title = Title(Unit(Yardstick))
+            & Title = Title(Unit(UnitDefinition))
           )
       )
   )
     when Item = Declared
+  WithEntry = WithEntry(Entries & Renderings = List() & Title = "Ord")
+    when IsOrdering(Passage) & Item = Passage
+  WithEntry = WithEntry(Entries & Renderings = List() & Title = Cored(Title = AnswerName(Passage)))
+    when AnswerName(Passage) != "" & IsOrdering(Passage) = False & Item = Passage
 
-Entries & Renderings & Title -> Entered
-  Entered = Inserted(Key = Title & Map = Entries & Value = (Value then Renderings))
+Entries & Renderings & Title -> WithEntry
+  WithEntry = Inserted(Key = Title & Map = Entries & Value = (Value then Renderings))
     when Value(Entries & Key = Title) = Value
-  Entered = Inserted(Key = Title & Map = Entries & Value = Renderings)
+  WithEntry = Inserted(Key = Title & Map = Entries & Value = Renderings)
     when Value(Entries & Key = Title) = Nothing
 
 Items -> Entries
   Entries = Folded(
     Items
     & Entries = Map(Title & Renderings)()
-    & (Entries & Item -> Entries = Entered(Entries & Item))
+    & (Entries & Item -> Entries = WithEntry(Entries & Item))
   )
 
 Renderings = List(Text)
+WithEntry = Entries

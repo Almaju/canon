@@ -1,0 +1,170 @@
+Arguments & Arrow & Body & Call & Datum & Decimal & Expr & Item & Markup & Number & Plain & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Word from canonc
+
+Arrow & Header & Registry -> ExampleFaults
+  Block = Block(
+    Before = Length(Inputs(Arrow))
+    & Body(Arrow)
+    & IsPassedOn = False
+    & Place(Header)
+    & Returned = Nothing
+    & Scope(Arrow)
+  )
+  ExampleFaults
+    = KeptFaults(Header & Registry)
+        then UnknownTypes(Header & Registry)
+        then UnevenSides(
+               Place(Header)
+               & TypeTitles(Arguments = BothSides(Arrow) & Registry)
+               & Registry
+             )
+        then BlockFaults(Block & Registry)
+        then RefusalFaults(Header & Registry)
+    when Length(Parameters(Arrow)) = 0
+  ExampleFaults
+    = KeptFaults(Header & Registry)
+        then UnknownTypes(Header & Registry)
+        then UnevenSides(
+               Place(Header)
+               & TypeTitles(Arguments = BothSides(Arrow) & Registry)
+               & Registry
+             )
+    when Length(Parameters(Arrow)) != 0
+
+Arrow & LeftExpr & Registry -> SameSided
+  SameSided = Arrow when First(Unions(LeftExpr & Registry)) = Nothing
+  SameSided = Arrow(
+    Arrow
+    & Body = (Expr(
+           LeftExpr
+           & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = Plain(Text))) then Steps(LeftExpr))
+         )
+         then Skipped(Body(Arrow) & 1))
+  )
+    when First(Unions(LeftExpr & Registry)) = Text
+
+Arrow & Registry -> SameSided
+  SameSided = Arrow when First(Body(Arrow)) = Nothing | IsLaw(Item = Arrow) = False
+  SameSided = SameSided(Arrow & LeftExpr = Expr & Registry)
+    when First(Body(Arrow)) = Expr & IsLaw(Item = Arrow)
+
+Arrow -> BothSides
+  BothSides = Body(Arrow) when IsLaw(Item = Arrow)
+  BothSides = Folded(
+    Body(Arrow)
+    & BothSides = List(Expr)()
+    & (BothSides & Expr -> BothSides
+        BothSides = BothSides then ExprBefore(Expr) then Arguments(CallMade)
+          when CallMade(Expr) = CallMade
+        BothSides = BothSides when CallMade(Expr) = Nothing
+      )
+  )
+    when IsLaw(Item = Arrow) = False
+
+BothSides = List(Expr)
+ExampleFaults = Faults
+ExampleHeaders = Headers
+
+Header & Registry -> ExampleFaults
+  ExampleFaults = ExampleFaults(
+    Header(Header & Item = SameSided(Arrow & Registry))
+    & Registry
+    & Arrow = SameSided(Arrow & Registry)
+  )
+    when Item(Header) = Arrow
+  ExampleFaults = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+Headers & IsTaken -> MisplacedExamples
+  MisplacedExamples = MisplacedExamples(
+    List(
+      Filtered(Headers & (IsLaw(Item(Header)) = False & IsTaken))
+      & (Header -> Fault
+          = Fault(
+              Message = "this is an example, not a law: it goes in a `*_test.can` file, where `canon test` checks it"
+              & Place(Header)
+            )
+        )
+    )
+  )
+
+IsLaw = Bool
+IsTaken = Bool
+
+Item -> IsLaw
+  IsLaw = (Length(Body(Arrow)) = 2) when Item = Arrow
+  IsLaw = False when Item = (Signature | Typedef)
+
+LeftExpr = Expr
+
+LeftExpr & Registry -> Unions
+  Unions = Folded(
+    Taken(OwnUnion(Registry & Title = Tag) & 1)
+    & Unions = List(Text)()
+    & (Text & Unions -> Unions
+        Unions = Unions
+          when Length(TakersOf(Goal(CallMade) & Registry & Title = Tag)) != 0
+            | Length(TakersOf(Goal(CallMade) & Registry & Title = Text)) = 0
+        Unions = Unions then Text
+          when Length(TakersOf(Goal(CallMade) & Registry & Title = Tag)) = 0
+            & Length(TakersOf(Goal(CallMade) & Registry & Title = Text)) != 0
+      )
+  )
+    when CallMade(Expr = LeftExpr) = CallMade & Length(Steps(LeftExpr)) = 1 & Tag(LeftExpr) = Tag
+  Unions = List(Text)()
+    when CallMade(Expr = LeftExpr) = Nothing | Length(Steps(LeftExpr)) != 1 | Tag(LeftExpr) = Nothing
+
+LeftExpr -> Tag | Nothing
+  Nothing when Length(Arguments(Call)) != 0 & Operand(LeftExpr) = Call
+  Nothing when Operand(LeftExpr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+  Tag = Title(Type(Call)) when Length(Arguments(Call)) = 0 & Operand(LeftExpr) = Call
+  Tag = Word when Operand(LeftExpr) = Word
+
+MisplacedExamples = Faults
+OtherSide = Text
+
+Place & Registry & TypeTitles -> UnevenSides
+  UnevenSides = FaultWhen(
+    IsBad = (Given != "<unknown>"
+       & OtherSide != "<unknown>"
+       & Root(Registry & Title = Given) != Root(Registry & Title = OtherSide))
+    & Message = "an example has one type on both sides: the left is a `{Given}`, the right a `{OtherSide}`"
+    & Place
+  )
+    when At(TypeTitles & 1) = Given & At(TypeTitles & 2) = OtherSide
+  UnevenSides = List(Fault)() when At(TypeTitles & 1) = Given & At(TypeTitles & 2) = Nothing
+  UnevenSides = List(Fault)() when At(TypeTitles & 1) = Nothing
+
+Program & Registry -> ExampleFaults
+  ExampleFaults = Folded(
+    ExampleHeaders(Program)
+    & ExampleFaults = MisplacedExamples(Program & Registry)
+    & (ExampleFaults & Header -> ExampleFaults
+        = ExampleFaults then ExampleFaults(Header & Registry)
+      )
+  )
+
+Program & Registry -> MisplacedExamples
+  IsTaken = (IsPage(Program & Registry) | IsRun(Program) | Length(Servers(Program)) != 0)
+  MisplacedExamples
+    = MisplacedExamples(
+          Headers = Skipped(ExampleHeaders(Program) & Length(Equations(Program)))
+          & IsTaken = True
+        )
+        then MisplacedExamples(
+               Headers = Taken(ExampleHeaders(Program) & Length(Equations(Program)))
+               & IsTaken
+             )
+
+Program -> ExampleHeaders
+  ExampleHeaders = Folded(
+    (Equations(Program) then TestItems(Program))
+    & ExampleHeaders = List(Header)()
+    & (ExampleHeaders & Item -> ExampleHeaders
+        = ExampleHeaders
+            then Header(Item & Place = "{Length(AllItems(Program)) + Length(ExampleHeaders) + 1}")
+      )
+  )
+
+SameSided = Arrow
+Tag = Text
+UnevenSides = Faults
+Unions = List(Text)

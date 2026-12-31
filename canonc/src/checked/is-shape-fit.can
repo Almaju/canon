@@ -1,0 +1,173 @@
+Arm & Arms & Family & Form & Held & Label & Payloads & Resolved & Shape & Shapes from interfaces
+Capital & Exponent & Named & Plain & Type & Types from canonc
+Cored from core
+
+Arm & Registry & Shapes & Titles -> IsNamedCase
+  IsNamedCase = (Length(
+     Filtered(
+       Payloads(Arm)
+       & IsShapeFit(Form = Shape & Shapes & Registry & Type = Plain(Text)) = False
+     )
+   ) = 0)
+    when First(MatchingTitles(Label(Arm) & Titles)) = Text
+  IsNamedCase = False when First(MatchingTitles(Label(Arm) & Titles)) = Nothing
+
+Arm & Registry & Shapes & Type -> IsCarrying
+  IsCarrying = (Exponent(Type) = 1 & RootTitle(Registry & Title(Type)) = "Unit")
+    when First(Payloads(Arm)) = Nothing
+  IsCarrying = IsShapeFit(Form = Shape & Shapes & Registry & Type) when First(Payloads(Arm)) = Shape
+
+Arms & Registry & Shapes & Titles -> IsEachNamed
+  IsEachNamed = (Length(Filtered(Arms & IsNamedCase(Arm & Shapes & Registry & Titles) = False)) = 0)
+
+Arms & Registry & Shapes & Types -> IsFilled
+  IsFilled
+    = IsCarrying(Arm & Shapes & Registry & Type)
+        & IsFilled(Arms = Skipped(Arms & 1) & Shapes & Registry & Types = Skipped(Types & 1))
+    when First(Arms) = Arm & First(Types) = Type
+  IsFilled = False when First(Arms) = Arm & First(Types) = Nothing
+  IsFilled = True when First(Arms) = Nothing
+
+Arms & Registry & Shapes & Types -> IsTupleFit
+  IsTupleFit = (Length(Arms) = Length(Types) & Length(Picks) = Length(Types))
+  Picks = Picks(
+    TickRows = List(
+      Arms
+      & (Arm -> Ticks = List(Types & (Type -> Bool = IsCarrying(Arm & Shapes & Registry & Type))))
+    )
+  )
+
+Arms -> AtLeastOne
+  AtLeastOne = Arms when Length(Arms) != 0
+  AtLeastOne = List(Arm(Held = Nothing & Label = "")) when Length(Arms) = 0
+
+AtLeastOne = Arms
+
+Form & Registry & Shapes & Type -> IsShapeFit
+  IsShapeFit = False when Exponent(Type) != 1
+  IsShapeFit = IsShapeFit(PlainForm(Registry & Type) & Shapes & Registry & Resolved(Form & Shapes) & Type)
+    when Exponent(Type) = 1
+
+IsCarrying = Bool
+IsEachNamed = Bool
+IsFilled = Bool
+IsNamedCase = Bool
+IsProduct = Bool
+IsShapeFit = Bool
+IsTupleFit = Bool
+
+Label & Titles -> MatchingTitles
+  MatchingTitles = Filtered(
+    Titles
+    & (Cored(Title = LastWord(Title = Text)) = Pascal(Label)
+         | LastWord(Title = Text) = Pascal(Label))
+  )
+
+Label -> Pascal
+  Pascal = "String" when Label = "text"
+  Pascal = Folded(
+    Split(Separator = "-" & Text = Label)
+    & Pascal = ""
+    & (Pascal & Text -> Pascal = "{Pascal}{Capital(Named = Text)}")
+  )
+    when Label != "text"
+
+LastWord = Text
+MatchingTitles = List(Text)
+Pascal = Text
+
+PlainForm & Registry & Resolved & Shapes & Type -> IsShapeFit
+  IsShapeFit
+    = ((Length(Arms(Resolved)) < 2 & Title(Type = PlainForm) = "Option")
+           | Title(Type = PlainForm) = "Result")
+        & IsFilled(Arms = AtLeastOne(Arms(Resolved)) & Shapes & Registry & Types(Type = PlainForm))
+    when Family(Resolved) = "result"
+  IsShapeFit
+    = (IsFilled(Arms(Resolved) & Shapes & Registry & Types(Type = PlainForm))
+         & Length(Arms(Resolved)) = 1
+         & Title(Type = PlainForm) = "List")
+    when Family(Resolved) = "list"
+  IsShapeFit
+    = (IsFilled(Arms(Resolved) & Shapes & Registry & Types(Type = PlainForm))
+         & Title(Type = PlainForm) = "Option")
+    when Family(Resolved) = "option"
+  IsShapeFit = (Length(Types(Type)) = 0 & RootTitle(Registry & Title(Type)) = "Bool")
+    when Family(Resolved) = "bool"
+  IsShapeFit = (Length(Types(Type)) = 0 & RootTitle(Registry & Title(Type)) = "Float")
+    when Family(Resolved) = ("f32" | "f64")
+  IsShapeFit = (Length(Types(Type)) = 0 & RootTitle(Registry & Title(Type)) = ("Byte" | "Int"))
+    when Family(Resolved) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
+  IsShapeFit = (Root(Registry & Title(Type)) = "String") when Family(Resolved) = "string"
+  IsShapeFit = (RootTitle(Registry & Title(Type)) = "Handle")
+    when Family(Resolved) = ("borrow" | "resource")
+  IsShapeFit = False
+    when Family(Resolved)
+      != ("bool"
+            | "borrow"
+            | "enum"
+            | "f32"
+            | "f64"
+            | "list"
+            | "option"
+            | "record"
+            | "resource"
+            | "result"
+            | "s16"
+            | "s32"
+            | "s64"
+            | "s8"
+            | "string"
+            | "tuple"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u8"
+            | "variant")
+  IsShapeFit = IsEachNamed(
+    Arms(Resolved)
+    & Shapes
+    & Registry
+    & Titles = Members(Registry & Title = RootTitle(Registry & Title(Type)))
+  )
+    when Family(Resolved) = ("enum" | "variant")
+  IsShapeFit = IsEachNamed(
+    Arms(Resolved)
+    & Shapes
+    & Registry
+    & Titles(Types = ProductParts(Registry & Title = RootTitle(Registry & Title(Type))))
+  )
+    when (IsProduct(PlainForm & Registry) | Length(Arms(Resolved)) != 1) & Family(Resolved) = "record"
+  IsShapeFit = IsFilled(Arms(Resolved) & Shapes & Registry & Types = List(Type))
+    when Family(Resolved) = "record"
+      & IsProduct(PlainForm & Registry) = False
+      & Length(Arms(Resolved)) = 1
+  IsShapeFit = IsTupleFit(
+    Arms(Resolved)
+    & Shapes
+    & Registry
+    & Types = TupleParts(Registry & Title = RootTitle(Registry & Title(Type)))
+  )
+    when Family(Resolved) = "tuple"
+
+PlainForm & Registry -> IsProduct
+  IsProduct
+    = (Length(ProductParts(Registry & Title(Type = PlainForm))) != 0
+         & Length(Types(Type = PlainForm)) = 0)
+
+Registry & Title -> TupleParts
+  TupleParts = Folded(
+    Copies(Registry & Title)
+    & TupleParts = Filtered(ProductParts(Registry & Title) & Exponent(Type) = 1)
+    & (TupleParts & Type -> TupleParts
+        = List(Repeated(Exponent(Type) & Title = "") & (Text -> Type = Type(Type & Exponent = 1)))
+      )
+  )
+
+Title -> LastWord
+  LastWord = Folded(
+    Split(Separator = "." & Text = Title)
+    & LastWord = ""
+    & (LastWord & Text -> LastWord = Text)
+  )
+
+TupleParts = Types

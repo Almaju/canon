@@ -1,0 +1,318 @@
+Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Sleeved & Stem & Typedef from canonc
+Codecs & Derivation & Derivations & Displays & Equalities & RenamedItems & Renames & WebUpdate & Written from derived
+JoinedText & Mark & Texts from written
+SettledText & Statement & Statements from core
+Title from kinds
+
+AllItems = Items
+CodecLocations = Locations
+
+Codecs & FileIndex -> CodecLocations
+  CodecLocations = JsonLocations(FileIndex)
+    when Contains(Contained = "Required" & RequiredNames) = False & Length(Codecs) != 0
+  CodecLocations = JsonLocations(FileIndex) then "canon:required.can"
+    when Contains(Contained = "Required" & RequiredNames) & Length(Codecs) != 0
+  CodecLocations = List() when Length(Codecs) = 0
+  RequiredNames = List(
+    MentionedTitles(
+      Program = Folded(
+        Codecs
+        & Items = List(Item)()
+        & (Derivation & Items -> Items = Items then Items(Derivation))
+      )
+    )
+    & (Title -> Text = Title)
+  )
+
+DeclaringLocation = Text
+DerivationTexts = Text
+
+Derivations & LocationsByName -> LocatedDerivations
+  LocatedDerivations = List(
+    Derivations
+    & (Derivation -> Derivation
+        = Derivation(
+            Derivation
+            & Title = Text(DeclaringLocation(LocationsByName & Title(Derivation)))
+          )
+      )
+  )
+
+Derivations & SourceNames -> WithSourceNames
+  WithSourceNames = List(
+    Derivations
+    & (Derivation -> Derivation
+        = Derivation(Derivation & Items = RenamedItems(Items(Derivation) & Renames = SourceNames))
+      )
+  )
+
+DerivedRound = Text
+
+Displays & Equalities & FileIndex -> HelperLocations
+  HelperLocations = List(
+    (LibrarySources(FileIndex & Title = "Eq") then LibrarySources(FileIndex & Title = "String"))
+    & (SourceFile -> Location = Location(SourceFile))
+  )
+    when Length(Displays) != 0 & Length(Equalities) != 0
+  HelperLocations = List(
+    LibrarySources(FileIndex & Title = "String")
+    & (SourceFile -> Location = Location(SourceFile))
+  )
+    when Length(Displays) != 0 & Length(Equalities) = 0
+  HelperLocations = List() when Length(Displays) = 0 & Length(Equalities) = 0
+  HelperLocations = List(LibrarySources(FileIndex & Title = "Eq") & (SourceFile -> Location = Location(SourceFile)))
+    when Length(Displays) = 0 & Length(Equalities) != 0
+
+EarlierRound = Text
+
+EarlierRound & FileIndex & LoadResult & Locations & Spellings -> NextRound
+  NextRound = ""
+    when HasAskedFile(Locations & LoadResult) | Sheet(Nth = 1 & Sheets(Text = EarlierRound)) = "settled"
+  NextRound = "{Sleeved(Text = "updated")}{
+    Sleeved(Text = JoinedText(Mark = "\n" & Texts = JsonLocations(FileIndex)))
+  }{
+    Sleeved(
+      Text = DerivationTexts(
+        LocatedDerivations(
+          Derivations = List(WebUpdate)
+          & LocationsByName(SourceFiles = Loaded(LoadResult))
+        )
+      )
+    )
+  }{Sleeved(Text = "")}"
+    when HasAskedFile(Locations & LoadResult) = False
+      & Sheet(Nth = 1 & Sheets(Text = EarlierRound)) = ""
+      & WebUpdate(Items = AllItems(SourceFiles = Loaded(LoadResult))) = WebUpdate
+  NextRound = DerivedRound(LoadResult & FileIndex & EarlierRound & Spellings)
+    when HasAskedFile(Locations & LoadResult) = False
+      & Sheet(Nth = 1 & Sheets(Text = EarlierRound)) != ("" | "settled")
+  NextRound = DerivedRound(LoadResult & FileIndex & EarlierRound & Spellings)
+    when HasAskedFile(Locations & LoadResult) = False
+      & Sheet(Nth = 1 & Sheets(Text = EarlierRound)) = ""
+      & WebUpdate(Items = AllItems(SourceFiles = Loaded(LoadResult))) = Nothing
+
+EarlierRound & FileIndex & LoadResult & Spellings -> DerivedRound
+  Codecs = WithSourceNames(
+    SourceNames
+    & Derivations = Filtered(Codecs(Items & Written) & Length(Items(Derivation)) != 0)
+  )
+  DerivedRound = "" when Length(Codecs) = 0 & Length(Displays) = 0 & Length(Equalities) = 0
+  DerivedRound = "{Sleeved(Text = "settled")}{
+    Sleeved(
+      Text = JoinedText(
+        Mark = "\n"
+        & Texts = (Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets(Text = EarlierRound)))
+             then CodecLocations(Codecs & FileIndex)
+             then HelperLocations(FileIndex & Displays & Equalities))
+      )
+    )
+  }{
+    Sleeved(
+      Text = "{Sheet(Nth = 3 & Sheets(Text = EarlierRound))}{
+        DerivationTexts(
+          LocatedDerivations(Derivations = (Equalities then Displays then Codecs) & LocationsByName)
+        )
+      }"
+    )
+  }{
+    Sleeved(
+      Text = JoinedText(
+        Mark = ""
+        & Texts = List(
+            Codecs
+            & (Derivation -> Text
+                = "{Sleeved(Text = DeclaringLocation(LocationsByName & Title(Derivation)))}{
+                    Sleeved(Text = "t6:InJson;f1:7:Encoded;1:7:Reverse;;;")
+                  }"
+              )
+          )
+      )
+    )
+  }"
+    when Length(Codecs) != 0 | Length(Displays) != 0 | Length(Equalities) != 0
+  Displays = WithSourceNames(SourceNames & Derivations = Displays(Items & Written))
+  Equalities = WithSourceNames(SourceNames & Derivations = Equalities(Items & Written))
+  Items = AllItems(SourceFiles = RenamedFiles)
+  LocationsByName = LocationsByName(SourceFiles = RenamedFiles)
+  RenamedFiles = RenamedFiles(LoadResult & Spellings)
+  SourceNames = SourceNames(Spellings)
+  Written = AllItems(SourceFiles = Filtered(RenamedFiles & Origin(Home(SourceFile)) != "canon"))
+
+EarlierRound & SourceFiles -> WithDerivedItems
+  ItemsByLocation = ItemsByLocation(
+    ItemsByLocation = Map(Text & Items)()
+    & Sheets = (Sheets(Text = Sheet(Nth = 3 & Sheets(Text = EarlierRound)))
+         then Sheets(Text = Sheet(Nth = 4 & Sheets(Text = EarlierRound))))
+  )
+  WithDerivedItems = List(
+    SourceFiles
+    & (SourceFile -> SourceFile
+        SourceFile = SourceFile
+          when Value(Key = Text(Location(SourceFile)) & Map = ItemsByLocation) = Nothing
+        SourceFile = WithProgram(Program = (Program(SourceFile) then Value) & SourceFile)
+          when Value(Key = Text(Location(SourceFile)) & Map = ItemsByLocation) = Value
+      )
+  )
+
+FileIndex & Title -> LibrarySources
+  LibrarySources = LibraryFiles(FileIndex & IsBinding = False & Title)
+
+FileIndex -> JsonLocations
+  JsonLocations
+    = "canon:int.can"
+        then "canon:json.can"
+        then "canon:reverse.can"
+        then List(
+               LibrarySources(FileIndex & Title = "Encoded")
+               & (SourceFile -> Location = Location(SourceFile))
+             )
+
+FileRenames = Renames
+HasAskedFile = Bool
+HelperLocations = Locations
+ItemsByLocation = Map(Text & Items)
+
+ItemsByLocation & Sheets -> ItemsByLocation
+  ItemsByLocation = ItemsByLocation when First(Sheets) = Nothing
+  ItemsByLocation = ItemsByLocation(
+    ItemsByLocation = Inserted(
+      Key = Text
+      & Map = ItemsByLocation
+      & Value = (Value then Program(Raw = Sheet(Nth = 2 & Sheets)))
+    )
+    & Sheets = Skipped(Sheets & 2)
+  )
+    when First(Sheets) = Text & Value(Key = Text & Map = ItemsByLocation) = Value
+  ItemsByLocation = ItemsByLocation(
+    ItemsByLocation = Inserted(Key = Text & Map = ItemsByLocation & Value = Program(Raw = Sheet(Nth = 2 & Sheets)))
+    & Sheets = Skipped(Sheets & 2)
+  )
+    when First(Sheets) = Text & Value(Key = Text & Map = ItemsByLocation) = Nothing
+
+JsonLocations = Locations
+LibrarySources = SourceFiles
+
+LoadResult & Locations -> HasAskedFile
+  HasAskedFile = (Length(Filtered(Loaded(LoadResult) & Contains(Contained = Location(SourceFile) & Locations)))
+     != 0)
+
+LoadResult & Spellings -> RenamedFiles
+  RenamedFiles = List(
+    Loaded(LoadResult)
+    & (SourceFile -> SourceFile
+        = WithProgram(
+            Program = RenamedItems(Items = Program(SourceFile) & Renames(RenamesByLocation & SourceFile))
+            & SourceFile
+          )
+      )
+  )
+  RenamesByLocation = RenamesByLocation(Spellings)
+
+LocatedDerivations = Derivations
+
+LocatedDerivations -> DerivationTexts
+  DerivationTexts = JoinedText(
+    Mark = ""
+    & Texts = List(
+        Derivations = LocatedDerivations
+        & (Derivation -> Text
+            = "{Sleeved(Text = Title(Derivation))}{
+                Sleeved(
+                  Text = "{SettledText(Statements = List(Items(Derivation) & (Item -> Statement = Item)))};"
+                )
+              }"
+          )
+      )
+  )
+
+LocationsByName = Map(Text & Text)
+
+LocationsByName & Title -> DeclaringLocation
+  DeclaringLocation = "" when Value(Key = Text(Title) & Map = LocationsByName) = Nothing
+  DeclaringLocation = Value when Value(Key = Text(Title) & Map = LocationsByName) = Value
+
+NextRound = Text
+
+Program & SourceFile -> WithProgram
+  WithProgram = SourceFile(SourceFile & Program)
+
+RenamedFiles = SourceFiles
+RenamesByLocation = Map(Text & Renames)
+
+RenamesByLocation & SourceFile -> Renames
+  Renames = Folded(
+    Keys(FileRenames(RenamesByLocation & Text = Location(SourceFile)))
+    & Renames = FileRenames(RenamesByLocation & Text = "*{HomeId(Home(SourceFile))}")
+    & (Renames & Text -> Renames
+        Renames = Inserted(Key = Text & Map = Renames & Value)
+          when Value(Key = Text & Map = FileRenames(RenamesByLocation & Text = Location(SourceFile)))
+            = Value
+        Renames = Renames
+          when Value(Key = Text & Map = FileRenames(RenamesByLocation & Text = Location(SourceFile)))
+            = Nothing
+      )
+  )
+
+RenamesByLocation & Text -> FileRenames
+  FileRenames = Map(Text & Text)() when Value(Key = Text & Map = RenamesByLocation) = Nothing
+  FileRenames = Value when Value(Key = Text & Map = RenamesByLocation) = Value
+
+SourceFiles -> AllItems
+  AllItems = Folded(
+    SourceFiles
+    & Items = List(Item)()
+    & (Items & SourceFile -> Items = Items then Program(SourceFile))
+  )
+
+SourceFiles -> LocationsByName
+  LocationsByName = Folded(
+    SourceFiles
+    & LocationsByName = Map(Text & Text)()
+    & (LocationsByName & SourceFile -> LocationsByName
+        = Folded(
+            Program(SourceFile)
+            & LocationsByName
+            & (Item & LocationsByName -> LocationsByName
+                LocationsByName = Inserted(
+                  Key = Text(Stem(Named(Type(Typedef))))
+                  & Map = LocationsByName
+                  & Value = Text(Location(SourceFile))
+                )
+                  when Item = Typedef
+                LocationsByName = LocationsByName when Item = (Arrow | Signature)
+              )
+          )
+      )
+  )
+
+SourceNames = Map(Text & Text)
+
+Spellings -> RenamesByLocation
+  RenamesByLocation = Folded(
+    Spellings
+    & RenamesByLocation = Map(Text & Renames)()
+    & (RenamesByLocation & Spelling -> RenamesByLocation
+        = Inserted(
+            Key = Text(Location(Spelling))
+            & Map = RenamesByLocation
+            & Value = Inserted(
+                Key = Text(Title(Spelling))
+                & Map = FileRenames(RenamesByLocation & Text = Location(Spelling))
+                & Value = Text(Spelling)
+              )
+          )
+      )
+  )
+
+Spellings -> SourceNames
+  SourceNames = Folded(
+    Filtered(Spellings & Contains(Text(Spelling) & "."))
+    & SourceNames = Map(Text & Text)()
+    & (SourceNames & Spelling -> SourceNames
+        = Inserted(Key = Text(Spelling) & Map = SourceNames & Value = Text(Title(Spelling)))
+      )
+  )
+
+WithDerivedItems = SourceFiles
+WithProgram = SourceFile
+WithSourceNames = Derivations

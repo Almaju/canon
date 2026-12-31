@@ -1,6 +1,6 @@
 Arguments & Arrow & Body & Expr & Inputs & Items & Number & Operand & Parameters & Stem & Steps & Types from canonc
 Bundle & Embodied & Lead & Leading from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Piped & Worded from core
 Title from kinds
 
@@ -62,7 +62,10 @@ Entrant & Worth -> IsSifted
              & Title = Title(Notion = Leading(Notions(Notion = Worth)))
            )
          & IsBlank(Notion = Leading(Notions = Offshoots))
-         & Joint(Mark = " " & Texts = List(Titles(Notion = Worth) & (Title -> Text = Text(Title)))) = "False True"
+         & JoinedText(
+             Mark = " "
+             & Texts = List(Titles(Notion = Worth) & (Title -> Text = Text(Title)))
+           ) = "False True"
          & Stripe(Notion = Worth) = Forking)
   Offshoots = Skipped(Notions(Notion = Worth) & 1)
 

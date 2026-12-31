@@ -1,6 +1,6 @@
 Arm & Arms & Family & Held & Shape from interfaces
 Cored from core
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Pascal & Title from checked
 
 Arm & Family & StapleNames -> ArmItems | Unbindable
@@ -69,7 +69,8 @@ ItemText = Text
 Shape -> TypeBody | Unbindable
   ArmTitles = List(Arms(Shape) & (Arm -> Text = Pascal(Label(Arm))))
   TypeBody = "Handle" when Family(Shape) = "resource"
-  TypeBody = "Map({Joint(Mark = " & " & Texts = ArmParts(Arms(Shape)))})" when Family(Shape) = "map"
+  TypeBody = "Map({JoinedText(Mark = " & " & Texts = ArmParts(Arms(Shape)))})"
+    when Family(Shape) = "map"
   TypeBody = ChoiceText(WitChoices(Shape))
     when (Family(Shape) = "list" & Length(Arms(Shape)) = 1)
       | Family(Shape)
@@ -83,7 +84,7 @@ Shape -> TypeBody | Unbindable
                 | "stream"
                 | "tuple"
                 | "variant")
-  TypeBody = Joint(Mark = " | " & Texts = ArmTitles) when Family(Shape) = ("enum" | "variant")
+  TypeBody = JoinedText(Mark = " | " & Texts = ArmTitles) when Family(Shape) = ("enum" | "variant")
   TypeBody = TogetherText(PartTexts = ArmParts(Arms(Shape))) when Family(Shape) = "tuple"
   TypeBody = TogetherText(PartTexts = ArmTitles) when Family(Shape) = ("flags" | "record")
   Unbindable = "fixed-length list (not yet supported)"

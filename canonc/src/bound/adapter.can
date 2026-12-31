@@ -1,6 +1,6 @@
 Arguments & Arm & Arrow & Body & Call & Code & Expr & Hexed & Leb & Match & Named & Nth & Number & Operand & Pattern & Patterns & Plain & Printing & Returned & Sleb & Stem & Step & Steps & Type & Types & Unfutured & Variant from canonc
 Arms & FlatWidth & Form & Payloads & Shape & Shapes from interfaces
-Crew & Lineup & Registry from checked
+OrderedTypes & Registry & WitInputs from checked
 Written from bound
 
 Adapter = Arrow & Import
@@ -11,7 +11,6 @@ Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
     Arrow(Arrow & Body = Body(Plan) & Type = Unfutured(Arrow))
     & Import(Address & IsLate(Plan) & TypeCode(Plan))
   )
-  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = Crew(Arrow & Registry))
   Payloads = Payloads(Arms = Taken(Arms(Shape) & 1))
   Plan = Plan(
     HasWideResult = (Length(Filtered(Payloads & FlatWidth(Form = Shape & Shapes) > 1)) != 0)
@@ -25,13 +24,14 @@ Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
         Slots = Slots(
           Arms = Skipped(Arms(Shape) & 1)
           & Shapes
-          & Names = List(Crew & (Type -> Text = Named(Type)))
+          & Names = List(WitInputs & (Type -> Text = Named(Type)))
           & Registry
-          & Types = Crew
+          & Types = WitInputs
         )
       )
     & Type = Unfutured(Arrow)
   )
+  WitInputs = OrderedTypes(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = WitInputs(Arrow & Registry))
 
 AwaitedCall = Expr
 CallBody = Body

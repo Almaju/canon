@@ -1,0 +1,44 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Word from canonc
+
+CallMade = Arguments & Goal
+
+Expr -> CallMade | Nothing
+  CallMade = CallMade(Step) when LastStep(Expr) = Step
+  CallMade = FirstCall(Expr) when LastStep(Expr) = Nothing
+
+Expr -> ExprBefore
+  ExprBefore = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+Expr -> FirstCall | Nothing
+  FirstCall = CallMade(Arguments(Call) & Goal = Title(Type(Call)))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+  Nothing
+    when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Call
+
+Expr -> Lambda | Nothing
+  Lambda = Arrow when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Arrow
+  Nothing when Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+
+Expr -> LastStep | Nothing
+  LastStep = At(Steps(Expr) & Length(Steps(Expr)))
+
+Expr -> WordHeard | Nothing
+  Nothing
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Word
+  WordHeard = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+
+ExprBefore = Expr
+FirstCall = CallMade
+Goal = Text
+Lambda = Arrow
+LastStep = Step
+
+Step -> CallMade | Nothing
+  CallMade = CallMade(Arguments(Call) & Goal = Title(Type(Call))) when Step = Call
+  CallMade = CallMade(Arguments(Method) & Goal = Named(Method)) when Step = Method
+  Nothing when Step = (Field | Match | Try)
+
+WordHeard = Text

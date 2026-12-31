@@ -1,46 +1,40 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & FlatText & Head & JoinedText & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
 Binding & Bindings & Divisors & IsEntry & IsLenient & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
 
-Accepted = Kinds
-Bound = State
-Ceiling = Text
+AnswerKinds = Kinds
 Check = IsTrue & Node
 Checks = List(Check)
 Count = Like & Node & Ranges
 
-Count & Range -> Edged
-  Ceiling = Counting(Amount = High(Range) & Node = Like(Count))
-  Edged = "{Floor} <= {Named} <= {Ceiling}"
+Count & Range -> RangeText
+  HighText = AmountText(Amount = High(Range) & Node = Like(Count))
+  LowText = AmountText(Amount = Low(Range) & Node = Like(Count))
+  Named = FlatText(Node(Count))
+  RangeText = "{LowText} <= {Named} <= {HighText}"
     when High(Range) != Highest() & Low(Range) != High(Range) & Low(Range) != Lowest()
-  Edged = "{Named} <= {Ceiling}" when Low(Range) = Lowest()
-  Edged = "{Named} = {Ceiling}"
+  RangeText = "{Named} <= {HighText}" when Low(Range) = Lowest()
+  RangeText = "{Named} = {HighText}"
     when High(Range) != Highest() & Low(Range) != Lowest() & Low(Range) = High(Range)
-  Edged = "{Named} >= {Floor}" when High(Range) = Highest() & Low(Range) != Lowest()
-  Floor = Counting(Amount = Low(Range) & Node = Like(Count))
-  Named = Flat(Node(Count))
+  RangeText = "{Named} >= {LowText}" when High(Range) = Highest() & Low(Range) != Lowest()
 
-Count -> Enumerated
-  Enumerated = "{Flat(Node(Count))} is another number"
+Count -> CountText
+  CountText = "{FlatText(Node(Count))} is another number"
     when First(Ranges(Count)) = Nothing | Length(Ranges(Count)) != 1
-  Enumerated = Edged(Count & Range) when First(Ranges(Count)) = Range & Length(Ranges(Count)) = 1
+  CountText = RangeText(Count & Range) when First(Ranges(Count)) = Range & Length(Ranges(Count)) = 1
 
-Count -> IsSparing
-  IsSparing = (Length(Filtered(Ranges(Count) & Low(Range) <= 0 <= High(Range))) = 0)
+Count -> IsNeverZero
+  IsNeverZero = (Length(Filtered(Ranges(Count) & Low(Range) <= 0 <= High(Range))) = 0)
 
+CountText = Text
 Counts = List(Count)
-Edged = Text
-Entered = State
-Enumerated = Text
-Floor = Text
-Forgotten = State
-Introduced = State
+HighText = Text
 IsFree = Bool
 
 IsFree & IsLenient -> State
   State = State(
-    Accepted = List()
+    AnswerKinds = List()
     & Checks = List()
     & Counts = List()
     & IsFree
@@ -48,38 +42,37 @@ IsFree & IsLenient -> State
     & Loans = List()
     & Readings = List()
     & Relations = List()
+    & StepTexts = List()
     & Tellings = List()
-    & Touched = List()
-    & Way = List()
     & Wordings = List()
+    & WorldTitles = List()
   )
 
+IsNeverZero = Bool
 IsOne = Bool
-IsSparing = Bool
 IsTrue = Bool
 
-Kind & State & Title -> Bound
-  Bound = Noted(Reading(Expr = Worded(Title = Cored(Title)) & Kind & Title) & State)
+Kind & State & Title -> WithTitle
+  WithTitle = WithReading(Reading(Expr = Worded(Title = Cored(Title)) & Kind & Title) & State)
 
-Lent = State
 Like = Node
 
-Like & Node & Ranges & State -> Narrowed
-  Narrowed = State(
+Like & Node & Ranges & State -> WithRanges
+  WithRanges = State(
     State
     & Counts = (Filtered(Counts(State) & Node(Count) != Node) then Count(Like & Node & Ranges))
   )
 
 Loan = Node & Title
 Loans = List(Loan)
-Narrowed = State
+LowText = Text
 
-Node & State & Title -> Lent
-  Lent = State(State & Loans = (Filtered(Loans(State) & Title(Loan) != Title) then Loan(Node & Title)))
+Node & State & Title -> WithLoan
+  WithLoan = State(State & Loans = (Filtered(Loans(State) & Title(Loan) != Title) then Loan(Node & Title)))
 
-Node & State & Title -> Recalled
-  Recalled = State when Node = Word
-  Recalled = State(
+Node & State & Title -> WithTelling
+  WithTelling = State when Node = Word
+  WithTelling = State(
     State
     & Tellings = (Tellings(State)
          then Telling(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Node))
@@ -89,73 +82,72 @@ Node & State & Title -> Recalled
 Node & State -> Count | Nothing
   Count = First(Filtered(Counts(State) & Node(Count) = Node))
 
-Node & State -> Introduced
-  Introduced = Bound(
-    Kind(Node)
-    & State = Forgotten(State & Title = Title(Head(Node)))
-    & Title = Title(Head(Node))
-  )
-    when Head(Node) != "" & Node != Numbered & Node != Word("Nothing")
-  Introduced = Noted(
+Node & State -> RangesLeft
+  RangesLeft = List(Range(High = Highest() & Low = 0))
+    when Count(Node & State) = Nothing & Head(Node) = "Length"
+  RangesLeft = List(Range(High = Highest() & Low = Lowest()))
+    when Count(Node & State) = Nothing & Head(Node) != "Length"
+  RangesLeft = Ranges(Count) when Count(Node & State) = Count
+
+Node & State -> WithInput
+  WithInput = State when Head(Node) = "" | Node = Word("Nothing")
+  WithInput = WithReading(
     Reading(
       Expr = Parted(Expr = Worded(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")
       & Kind(Node)
       & Title = "{Head(Node)} {Which(Numbered)}"
     )
-    & State = Bound(
+    & State = WithTitle(
         Kind(Node)
-        & State = Forgotten(State & Title = Title(Head(Node)))
+        & State = WithoutTitle(State & Title = Title(Head(Node)))
         & Title = Title(Head(Node))
       )
   )
     when Head(Node) != "" & Node != Word("Nothing") & Node = Numbered
-  Introduced = State when Head(Node) = "" | Node = Word("Nothing")
-
-Node & State -> Remaining
-  Remaining = List(Range(High = Highest() & Low = 0))
-    when Count(Node & State) = Nothing & Head(Node) = "Length"
-  Remaining = List(Range(High = Highest() & Low = Lowest()))
-    when Count(Node & State) = Nothing & Head(Node) != "Length"
-  Remaining = Ranges(Count) when Count(Node & State) = Count
-
-Noted = State
-
-Passage & State -> Entered
-  Entered = State(
-    State = Introduced
-    & Touched = (Touched(Introduced) then List(World(Passage) & (Node -> Title = Title(Head(Node)))))
+  WithInput = WithTitle(
+    Kind(Node)
+    & State = WithoutTitle(State & Title = Title(Head(Node)))
+    & Title = Title(Head(Node))
   )
-  Introduced = Folded(
+    when Head(Node) != "" & Node != Numbered & Node != Word("Nothing")
+
+Passage & State -> WithPassage
+  WithInput = Folded(
     (Inputs(Passage) then World(Passage))
     & State
-    & (Node & State -> State = Introduced(Node & State))
+    & (Node & State -> State = WithInput(Node & State))
+  )
+  WithPassage = State(
+    State = WithInput
+    & WorldTitles = (WorldTitles(WithInput) then List(World(Passage) & (Node -> Title = Title(Head(Node)))))
   )
 
 Passage -> State
-  State = Entered(
+  State = WithPassage(
     Passage
     & State = State(
         State(IsFree = False & IsLenient = False)
-        & Accepted = List(Answers(Passage) & (Node -> Kind = Kind(Node)))
+        & AnswerKinds = List(Answers(Passage) & (Node -> Kind = Kind(Node)))
       )
   )
     when IsEntry(Passage) = False
-  State = Entered(Passage & State = State(IsFree = False & IsLenient = False)) when IsEntry(Passage)
+  State = WithPassage(Passage & State = State(IsFree = False & IsLenient = False))
+    when IsEntry(Passage)
 
+RangeText = Text
+RangesLeft = Ranges
 Reading = Expr & Kind & Title
 
-Reading & State -> Noted
-  Noted = State(State & Readings = (Filtered(Readings(State) & Title(Reading) != Title) then Reading))
+Reading & State -> WithReading
   Title = Title(Reading)
+  WithReading = State(State & Readings = (Filtered(Readings(State) & Title(Reading) != Title) then Reading))
 
 Readings = List(Reading)
-Recalled = State
-Relation = Left & Right & Stance
+Relation = Left & Right & SignCode
 Relations = List(Relation)
-Remaining = Ranges
 
 State
-  = Accepted
+  = AnswerKinds
       & Checks
       & Counts
       & IsFree
@@ -163,16 +155,19 @@ State
       & Loans
       & Readings
       & Relations
+      & StepTexts
       & Tellings
-      & Touched
-      & Way
       & Wordings
+      & WorldTitles
 
-State & Text -> Steered
-  Steered = State(State & Way = (Way(State) then Text))
+State & Text -> WithStep
+  WithStep = State(State & StepTexts = (StepTexts(State) then Text))
 
-State & Title -> Forgotten
-  Forgotten = State(
+State & Title -> Reading | Nothing
+  Reading = First(Filtered(Readings(State) & Title(Reading) = Title))
+
+State & Title -> WithoutTitle
+  WithoutTitle = State(
     State
     & Checks = Filtered(Checks(State) & Contains(Contained = Title & Mentions(Node(Check))) = False)
     & Counts = Filtered(Counts(State) & Contains(Contained = Title & Mentions(Node(Count))) = False)
@@ -194,32 +189,37 @@ State & Title -> Forgotten
     & Wordings = Filtered(Wordings(State) & Contains(Contained = Title & Mentions(Node(Wording))) = False)
   )
 
-State & Title -> Reading | Nothing
-  Reading = First(Filtered(Readings(State) & Title(Reading) = Title))
-
 State -> Scope
   Scope = Scope(
     Bindings = List(Readings(State) & (Reading -> Binding = Binding(Kind(Reading) & Title(Reading))))
-    & Divisors = List(Filtered(Counts(State) & IsSparing(Count)) & (Count -> Node = Node(Count)))
+    & Divisors = List(Filtered(Counts(State) & IsNeverZero(Count)) & (Count -> Node = Node(Count)))
     & IsLenient(State)
     & Notes = List(Tellings(State) & (Telling -> Note = Note(Kind(Telling) & Node(Telling))))
   )
 
-State -> Whence
-  Whence = " when `{
-    Joint(
+State -> WhereText
+  WhereText = " when `{
+    JoinedText(
       Mark = " & "
-      & Texts = (Way(State) then List(Counts(State) & (Count -> Text = Enumerated(Count))))
+      & Texts = (StepTexts(State) then List(Counts(State) & (Count -> Text = CountText(Count))))
     )
   }`"
-    when Length(Counts(State)) != 0 | Length(Way(State)) != 0
-  Whence = "" when Length(Counts(State)) = 0 & Length(Way(State)) = 0
+    when Length(Counts(State)) != 0 | Length(StepTexts(State)) != 0
+  WhereText = "" when Length(Counts(State)) = 0 & Length(StepTexts(State)) = 0
 
-Steered = State
+StepTexts = List(Text)
 Telling = Expr & Kind & Node
 Tellings = List(Telling)
-Touched = List(Title)
-Way = List(Text)
-Whence = Text
+WhereText = Text
+WithInput = State
+WithLoan = State
+WithPassage = State
+WithRanges = State
+WithReading = State
+WithStep = State
+WithTelling = State
+WithTitle = State
+WithoutTitle = State
 Wording = IsOne & Node & Texts
 Wordings = List(Wording)
+WorldTitles = List(Title)

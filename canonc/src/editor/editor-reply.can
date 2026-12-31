@@ -1,9 +1,9 @@
 Nth & Sheet & Sheets from canonc
 
-CursorWord & EditorErrand & OpenText & Sheets & TextBefore -> ReplyResult
-  ReplyResult = "null" when CursorWord = "" & EditorErrand = ("definition" | "hover")
+CursorWord & EditorTask & OpenText & Sheets & TextBefore -> ReplyResult
+  ReplyResult = "null" when CursorWord = "" & EditorTask = ("definition" | "hover")
   ReplyResult = CompletionList(OfferPlace = OfferPlace(TextBefore) & SightRows)
-    when EditorErrand = "completion"
+    when EditorTask = "completion"
   ReplyResult = DefinitionPlace(
     CursorWord
     & FileSheets = Sheets(Text = Sheet(Nth = 5 & Sheets))
@@ -11,14 +11,16 @@ CursorWord & EditorErrand & OpenText & Sheets & TextBefore -> ReplyResult
     & WitPath = Sheet(Nth = 3 & Sheets)
     & WitText = Sheet(Nth = 4 & Sheets)
   )
-    when CursorWord != "" & EditorErrand = "definition"
-  ReplyResult = FormattedEdit(LaidText = Sheet(Nth = 2 & Sheets) & OpenText)
-    when EditorErrand != ("completion" | "definition" | "hover")
+    when CursorWord != "" & EditorTask = "definition"
+  ReplyResult = FormattedEdit(FormattedText = Sheet(Nth = 2 & Sheets) & OpenText)
+    when EditorTask != ("completion" | "definition" | "hover")
   ReplyResult = HoverReply(HoverText = HoverText(CursorWord & SightRows))
-    when CursorWord != "" & EditorErrand = "hover"
+    when CursorWord != "" & EditorTask = "hover"
   SightRows = SightRows(Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets)) & SightRows = List(SightRow)())
 
-EditorErrand & Json & Sheets -> EditorReply
+EditorReply = Text
+
+EditorTask & Json & Sheets -> EditorReply
   CharacterCount = PlainNumber(
     Text = Text(EditorField(Json & KeyPath = ("params" then "position" then "character")))
   )
@@ -27,7 +29,7 @@ EditorErrand & Json & Sheets -> EditorReply
     MessageId(Json)
     & ReplyResult(
         CursorWord(CharacterCount & CursorLine & OpenText)
-        & EditorErrand
+        & EditorTask
         & OpenText
         & Sheets
         & TextBefore(CharacterCount & CursorLine & OpenText)
@@ -35,20 +37,19 @@ EditorErrand & Json & Sheets -> EditorReply
   )
   OpenText = Sheet(Nth = 1 & Sheets)
 
-EditorReply = Text
 FormattedEdit = Text
+FormattedText = Text
+
+FormattedText & OpenText -> FormattedEdit
+  FormattedEdit = "[]" when FormattedText = OpenText
+  FormattedEdit = "[{{\"range\":{{\"start\":{{\"line\":0,\"character\":0}},\"end\":{{\"line\":{
+    Length(Split(Separator = "\n" & Text = OpenText))
+  },\"character\":0}}}},\"newText\":{Encoded(FormattedText)}}}]"
+    when FormattedText != OpenText
+
 HoverReply = Text
 
 HoverText -> HoverReply
   HoverReply = "null" when HoverText = ""
   HoverReply = "{{\"contents\":{{\"kind\":\"markdown\",\"value\":{Encoded(HoverText)}}}}}"
     when HoverText != ""
-
-LaidText = Text
-
-LaidText & OpenText -> FormattedEdit
-  FormattedEdit = "[]" when LaidText = OpenText
-  FormattedEdit = "[{{\"range\":{{\"start\":{{\"line\":0,\"character\":0}},\"end\":{{\"line\":{
-    Length(Split(Separator = "\n" & Text = OpenText))
-  },\"character\":0}}}},\"newText\":{Encoded(LaidText)}}}]"
-    when LaidText != OpenText

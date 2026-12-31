@@ -1,193 +1,216 @@
-Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Head & Inputs & Item & Items & Joint & Law & Laws & Mark & Meaning & Node & Nodes & Outcomes & Passage & Purport & Swaps & Texts & Word & World from written
+Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Head & Inputs & Item & Items & JoinedText & Law & Laws & Mark & Meaning & MeaningNode & Node & Nodes & Outcomes & Passage & Swaps & Texts & Word & World from written
 Binding & Bindings & BoundKind & Divisors & Glossary & Inferred & IsLenient & Kind & KindText & Notes & Scope & Simple & Success & Title from kinds
 IsType & LoweredNode from tables
 Mentions from decision
 Rebuffs from core
 
-Agreement = Passage
-
-Agreement & Errand & IsPledged & Items -> Endorsed | Fault
-  Endorsed = Settlement(
-    IsRisky = True
-    & Items = (Items
-         then Composed(Prose = Relayed(Agreement & Errand & Rebuffs) & Swaps = List())
-         then Item(Passage(Hedged(Agreement & Errand & Rebuffs))))
-  )
-    when Length(Rebuffs) != 0
-  Endorsed = Settlement(IsRisky = IsPledged & Items = (Items then Item(Passage(Agreement))))
-    when Length(Rebuffs) = 0
-  Rebuffs = Rebuffs(Glossary = Versed(Glossary(View(Trip(Enquiry(Errand)))) & Items) & Passage = Agreement)
-
-Agreement & Errand & Rebuffs -> Hedged
-  Hedged = Passage(
-    Agreement
-    & Answers = (Word("Told0At{Nth(Errand)}") then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
-    & Laws = List(
-        Laws(Agreement)
-        & (Law -> Law
-            Law = Law when Fact(Law) != Node(Word("Settled0At{Nth(Errand)}"))
-            Law = Law(Law & Fact = Word("Told0At{Nth(Errand)}"))
-              when Fact(Law) = Node(Word("Settled0At{Nth(Errand)}"))
-          )
-      )
-  )
-
-Agreement & Errand & Rebuffs -> Relayed
-  Asker = "Told0At{Nth(Errand)}()" when Handful = "Nothing"
-  Asker = "Told0At{Nth(Errand)}({Handful})" when Handful != "Nothing"
-  Handful = Joint(Mark = " & " & Texts = List(Inputs(Agreement) & (Node -> Text = Head(Node))))
-  Relayed = Joint(
-    Mark = "\n"
-    & Texts = ("Told0At{Nth(Errand)} = HttpAnswer"
-         then ""
-         then "{Handful} -> Settled0At{Nth(Errand)}{
-                Clauses(Mark = " ! " & Nodes = World(Agreement))
-              }"
-         then "  Settled0At{Nth(Errand)} = HttpRefused(HttpStatus = 500) when {Asker} = ({
-                Joint(Mark = " | " & Texts = List(Rebuffs & (Kind -> Text = KindText(Kind))))
-              })"
-         then "  Settled0At{Nth(Errand)} = Told0At{Nth(Errand)} when {Asker} = Told0At{Nth(Errand)}"
-         then "")
-  )
-
-Amends & Errand & Laws & Outcomes -> Settlement | Fault
-  Drawn = Drawn(
-    Bids = Bids(
-      Laws = Hingings(Laws & View(Trip(Enquiry(Errand))))
-      & Outcomes
-      & Pledges(Gist(Amends))
-      & Stakes(Gist(Amends))
-    )
-    & Bindings(Fitout)
-    & Drawing = Drawing(Items(Fitout) & Lines = List())
-    & Errand
-  )
-  Fitout = Fitout(
-    Glossary(View(Trip(Enquiry(Errand))))
-    & Kit = Kit(Bindings(Purview(View(Trip(Enquiry(Errand))))) & Items = List())
-    & Laws = Novelty
-  )
-  Novelty = Namings(Gist(Amends)) then News(Amends)
-  Settlement = Endorsed(
-    Agreement = Agreement(Errand & Laws = (Effects(Gist(Amends)) then Novelty then Lines(Drawn)))
-    & Errand
-    & IsPledged = (Length(Pledges(Gist(Amends))) != 0)
-    & Items = (Items(Drawn)
-         then Composed(Prose = "Settled0At{Nth(Errand)} = HttpAnswer\n" & Swaps = List()))
-  )
-
-Asker = Text
-
-Bids & Bindings & Drawing & Errand -> Drawn | Fault
-  Dispatched = Dispatched(Bindings & Errand & Items(Drawing) & Outcome(Bid)) when First(Bids) = Bid
-  Drawn = Drawing when First(Bids) = Nothing
-  Drawn = Drawn(
-    Bids = Skipped(Bids & 1)
+AnswerCases & Bindings & CaseDraft & NumberedHandler -> CaseLaws | Fault
+  AnswerValue = AnswerValue(Bindings & NumberedHandler & Items(CaseDraft) & Outcome(AnswerCase))
+    when First(AnswerCases) = AnswerCase
+  CaseLaws = CaseDraft when First(AnswerCases) = Nothing
+  CaseLaws = CaseLaws(
+    AnswerCases = Skipped(AnswerCases & 1)
     & Bindings
-    & Drawing = Drawing(
-        Items(Dispatched)
-        & Lines = (Lines(Drawing)
+    & CaseDraft = CaseDraft(
+        Items(AnswerValue)
+        & Lines = (Lines(CaseDraft)
              then Law(
                     Acts = False
-                    & Condition = Every(Nodes(Bid))
-                    & Fact = Word("Settled0At{Nth(Errand)}")
-                    & Meaning = Node(Dispatched)
+                    & Condition = AllOf(Nodes(AnswerCase))
+                    & Fact = Word("Settled0At{Nth(NumberedHandler)}")
+                    & Meaning = Node(AnswerValue)
                   ))
       )
-    & Errand
+    & NumberedHandler
   )
-    when First(Bids) = Bid
+    when First(AnswerCases) = AnswerCase
 
-Bindings & Title -> Lengthier
-  Lengthier = Bindings then Binding(Kind = Simple(Title) & Title)
+AskedText = Text
+
+Bindings & Title -> WithBinding
+  WithBinding = Bindings then Binding(Kind = Simple(Title) & Title)
     when BoundKind(Bindings & Title) = Nothing
-  Lengthier = Bindings when BoundKind(Bindings & Title) != Nothing
+  WithBinding = Bindings when BoundKind(Bindings & Title) != Nothing
 
-Coining = List(Item)
-Contributed = List(Node)
-Drawing = Items & Lines
-Drawn = Drawing
-Endorsed = Settlement
+CaseDraft = Items & Lines
+CaseLaws = CaseDraft
+CheckedSettlement = Settlement
+DeclaredName = List(Item)
+FilledBindings = ItemBindings
 
-Errand & Laws -> Agreement
-  Agreement = Passage(
-    Answers = List(Word("Settled0At{Nth(Errand)}"))
-    & Bounds = List()
-    & Inputs = Contributed(Titles(View(Trip(Enquiry(Errand)))))
-    & Laws = Voiceful(Laws & Voiced(Laws))
-    & World = List(Outer(Enquiry(Errand)) & (Text -> Node = Word(Text)))
-  )
-
-Fitout = Kit
-
-Glossary & Kit & Laws -> Fitout | Fault
-  Fitout = Fitout(
+Glossary & ItemBindings & Laws -> FilledBindings | Fault
+  FilledBindings = FilledBindings(
     Glossary
-    & Kit = Kit(
-        Bindings = Lengthier(Bindings(Kit) & Title = Title(Head(Node = Fact(Law))))
-        & Items = (Items(Kit)
-             then Coining(
-                    Glossary = Versed(Glossary & Items(Kit))
+    & ItemBindings = ItemBindings(
+        Bindings = WithBinding(Bindings(ItemBindings) & Title = Title(Head(Node = Fact(Law))))
+        & Items = (Items(ItemBindings)
+             then DeclaredName(
+                    Glossary = WithItems(Glossary & Items(ItemBindings))
                     & Law
-                    & Scope = Scope(Bindings(Kit) & Divisors = List() & IsLenient = False & Notes = List())
+                    & Scope = Scope(
+                        Bindings(ItemBindings)
+                        & Divisors = List()
+                        & IsLenient = False
+                        & Notes = List()
+                      )
                   ))
       )
     & Laws = Skipped(Laws & 1)
   )
     when First(Laws) = Law
-  Fitout = Kit when First(Laws) = Nothing
+  FilledBindings = ItemBindings when First(Laws) = Nothing
 
-Glossary & Law & Scope -> Coining | Fault
-  Coining = Composed(
-    Prose = "{Head(Node = Fact(Law))} = {
+Glossary & Law & Scope -> DeclaredName | Fault
+  DeclaredName = List() when IsType(Glossary & Title = Title(Head(Node = Fact(Law))))
+  DeclaredName = ParsedItems(
+    SourceText = "{Head(Node = Fact(Law))} = {
       KindText(
         Kind = Success(
-          Inferred(Glossary & Node = LoweredNode(Glossary & Node = Purport(Law) & Scope) & Scope)
+          Inferred(
+            Glossary
+            & Node = LoweredNode(Glossary & Node = MeaningNode(Law) & Scope)
+            & Scope
+          )
         )
       )
     }\n"
     & Swaps = List()
   )
     when IsType(Glossary & Title = Title(Head(Node = Fact(Law)))) = False
-  Coining = List() when IsType(Glossary & Title = Title(Head(Node = Fact(Law))))
 
-Handful = Text
-Hedged = Passage
-IsPledged = Bool
-IsRisky = Bool
-Kit = Bindings & Items
-
-Law -> Reasoning
-  Reasoning = Node when Condition(Law) = Node
-  Reasoning = Word("") when Condition(Law) = Nothing
-
-Laws & Voiced -> Voiceful
-  Voiceful = Filtered(
-    Laws
-    & (Contains(Contained = Title(Head(Node = Fact(Law))) & Voiced)
-         | StartsWith("New0" & Text = Head(Node = Fact(Law))) = False)
+HandlerLaws & Laws & NumberedHandler & Outcomes -> Settlement | Fault
+  CaseLaws = CaseLaws(
+    AnswerCases = AnswerCases(
+      Laws = TimedStatusLaws(Laws & View(RequestPlan(Handler(NumberedHandler))))
+      & Outcomes
+      & Requirements(LawGroups(HandlerLaws))
+      & PlaceChanges(LawGroups(HandlerLaws))
+    )
+    & Bindings(FilledBindings)
+    & CaseDraft = CaseDraft(Items(FilledBindings) & Lines = List())
+    & NumberedHandler
   )
-
-Laws -> Voiced
-  Voiced = Folded(
-    Laws
-    & List(Title)()
-    & (Law & List(Title) -> List(Title)
-        List = List then Mentions(Node = Purport(Law)) then Mentions(Node = Reasoning(Law))
+  FilledBindings = FilledBindings(
+    Glossary(View(RequestPlan(Handler(NumberedHandler))))
+    & ItemBindings = ItemBindings(
+        Bindings(ViewScope(View(RequestPlan(Handler(NumberedHandler)))))
+        & Items = List()
+      )
+    & Laws = NewLaws
+  )
+  NewLaws = NameLaws(LawGroups(HandlerLaws)) then StoreLaws(HandlerLaws)
+  Settlement = CheckedSettlement(
+    HasRequirements = (Length(Requirements(LawGroups(HandlerLaws))) != 0)
+    & NumberedHandler
+    & Items = (Items(CaseLaws)
+         then ParsedItems(
+                SourceText = "Settled0At{Nth(NumberedHandler)} = HttpAnswer\n"
+                & Swaps = List()
+              ))
+    & SettledPassage = SettledPassage(
+        NumberedHandler
+        & Laws = (Effects(LawGroups(HandlerLaws)) then NewLaws then Lines(CaseLaws))
       )
   )
 
-Lengthier = List(Binding)
+HasRequirements = Bool
+
+HasRequirements & Items & NumberedHandler & SettledPassage -> CheckedSettlement | Fault
+  CheckedSettlement = Settlement(
+    Items = (Items
+       then ParsedItems(
+              SourceText = RefusalSource(SettledPassage & NumberedHandler & Rebuffs)
+              & Swaps = List()
+            )
+       then Item(Passage(RefusingPassage(SettledPassage & NumberedHandler & Rebuffs))))
+    & MayFail = True
+  )
+    when Length(Rebuffs) != 0
+  CheckedSettlement = Settlement(Items = (Items then Item(Passage(SettledPassage))) & MayFail = HasRequirements)
+    when Length(Rebuffs) = 0
+  Rebuffs = Rebuffs(
+    Glossary = WithItems(Glossary(View(RequestPlan(Handler(NumberedHandler)))) & Items)
+    & Passage = SettledPassage
+  )
+
+InputsText = Text
+ItemBindings = Bindings & Items
+
+Laws & MentionedTitles -> UsedLaws
+  UsedLaws = Filtered(
+    Laws
+    & (Contains(Contained = Title(Head(Node = Fact(Law))) & MentionedTitles)
+         | StartsWith("New0" & Text = Head(Node = Fact(Law))) = False)
+  )
+
+Laws & NumberedHandler -> SettledPassage
+  SettledPassage = Passage(
+    Answers = List(Word("Settled0At{Nth(NumberedHandler)}"))
+    & Bounds = List()
+    & Inputs = SortedInputs(Titles(View(RequestPlan(Handler(NumberedHandler)))))
+    & Laws = UsedLaws(Laws & MentionedTitles(Laws))
+    & World = List(OtherWorld(Handler(NumberedHandler)) & (Text -> Node = Word(Text)))
+  )
+
+Laws -> MentionedTitles
+  MentionedTitles = Folded(
+    Laws
+    & List(Title)()
+    & (Law & List(Title) -> List(Title)
+        List = List then Mentions(Node = MeaningNode(Law)) then Mentions(Node = ConditionNode(Law))
+      )
+  )
+
 Lines = List(Law)
-Novelty = List(Law)
-Reasoning = Node
-Relayed = Text
-Settlement = IsRisky & Items
+MayFail = Bool
+MentionedTitles = List(Title)
+NewLaws = List(Law)
 
-Titles -> Contributed
-  Contributed = List(Sorted(List(Titles & (Title -> Text = Title))) & (Text -> Node = Word(Text)))
+NumberedHandler & Rebuffs & SettledPassage -> RefusalSource
+  AskedText = "Told0At{Nth(NumberedHandler)}()" when InputsText = "Nothing"
+  AskedText = "Told0At{Nth(NumberedHandler)}({InputsText})" when InputsText != "Nothing"
+  InputsText = JoinedText(Mark = " & " & Texts = List(Inputs(SettledPassage) & (Node -> Text = Head(Node))))
+  RefusalSource = JoinedText(
+    Mark = "\n"
+    & Texts = ("Told0At{Nth(NumberedHandler)} = HttpAnswer"
+         then ""
+         then "{InputsText} -> Settled0At{Nth(NumberedHandler)}{
+                Clauses(Mark = " ! " & Nodes = World(SettledPassage))
+              }"
+         then "  Settled0At{Nth(NumberedHandler)} = HttpRefused(HttpStatus = 500) when {AskedText} = ({
+                JoinedText(Mark = " | " & Texts = List(Rebuffs & (Kind -> Text = KindText(Kind))))
+              })"
+         then "  Settled0At{Nth(NumberedHandler)} = Told0At{Nth(NumberedHandler)} when {AskedText} = Told0At{
+                Nth(NumberedHandler)
+              }"
+         then "")
+  )
+
+NumberedHandler & Rebuffs & SettledPassage -> RefusingPassage
+  RefusingPassage = Passage(
+    SettledPassage
+    & Answers = (Word("Told0At{Nth(NumberedHandler)}")
+         then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
+    & Laws = List(
+        Laws(SettledPassage)
+        & (Law -> Law
+            Law = Law when Fact(Law) != Node(Word("Settled0At{Nth(NumberedHandler)}"))
+            Law = Law(Law & Fact = Word("Told0At{Nth(NumberedHandler)}"))
+              when Fact(Law) = Node(Word("Settled0At{Nth(NumberedHandler)}"))
+          )
+      )
+  )
+
+RefusalSource = Text
+RefusingPassage = Passage
+SettledPassage = Passage
+Settlement = Items & MayFail
+SortedInputs = List(Node)
+
+Titles -> SortedInputs
+  SortedInputs = List(Sorted(List(Titles & (Title -> Text = Title))) & (Text -> Node = Word(Text)))
     when Length(Titles) != 0
-  Contributed = List(Word("Nothing")) when Length(Titles) = 0
+  SortedInputs = List(Word("Nothing")) when Length(Titles) = 0
 
-Voiced = List(Title)
-Voiceful = List(Law)
+UsedLaws = List(Law)
+WithBinding = List(Binding)

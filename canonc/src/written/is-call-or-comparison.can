@@ -1,0 +1,7 @@
+Node from written
+
+IsCallOrComparison = Bool
+
+Node -> IsCallOrComparison
+  IsCallOrComparison = False when Node != (Called | Comparison)
+  IsCallOrComparison = True when Node = (Called | Comparison)

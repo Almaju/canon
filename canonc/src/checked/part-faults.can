@@ -1,0 +1,264 @@
+Arguments & Expr & Item & Type & Types from canonc
+
+Arguments & MadeTitle & Registry & Title -> PartFaults
+  Given = Given(Arguments & Registry)
+  IsAsked
+    = (IsGiven(Goal = Title & Registry & Title = Given) & Length(Arguments) = 1)
+        | IsBlank(Registry & Title)
+  IsRenamed
+    = (IsRelated(Given & Registry & Title = MadeTitle) & Length(Arguments) = 1 & MadeTitle != Title)
+  PartFaults
+    = WrongCount(Count = Length(Arguments) & Slots(Registry & Title) & Title)
+        then UnplacedParts(
+               Slots(Registry & Title)
+               & IsLoose = True
+               & Registry
+               & TypeTitles = Fillers(Arguments & Slots(Registry & Title) & Registry)
+               & Title
+             )
+    when IsAsked = False & IsRenamed = False & MadeTitle = Title
+  PartFaults = List(Text)() when IsAsked
+  PartFaults = List(Text)() when IsAsked = False & IsRenamed
+  PartFaults = WrongCount(Count = Length(Arguments) & Slots(Registry & Title = MadeTitle) & Title)
+    when IsAsked = False & IsRenamed = False & MadeTitle != Title
+
+Arguments & Registry & Slots -> Fillers
+  Fillers = List(
+    Arguments
+    & (Expr -> Text
+        Text = Goal(CallMade)
+          when CallMade(Expr) = CallMade & Contains(Contained = Goal(CallMade) & Slots)
+        Text = TypeTitle(Expr & Registry)
+          when CallMade(Expr) = CallMade & Contains(Contained = Goal(CallMade) & Slots) = False
+        Text = TypeTitle(Expr & Registry) when CallMade(Expr) = Nothing
+      )
+  )
+
+Arguments & Registry & Title -> PartFaults
+  PartFaults = List(Text)() when First(MadeTitles(Lineage(Registry & Title) & Registry)) = Nothing
+  PartFaults = PartFaults(Arguments & MadeTitle = Text & Registry & Title)
+    when First(MadeTitles(Lineage(Registry & Title) & Registry)) = Text
+
+Contested = List(Text)
+Copies = Types
+
+Count & Slots & Title -> WrongCount
+  WrongCount = List(
+    "a `{Title}` is {Length(Slots)} part(s), `{Linked(Mark = " * " & Texts = Slots)}`: this gives {Count}"
+  )
+    when Count != Length(Slots) & Length(Slots) >= 2
+  WrongCount = List(Text)() when Count = Length(Slots) | Length(Slots) < 2
+
+FilledSeats = PartSeats
+Fillers = List(Text)
+FitLevel = Int
+GivenPart = Turn & TypeTitle
+GivenParts = List(GivenPart)
+
+GivenParts & IsLoose & PartSeats & Registry & Threshold -> FilledSeats
+  FilledSeats = Folded(
+    PartSeats
+    & FilledSeats = List(PartSeat)()
+    & (FilledSeats & PartSeat -> FilledSeats
+        FilledSeats
+          = FilledSeats
+              then PartSeat(
+                     PartSeat
+                     & Turn = SeatedTurn(
+                         GivenParts = Filtered(
+                           GivenParts
+                           & (Contains(
+                                  Contained = Turn(GivenPart)
+                                  & Turns(PartSeats = (PartSeats then FilledSeats))
+                                ) = False
+                                & FitLevel(
+                                    Goal = TypeTitle(GivenPart)
+                                    & IsLoose
+                                    & Registry
+                                    & Title = Part(PartSeat)
+                                  ) = Threshold)
+                         )
+                       )
+                   )
+          when Turn(PartSeat) = 0
+        FilledSeats = FilledSeats then PartSeat when Turn(PartSeat) != 0
+      )
+  )
+
+GivenParts & IsLoose & PartSeats & Registry -> FilledSeats
+  FilledSeats = FilledSeats(
+    GivenParts
+    & IsLoose
+    & Registry
+    & PartSeats = FilledSeats(GivenParts & IsLoose & Registry & PartSeats & Threshold = 2)
+    & Threshold = 1
+  )
+
+GivenParts -> SeatedTurn
+  SeatedTurn = 0 when First(GivenParts) = Nothing
+  SeatedTurn = Turn(GivenPart) when First(GivenParts) = GivenPart
+
+Goal & IsLoose & Registry & Title -> FitLevel
+  FitLevel = 0
+    when ((IsLoose = False & IsRelated(Given = Goal & Registry & Title) = False)
+         | IsNear(Goal & Registry & Title) = False)
+      & Contains(Contained = Title & OwnChoice(Registry & Title = Goal)) = False
+      & Goal != Title
+  FitLevel = 1
+    when (IsLoose | IsRelated(Given = Goal & Registry & Title))
+      & Contains(Contained = Title & OwnChoice(Registry & Title = Goal)) = False
+      & Goal != Title
+      & IsNear(Goal & Registry & Title)
+  FitLevel = 2 when Contains(Contained = Title & OwnChoice(Registry & Title = Goal)) | Goal = Title
+
+Goal & Registry & Slots -> SameNamed
+  SameNamed = Filtered(
+    Taken(Filtered(Slots & Simple(Title = Text) = Simple(Title = Goal)) & 1)
+    & IsSame(Goal & Registry & Title = Text) = False
+  )
+    when Contains(Contained = Goal & Slots) = False
+  SameNamed = List(Text)() when Contains(Contained = Goal & Slots)
+
+Goal & Registry & Title -> IsNear
+  IsNear = (Length(
+     Filtered(
+       (Lineage(Registry & Title = Goal) then OwnChoice(Registry & Title = Goal))
+       & Contains(Contained = Text & (Lineage(Registry & Title) then OwnChoice(Registry & Title)))
+     )
+   ) != 0)
+
+Goal & Registry & Title -> IsSame
+  IsSame
+    = (IsScalar(Title = Root(Registry & Title))
+           & Root(Registry & Title = Goal) = Root(Registry & Title))
+        | Contains(Contained = Title & Lineage(Registry & Title = Goal))
+
+IsAsked = Bool
+IsLoose = Bool
+
+IsLoose & Registry & Slots & Title & TypeTitles -> UnplacedParts
+  IsReady
+    = (Length(Copies(Registry & Title)) = 0
+         & Length(Slots) >= 2
+         & Length(TypeTitles) = Length(Slots))
+  UnplacedParts = List(Text)()
+    when Contains(Contained = "<unknown>" & TypeTitles) & First(WrongNames) = Nothing & IsReady
+  UnplacedParts = List(Text)() when IsReady = False
+  UnplacedParts = Taken(WrongNames & 1) when First(WrongNames) = Text & IsReady
+  UnplacedParts = UnplacedParts(
+    PartSeats = FilledSeats(GivenParts(TypeTitles) & IsLoose & Registry & PartSeats(Slots))
+    & SeatsBackward = FilledSeats(
+        GivenParts = Reversed(GivenParts(TypeTitles))
+        & IsLoose
+        & Registry
+        & PartSeats(Slots)
+      )
+    & Title
+  )
+    when Contains(Contained = "<unknown>" & TypeTitles) = False & First(WrongNames) = Nothing & IsReady
+  WrongNames = Folded(
+    TypeTitles
+    & WrongNames = List(Text)()
+    & (Text & WrongNames -> WrongNames
+        = WrongNames
+            then List(
+                   SameNamed(Slots & Goal = Text & Registry)
+                   & (Part -> Text = "`{Title}` takes a `{Part}`, and this is a `{Text}`")
+                 )
+      )
+  )
+
+IsNear = Bool
+IsReady = Bool
+IsRenamed = Bool
+IsSame = Bool
+
+Lineage & Registry -> MadeTitles
+  MadeTitles = List(Text) when First(Lineage) = Text & Length(Slots(Registry & Title = Text)) >= 2
+  MadeTitles = List(Text)()
+    when First(Lineage) = Text
+      & Length(FullMakings(Goal = Text & Registry)) != 0
+      & Length(Slots(Registry & Title = Text)) < 2
+  MadeTitles = List(Text)() when First(Lineage) = Nothing
+  MadeTitles = MadeTitles(Lineage = Skipped(Lineage & 1) & Registry)
+    when First(Lineage) = Text
+      & Length(FullMakings(Goal = Text & Registry)) = 0
+      & Length(Slots(Registry & Title = Text)) < 2
+
+MadeTitle = Text
+MadeTitles = List(Text)
+Marks = List(Text)
+OwnChoice = List(Text)
+Part = Text
+PartFaults = Claims
+PartSeat = Part & Turn
+PartSeats = List(PartSeat)
+
+PartSeats & SeatsBackward & Title -> UnplacedParts
+  Contested = List(
+    Filtered(
+      PartSeats
+      & Contains(Contained = "{Part(PartSeat)} {Turn(PartSeat)}" & Marks(PartSeats = SeatsBackward))
+          = False
+    )
+    & (PartSeat -> Text = Part(PartSeat))
+  )
+  IsAlreadyIt
+    = (Contains(Contained(Turn = 0) & Turns(PartSeats = SeatsBackward)) = False
+         & Contains(Contained(Turn = 0) & Turns(PartSeats)) = False)
+  UnplacedParts = List(
+    "which is which is not said: `{Title}` takes `{Linked(Mark = "` and `" & Texts = Contested)}`, of one type. Name them ({
+      Linked(Mark = ", " & Texts = List(Contested & (Part -> Text = "`{Part}(…)`")))
+    })"
+  )
+    when IsAlreadyIt & Length(Contested) != 0
+  UnplacedParts = List(
+    Filtered(PartSeats & Turn(PartSeat) = 0)
+    & (PartSeat -> Text = "`{Title}` takes a `{Part(PartSeat)}`, and nothing here is one")
+  )
+    when IsAlreadyIt = False
+  UnplacedParts = List(Text)() when IsAlreadyIt & Length(Contested) = 0
+
+PartSeats -> Marks
+  Marks = List(PartSeats & (PartSeat -> Text = "{Part(PartSeat)} {Turn(PartSeat)}"))
+
+PartSeats -> Turns
+  Turns = List(PartSeats & (PartSeat -> Turn = Turn(PartSeat)))
+
+Registry & Title -> Copies
+  Copies = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  Copies = Multiple(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item
+
+Registry & Title -> OwnChoice
+  OwnChoice = Lineage(Registry & Title = Text)
+    when Value(Key = Title & Map = Choices(Registry)) = Text
+  OwnChoice = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
+
+Registry & Title -> Slots
+  Slots = Repeated(Exponent(Type) & Title(Type)) when First(Copies(Registry & Title)) = Type
+  Slots = Titles(Types = Contents(Registry & Title)) when First(Copies(Registry & Title)) = Nothing
+
+SameNamed = List(Text)
+SeatedTurn = Turn
+SeatsBackward = PartSeats
+Slots = List(Text)
+
+Slots -> PartSeats
+  PartSeats = List(Slots & (Text -> PartSeat = PartSeat(Part = Text & Turn = 0)))
+
+Threshold = Int
+Turn = Int
+Turns = List(Turn)
+
+TypeTitles -> GivenParts
+  GivenParts = Folded(
+    TypeTitles
+    & GivenParts = List(GivenPart)()
+    & (GivenParts & Text -> GivenParts
+        = GivenParts then GivenPart(Turn = Length(GivenParts) + 1 & TypeTitle = Text)
+      )
+  )
+
+UnplacedParts = Claims
+WrongCount = Claims
+WrongNames = Claims

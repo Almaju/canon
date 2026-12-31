@@ -1,20 +1,20 @@
 Arrow & Item & Signature & Type & Typedef & Types & Variants from canonc
 
-Beneath = Text
+BeneathTitle = Text
 
 Declarations & Depth & Title -> Lineage
   Lineage = List(Title) then Lineage(Declarations & Depth = Depth + 1 & Title = Text)
-    when Beneath(Declarations & Title) = Text & Depth < 20
-  Lineage = List(Title) when Beneath(Declarations & Title) = Nothing
-  Lineage = List(Title) when Beneath(Declarations & Title) = Text & Depth >= 20
+    when BeneathTitle(Declarations & Title) = Text & Depth < 20
+  Lineage = List(Title) when BeneathTitle(Declarations & Title) = Nothing
+  Lineage = List(Title) when BeneathTitle(Declarations & Title) = Text & Depth >= 20
 
-Declarations & Title -> Beneath | Nothing
-  Beneath = "String"
+Declarations & Title -> BeneathTitle | Nothing
+  BeneathTitle = "String"
     when Title = ("Html" | "Json") & Value(Key = Title & Map = Declarations) = Nothing
-  Beneath = Spelling(Arrow(Signature))
+  BeneathTitle = Spelling(Arrow(Signature))
     when Item = Signature & Value(Key = Title & Map = Declarations) = Item
-  Beneath = Title(Type)
-    when First(Lone(Item)) = Type
+  BeneathTitle = Title(Type)
+    when First(OnlyPart(Item)) = Type
       & Item = (Arrow | Typedef)
       & Value(Key = Title & Map = Declarations) = Item
 
@@ -33,16 +33,16 @@ Declarations -> Lineages
 
 Depth = Int
 
-Item -> Lone
-  Lone = Filtered(Factors & Exponent(Type) = 1)
+Item -> OnlyPart
+  OnlyPart = Filtered(Factors & Exponent(Type) = 1)
     when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
-  Lone = List(Type)() when Item = (Arrow | Signature)
-  Lone = List(Type)() when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
-  Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
+  OnlyPart = List(Type)() when Item = (Arrow | Signature)
+  OnlyPart = List(Type)() when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
+  OnlyPart = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
 
 Lineage = List(Text)
 Lineages = Map(Text & Lineage)
-Lone = Types
+OnlyPart = Types
 
 Registry & Title -> Lineage
   Lineage = Lineage when Value(Key = Title & Map = Lineages(Registry)) = Lineage

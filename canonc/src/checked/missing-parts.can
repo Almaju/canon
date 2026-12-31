@@ -1,0 +1,154 @@
+Arguments & Arrow & Type from canonc
+
+AskedCall & Slots -> MissingParts
+  MissingParts = UnplacedParts(
+    IsLoose = IsByParts(AskedCall)
+    & Registry(AskedCall)
+    & Title = Goal(AskedCall)
+    & Slots
+    & TypeTitles = Fillers(
+        Arguments = (List(Expr(AskedCall)) then Arguments(AskedCall))
+        & Registry(AskedCall)
+        & Slots
+      )
+  )
+
+AskedCall & Title -> BestFit
+  BestFit = 1
+    when Length(
+      Filtered(
+        Slots(Registry(AskedCall) & Title = Goal(AskedCall))
+        & FitLevel(Goal = Title & IsLoose = True & Registry(AskedCall) & Title = Text) = 2
+      )
+    ) = 0
+  BestFit = 2
+    when Length(
+      Filtered(
+        Slots(Registry(AskedCall) & Title = Goal(AskedCall))
+        & FitLevel(Goal = Title & IsLoose = True & Registry(AskedCall) & Title = Text) = 2
+      )
+    ) != 0
+
+AskedCall & Title -> IsHavingPlace
+  IsHavingPlace = (Length(
+     Filtered(
+       Slots(Registry(AskedCall) & Title = Goal(AskedCall))
+       & IsRelated(Given = Title & Registry(AskedCall) & Title = Text)
+     )
+   ) != 0)
+
+AskedCall & Title -> PossibleParts
+  PossibleParts = Filtered(
+    Slots(Registry(AskedCall) & Title = Goal(AskedCall))
+    & FitLevel(Goal = Title & IsLoose = True & Registry(AskedCall) & Title = Text) = BestFit(AskedCall & Title)
+  )
+    when Title != "<unknown>"
+  PossibleParts = List(Text)() when Title = "<unknown>"
+
+AskedCall -> AskedParts
+  AskedParts = Components(Arrow)
+    when First(OnlyMaking(AskedCall)) = Arrow & IsByParts(AskedCall) = False
+  AskedParts = List(Text)()
+    when First(OnlyMaking(AskedCall)) = Nothing & IsByParts(AskedCall) = False
+  AskedParts = Slots(Registry(AskedCall) & Title = Goal(AskedCall)) when IsByParts(AskedCall)
+
+AskedCall -> IsAllHoused
+  IsAllHoused
+    = (Length(Filtered(GivenTitles(AskedCall) & IsHavingPlace(AskedCall & Title = Text) = False))
+           = 0
+         & Length(GivenTitles(AskedCall)) = Length(Slots(Registry(AskedCall) & Title = Goal(AskedCall))))
+
+AskedCall -> IsAlreadyMade
+  IsAlreadyMade = (Length(
+     Filtered(
+       Lineage(Registry(AskedCall) & Title = Receiver(AskedCall))
+       & Length(
+           Filtered(
+             Taken(TakersOf(Goal(AskedCall) & Registry(AskedCall) & Title = Text) & 1)
+             & Length(Components(Arrow)) = Length(Arguments(AskedCall)) + 1
+           )
+         ) != 0
+     )
+   ) != 0)
+
+AskedCall -> IsByParts
+  IsByParts
+    = ((IsAllHoused(AskedCall) | IsAlreadyMade(AskedCall) = False)
+         & Length(Slots(Registry(AskedCall) & Title = Goal(AskedCall))) >= 2)
+
+AskedCall -> MissingParts
+  MissingParts = Claims(Placement(AskedCall)) when IsMadeAgain(AskedCall) & IsMakingGoal(AskedCall)
+  MissingParts = List(Text)() when IsMakingGoal(AskedCall) = False
+  MissingParts = MissingParts(AskedCall & Slots = AskedParts(AskedCall))
+    when IsMadeAgain(AskedCall) = False & IsMakingGoal(AskedCall)
+
+AskedCall -> OnlyMaking
+  ManyMakings = Filtered(Makings(Registry(AskedCall) & Title = Goal(AskedCall)) & Length(Components(Arrow)) >= 2)
+  OnlyMaking = List(Arrow)()
+    when Length(
+        Filtered(
+          Makings(Registry(AskedCall) & Title = Goal(AskedCall))
+          & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
+        )
+      ) != 0
+      | Length(ManyMakings) != 1
+  OnlyMaking = ManyMakings
+    when Length(
+        Filtered(
+          Makings(Registry(AskedCall) & Title = Goal(AskedCall))
+          & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
+        )
+      ) = 0
+      & Length(ManyMakings) = 1
+
+AskedCall -> Placement
+  Placement = Folded(
+    TypeTitles(Arguments(AskedCall) & Registry(AskedCall))
+    & Placement(Claims = List(Text)() & PlacedTitles = List(Text)())
+    & (Placement & Text -> Placement
+        = WithPart(
+            Placement
+            & MadeTitle = Goal(AskedCall)
+            & PossibleParts = PossibleParts(AskedCall & Title = Text)
+            & Title = Text
+          )
+      )
+  )
+
+AskedParts = List(Text)
+BestFit = FitLevel
+IsAllHoused = Bool
+IsAlreadyMade = Bool
+IsByParts = Bool
+IsHavingPlace = Bool
+
+MadeTitle & Placement & PossibleParts & Title -> WithPart
+  WithPart = Placement when Title = "<unknown>"
+  WithPart = Placement(
+    Placement
+    & Claims = (Claims(Placement)
+         then "which part of the `{MadeTitle}` this `{Title}` is is not said: `{
+                Linked(Mark = "` or `" & Texts = PossibleParts)
+              }`")
+  )
+    when First(PossibleParts) = Text & Length(PossibleParts) > 1 & Title != "<unknown>"
+  WithPart = Placement(Placement & Claims = (Claims(Placement) then "`{Text}` is given twice"))
+    when Contains(Contained = Text & PlacedTitles(Placement))
+      & First(PossibleParts) = Text
+      & Length(PossibleParts) <= 1
+      & Title != "<unknown>"
+  WithPart = Placement(Placement & Claims = (Claims(Placement) then "a `{MadeTitle}` has no `{Title}`"))
+    when First(PossibleParts) = Nothing & Title != "<unknown>"
+  WithPart = Placement(Placement & PlacedTitles = (PlacedTitles(Placement) then PossibleParts))
+    when Contains(Contained = Text & PlacedTitles(Placement)) = False
+      & First(PossibleParts) = Text
+      & Length(PossibleParts) <= 1
+      & Title != "<unknown>"
+
+ManyMakings = Makings
+MissingParts = Claims
+OnlyMaking = Makings
+PlacedTitles = List(Text)
+Placement = Claims & PlacedTitles
+PossibleParts = List(Text)
+WithPart = Placement

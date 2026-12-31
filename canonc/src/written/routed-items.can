@@ -1,0 +1,76 @@
+EntrySource = Text
+NextRoute = Text
+
+NextRoute & RouteNumber & Routing & World -> RouteSource
+  RouteSource = JoinedText(
+    Mark = "\n"
+    & Texts = ("Routed0At{RouteNumber} = HttpAnswer"
+         then ""
+         then "Request & RouteAsked -> Routed0At{RouteNumber}{
+                Clauses(Mark = " ! " & Nodes = World)
+              }"
+         then "  Routed0At{RouteNumber} = {NextRoute} when RouteFits(Route = \"{Route(Routing)}\" & RouteAsked) = False"
+         then "  Routed0At{RouteNumber} = {Reply(Routing)} when RouteFits(Route = \"{
+                Route(Routing)
+              }\" & RouteAsked) = True"
+         then ""
+         then "")
+  )
+
+Rank = Text
+Reply = Text
+RouteNumber = Int
+
+RouteNumber & Routings & World -> RouteSources
+  RouteSources = "" when First(Routings) = Nothing
+  RouteSources = "{RouteSource(RouteNumber & NextRoute(RouteNumber & Routings) & Routing & World)}{
+    RouteSources(RouteNumber = RouteNumber + 1 & Routings = Skipped(Routings & 1) & World)
+  }"
+    when First(Routings) = Routing
+
+RouteNumber & Routings -> NextRoute
+  NextRoute = "HttpRefused(HttpStatus = 404)" when Length(Routings) = 1
+  NextRoute = "Routed0At{RouteNumber + 1}(Request & RouteAsked)" when Length(Routings) != 1
+
+RouteSource = Text
+RouteSources = Text
+RoutedItems = List(Item)
+Routing = Reply & Route
+
+Routing -> Rank
+  Rank = "{
+    Folded(
+      Split(Separator = "/" & Text(Route(Routing)))
+      & ""
+      & (Row & Text -> Text
+          Text = "{Text}0" when Row != "*"
+          Text = "{Text}1" when Row = "*"
+        )
+    )
+  }\u0001{JoinedText(Mark = "\u0001" & Texts = Split(Separator = "/" & Text(Route(Routing))))}"
+
+Routing 1 & Routing 2 -> Order
+  Order = Order(Rank(Routing 1) & Rank(Routing 2))
+
+Routings = List(Routing)
+
+Routings & World -> RoutedItems | Unread
+  RoutedItems = Items(
+    Parsed(
+      Source = "{EntrySource(World)}{RouteSources(RouteNumber = 1 & Routings = Sorted(Routings) & World)}"
+    )
+  )
+    when Length(Routings) != 0
+  RoutedItems = List() when Length(Routings) = 0
+
+World -> EntrySource
+  EntrySource = JoinedText(
+    Mark = "\n"
+    & Texts = ("Request -> Response{Clauses(Mark = " ! " & Nodes = World)}"
+         then "  Response = Response(HttpSent(HttpAnswer = HttpRefused(HttpStatus = 404)))"
+         then "    when Path(Request) = Nothing"
+         then "  Response = Response(HttpSent(HttpAnswer = Routed0At1(Request & RouteAsked = RouteAsked(Method(Request) & Path))))"
+         then "    when Path(Request) = Path"
+         then ""
+         then "")
+  )

@@ -1,27 +1,27 @@
 Item from canonc
 
-Direct = Parts
+DirectParts = Parts
 Parts = List(Text)
 
-Parts & Registry & Sought -> Reached
-  Reached = Folded(
-    Sought
-    & Reached = Parts
-    & (Reached & Text -> Reached
-        Reached = Reached when Contains(Contained = Text & Reached) = True
-        Reached = Reached(Parts = (Reached then Text) & Registry & Sought = Direct(Registry & Title = Text))
-          when Contains(Contained = Text & Reached) = False
+Parts & Registry & PartsSought -> PartsReached
+  PartsReached = Folded(
+    PartsSought
+    & PartsReached = Parts
+    & (PartsReached & Text -> PartsReached
+        PartsReached = PartsReached when Contains(Contained = Text & PartsReached) = True
+        PartsReached = PartsReached(Parts = (PartsReached then Text) & Registry & PartsSought = DirectParts(Registry & Title = Text))
+          when Contains(Contained = Text & PartsReached) = False
       )
   )
 
-Reached = Parts
+PartsReached = Parts
 
-Registry & Title -> Direct
-  Direct = Direct(List(Within(Header(Item & Place = "")) & (Site -> Text = Title(Type(Site)))))
+Registry & Title -> DirectParts
+  DirectParts = DirectParts(List(AllSites(Header(Item & Place = "")) & (Site -> Text = Title(Type(Site)))))
     when Value(Key = Title & Map = Declarations(Registry)) = Item
-  Direct = List(Text)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  DirectParts = List(Text)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
 
 Registry & Title -> Parts
-  Parts = Reached(Parts = List(Text)() & Registry & Sought = Direct(Registry & Title))
+  Parts = PartsReached(Parts = List(Text)() & Registry & PartsSought = DirectParts(Registry & Title))
 
-Sought = List(Text)
+PartsSought = List(Text)

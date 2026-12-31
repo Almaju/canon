@@ -1,0 +1,75 @@
+Item from canonc
+
+Arity & Asked & Letters & Registry & Site -> UnknownTypes
+  IsArityFit = IsArityFit(Arity & Asked & Letters & Registry & Title(Type(Site)))
+  UnknownTypes = List(Fault)() when IsArityFit
+  UnknownTypes = UnknownTypes(
+    List(
+      Fault(
+        Message = "`{Title(Type(Site))}` takes {Arity} between its parentheses, not {Asked}"
+        & Place(Site)
+      )
+    )
+  )
+    when Arity != 0 & Asked != 0 & IsArityFit = False
+  UnknownTypes = UnknownTypes(
+    List(
+      Fault(
+        Message = "what this `{Title(Type(Site))}` is of is not said: write it (`{Title(Type(Site))}<Int>`)"
+        & Place(Site)
+      )
+    )
+  )
+    when Asked = 0 & IsArityFit = False
+  UnknownTypes = UnknownTypes(
+    List(Fault(Message = "`{Title(Type(Site))}` is of no other type" & Place = "{Place(Site)}.1"))
+  )
+    when Arity = 0 & Asked != 0 & IsArityFit = False
+
+Arity & Asked & Letters & Registry & Title -> IsArityFit
+  IsArityFit = (Length(Filtered(Letters(Item) & Contains(Contained = Text & Letters) = False)) = 0)
+    when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Item
+  IsArityFit = Contains(Contained = Title & ("Err" then "None" then "Ok" then "Some"))
+    when Asked != 0 & Asked != Arity
+  IsArityFit = True
+    when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  IsArityFit = True when Asked = Arity
+
+Asked = Int
+
+Header & Registry -> UnknownTypes
+  UnknownTypes = UnknownTypes(Letters(Item(Header)) & Registry & Sites = HeaderSites(Header))
+
+IsArityFit = Bool
+
+Letters & Registry & Site -> UnknownTypes
+  Asked = Length(Types(Type(Site)))
+  UnknownTypes = List(Fault)() when Asked = 0 & Contains(Contained = Title(Type(Site)) & Letters)
+  UnknownTypes = UnknownTypes(
+    List(
+      Fault(
+        Message = "`{Title(Type(Site))}` is not known here{DidYouMean(Registry & Title(Type(Site)))}"
+        & Place(Site)
+      )
+    )
+  )
+    when Arity(Registry & Title(Type(Site))) = Nothing
+      & Contains(Contained = Title(Type(Site)) & Letters) = False
+  UnknownTypes = UnknownTypes(
+    List(Fault(Message = "`{Title(Type(Site))}` is any type: it is of no other" & Place(Site)))
+  )
+    when Asked != 0 & Contains(Contained = Title(Type(Site)) & Letters)
+  UnknownTypes = UnknownTypes(Arity & Asked & Letters & Registry & Site)
+    when Arity(Registry & Title(Type(Site))) = Arity
+      & Contains(Contained = Title(Type(Site)) & Letters) = False
+
+Letters & Registry & Sites -> UnknownTypes
+  UnknownTypes = Folded(
+    AllSites(Sites)
+    & UnknownTypes = List(Fault)()
+    & (Site & UnknownTypes -> UnknownTypes
+        = UnknownTypes then UnknownTypes(Letters & Registry & Site)
+      )
+  )
+
+UnknownTypes = Faults

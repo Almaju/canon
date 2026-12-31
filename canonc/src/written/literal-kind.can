@@ -1,0 +1,39 @@
+Node from written
+
+HasNoHole = Bool
+
+Item -> LiteralKind
+  LiteralKind = "" when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Nothing
+  LiteralKind = "" when First(Laws(Passage)) = Nothing & Item = Passage
+  LiteralKind = "" when Item = (Declared | Example)
+  LiteralKind = LiteralKind(Node)
+    when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Node
+
+Items -> LiteralKind
+  LiteralKind = "" when First(Items) = Nothing | Length(Items) != 1
+  LiteralKind = LiteralKind(Item) when First(Items) = Item & Length(Items) = 1
+
+LiteralKind = Text
+
+Node -> LiteralKind
+  LiteralKind = "" when HasNoHole(Pieces = Datum) = False & Node = Datum
+  LiteralKind = "" when HasNoHole(Pieces = Markup) = False & Node = Markup
+  LiteralKind = "" when Node != (Datum | Markup)
+  LiteralKind = "Html" when HasNoHole(Pieces = Markup) & Node = Markup
+  LiteralKind = "Json" when HasNoHole(Pieces = Datum) & Node = Datum
+
+Pieces -> HasNoHole
+  HasNoHole = (Length(
+     Filtered(
+       Pieces
+       & (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) = 0)
+
+Text -> LiteralKind
+  LiteralKind = "" when Parsed(Source) = Unread
+  LiteralKind = LiteralKind(Items(Parsed)) when Parsed(Source) = Parsed
+  Source = "Nothing -> Probe\n  Probe = {Text}\n"

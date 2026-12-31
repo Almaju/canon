@@ -1,6 +1,6 @@
 Bay & Bays from solved
 Genre from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 ArmLifts = PlanLifts
@@ -123,12 +123,12 @@ ProbeTags & RowMasks & Title -> TagMask
     when "{Text}" != "{Title}" & First(ProbeTags) = Text & First(RowMasks) = RowMask
 
 RowGroups & SearchTask -> ScopeTops
-  ScopeTops = Joint(
+  ScopeTops = JoinedText(
     Mark = ""
     & Texts = List(
         RowGroups
         & (RowGroup -> Text
-            = Joint(
+            = JoinedText(
                 Mark = ""
                 & Texts = List(
                     GroupRows(RowGroup)

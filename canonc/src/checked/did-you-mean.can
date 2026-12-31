@@ -1,0 +1,136 @@
+BestSoFar = List(Guess)
+
+BestSoFar & Guess -> WithBest
+  WithBest = List(Guess) when First(BestSoFar) = Nothing
+  WithBest = List(Nearer(OtherGuess & Guess)) when First(BestSoFar) = OtherGuess
+
+Budget = Int
+
+Budget & Title & WantedText -> Guess
+  Guess = Guess(
+    ExactDrift = LetterDrift(Budget & WantedText & WordHeard = Title)
+    & LooseDrift = LetterDrift(Budget & WantedText = Lowercased(WantedText) & WordHeard = Lowercased(Title))
+    & Title
+  )
+
+Budget & WantedText & WordHeard -> LetterDrift
+  IsMatched = (Substring(From = 1 & Text = WantedText & To = 1) = Substring(From = 1 & Text = WordHeard & To = 1))
+  LetterDrift = 1 when Budget <= 0 & IsMatched = False & WantedText != "" & WordHeard != ""
+  LetterDrift = Length(WantedText) + Length(WordHeard) when WantedText = "" | WordHeard = ""
+  LetterDrift = LetterDrift(
+    Budget
+    & WantedText = TextRest(Text = WantedText)
+    & WordHeard = TextRest(Text = WordHeard)
+  )
+    when IsMatched & WantedText != "" & WordHeard != ""
+  LetterDrift = Minimum(
+    LetterDrift(
+      Budget = Budget - 1
+      & WantedText = TextRest(Text = WantedText)
+      & WordHeard = TextRest(Text = WordHeard)
+    )
+    & Minimum(
+        LetterDrift(Budget = Budget - 1 & WantedText = TextRest(Text = WantedText) & WordHeard)
+        & LetterDrift(Budget = Budget - 1 & WantedText & WordHeard = TextRest(Text = WordHeard))
+      )
+  )
+    + 1
+    when Budget > 0 & IsMatched = False & WantedText != "" & WordHeard != ""
+
+Carriers = List(Text)
+DidYouMean = Text
+ExactDrift = Int
+Guess = ExactDrift & LooseDrift & Title
+
+Guess & OtherGuess -> IsNearer
+  IsNearer = (ExactDrift(Guess) < ExactDrift(OtherGuess))
+    when ExactDrift(Guess) != ExactDrift(OtherGuess)
+  IsNearer = (LooseDrift(Guess) < LooseDrift(OtherGuess))
+    when ExactDrift(Guess) = ExactDrift(OtherGuess) & LooseDrift(Guess) != LooseDrift(OtherGuess)
+  IsNearer = (Title(Guess) < Title(OtherGuess))
+    when ExactDrift(Guess) = ExactDrift(OtherGuess) & LooseDrift(Guess) = LooseDrift(OtherGuess)
+
+Guess & OtherGuess -> Nearer
+  Nearer = Guess when IsNearer(OtherGuess & Guess)
+  Nearer = OtherGuess when IsNearer(OtherGuess & Guess) = False
+
+IsMatched = Bool
+IsNearer = Bool
+IsProper = Bool
+KnownTitles = List(Text)
+
+KnownTitles & PackageLines & Title -> DidYouMean
+  Carriers = Filtered(PackageLines & Contains(Contained = Title & Skipped(Split(Separator = " " & Text) & 2)))
+  DidYouMean = " — did you mean `{Title(Guess)}`?"
+    when First(Carriers) = Nothing & Nearest(KnownTitles & Title) = Guess
+  DidYouMean = " — the package `{PackageName(Text)}` declares it: `canon add https://github.com/Almaju/canon-packages//{
+    PackageName(Text)
+  }@v{PackageVersion(Text)}`"
+    when First(Carriers) = Text & Length(Carriers) <= 1
+  DidYouMean = " — the packages `{
+    Linked(Mark = "`, `" & Texts = List(Carriers & (Text -> Text = PackageName(Text))))
+  }` declare it (https://almaju.github.io/canon-packages/)"
+    when First(Carriers) = Text & Length(Carriers) > 1
+  DidYouMean = "" when First(Carriers) = Nothing & Nearest(KnownTitles & Title) = Nothing
+
+KnownTitles & Title -> Nearest | Nothing
+  Budget = Maximum(1 & Quotient(Length(Title) & 3))
+  Nearest = First(
+    Folded(
+      Filtered(
+        KnownTitles
+        & (IsProper(Text)
+             & Length(Text) <= Length(Title) + Budget
+             & Length(Title) <= Length(Text) + Budget
+             & LetterDrift(Budget & WantedText = Title & WordHeard = Text) <= Budget
+             & Text != Title)
+      )
+      & BestSoFar = List(Guess)()
+      & (BestSoFar & Text -> BestSoFar
+          = WithBest(Guess = Guess(Budget & Title = Text & WantedText = Title) & BestSoFar)
+        )
+    )
+  )
+
+LetterDrift = Int
+LooseDrift = Int
+Nearer = Guess
+Nearest = Guess
+OtherGuess = Guess
+PackageName = Text
+PackageVersion = Text
+
+Registry & Title -> DidYouMean
+  DidYouMean = DidYouMean(KnownTitles(Registry) & PackageLines(Registry) & Title)
+
+Registry -> KnownTitles
+  KnownTitles
+    = Keys(Declarations(Registry))
+        then Keys(Choices(Registry))
+        then LibraryTitles(Registry)
+        then LibraryWords()
+        then Split(
+               Separator = " "
+               & Text = "Bool False Float Future Handle Int List Never Stream String True Unit"
+             )
+
+Text -> IsProper
+  IsProper
+    = (Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1))
+         & Text != ("" | "Err" | "None" | "Ok" | "Option" | "Result" | "Some"))
+
+Text -> PackageName
+  PackageName = "" when First(Split(Separator = " " & Text)) = Nothing
+  PackageName = VersionText when First(Split(Separator = " " & Text)) = VersionText
+
+Text -> PackageVersion
+  PackageVersion = "0.1.0" when At(Split(Separator = " " & Text) & 2) = Nothing
+  PackageVersion = VersionText when At(Split(Separator = " " & Text) & 2) = VersionText
+
+Text -> TextRest
+  TextRest = Substring(Text & From = 2 & To = Length(Text))
+
+TextRest = Text
+VersionText = Text
+WantedText = Text
+WithBest = BestSoFar

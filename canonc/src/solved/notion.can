@@ -1,6 +1,6 @@
 Arguments & Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Inputs & Markup & Match & Method & Number & Operand & Parameters & Pattern & Patterns & Quoted & Returned & Stem & Step & Steps & Template & Type & Types & Variant & Word from canonc
 Built & Fanned & Packed & Parted & Piped & Plain & Worded from core
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 Arguments -> Notions
@@ -121,14 +121,14 @@ Notion -> IsUpheld
 
 Notion -> Pointed
   Pointed = "{Encoded(Quoted)}" when Operand(Expr(Notion)) = Quoted & Stripe(Notion) = Verbatim
-  Pointed = "{Joint(Mark = " " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))} {
+  Pointed = "{JoinedText(Mark = " " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))} {
     Title(Notion)
   }"
     when Int(Text = Title(Notion)) = Int & Stripe(Notion) = Parting
   Pointed = "{Tally(Notion)}" when Stripe(Notion) = Tallying
   Pointed = "{Title(Notion)}" when Stripe(Notion) = Naming
   Pointed = "{Title(Notion)}({
-    Joint(Mark = " & " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))
+    JoinedText(Mark = " & " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))
   })"
     when (Int(Text = Title(Notion)) = MalformedInt & Stripe(Notion) = Parting)
       | Stripe(Notion) = Invoking

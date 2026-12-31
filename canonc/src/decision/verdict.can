@@ -1,34 +1,46 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
 Glossary & Kind & Scope from kinds
 
-All = Verdict
-Along = Verdict
-Blended = Verdict
-Casing = Kind & Node
-Checked = Verdict
+AllVerdict = Verdict
+BothVerdict = Verdict
+CaseQuestion = Kind & Node
+CheckVerdict = Verdict
+DeepestVerdict = Verdict
 Doubt = Node
-Flipped = Verdict
+FirstVerdict = Verdict
 
-Glossary & IsContrary & Nodes & State -> All | Fault
-  All = Blended(Prior & Rest = All(Glossary & IsContrary & Nodes = Skipped(Nodes & 1) & State))
-    when First(Nodes) = Node & Prior != No
-  All = No when First(Nodes) = Node & Prior = No
-  All = Yes when First(Nodes) = Nothing
-  Prior = Leaned(IsContrary & Verdict = Verdict(Glossary & Node & State)) when First(Nodes) = Node
+FirstVerdict & RestVerdict -> BothVerdict
+  BothVerdict = FirstVerdict when FirstVerdict != (No | Yes) & RestVerdict != No
+  BothVerdict = FirstVerdict when FirstVerdict = No
+  BothVerdict = No when FirstVerdict != (No | Yes) & RestVerdict = No
+  BothVerdict = RestVerdict when FirstVerdict = Yes
+
+Glossary & IsContrary & Nodes & State -> AllVerdict | Fault
+  AllVerdict = BothVerdict(
+    FirstVerdict
+    & RestVerdict = AllVerdict(Glossary & IsContrary & Nodes = Skipped(Nodes & 1) & State)
+  )
+    when First(Nodes) = Node & FirstVerdict != No
+  AllVerdict = No when First(Nodes) = Node & FirstVerdict = No
+  AllVerdict = Yes when First(Nodes) = Nothing
+  FirstVerdict = TurnedVerdict(IsContrary & Verdict = Verdict(Glossary & Node & State))
+    when First(Nodes) = Node
 
 Glossary & Node & State -> Verdict | Fault
-  Verdict = All(
+  Verdict = AllVerdict(
     Glossary
     & IsContrary = False
     & Nodes = Readied(ClaimSign = "=" & Nodes = Together & State)
     & State
   )
     when Node = Together
-  Verdict = Along(Glossary & Sides(Comparison) & State & Subject(Comparison)) when Node = Comparison
-  Verdict = Checked(Node & State)
-    when Inward(Glossary & Node & State) = Nothing & Node != (Choice | Comparison | Together)
-  Verdict = Flipped(
-    Verdict = All(
+  Verdict = CheckVerdict(Node & State)
+    when DeepestVerdict(Glossary & Node & State) = Nothing & Node != (Choice | Comparison | Together)
+  Verdict = DeepestVerdict
+    when DeepestVerdict(Glossary & Node & State) = DeepestVerdict
+      & Node != (Choice | Comparison | Together)
+  Verdict = NegatedVerdict(
+    Verdict = AllVerdict(
       Glossary
       & IsContrary = True
       & Nodes = Readied(ClaimSign = "!=" & Nodes = Choice & State)
@@ -36,66 +48,59 @@ Glossary & Node & State -> Verdict | Fault
     )
   )
     when Node = Choice
-  Verdict = Inward
-    when Inward(Glossary & Node & State) = Inward & Node != (Choice | Comparison | Together)
+  Verdict = SidesVerdict(Glossary & Sides(Comparison) & State & Subject(Comparison))
+    when Node = Comparison
 
-Glossary & Sides & State & Subject -> Along | Fault
-  Along = Blended(
-    Prior
-    & Rest = Along(Glossary & Sides = Skipped(Sides & 1) & State & Subject = Node(Side))
+Glossary & Sides & State & Subject -> SidesVerdict | Fault
+  FirstVerdict = ComparedVerdict(Glossary & Subject & Operator(Side) & ComparedTo = Node(Side) & State)
+  SidesVerdict = BothVerdict(
+    FirstVerdict
+    & RestVerdict = SidesVerdict(Glossary & Sides = Skipped(Sides & 1) & State & Subject = Node(Side))
   )
-    when First(Sides) = Side & Prior != No
-  Along = No when First(Sides) = Side & Prior = No
-  Along = Yes when First(Sides) = Nothing
-  Prior = Compared(Glossary & Subject & Operator(Side) & Object = Node(Side) & State)
+    when First(Sides) = Side & FirstVerdict != No
+  SidesVerdict = No when First(Sides) = Side & FirstVerdict = No
+  SidesVerdict = Yes when First(Sides) = Nothing
 
-Inward = Verdict
 IsContrary = Bool
 
-IsContrary & Verdict -> Leaned
-  Leaned = Flipped(Verdict) when IsContrary
-  Leaned = Verdict when IsContrary = False
+IsContrary & Verdict -> TurnedVerdict
+  TurnedVerdict = NegatedVerdict(Verdict) when IsContrary
+  TurnedVerdict = Verdict when IsContrary = False
 
-IsTrue -> Settled
-  Settled = No when IsTrue = False
-  Settled = Yes when IsTrue
+IsTrue -> TruthOf
+  TruthOf = No when IsTrue = False
+  TruthOf = Yes when IsTrue
 
-Leaned = Verdict
+NegatedVerdict = Verdict
 
 Node & State -> Check | Nothing
   Check = First(Filtered(Checks(State) & Node(Check) = Node))
 
-Node & State -> Checked
-  Checked = Doubt(Node) when Check(Node & State) = Nothing
-  Checked = Settled(IsTrue(Check)) when Check(Node & State) = Check
+Node & State -> CheckVerdict
+  CheckVerdict = Doubt(Node) when Check(Node & State) = Nothing
+  CheckVerdict = TruthOf(IsTrue(Check)) when Check(Node & State) = Check
 
 Node & State -> Telling | Nothing
   Telling = First(Filtered(Tellings(State) & Node(Telling) = Node))
 
-Nodes & State -> Untelling
-  Untelling = Scope(
+Nodes & State -> ScopeBefore
+  ScopeBefore = Scope(
     State = State(
       State
       & Tellings = Filtered(Tellings(State) & Contains(Contained = Node(Telling) & Nodes) = False)
     )
   )
 
-Prior = Verdict
+RangeQuestion = Like & Node & SignCode
+RestVerdict = Verdict
+ScopeBefore = Scope
+SidesVerdict = Verdict
+TextQuestion = Node
+TruthOf = Verdict
+TurnedVerdict = Verdict
+Verdict = CaseQuestion | Doubt | No | RangeQuestion | Relation | TextQuestion | Yes
 
-Prior & Rest -> Blended
-  Blended = No when Prior != (No | Yes) & Rest = No
-  Blended = Prior when Prior != (No | Yes) & Rest != No
-  Blended = Prior when Prior = No
-  Blended = Rest when Prior = Yes
-
-Reciting = Node
-Rest = Verdict
-Settled = Verdict
-Sizing = Like & Node & Stance
-Untelling = Scope
-Verdict = Casing | Doubt | No | Reciting | Relation | Sizing | Yes
-
-Verdict -> Flipped
-  Flipped = No when Verdict = Yes
-  Flipped = Verdict when Verdict != (No | Yes)
-  Flipped = Yes when Verdict = No
+Verdict -> NegatedVerdict
+  NegatedVerdict = No when Verdict = Yes
+  NegatedVerdict = Verdict when Verdict != (No | Yes)
+  NegatedVerdict = Yes when Verdict = No

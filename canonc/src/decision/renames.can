@@ -1,59 +1,64 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Table & Together & Whole & Word from written
 Chain & Glossary & Inferred & Kind & Kinds & Scope & Simple & Title from kinds
 
-Casts & Glossary & Kind & Node & State -> Renames
-  Lineage = Lineage(Glossary & Kind = Inferred(Glossary & Node & Scope(State))) then Kind
-  Renames = Filtered(
-    Unrepeated(Titles = Sorted(Renamings(Casts & Node)))
-    & IsRename(Glossary & Kind & Lineage & Title)
-  )
-
-Casts & Node -> Renamings
-  Pivotal = Node
-  Renamings = Folded(
-    Utterances(Casts)
-    & List(Title)()
-    & (List(Title) & Node -> List(Title)
-        List = List then Paired(Node & Pivotal)
-      )
-  )
-
-Casts -> Utterances
-  Utterances = Folded(
-    Casts
-    & List(Node)()
-    & (Cased & List(Node) -> List(Node)
-        List = List then Nested(Nodes = Stating(Meaning = Condition(Law(Cased))))
-      )
-  )
-
-Glossary & Kind & Lineage & Title -> IsRename
+AllCases & Glossary & Kind & Title -> IsRename
   IsRename
-    = ((IsAmong(Kinds = Chain(Glossary & Kind = Own) & Quarry = Kind)
+    = ((IsOneOf(Kinds = Chain(Glossary & Kind = OwnKind) & SoughtKind = Kind)
             | Length(Filtered(Chain(Glossary & Kind) & (Kind = Simple(Title)))) != 0)
-         & IsAmong(Kinds = Lineage & Quarry = Own) = False
+         & IsOneOf(Kinds = AllCases & SoughtKind = OwnKind) = False
          & Title != "False"
          & Title != "True")
-  Own = Simple(Title)
+  OwnKind = Simple(Title)
+
+ComparedNode = Node
+
+ComparedNode & Node -> SideTitles
+  SideTitles = FirstLabels(Sides(Comparison))
+    when Node = Comparison & Subject(Comparison) = Node(ComparedNode)
+  SideTitles = List() when Node != Comparison
+  SideTitles = List() when Node = Comparison & Subject(Comparison) != Node(ComparedNode)
+
+ConditionNodes = List(Node)
+ConditionTitles = List(Title)
+FirstLabels = List(Title)
+
+Glossary & Kind & Node & RoledLaws & State -> Renames
+  AllCases = AllCases(Glossary & Kind = Inferred(Glossary & Node & Scope(State))) then Kind
+  Renames = Filtered(
+    Unrepeated(Titles = Sorted(ConditionTitles(RoledLaws & Node)))
+    & IsRename(Glossary & Kind & AllCases & Title)
+  )
 
 IsRename = Bool
-Labels = List(Title)
 
-Node & Pivotal -> Paired
-  Paired = Labels(Sides(Comparison)) when Node = Comparison & Subject(Comparison) = Node(Pivotal)
-  Paired = List() when Node != Comparison
-  Paired = List() when Node = Comparison & Subject(Comparison) != Node(Pivotal)
+Node & RoledLaws -> ConditionTitles
+  ComparedNode = Node
+  ConditionTitles = Folded(
+    ConditionNodes(RoledLaws)
+    & List(Title)()
+    & (List(Title) & Node -> List(Title)
+        List = List then SideTitles(Node & ComparedNode)
+      )
+  )
 
-Own = Kind
-Paired = List(Title)
-Pivotal = Node
+OwnKind = Kind
 Renames = List(Title)
-Renamings = List(Title)
 
-Sides -> Labels
-  Labels = List() when First(Sides) = Nothing
-  Labels = List() when First(Sides) = Side & Node(Side) != Word
-  Labels = List(Title(Word)) when First(Sides) = Side & Node(Side) = Word
+RoledLaws -> ConditionNodes
+  ConditionNodes = Folded(
+    RoledLaws
+    & List(Node)()
+    & (List(Node) & RoledLaw -> List(Node)
+        List = List then Nested(Nodes = MeaningNodes(Meaning = Condition(Law(RoledLaw))))
+      )
+  )
+
+SideTitles = List(Title)
+
+Sides -> FirstLabels
+  FirstLabels = List() when First(Sides) = Nothing
+  FirstLabels = List() when First(Sides) = Side & Node(Side) != Word
+  FirstLabels = List(Title(Word)) when First(Sides) = Side & Node(Side) = Word
 
 Titles = List(Title)
 
@@ -68,4 +73,3 @@ Titles -> Unrepeated
   )
 
 Unrepeated = List(Title)
-Utterances = List(Node)

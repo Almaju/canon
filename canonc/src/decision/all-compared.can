@@ -1,0 +1,65 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Law & Laws & Markup & Measure & Moment & Node & Numbered & Operator & Passage & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
+
+AllCompared = List(Node)
+ChoiceNodes = List(Node)
+ComparedNodes = List(Node)
+
+Condition & SoughtNode -> ConditionCompared
+  ConditionCompared = ComparedNodes(Node & SoughtNode) when Condition = Node
+  ConditionCompared = List() when Condition = Nothing
+
+ConditionCompared = List(Node)
+
+Laws & Node -> AllCompared
+  AllCompared = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then ConditionCompared(Condition(Law) & SoughtNode = Node)
+      )
+  )
+
+Node & SoughtNode -> ComparedNodes
+  ComparedNodes = Folded(
+    Choice
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then ComparedNodes(Node & SoughtNode)
+      )
+  )
+    when Node = Choice
+  ComparedNodes = Folded(
+    Together
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then ComparedNodes(Node & SoughtNode)
+      )
+  )
+    when Node = Together
+  ComparedNodes = List() when Node != (Choice | Comparison | Together)
+  ComparedNodes = SidesCompared(Sides(Comparison) & SoughtNode & Subject(Comparison))
+    when Node = Comparison
+
+Node -> ChoiceNodes
+  ChoiceNodes = Choice when Node = Choice
+  ChoiceNodes = List(Node) when Node != Choice
+
+Sides & SoughtNode & Subject -> SidesCompared
+  SidesCompared
+    = ChoiceNodes(Node = Subject)
+        then ChoiceNodes(Node(Side))
+        then SidesCompared(Sides = Skipped(Sides & 1) & SoughtNode & Subject = Node(Side))
+    when (Node(Side) = Node(SoughtNode) | Subject = Node(SoughtNode))
+      & First(Sides) = Side
+      & Operator(Side) = ("!=" | "=")
+  SidesCompared
+    = ComparedNodes(Node = Subject & SoughtNode)
+        then ComparedNodes(Node(Side) & SoughtNode)
+        then SidesCompared(Sides = Skipped(Sides & 1) & SoughtNode & Subject = Node(Side))
+    when ((Node(Side) != Node(SoughtNode) & Subject != Node(SoughtNode))
+         | Operator(Side) != ("!=" | "="))
+      & First(Sides) = Side
+  SidesCompared = List() when First(Sides) = Nothing
+
+SidesCompared = List(Node)
+SoughtNode = Node

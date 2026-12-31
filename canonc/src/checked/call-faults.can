@@ -1,0 +1,289 @@
+Arrow & Expr & Item & Signature & Type & Typedef & Types from canonc
+
+AppliedArrows = List(Arrow)
+
+AskedCall & CallKind & Registry & Scope & Spot -> RequestFaults
+  RequestFaults
+    = ToldFaults(
+          Claims = (NoStreamGiven(AskedCall)
+             then WrongCall(AskedCall & CallKind & Scope)
+             then WrongDelivery(AskedCall & CallKind))
+          & Spot
+        )
+        then UnlessNested(
+               AskedCall
+               & Claims = DoubtfulClaims(AskedCall & CallKind & Scope)
+               & Registry
+               & Scope
+               & Spot
+             )
+
+AskedCall & CallKind & Scope -> DoubtfulClaims
+  DoubtfulClaims = CantBecome(AskedCall) when CallKind = "known"
+  DoubtfulClaims = List(Text)()
+    when CallKind = "applied" & Contains(Contained = Goal(AskedCall) & Names(Scope)) = False
+  DoubtfulClaims = List(Text)() when CallKind != ("applied" | "known" | "missed")
+  DoubtfulClaims = List(Text)() when CallKind = "missed" & Receiver(AskedCall) != "<unknown>"
+  DoubtfulClaims = NotGiven(AskedCall) when CallKind = "missed" & Receiver(AskedCall) = "<unknown>"
+  DoubtfulClaims = WrongInputs(AskedCall)
+    when CallKind = "applied" & Contains(Contained = Goal(AskedCall) & Names(Scope))
+
+AskedCall & CallKind & Scope -> WrongCall
+  WrongCall = List(
+    "`{Goal(AskedCall)}` is a function type: only an input of that type, in scope as `{
+      Goal(AskedCall)
+    }`, can be applied"
+  )
+    when CallKind = "applied" & Contains(Contained = Goal(AskedCall) & Names(Scope)) = False
+  WrongCall = List("nothing gives a `{Receiver(AskedCall)}` from these") when CallKind = "returned"
+  WrongCall = List(Text)()
+    when CallKind = "applied" & Contains(Contained = Goal(AskedCall) & Names(Scope))
+  WrongCall = List(Text)() when CallKind = "missed" & Receiver(AskedCall) = "<unknown>"
+  WrongCall = MixedCases(AskedCall) when CallKind = "paired"
+  WrongCall = NotGiven(AskedCall) when CallKind = "missed" & Receiver(AskedCall) != "<unknown>"
+  WrongCall = WrongPartCount(AskedCall) then LibraryFaults(AskedCall) when CallKind = "known"
+  WrongCall = WrongSend(Arguments(AskedCall) & Goal(AskedCall) & Registry(AskedCall))
+    when CallKind != ("applied" | "known" | "missed" | "paired" | "returned")
+
+AskedCall & CallKind -> WrongDelivery
+  WrongDelivery
+    = WrongInputOrder(AskedCall)
+        then NotAlone(AskedCall)
+        then WrongMaking(AskedCall)
+        then MissingParts(AskedCall)
+    when CallKind = ("known" | "missed")
+  WrongDelivery = List(Text)() when CallKind != ("known" | "missed")
+
+AskedCall & Claims & Registry & Scope & Spot -> UnlessNested
+  UnlessNested = List(Fault)()
+    when Length(Claims) != 0
+      & Length(SpotFaults(Registry & Scope & Spot = Spot(Spot & Expr(AskedCall)))) != 0
+  UnlessNested = List(Fault)() when Length(Claims) = 0
+  UnlessNested = ToldFaults(Claims & Spot)
+    when Length(Claims) != 0
+      & Length(SpotFaults(Registry & Scope & Spot = Spot(Spot & Expr(AskedCall)))) = 0
+
+AskedCall & Expr -> Optional
+  Optional = Filtered(StartTitles(Expr) & IsChosen(Choices(Registry(AskedCall)) & Title = Text))
+
+AskedCall & Registry & Scope & Spot -> RequestFaults
+  RequestFaults = RequestFaults(AskedCall & CallKind(AskedCall) & Registry & Scope & Spot)
+
+AskedCall & Title -> OtherCases
+  OtherCases = List(
+    Filtered(
+      Skipped(ComparedCases(AskedCall) & 1)
+      & (Owner(AskedCall & Title = Text) = Owner(AskedCall & Title) & Text != Title)
+    )
+    & (Text -> Text
+        = "`{Title}` and `{Text}` are two cases of `{Owner(AskedCall & Title)}`: write `{
+            Owner(AskedCall & Title)
+          }(…)` around the first"
+      )
+  )
+
+AskedCall & Title -> Owner
+  Owner = "" when Value(Key = Title & Map = Choices(Registry(AskedCall))) = Nothing
+  Owner = Text when Value(Key = Title & Map = Choices(Registry(AskedCall))) = Text
+
+AskedCall -> AppliedArrows
+  AppliedArrows = List(Arrow(Signature))
+    when Contains(Contained = Goal(AskedCall) & WordsSaid(Arguments(AskedCall))) = False
+      & Item = Signature
+      & Length(Lambdas(Arguments(AskedCall))) = 0
+      & Value(Key = Goal(AskedCall) & Map = Declarations(Registry(AskedCall))) = Item
+  AppliedArrows = List(Arrow)()
+    when (Contains(Contained = Goal(AskedCall) & WordsSaid(Arguments(AskedCall)))
+         | Length(Lambdas(Arguments(AskedCall))) != 0)
+      & Item = Signature
+      & Value(Key = Goal(AskedCall) & Map = Declarations(Registry(AskedCall))) = Item
+  AppliedArrows = List(Arrow)()
+    when Item = (Arrow | Typedef)
+      & Value(Key = Goal(AskedCall) & Map = Declarations(Registry(AskedCall))) = Item
+  AppliedArrows = List(Arrow)()
+    when Value(Key = Goal(AskedCall) & Map = Declarations(Registry(AskedCall))) = Nothing
+
+AskedCall -> CallKind
+  CallKind = "applied" when Length(AppliedArrows(AskedCall)) != 0
+  CallKind = "known"
+    when IsKnown(AskedCall)
+      & IsReturning(AskedCall) = False
+      & IsSending = False
+      & Length(AppliedArrows(AskedCall)) = 0
+      & Length(MixedCases(AskedCall)) = 0
+  CallKind = "missed"
+    when IsKnown(AskedCall) = False
+      & IsReturning(AskedCall) = False
+      & IsSending = False
+      & Length(AppliedArrows(AskedCall)) = 0
+      & Length(MixedCases(AskedCall)) = 0
+  CallKind = "paired"
+    when IsSending = False & Length(AppliedArrows(AskedCall)) = 0 & Length(MixedCases(AskedCall)) != 0
+  CallKind = "returned"
+    when IsReturning(AskedCall)
+      & IsSending = False
+      & Length(AppliedArrows(AskedCall)) = 0
+      & Length(MixedCases(AskedCall)) = 0
+  CallKind = "sent" when IsSending & Length(AppliedArrows(AskedCall)) = 0
+  IsSending = (Length(
+     CommandMakings(
+       Goal(AskedCall)
+       & Lineage(Registry(AskedCall) & Title = Receiver(AskedCall))
+       & Registry(AskedCall)
+     )
+   ) != 0)
+
+AskedCall -> CommandInputs
+  CommandInputs = List(
+    Filtered(
+      Keys(Map = Makers(Registry(AskedCall)))
+      & Test = (Key(Text) -> Bool
+          = (Length(
+                 Filtered(
+                   Makings(Registry(AskedCall) & Title = Key)
+                   & Title(Type = Made(Arrow)) = Goal(AskedCall)
+                 )
+               ) != 0
+               & Substring(From = 1 & Text = Key & To = 3) = "-> ")
+        )
+    )
+    & (Key(Text) -> Text = Substring(From = 4 & Text = Key & To = Length(Key)))
+  )
+
+AskedCall -> Commands
+  Commands = Folded(
+    Filtered(Arguments(AskedCall) & Lambda(Expr) = Nothing)
+    & Commands = List(Text)()
+    & (Commands & Expr -> Commands
+        = Commands
+            then Filtered(
+                   CommandInputs(AskedCall)
+                   & (IsRelated(
+                          Given = TypeTitle(Expr & Registry(AskedCall))
+                          & Registry(AskedCall)
+                          & Title = Text
+                        )
+                        | TypeTitle(Expr & Registry(AskedCall)) = "<unknown>")
+                 )
+      )
+  )
+
+AskedCall -> ComparedCases
+  ComparedCases = List(Text)()
+    when First(Arguments(AskedCall)) = Nothing
+      & Goal(AskedCall) = ("Eq" | "Ne")
+      & Length(Arguments(AskedCall)) = 1
+  ComparedCases = List(Text)()
+    when Goal(AskedCall) != ("Eq" | "Ne") | Length(Arguments(AskedCall)) != 1
+  ComparedCases = Optional(AskedCall & Expr = Expr(AskedCall)) then Optional(AskedCall & Expr)
+    when First(Arguments(AskedCall)) = Expr
+      & Goal(AskedCall) = ("Eq" | "Ne")
+      & Length(Arguments(AskedCall)) = 1
+
+AskedCall -> IsReturning
+  IsReturning = (Length(Commands(AskedCall)) != 0)
+    when Contains(
+        Contained = Goal(AskedCall)
+        & Lineage(Registry(AskedCall) & Title = Receiver(AskedCall))
+      )
+      & Length(Arguments(AskedCall)) != 0
+  IsReturning = False
+    when Contains(
+        Contained = Goal(AskedCall)
+        & Lineage(Registry(AskedCall) & Title = Receiver(AskedCall))
+      ) = False
+      | Length(Arguments(AskedCall)) = 0
+
+AskedCall -> IsStreamGiven
+  IsStreamGiven
+    = (Contains(
+           Contained = Given(Arguments(AskedCall) & Registry(AskedCall))
+           & Capabilities(Registry(AskedCall))
+         )
+         & Simple(Title = Given(Arguments(AskedCall) & Registry(AskedCall))) = StreamTitle(Goal(AskedCall)))
+
+AskedCall -> MixedCases
+  MixedCases = List(
+    Filtered(
+      Taken(ComparedCases(AskedCall) & 1)
+      & Length(OtherCases(AskedCall & Title = Text)) != 0
+    )
+    & (Text -> Text = Linked(Mark = "" & Texts = OtherCases(AskedCall & Title = Text)))
+  )
+
+AskedCall -> NoStreamGiven
+  NoStreamGiven = List(
+    "`{Goal(AskedCall)}` writes through its stream's capability: `-> {Goal(AskedCall)}({
+      StreamTitle(Goal(AskedCall))
+    })`"
+  )
+    when Goal(AskedCall) = ("Eprint" | "Print") & IsStreamGiven(AskedCall) = False
+  NoStreamGiven = List(Text)()
+    when Goal(AskedCall) = ("Eprint" | "Print") & IsStreamGiven(AskedCall)
+  NoStreamGiven = List(Text)() when Goal(AskedCall) != ("Eprint" | "Print")
+
+AskedCall -> WrongInputs
+  WrongInputs = List(
+    Filtered(
+      AppliedArrows(AskedCall)
+      & (IsFitting(GivenTitles(AskedCall) & Registry(AskedCall) & Types = Inputs(Arrow)) = False
+           | Length(Inputs(Arrow)) != Length(GivenTitles(AskedCall)))
+    )
+    & (Arrow -> Text
+        = "`{Goal(AskedCall)}` takes a `{
+            Linked(Mark = " * " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))
+          }`, not a `{Linked(Mark = " * " & Texts = GivenTitles(AskedCall))}`"
+      )
+  )
+
+CallFaults = Faults
+CallKind = Text
+CommandInputs = List(Text)
+Commands = List(Text)
+ComparedCases = List(Text)
+DoubtfulClaims = Claims
+
+Given & Registry & Type -> IsFilling
+  IsFilling
+    = ((Contains(Contained = Title(Type) & Lineage(Registry & Title = Given))
+            & Length(Types(Type)) != 0)
+         | Given = "<unknown>"
+         | IsRelated(Given & Registry & Title = Spelling(Type)))
+
+GivenTitles & Registry & Types -> IsFitting
+  IsFitting = False
+    when First(GivenTitles) = Text
+      & First(Types) = Type
+      & IsFilling(Given = Text & Registry & Type) = False
+  IsFitting = IsFitting(GivenTitles = Skipped(GivenTitles & 1) & Registry & Types = Skipped(Types & 1))
+    when First(GivenTitles) = Text & First(Types) = Type & IsFilling(Given = Text & Registry & Type)
+  IsFitting = True when First(GivenTitles) = Nothing & First(Types) = Type
+  IsFitting = True when First(Types) = Nothing
+
+IsFilling = Bool
+IsFitting = Bool
+IsReturning = Bool
+IsSending = Bool
+IsStreamGiven = Bool
+MixedCases = Claims
+NoStreamGiven = Claims
+Optional = List(Text)
+OtherCases = List(Text)
+Owner = Text
+
+Registry & Scope & Spot -> CallFaults
+  CallFaults = List(Fault)() when CallMade(Expr(Spot)) = Nothing & FirstCall(Expr(Spot)) = Nothing
+  CallFaults = List(Fault)() when FirstCall(Expr(Spot)) = CallMade
+  CallFaults = RequestFaults(
+    AskedCall(Arguments(CallMade) & Expr = ExprBefore(Expr(Spot)) & Goal(CallMade) & Registry)
+    & Registry
+    & Scope
+    & Spot
+  )
+    when CallMade(Expr(Spot)) = CallMade & FirstCall(Expr(Spot)) = Nothing
+
+RequestFaults = Faults
+UnlessNested = Faults
+WrongCall = Claims
+WrongDelivery = Claims
+WrongInputs = Claims

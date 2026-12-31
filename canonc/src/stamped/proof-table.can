@@ -1,5 +1,5 @@
 Arrow & Call & Expr & Field & Inputs & Match & Method & Signature & Step & Type & Typedef from canonc
-Earlier & Goal & Latest & Made & Passing & Title from checked
+CallMade & ExprBefore & Goal & LastStep & Made & Title from checked
 
 Arrow -> OrderProof
   OrderProof = "" when First(Body(Arrow)) = Nothing
@@ -7,36 +7,39 @@ Arrow -> OrderProof
 
 Expr -> OrderProof
   OrderProof = "!"
-    when Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) = 0 & Passing(Expr) = Passing
+    when CallMade(Expr) = CallMade
+      & Goal(CallMade) = ("Greater" | "Less")
+      & Length(Arguments(CallMade)) = 0
   OrderProof = ""
-    when ((Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) != 0)
-         | Goal(Passing) != ("Greater" | "Less" | "Ord" | "Order"))
-      & Passing(Expr) = Passing
-  OrderProof = "" when Passing(Expr) = Nothing
-  OrderProof = OrderProof(Expr = Earlier(Expr))
-    when Goal(Passing) = "Order" & Passing(Expr) = Passing
-  OrderProof = PartRead(Expr = Earlier(Expr)) when Goal(Passing) = "Ord" & Passing(Expr) = Passing
+    when ((Goal(CallMade) = ("Greater" | "Less") & Length(Arguments(CallMade)) != 0)
+         | Goal(CallMade) != ("Greater" | "Less" | "Ord" | "Order"))
+      & CallMade(Expr) = CallMade
+  OrderProof = "" when CallMade(Expr) = Nothing
+  OrderProof = OrderProof(Expr = ExprBefore(Expr))
+    when CallMade(Expr) = CallMade & Goal(CallMade) = "Order"
+  OrderProof = PartRead(Expr = ExprBefore(Expr))
+    when CallMade(Expr) = CallMade & Goal(CallMade) = "Ord"
 
 Expr -> PartRead
-  PartRead = "" when Latest(Expr) = Nothing
-  PartRead = "" when Latest(Expr) = Step & Step = (Call | Match | Method | Try)
-  PartRead = Field when Latest(Expr) = Step & Step = Field
+  PartRead = "" when LastStep(Expr) = Nothing
+  PartRead = "" when LastStep(Expr) = Step & Step = (Call | Match | Method | Try)
+  PartRead = Field when LastStep(Expr) = Step & Step = Field
 
 IsOrderGiver = Bool
 OrderProof = Text
 PartRead = Text
 ProofTable = Map(Text & Text)
 
-Registrant -> IsOrderGiver
+RegisteredItem -> IsOrderGiver
   IsOrderGiver = (Length(Parameters(Arrow)) = 0 & Title(Type = Made(Arrow)) = "Ord")
-    when Item(Registrant) = Arrow
-  IsOrderGiver = False when Item(Registrant) = (Signature | Typedef)
+    when Item(RegisteredItem) = Arrow
+  IsOrderGiver = False when Item(RegisteredItem) = (Signature | Typedef)
 
-Registrants -> ProofTable
+RegisteredItems -> ProofTable
   ProofTable = Folded(
-    Filtered(Registrants & IsOrderGiver(Registrant))
+    Filtered(RegisteredItems & IsOrderGiver(RegisteredItem))
     & ProofTable = Map(Text & Text)()
-    & (ProofTable & Registrant -> ProofTable
+    & (ProofTable & RegisteredItem -> ProofTable
         ProofTable = Folded(
           Taken(Inputs(Arrow) & 1)
           & ProofTable
@@ -44,7 +47,7 @@ Registrants -> ProofTable
               = Inserted(Key = Title(Type) & Map = ProofTable & Value = OrderProof(Arrow))
             )
         )
-          when Item(Registrant) = Arrow
-        ProofTable = ProofTable when Item(Registrant) = (Signature | Typedef)
+          when Item(RegisteredItem) = Arrow
+        ProofTable = ProofTable when Item(RegisteredItem) = (Signature | Typedef)
       )
   )

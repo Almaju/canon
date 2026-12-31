@@ -1,103 +1,118 @@
 Cored from core
 Title from kinds
 
-Depot & Heard & Title & Volume -> Nearest
+FileIndex & Lead & Title & Trail -> FollowedTrail
+  FollowedTrail = Folded(
+    Titles = HeaderMentions(Items(SourceFile(Lead)) & Title(Lead))
+    & Trail(Trail & Marks = Inserted(Key = LeadKey & Map = Marks(Trail) & Value = True))
+    & (Text & Trail -> Trail
+        = NextTrail(FileIndex & Title = Text & WantedTitle = Title & Trail & SourceFile(Lead))
+      )
+  )
+    when Contains(Key = LeadKey & Marks(Trail)) = False
+  FollowedTrail = Trail when Contains(Key = LeadKey & Marks(Trail))
+  LeadKey = "{Location(SourceFile(Lead))} {Title(Lead)}"
+
+FileIndex & Leads & Marks & Title -> Nearest
+  Nearest = Goals(Trail) when Length(Goals(Trail)) != 0 | Length(Leads(Trail)) = 0
+  Nearest = Nearest(FileIndex & Leads(Trail) & Marks(Trail) & Title)
+    when Length(Goals(Trail)) = 0 & Length(Leads(Trail)) != 0
+  Trail = Folded(
+    Leads
+    & Trail(Goals = List() & Leads = List() & Marks)
+    & (Lead & Trail -> Trail = FollowedTrail(FileIndex & Lead & Title & Trail))
+  )
+
+FileIndex & SourceFile & Title & Trail & WantedTitle -> NextTrail
+  NextLeads = LeadsFrom(FileIndex & Title & SourceFile) then OwnLead(FileIndex & Title & SourceFile)
+  NextTrail = Trail(
+    Trail
+    & Goals = (Goals(Trail) then List(NextLeads & (Lead -> SourceFile = SourceFile(Lead))))
+  )
+    when WantedTitle = Title
+  NextTrail = Trail(Trail & Leads = (Leads(Trail) then NextLeads)) when WantedTitle != Title
+
+FileIndex & SourceFile & Title & WrittenNames -> Nearest
   HeardTitles = List(
-    Filtered(Keys(Heard) & Test = (Text -> Bool = Value(Key = Text & Map = Heard) = True))
+    Filtered(
+      Keys(WrittenNames)
+      & Test = (Text -> Bool = Value(Key = Text & Map = WrittenNames) = True)
+    )
     & (Text -> Title = Cored(Title = Text))
   )
   Imported = Nearest(
-    Depot
+    FileIndex
     & Leads = Folded(
         HeardTitles
         & Leads = List(Lead)()
-        & (Leads & Title -> Leads = Leads then Steered(Depot & Title & Volume))
+        & (Leads & Title -> Leads = Leads then SeenLeads(FileIndex & Title & SourceFile))
       )
     & Marks = Map(Text & Bool)()
     & Title
   )
-  IsPrelude = (Length(Tier(Depot & IsBinding = False & Title)) != 0)
-  Known = Foreign(Volumes = Holding(Index(Depot) & Title))
+  IsPrelude = (Length(LibraryFiles(FileIndex & IsBinding = False & Title)) != 0)
+  Known = ProjectFiles(SourceFiles = HoldingFiles(FilesByName(FileIndex) & Title))
   Nearest = Imported when (IsPrelude | Length(Imported) != 0) & Length(Known) != 0
   Nearest = List() when Length(Known) = 0
   Nearest = Nearest(
-    Depot
+    FileIndex
     & Leads = Folded(
         HeardTitles
         & Leads = List(Lead)()
-        & (Leads & Title -> Leads = Leads then Unimported(Depot & Title & Volume))
+        & (Leads & Title -> Leads = Leads then Unimported(FileIndex & Title & SourceFile))
       )
     & Marks = Map(Text & Bool)()
     & Title
   )
     when IsPrelude = False & Length(Imported) = 0 & Length(Known) != 0
 
-Depot & Lead & Title & Trail -> Trod
-  Tread = "{Berth(Volume(Lead))} {Title(Lead)}"
-  Trod = Folded(
-    Titles = Leadings(Items(Volume(Lead)) & Title(Lead))
-    & Trail(Trail & Marks = Inserted(Key = Tread & Map = Marks(Trail) & Value = True))
-    & (Text & Trail -> Trail
-        = Reached(Depot & Sought = Title & Title = Text & Trail & Volume(Lead))
-      )
+FileIndex & SourceFile & Title -> LeadsFrom
+  Home = Home(SourceFile)
+  LeadsFrom = List(
+    Filtered(
+      ProjectFiles(SourceFiles = HoldingFiles(FilesByName(FileIndex) & Title))
+      & Home(SourceFile) = Home
+    )
+    & (SourceFile -> Lead = Lead(Title & SourceFile))
   )
-    when Contains(Key = Tread & Marks(Trail)) = False
-  Trod = Trail when Contains(Key = Tread & Marks(Trail))
+    when Length(SeenLeads) = 0
+  LeadsFrom = SeenLeads when Length(SeenLeads) != 0
+  SeenLeads = SeenLeads(FileIndex & Title & SourceFile)
 
-Depot & Leads & Marks & Title -> Nearest
-  Nearest = Goals(Trail) when Length(Goals(Trail)) != 0 | Length(Leads(Trail)) = 0
-  Nearest = Nearest(Depot & Leads(Trail) & Marks(Trail) & Title)
-    when Length(Goals(Trail)) = 0 & Length(Leads(Trail)) != 0
-  Trail = Folded(
-    Leads
-    & Trail(Goals = List() & Leads = List() & Marks)
-    & (Lead & Trail -> Trail = Trod(Depot & Lead & Title & Trail))
+FileIndex & SourceFile & Title -> OwnLead
+  IsHolding = Contains(Entries(SourceFile) & Key = Title) | IsBare(FileIndex & Title & SourceFile)
+  OwnLead = List() when IsHolding = False
+  OwnLead = List(Lead(Title & SourceFile)) when IsHolding
+
+FileIndex & SourceFile & Title -> SeenLeads
+  SeenLeads = List(
+    ProjectFiles(SourceFiles = SeenFiles(FileIndex & Title & SourceFile))
+    & (SourceFile -> Lead = Lead(Title & SourceFile))
   )
 
-Depot & Sought & Title & Trail & Volume -> Reached
-  Landed = Led(Depot & Title & Volume) then Resting(Depot & Title & Volume)
-  Reached = Trail(Trail & Goals = (Goals(Trail) then List(Landed & (Lead -> Volume = Volume(Lead)))))
-    when Sought = Title
-  Reached = Trail(Trail & Leads = (Leads(Trail) then Landed)) when Sought != Title
-
-Depot & Title & Volume -> Led
-  Led = List(
-    Filtered(Foreign(Volumes = Holding(Index(Depot) & Title)) & Lodging(Volume) = Lodging)
-    & (Volume -> Lead = Lead(Title & Volume))
+FileIndex & SourceFile & Title -> Unimported
+  Unimported = List(
+    ProjectFiles(SourceFiles = HoldingFiles(FilesByName(FileIndex) & Title))
+    & (SourceFile -> Lead = Lead(Title & SourceFile))
   )
-    when Length(Steered) = 0
-  Led = Steered when Length(Steered) != 0
-  Lodging = Lodging(Volume)
-  Steered = Steered(Depot & Title & Volume)
+    when Length(SeenFiles(FileIndex & Title & SourceFile)) = 0
+  Unimported = List() when Length(SeenFiles(FileIndex & Title & SourceFile)) != 0
 
-Depot & Title & Volume -> Resting
-  IsHolding = Contains(Entries(Volume) & Key = Title) | IsBare(Depot & Title & Volume)
-  Resting = List() when IsHolding = False
-  Resting = List(Lead(Title & Volume)) when IsHolding
-
-Depot & Title & Volume -> Steered
-  Steered = List(Foreign(Volumes = Sighted(Depot & Title & Volume)) & (Volume -> Lead = Lead(Title & Volume)))
-
-Depot & Title & Volume -> Unimported
-  Unimported = List() when Length(Sighted(Depot & Title & Volume)) != 0
-  Unimported = List(Foreign(Volumes = Holding(Index(Depot) & Title)) & (Volume -> Lead = Lead(Title & Volume)))
-    when Length(Sighted(Depot & Title & Volume)) = 0
-
-Goals = Volumes
+FollowedTrail = Trail
+Goals = SourceFiles
 HeardTitles = List(Title)
-Imported = Volumes
+Imported = SourceFiles
 IsHolding = Bool
 IsPrelude = Bool
-Landed = Leads
-Lead = Title & Volume
+Lead = SourceFile & Title
+LeadKey = Text
 Leads = List(Lead)
-Led = Leads
-Nearest = Volumes
-Reached = Trail
-Resting = Leads
-Sought = Title
-Steered = Leads
+LeadsFrom = Leads
+Nearest = SourceFiles
+NextLeads = Leads
+NextTrail = Trail
+OwnLead = Leads
+SeenLeads = Leads
 Trail = Goals & Leads & Marks
-Tread = Text
-Trod = Trail
 Unimported = Leads
+WantedTitle = Title

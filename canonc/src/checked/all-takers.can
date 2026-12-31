@@ -1,0 +1,89 @@
+Arrow & Item & Signature & Type & Typedef from canonc
+
+AllTakers = Makings
+
+Arrow & TakersByKey & TakingKey -> WithTaking
+  WithTaking = Inserted(Key = TakingKey & Map = TakersByKey & Value = Makings(List(Arrow)))
+    when Value(Key = TakingKey & Map = TakersByKey) = Nothing
+  WithTaking = Inserted(Key = TakingKey & Map = TakersByKey & Value = Makings(Makings then Arrow))
+    when Value(Key = TakingKey & Map = TakersByKey) = Makings
+
+Arrow & TakersByKey -> WithArrow
+  WithArrow = Folded(
+    DistinctParts(Arrow)
+    & WithArrow = TakersByKey
+    & (Text & WithArrow -> WithArrow
+        = WithTaking(Arrow & TakersByKey = WithArrow & TakingKey = "{Label(Arrow)} from {Text}")
+      )
+  )
+
+Arrow & Title -> IsFirstPart
+  IsFirstPart = (Text = Title) when First(Components(Arrow)) = Text
+  IsFirstPart = False when First(Components(Arrow)) = Nothing
+
+Arrow -> CarriedType | Nothing
+  CarriedType = Title(Type)
+    when First(Types(Answer(Arrow))) = Type & Title(Answer(Arrow)) = ("Option" | "Result")
+  Nothing when Title(Answer(Arrow)) != ("Option" | "Result")
+
+Arrow -> DistinctParts
+  DistinctParts = Folded(
+    Components(Arrow)
+    & DistinctParts = List(Text)()
+    & (DistinctParts & Text -> DistinctParts
+        DistinctParts = DistinctParts then Text
+          when Contains(Contained = Text & DistinctParts) = False
+        DistinctParts = DistinctParts when Contains(Contained = Text & DistinctParts)
+      )
+  )
+
+CarriedType = Text
+CommandMakings = Makings
+DistinctParts = Components
+
+Goal & Lineage & Registry -> AllTakers
+  AllTakers = Folded(
+    Lineage
+    & AllTakers = List(Arrow)()
+    & (AllTakers & Text -> AllTakers = AllTakers then TakersOf(Goal & Registry & Title = Text))
+  )
+
+Goal & Lineage & Registry -> CommandMakings
+  CommandMakings = Folded(
+    Lineage
+    & CommandMakings = List(Arrow)()
+    & (CommandMakings & Text -> CommandMakings
+        = CommandMakings
+            then Reversed(
+                   Filtered(
+                     Makings(Registry & Title = "-> {Goal}")
+                     & Title(Type = Made(Arrow)) = Text
+                   )
+                 )
+      )
+  )
+
+Goal & Registry & Title -> TakersOf
+  TakersOf = List(Arrow)()
+    when Value(Key = "{Goal} from {Title}" & Map = TakersByKey(Registry)) = Nothing
+  TakersOf = Reversed(Filtered(Makings & IsFirstPart(Arrow & Title))) then Makings
+    when Value(Key = "{Goal} from {Title}" & Map = TakersByKey(Registry)) = Makings
+
+IsFirstPart = Bool
+
+Program -> TakersByKey
+  TakersByKey = Folded(
+    AllItems(Program)
+    & TakersByKey = Map(Text & Makings)()
+    & (Item & TakersByKey -> TakersByKey
+        TakersByKey = TakersByKey when EntryKind(Arrow) != Ordinary & Item = Arrow
+        TakersByKey = TakersByKey when Item = (Signature | Typedef)
+        TakersByKey = WithArrow(Arrow & TakersByKey) when EntryKind(Arrow) = Ordinary & Item = Arrow
+      )
+  )
+
+TakersByKey = Map(Text & Makings)
+TakersOf = Makings
+TakingKey = Text
+WithArrow = TakersByKey
+WithTaking = TakersByKey

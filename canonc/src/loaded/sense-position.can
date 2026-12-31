@@ -1,0 +1,63 @@
+Title from kinds
+
+BarePosition = Int
+FirstPosition = Int
+
+Home & Links & Location & Senses & Title -> SensePosition
+  LibraryHomes = LibraryHomes(IsBinding(Home) & Senses)
+  LinkedPosition = 0 when Value(Key = "{Location} {Title}" & Links) = Nothing
+  LinkedPosition = FirstPosition(Homes = Value & Senses)
+    when Value(Key = "{Location} {Title}" & Links) = Value
+  OwnPosition = FirstPosition(Homes = List(Home) & Senses)
+  SensePosition = BarePosition(Senses)
+    when BarePosition(Senses) != 0 & Length(LibraryHomes) = 0 & LinkedPosition = 0 & OwnPosition = 0
+  SensePosition = FirstPosition(Homes = LibraryHomes(IsBinding = (IsBinding(Home) = False) & Senses) & Senses)
+    when BarePosition(Senses) = 0 & Length(LibraryHomes) = 0 & LinkedPosition = 0 & OwnPosition = 0
+  SensePosition = FirstPosition(Homes = LibraryHomes(IsBinding(Home) & Senses) & Senses)
+    when Length(LibraryHomes) != 0 & LinkedPosition = 0 & OwnPosition = 0
+  SensePosition = LinkedPosition when LinkedPosition != 0
+  SensePosition = OwnPosition when LinkedPosition = 0 & OwnPosition != 0
+
+Homes & Sense -> SharedHomes
+  SharedHomes = Filtered(Homes & Contains(Contained = Home & Homes(Sense)))
+
+Homes & Senses -> FirstPosition
+  FirstPosition = 0
+    when First(Senses) = Sense
+      & FirstPosition(Homes & Senses = Skipped(Senses & 1)) = 0
+      & Length(SharedHomes(Homes & Sense)) = 0
+  FirstPosition = 0 when First(Senses) = Nothing
+  FirstPosition = 1 when First(Senses) = Sense & Length(SharedHomes(Homes & Sense)) != 0
+  FirstPosition = FirstPosition(Homes & Senses = Skipped(Senses & 1)) + 1
+    when First(Senses) = Sense
+      & FirstPosition(Homes & Senses = Skipped(Senses & 1)) != 0
+      & Length(SharedHomes(Homes & Sense)) = 0
+
+IsBinding & Senses -> LibraryHomes
+  LibraryHomes = Folded(
+    Senses
+    & LibraryHomes = List(Home)()
+    & (LibraryHomes & Sense -> LibraryHomes
+        = LibraryHomes
+            then Filtered(Homes(Sense) & (IsBinding(Home) = IsBinding & Origin(Home) = "canon"))
+      )
+  )
+
+LibraryHomes = Homes
+LinkedPosition = Int
+OwnPosition = Int
+SensePosition = Int
+
+Senses -> BarePosition
+  BarePosition = 0
+    when BarePosition(Senses = Skipped(Senses & 1)) = 0
+      & First(Senses) = Sense
+      & ShapeText(Sense) != "Unit"
+  BarePosition = 0 when First(Senses) = Nothing
+  BarePosition = 1 when First(Senses) = Sense & ShapeText(Sense) = "Unit"
+  BarePosition = BarePosition(Senses = Skipped(Senses & 1)) + 1
+    when BarePosition(Senses = Skipped(Senses & 1)) != 0
+      & First(Senses) = Sense
+      & ShapeText(Sense) != "Unit"
+
+SharedHomes = Homes

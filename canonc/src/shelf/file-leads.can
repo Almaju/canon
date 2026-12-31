@@ -1,6 +1,6 @@
-Cursor & Joint & Mark & Texts from written
-Filed from loaded
+Cursor & JoinedText & Mark & Texts from written
 IsNameByte from core
+KebabName from loaded
 Named & Nth & Sheet & Sheets from canonc
 Packed & Pieces from score
 
@@ -38,9 +38,12 @@ Sheets -> FileLeads
 SourceWords = List(Text)
 
 SourceWords -> WordStems
-  WordStems = Joint(
+  WordStems = JoinedText(
     Mark = " "
-    & Texts = List(SourceWords & (Text -> Text = Text(Filed(Cursor = 1 & Named = Named(Text) & Text = ""))))
+    & Texts = List(
+        SourceWords
+        & (Text -> Text = Text(KebabName(Cursor = 1 & Named = Named(Text) & Text = "")))
+      )
   )
 
 Text -> ImportHeads
@@ -54,8 +57,8 @@ Text -> ImportHeads
 
 Text -> TextLeads
   TextLeads = Packed(
-    Pieces = (Joint(Mark = " " & Texts = ImportHeads(Text))
-       then Joint(
+    Pieces = (JoinedText(Mark = " " & Texts = ImportHeads(Text))
+       then JoinedText(
               Mark = " "
               & Texts = List(
                   Filtered(Lines(Text) & Contains(Text & " = "))

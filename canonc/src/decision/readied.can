@@ -70,8 +70,8 @@ ComparedTitles & Node -> IsNarrowing
 EmptiedNodes = List(Node)
 GuardNodes = List(Node)
 
-GuardNodes & Node & WeighedNodes -> IsHeedless
-  IsHeedless = (Length(
+GuardNodes & Node & WeighedNodes -> IsUnguarded
+  IsUnguarded = (Length(
      Filtered(
        Nested(Node)
        & (Contains(Contained = Node & GuardNodes)
@@ -84,9 +84,9 @@ IsBorrowing = Bool
 IsCalledSide = Bool
 IsClaim = Bool
 IsClaimedWord = Bool
-IsHeedless = Bool
 IsNarrowing = Bool
 IsReadingClaimed = Bool
+IsUnguarded = Bool
 IsWaiting = Bool
 NamedSides = List(Title)
 
@@ -163,8 +163,8 @@ Nodes -> SettledNodes
   SettledNodes = Filtered(
     Nodes
     & (IsBorrowing(Node & OwnTitles = OwnedTitles(Nodes)) = False
-         & IsHeedless(GuardNodes(Nodes) & Node & WeighedNodes(Node)) = False
-         & IsNarrowing(ComparedTitles(Nodes) & Node) = False)
+         & IsNarrowing(ComparedTitles(Nodes) & Node) = False
+         & IsUnguarded(GuardNodes(Nodes) & Node & WeighedNodes(Node)) = False)
   )
 
 OtherNodes = List(Node)

@@ -1,71 +1,76 @@
-Answers & Bounds & Condition & Declared & Example & Inputs & Item & Left & Named & Node & Nodes & Passage & Revised & Right & Swap & Swapped & Swaps & Word from written
-Berth & Depot & Homestead & Lodging & Route & There & Volume from loaded
+Answers & Bounds & Condition & Declared & Example & Inputs & Item & Left & Named & Node & Nodes & Passage & Right & Swap & Swapped & SwappedCondition & Swaps & Word from written
 Cored from core
+FileIndex & Home & HomeId & Location & Route & SourceFile & TargetHome from loaded
 Nested from decision
 Title from kinds
 
-Depot & HeaderTitles & HomeTable & Viewer & Volume -> ViewSwaps
+FileIndex & HeaderTitles & HomeTable & SourceFile & Viewer -> ViewSwaps
   ViewSwaps = Folded(
     HeaderTitles
     & ViewSwaps = List(Swap)()
     & (Title & ViewSwaps -> ViewSwaps
-        = ViewSwaps then ViewSwaps(Depot & HomeTable & Title & Viewer & Volume)
+        = ViewSwaps then ViewSwaps(FileIndex & HomeTable & Title & Viewer & SourceFile)
       )
   )
 
-Depot & HomeTable & Item & Viewer & Volume -> ViewedItem
-  ViewSwaps = ViewSwaps(Depot & HeaderTitles = HeaderTitles(Item) & HomeTable & Viewer & Volume)
+FileIndex & HomeTable & Item & SourceFile & Viewer -> ViewedItem
+  ViewSwaps = ViewSwaps(FileIndex & HeaderTitles = HeaderTitles(Item) & HomeTable & Viewer & SourceFile)
   ViewedItem = Item when Length(ViewSwaps) = 0
   ViewedItem = SwappedItem(Item & Swaps = ViewSwaps) when Length(ViewSwaps) != 0
 
-Depot & HomeTable & Title & Viewer & Volume -> ViewSwaps
+FileIndex & HomeTable & SourceFile & Title & Viewer -> ViewSwaps
   ViewSwaps = List(
     Swap(
       Left = Node(Word(Cored(Title)))
-      & Right = Node(Word("{Route(Depot & Lodging(Volume = Viewer) & There = NameHome)}.{Cored(Title)}"))
+      & Right = Node(
+          Word(
+            "{Route(FileIndex & Home(SourceFile = Viewer) & TargetHome = NameHome)}.{Cored(Title)}"
+          )
+        )
     )
   )
-    when IsStrange(HomeTable & Title & Viewer & Volume) & NameHome(HomeTable & Title & Volume) = NameHome
+    when IsFromElsewhere(HomeTable & Title & Viewer & SourceFile)
+      & NameHome(HomeTable & Title & SourceFile) = NameHome
   ViewSwaps = List()
-    when IsStrange(HomeTable & Title & Viewer & Volume) = False
-      | NameHome(HomeTable & Title & Volume) = Nothing
+    when IsFromElsewhere(HomeTable & Title & Viewer & SourceFile) = False
+      | NameHome(HomeTable & Title & SourceFile) = Nothing
 
 HeaderTitles = List(Title)
-HomeTable = Map(Text & Lodging)
+HomeTable = Map(Text & Home)
 
-HomeTable & Title & Viewer & Volume -> Hosted
-  Hosted = HomeTable
+HomeTable & SourceFile & Title & Viewer -> IsFromElsewhere
+  IsFromElsewhere
+    = (HomeText(HomeTable & Title & SourceFile) != ""
+         & HomeText(HomeTable & Title & SourceFile)
+             != HomeText(HomeTable & Title & SourceFile = Viewer))
+
+HomeTable & SourceFile & Title & Viewer -> WithViewerHome
+  WithViewerHome = HomeTable
     when IsLabel(Title & Viewer)
-      | NameHome(HomeTable & Title & Volume = Viewer) = Lodging
-      | NameHome(HomeTable & Title & Volume) = Nothing
-  Hosted = Inserted(Key = "{Berth(Volume = Viewer)} {Title}" & Map = HomeTable & Value = NameHome)
+      | NameHome(HomeTable & Title & SourceFile = Viewer) = Home
+      | NameHome(HomeTable & Title & SourceFile) = Nothing
+  WithViewerHome = Inserted(Key = "{Location(SourceFile = Viewer)} {Title}" & Map = HomeTable & Value = NameHome)
     when IsLabel(Title & Viewer) = False
-      & NameHome(HomeTable & Title & Volume = Viewer) = Nothing
-      & NameHome(HomeTable & Title & Volume) = NameHome
+      & NameHome(HomeTable & Title & SourceFile = Viewer) = Nothing
+      & NameHome(HomeTable & Title & SourceFile) = NameHome
 
-HomeTable & Title & Viewer & Volume -> IsStrange
-  IsStrange
-    = (HomeText(HomeTable & Title & Volume) != ""
-         & HomeText(HomeTable & Title & Volume) != HomeText(HomeTable & Title & Volume = Viewer))
+HomeTable & SourceFile & Title -> HomeText
+  HomeText = "" when NameHome(HomeTable & Title & SourceFile) = Nothing
+  HomeText = "*{HomeId(Home = NameHome)}" when NameHome(HomeTable & Title & SourceFile) = NameHome
 
-HomeTable & Title & Volume -> HomeText
-  HomeText = "" when NameHome(HomeTable & Title & Volume) = Nothing
-  HomeText = "*{Homestead(Lodging = NameHome)}" when NameHome(HomeTable & Title & Volume) = NameHome
-
-HomeTable & Title & Volume -> NameHome | Nothing
-  NameHome = Value when Value(Key = "{Berth(Volume)} {Title}" & Map = HomeTable) = Value
-  NameHome = Value(Key = "*{Homestead(Lodging(Volume))} {Title}" & Map = HomeTable)
-    when Value(Key = "{Berth(Volume)} {Title}" & Map = HomeTable) = Nothing
+HomeTable & SourceFile & Title -> NameHome | Nothing
+  NameHome = Value when Value(Key = "{Location(SourceFile)} {Title}" & Map = HomeTable) = Value
+  NameHome = Value(Key = "*{HomeId(Home(SourceFile))} {Title}" & Map = HomeTable)
+    when Value(Key = "{Location(SourceFile)} {Title}" & Map = HomeTable) = Nothing
 
 HomeText = Text
-Hosted = HomeTable
+IsFromElsewhere = Bool
 IsLabel = Bool
-IsStrange = Bool
 
 Item & Swaps -> SwappedItem
   SwappedItem = Declared(
     Declared
-    & Condition = Revised(Condition(Declared) & Swaps)
+    & Condition = SwappedCondition(Condition(Declared) & Swaps)
     & Named = SwappedName(Named(Declared) & Swaps)
     & Node = Swapped(Node(Declared) & Swaps)
   )
@@ -87,7 +92,7 @@ Item -> HeaderTitles
     when Item = Passage
   HeaderTitles = List() when Item = Example
 
-NameHome = Lodging
+NameHome = Home
 
 Named & Swaps -> SwappedName
   SwappedName = Named when Swapped(Node = Word(Text(Named)) & Swaps) != Word
@@ -110,8 +115,9 @@ SwappedItem = Item
 SwappedName = Named
 
 Title & Viewer -> IsLabel
-  IsLabel = Contains(Text(Source(Volume = Viewer)) & "{Cored(Title)} = ")
+  IsLabel = Contains(Text(Source(SourceFile = Viewer)) & "{Cored(Title)} = ")
 
 ViewSwaps = List(Swap)
 ViewedItem = Item
-Viewer = Volume
+Viewer = SourceFile
+WithViewerHome = HomeTable

@@ -1,0 +1,128 @@
+Arguments & Arrow & Expr & Item & Named & Stem & Type & Types from canonc
+
+Arguments & Expr & Goal & Registry -> HeldTitles
+  HeldTitles = ElementsOf(ContainerTitles = RowContainers() & Registry & Title = TypeTitle(Expr & Registry))
+    when Goal != ("Append" | "Filter" | "Joined" | "List" | "Mapped" | "Skip" | "Stream" | "Take")
+  HeldTitles = HeldTitles(Expr = ExprBefore(Expr) & Registry)
+    when Goal = ("Append" | "Filter" | "Joined" | "Skip" | "Stream" | "Take")
+  HeldTitles = Taken(Lambdas(Arguments = Taken(Arguments & 1)) & 1) when Goal = ("List" | "Mapped")
+
+Arguments & Goal & Registry -> FreedTitles
+  FreedTitles = FreedTitles(
+    Makings = AllTakers(Goal & Lineage(Registry & Title = TypeTitle(Expr & Registry)) & Registry)
+  )
+    when First(Arguments) = Expr & Goal != ("Ok" | "Some") & Length(Arguments) <= 1
+  FreedTitles = FreedTitles(Makings = Makings(Registry & Title = Goal))
+    when First(Arguments) = Nothing
+  FreedTitles = List("<unknown>")
+    when First(Arguments) = Expr & Goal = ("Ok" | "Some") & Length(Arguments) > 1
+  FreedTitles = List(Text)()
+    when First(Arguments) = Expr & Goal != ("Ok" | "Some") & Length(Arguments) > 1
+  FreedTitles = List(TypeTitle(Expr & Registry))
+    when First(Arguments) = Expr & Goal = ("Ok" | "Some") & Length(Arguments) <= 1
+
+BuiltInResult = List(Text)
+CarriedTitles = List(Text)
+ContainerTitles = List(Text)
+
+ContainerTitles & Registry & Title -> CarriedTitles
+  CarriedTitles = List(
+    Taken(
+      Folded(
+        Filtered(OnlyPart(Item) & Contains(Contained = Title(Type) & ContainerTitles))
+        & Types = List(Type)()
+        & (Type & Types -> Types = Types then Taken(Types(Type) & 1))
+      )
+      & 1
+    )
+    & (Type -> Text = Title(Type))
+  )
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+  CarriedTitles = List(Text)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+ContainerTitles & Registry & Title -> ElementsOf
+  ElementsOf = Folded(
+    Lineage(Registry & Title)
+    & ElementsOf = List(Text)()
+    & (ElementsOf & Text -> ElementsOf
+        = ElementsOf then CarriedTitles(ContainerTitles & Registry & Title = Text)
+      )
+  )
+
+ElementsOf = List(Text)
+
+Expr & Goal & Receiver & Registry -> FreedTitles
+  FreedTitles
+    = PickedTitles(Expr & Goal & Registry)
+        then BuiltInResult(Goal & Registry & Title = Receiver)
+        then FreedTitles(Makings)
+  Makings
+    = CommandMakings(Goal & Lineage(Registry & Title = Receiver) & Registry)
+        then AllTakers(Goal & Lineage(Registry & Title = Receiver) & Registry)
+
+Expr & Goal & Registry -> PickedTitles
+  PickedTitles = HeldTitles(Expr & Registry) when Goal = ("At" | "First")
+  PickedTitles = List(Text)() when Goal != ("At" | "First")
+
+Expr & Registry -> GivenResults
+  GivenResults = FreedTitles(
+    Expr = ExprBefore(Expr)
+    & Goal(CallMade)
+    & Receiver = TypeTitle(Expr = ExprBefore(Expr) & Registry)
+    & Registry
+  )
+    when CallMade(Expr) = CallMade & FirstCall(Expr) = Nothing
+  GivenResults = FreedTitles(Arguments(CallMade) & Goal(CallMade) & Registry)
+    when FirstCall(Expr) = CallMade
+  GivenResults = List(Text)() when CallMade(Expr) = Nothing & FirstCall(Expr) = Nothing
+
+Expr & Registry -> HeldTitles
+  HeldTitles = ElementsOf(ContainerTitles = RowContainers() & Registry & Title = TypeTitle(Expr & Registry))
+    when CallMade(Expr) = CallMade
+      & FirstCall(Expr) = Nothing
+      & Length(FullMakings(Goal(CallMade) & Registry)) != 0
+  HeldTitles = ElementsOf(ContainerTitles = RowContainers() & Registry & Title = TypeTitle(Expr & Registry))
+    when CallMade(Expr) = Nothing & FirstCall(Expr) = Nothing
+  HeldTitles = ElementsOf(ContainerTitles = RowContainers() & Registry & Title = TypeTitle(Expr & Registry))
+    when FirstCall(Expr) = CallMade & Goal(CallMade) != "List"
+  HeldTitles = Filtered(
+    List(Taken(Arguments(CallMade) & 1) & (Expr -> Text = TypeTitle(Expr & Registry)))
+    & Text != "<unknown>"
+  )
+    when FirstCall(Expr) = CallMade & Goal(CallMade) = "List"
+  HeldTitles = HeldTitles(Arguments(CallMade) & Expr & Goal = Stem(Named = Goal(CallMade)) & Registry)
+    when CallMade(Expr) = CallMade
+      & FirstCall(Expr) = Nothing
+      & Length(FullMakings(Goal(CallMade) & Registry)) = 0
+
+Expr & Registry -> UnwrappedTitles
+  UnwrappedTitles
+    = GivenResults(Expr & Registry)
+        then ElementsOf(
+               ContainerTitles = ("Option" then "Result")
+               & Registry
+               & Title = TypeTitle(Expr & Registry)
+             )
+
+FreedTitles = List(Text)
+GivenResults = List(Text)
+
+Goal & Registry & Title -> BuiltInResult
+  BuiltInResult = List("Byte") when Goal = "ByteAt" & Root(Registry & Title) = "String"
+  BuiltInResult = List("Int") when Goal = ("Quotient_" | "Remainder_")
+  BuiltInResult = List(Text)()
+    when (Goal != "ByteAt" | Root(Registry & Title) != "String") & Goal != ("Quotient_" | "Remainder_")
+
+HeldTitles = List(Text)
+
+Makings -> FreedTitles
+  FreedTitles = List(CarriedType(Arrow)) when CarriedType(Arrow) = Text & First(Makings) = Arrow
+  FreedTitles = List(Text)() when CarriedType(Arrow) = Nothing & First(Makings) = Arrow
+  FreedTitles = List(Text)() when First(Makings) = Nothing
+
+Nothing -> RowContainers
+  RowContainers = "List" then "Stream"
+
+PickedTitles = List(Text)
+RowContainers = List(Text)
+UnwrappedTitles = List(Text)

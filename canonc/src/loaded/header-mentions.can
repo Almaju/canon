@@ -1,0 +1,34 @@
+AnswerName & Title from kinds
+Cored from core
+Declared & Example & Item & Items & Node & Nodes & Passage from written
+Mentions from decision
+
+CoredTitle = Title
+HeaderMentions = List(Title)
+
+Items & Title -> HeaderMentions
+  HeaderMentions = Folded(
+    Items
+    & HeaderMentions = List(Title)()
+    & (HeaderMentions & Item -> HeaderMentions
+        HeaderMentions
+          = HeaderMentions then HeaderMentions(Nodes = (Inputs(Passage) then Answers(Passage)))
+          when Cored(Title = AnswerName(Passage)) = Title & Item = Passage
+        HeaderMentions = HeaderMentions
+          when Cored(Title = AnswerName(Passage)) != Title & Item = Passage
+        HeaderMentions = HeaderMentions
+          when Cored(Title(Named(Declared))) != Title & Item = Declared
+        HeaderMentions = HeaderMentions then HeaderMentions(Nodes = List(Node(Declared)))
+          when Cored(Title(Named(Declared))) = Title & Item = Declared
+        HeaderMentions = HeaderMentions when Item = Example
+      )
+  )
+
+Nodes -> HeaderMentions
+  HeaderMentions = Folded(
+    Nodes
+    & List(Title)()
+    & (List(Title) & Node -> List(Title)
+        List = List then List(Mentions(Node) & (Title -> CoredTitle = Title(Cored(Title))))
+      )
+  )

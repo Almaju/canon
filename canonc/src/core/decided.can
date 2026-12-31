@@ -1,5 +1,5 @@
 Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Types from canonc
-Cased & Casts & Decision & Entered & State from decision
+Decision & RoledLaw & RoledLaws & State & WithPassage from decision
 Fault & Law & Laws & Node & Passage from written
 Glossary & Head & Inferred & InputKinds & IsEntry & Kind & Kinds & Parts & Scope & Simple & Title & Wanted from kinds
 
@@ -29,7 +29,7 @@ Decision & Passage & Setting & State -> Avowed
       & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
           & Wanted = Gives
         )
       & Sole(Passage) = Sole
@@ -37,7 +37,7 @@ Decision & Passage & Setting & State -> Avowed
     when Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
           & Wanted = Gives
         ) = False
       & Sole(Passage) = Sole
@@ -68,7 +68,7 @@ Decision & Passage & Setting & State -> Avowed
       & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
           & Wanted = Gives
         )
       & Sole(Passage) = Sole
@@ -77,11 +77,11 @@ Gives = Kind
 
 Glossary & Laws & Passage -> Heeding | Fault
   Heeding
-    = Cased(Glossary & Law & Passage) then Heeding(Glossary & Laws = Skipped(Laws & 1) & Passage)
+    = RoledLaw(Glossary & Law & Passage) then Heeding(Glossary & Laws = Skipped(Laws & 1) & Passage)
     when First(Laws) = Law
   Heeding = List() when First(Laws) = Nothing
 
-Heeding = Casts
+Heeding = RoledLaws
 Incarnate = Valued
 Intake = Types
 
@@ -94,9 +94,9 @@ Passage & Setting & State -> Decided
   Decided = Incarnate(
     Decision = Avowed(
       Decision(
-        Casts = Heeding
+        RoledLaws = Heeding
         & Setting = Setting(Setting & Goal = Quest(Passage))
-        & State = Entered(Passage & State)
+        & State = WithPassage(Passage & State)
       )
       & Passage
       & Setting

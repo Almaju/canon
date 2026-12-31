@@ -1,0 +1,14 @@
+Glossary & Vocabulary & WithItem from kinds
+Item & Items from written
+
+Glossary & Items -> WithItems
+  WithItems = Glossary(
+    Glossary
+    & Vocabulary = Folded(
+        Items
+        & Vocabulary(Glossary)
+        & (Item & Vocabulary -> Vocabulary = WithItem(Item & Vocabulary))
+      )
+  )
+
+WithItems = Glossary

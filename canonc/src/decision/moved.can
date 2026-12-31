@@ -1,78 +1,13 @@
 Expr & Number & Pattern & Quoted & Stem & Type & Variant from canonc
-Fault & Flat & Head & Law & Message & Node & Nodes & Word from written
+Fault & FlatText & Head & Law & Message & Node & Nodes & Word from written
 Form & Glossary & Head & Inferred & Kind & Scope & Success & Title from kinds
 Setting from core
 
+AllAside = Moved
+AllMoved = Moved
 Aside = Expr & Kind & Title
 Asides = List(Aside)
 Binder = Text
-
-Binder & Casts & Glossary & Moved -> Unhidden
-  Overlooked = Filtered(
-    Tellings(State(Moved))
-    & (Contains(Contained = Node(Telling) & Nested(Nodes = Spokens(Casts)))
-         & Handling(Expr(Telling)) = Binder)
-  )
-  Unhidden = Moved when First(Overlooked) = Nothing | Length(Holders(Binder & State(Moved))) != 0
-  Unhidden = Parted(
-    Binder
-    & Glossary
-    & Moved
-    & Reading = Reading(Expr(Telling) & Kind(Telling) & Title = "{Length(Tellings(State(Moved)))}{Binder}")
-  )
-    when First(Overlooked) = Telling & Length(Holders(Binder & State(Moved))) = 0
-
-Binder & Casts & Glossary & State & Title -> IsWanted
-  Held = List(
-    Filtered(
-      Tellings(State)
-      & (Handling(Expr(Telling)) = Binder & written.Head(Node(Telling)) != Text(Title))
-    )
-    & (Telling -> Node = Node(Telling))
-  )
-  IsWanted
-    = (Length(Filtered(Nested(Nodes = Spokens(Casts)) & Contains(Contained = Node & Held))) != 0
-         | Length(Filtered(Spokens(Casts) & IsReading(Glossary & Node & State & Title))) != 0)
-
-Binder & Casts & Holders & Moved & Node & Setting -> Displaced | Fault
-  Displaced = Displaced(
-    Binder
-    & Casts
-    & Holders = Skipped(Holders & 1)
-    & Moved = Stepped(Binder & Casts & Moved & Node & Setting & Title)
-    & Node
-    & Setting
-  )
-    when First(Holders) = Title
-  Displaced = Moved when First(Holders) = Nothing
-
-Binder & Casts & Moved & Node & Setting & Title -> Stepped | Fault
-  Fault = Fault(
-    Message = "`{Title}` is both what is given and what `{Flat(Node)}` is: one of the two needs a name of its own"
-    & Node = Fact(Law(Cased))
-  )
-    when Doubled(Casts & Glossary(Setting) & Node & State(Moved) & Title) = Cased
-      & IsLaw(Setting) = False
-      & IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title)
-      & Length(Lodged(Node & State(Moved) & Title)) = 0
-      & Node != Word(Title)
-  Stepped = Moved
-    when IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title) = False | Node = Word(Title)
-  Stepped = Shifted(Binder & Glossary(Setting) & Moved & Title)
-    when Doubled(Casts & Glossary(Setting) & Node & State(Moved) & Title) = Nothing
-      & IsLaw(Setting) = False
-      & IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title)
-      & Node != Word(Title)
-  Stepped = Shifted(Binder & Glossary(Setting) & Moved & Title)
-    when IsLaw(Setting)
-      & IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title)
-      & Node != Word(Title)
-  Stepped = Vacated(Moved = Shifted(Binder & Glossary(Setting) & Moved & Title) & Title)
-    when Doubled(Casts & Glossary(Setting) & Node & State(Moved) & Title) = Cased
-      & IsLaw(Setting) = False
-      & IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title)
-      & Length(Lodged(Node & State(Moved) & Title)) != 0
-      & Node != Word(Title)
 
 Binder & Glossary & Moved & Reading -> Parted
   Parted = Moved(
@@ -82,9 +17,9 @@ Binder & Glossary & Moved & Reading -> Parted
         & Tellings = List(
             Tellings(State(Moved))
             & (Telling -> Telling
-                = Restood(
+                = WithStand(
                     Binder
-                    & Stand = Stand(Glossary & Kind(Reading) & Title = "Outer{Title(Reading)}")
+                    & HeldExpr = HeldExpr(Glossary & Kind(Reading) & Title = "Outer{Title(Reading)}")
                     & Telling
                   )
               )
@@ -92,20 +27,98 @@ Binder & Glossary & Moved & Reading -> Parted
       )
   )
 
-Binder & Glossary & Moved & Title -> Shifted
-  Shifted = Moved when Reading(State(Moved) & Title) = Nothing
-  Shifted = Moved(
+Binder & Glossary & Moved & RoledLaws -> WithHidden
+  HiddenTellings = Filtered(
+    Tellings(State(Moved))
+    & (Contains(Contained = Node(Telling) & Nested(Nodes = ClauseNodes(RoledLaws)))
+         & HeldWord(Expr(Telling)) = Binder)
+  )
+  WithHidden = Moved
+    when First(HiddenTellings) = Nothing | Length(Holders(Binder & State(Moved))) != 0
+  WithHidden = Parted(
+    Binder
+    & Glossary
+    & Moved
+    & Reading = Reading(Expr(Telling) & Kind(Telling) & Title = "{Length(Tellings(State(Moved)))}{Binder}")
+  )
+    when First(HiddenTellings) = Telling & Length(Holders(Binder & State(Moved))) = 0
+
+Binder & Glossary & Moved & Title -> WithAsideReading
+  WithAsideReading = Moved when Reading(State(Moved) & Title) = Nothing
+  WithAsideReading = Moved(
     Parted(Binder & Glossary & Moved & Reading)
-    & State = Noted(
-        Reading = Reading(Reading & Expr = Stand(Glossary & Kind(Reading) & Title = "Outer{Title}") & Title)
+    & State = WithReading(
+        Reading = Reading(
+          Reading
+          & Expr = HeldExpr(Glossary & Kind(Reading) & Title = "Outer{Title}")
+          & Title
+        )
         & State = State(Parted(Binder & Glossary & Moved & Reading))
       )
   )
     when Reading(State(Moved) & Title) = Reading
 
-Binder & Stand & Telling -> Restood
-  Restood = Telling when Handling(Expr(Telling)) != Binder
-  Restood = Telling(Telling & Expr = Stand) when Handling(Expr(Telling)) = Binder
+Binder & Glossary & RoledLaws & State & Title -> IsStillRead
+  HeldNodes = List(
+    Filtered(
+      Tellings(State)
+      & (HeldWord(Expr(Telling)) = Binder & written.Head(Node(Telling)) != Text(Title))
+    )
+    & (Telling -> Node = Node(Telling))
+  )
+  IsStillRead
+    = (Length(Filtered(ClauseNodes(RoledLaws) & ReadsTitle(Glossary & Node & State & Title))) != 0
+         | Length(
+             Filtered(
+               Nested(Nodes = ClauseNodes(RoledLaws))
+               & Contains(Contained = Node & HeldNodes)
+             )
+           ) != 0)
+
+Binder & HeldExpr & Telling -> WithStand
+  WithStand = Telling when HeldWord(Expr(Telling)) != Binder
+  WithStand = Telling(Telling & Expr = HeldExpr) when HeldWord(Expr(Telling)) = Binder
+
+Binder & Holders & Moved & Node & RoledLaws & Setting -> AllAside | Fault
+  AllAside = AllAside(
+    Binder
+    & RoledLaws
+    & Holders = Skipped(Holders & 1)
+    & Moved = OneAside(Binder & RoledLaws & Moved & Node & Setting & Title)
+    & Node
+    & Setting
+  )
+    when First(Holders) = Title
+  AllAside = Moved when First(Holders) = Nothing
+
+Binder & Moved & Node & RoledLaws & Setting & Title -> OneAside | Fault
+  Fault = Fault(
+    Message = "`{Title}` is both what is given and what `{FlatText(Node)}` is: one of the two needs a name of its own"
+    & Node = Fact(Law(RoledLaw))
+  )
+    when IsLaw(Setting) = False
+      & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
+      & Length(OtherOwners(Node & State(Moved) & Title)) = 0
+      & Node != Word(Title)
+      & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = RoledLaw
+  OneAside = Moved
+    when IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title) = False
+      | Node = Word(Title)
+  OneAside = WithAsideReading(Binder & Glossary(Setting) & Moved & Title)
+    when IsLaw(Setting)
+      & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
+      & Node != Word(Title)
+  OneAside = WithAsideReading(Binder & Glossary(Setting) & Moved & Title)
+    when IsLaw(Setting) = False
+      & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
+      & Node != Word(Title)
+      & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = Nothing
+  OneAside = WithoutReading(Moved = WithAsideReading(Binder & Glossary(Setting) & Moved & Title) & Title)
+    when IsLaw(Setting) = False
+      & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
+      & Length(OtherOwners(Node & State(Moved) & Title)) != 0
+      & Node != Word(Title)
+      & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = RoledLaw
 
 Binder & State -> Holders
   Holders = Sorted(
@@ -113,26 +126,25 @@ Binder & State -> Holders
       Readings(State)
       & List(Title)()
       & (List(Title) & Reading -> List(Title)
-          List = List then Title(Reading) when Handling(Expr(Reading)) = Binder
-          List = List when Handling(Expr(Reading)) != Binder
+          List = List then Title(Reading) when HeldWord(Expr(Reading)) = Binder
+          List = List when HeldWord(Expr(Reading)) != Binder
         )
     )
   )
 
 Binders = List(Text)
 
-Binders & Casts & Moved & Node & Setting -> Moving | Fault
-  Moving = Moved when First(Binders) = Nothing
-  Moving = Moving(
+Binders & Moved & Node & RoledLaws & Setting -> AllMoved | Fault
+  AllMoved = AllMoved(
     Binders = Skipped(Binders & 1)
-    & Casts
-    & Moved = Unhidden(
+    & RoledLaws
+    & Moved = WithHidden(
         Binder = Text
-        & Casts
+        & RoledLaws
         & Glossary(Setting)
-        & Moved = Displaced(
+        & Moved = AllAside(
             Binder = Text
-            & Casts
+            & RoledLaws
             & Holders = Holders(Binder = Text & State(Moved))
             & Moved
             & Node
@@ -143,55 +155,50 @@ Binders & Casts & Moved & Node & Setting -> Moving | Fault
     & Setting
   )
     when First(Binders) = Text
+  AllMoved = Moved when First(Binders) = Nothing
 
-Bindery = List(Text)
+BoundText = Text
 
 Branches -> Binders
   Binders = Folded(
     Branches
     & List(Text)()
     & (Branch & List(Text) -> List(Text)
-        List = List then Bindery(Pattern(Branch))
+        List = List then PatternBinders(Pattern(Branch))
       )
   )
 
-Casts & Glossary & Node & State & Title -> Doubled | Nothing
-  Doubled = First(Filtered(Casts & IsDoubled(IsOptional & Law(Cased) & Pivotal & Title)))
+ClauseNodes = List(Node)
+
+ComparedNode & IsOptional & Law & Title -> IsUsedTwice
+  IsCompared = (Length(Filtered(Premises(Law) & Contains(Contained = Title & SideTitles(Node & ComparedNode))))
+     != 0)
+  IsUnique = (IsOptional & Length(Filtered(Premises(Law) & SaysWhatIs(Node & Title))) = 1)
+  IsUsedTwice
+    = (IsUnique
+           | TitleCount(Node & Title)
+               > NodeCount(Node & ComparedNode) * TitleCount(Node = Node(ComparedNode) & Title))
+        & IsCompared
+    when Meaning(Law) = Node
+  IsUsedTwice = IsCompared & IsUnique when Meaning(Law) = Nothing
+
+ComparedNode & Node -> NodeCount
+  NodeCount = Length(Filtered(Nested(Node) & (Node = Node(ComparedNode))))
+
+Glossary & Node & RoledLaws & State & Title -> UsedTwice | Nothing
+  ComparedNode = Node
   Inferred = Inferred(Glossary & Node & Scope(State))
   IsOptional
     = (Form(Kind = Inferred) = "outcomes" & kinds.Head(Success(Kind = Inferred)) = Text(Title))
-  Pivotal = Node
+  UsedTwice = First(Filtered(RoledLaws & IsUsedTwice(IsOptional & Law(RoledLaw) & ComparedNode & Title)))
 
-Casts -> Spokens
-  Spokens = Folded(
-    Casts
-    & List(Node)()
-    & (Cased & List(Node) -> List(Node)
-        List = List then Clauses(Law(Cased))
-      )
-  )
-
-Displaced = Moved
-Doubled = Cased
-Fastened = Text
-Held = List(Node)
+HeldNodes = List(Node)
+HiddenTellings = Tellings
 Holders = List(Title)
-Hunted = Title
-IsConfronted = Bool
-IsDoubled = Bool
+IsCompared = Bool
 IsOptional = Bool
-
-IsOptional & Law & Pivotal & Title -> IsDoubled
-  IsConfronted = (Length(Filtered(Premises(Law) & Contains(Contained = Title & Paired(Node & Pivotal)))) != 0)
-  IsDoubled
-    = (IsUnique
-           | Times(Node & Title) > Recurring(Node & Pivotal) * Times(Node = Node(Pivotal) & Title))
-        & IsConfronted
-    when Meaning(Law) = Node
-  IsDoubled = IsConfronted & IsUnique when Meaning(Law) = Nothing
-  IsUnique = (IsOptional & Length(Filtered(Premises(Law) & IsClaiming(Node & Title))) = 1)
-
-IsWanted = Bool
+IsStillRead = Bool
+IsUsedTwice = Bool
 IsWrapping = Bool
 
 Law -> Premises
@@ -200,8 +207,8 @@ Law -> Premises
 
 Moved = Asides & State
 
-Moved & Title -> Vacated
-  Vacated = Moved(
+Moved & Title -> WithoutReading
+  WithoutReading = Moved(
     Moved
     & State = State(
         State(Moved)
@@ -209,36 +216,43 @@ Moved & Title -> Vacated
       )
   )
 
-Moving = Moved
+Node & Title -> TitleCount
+  SoughtWord = Title
+  TitleCount = Length(Filtered(Mentions(Node) & (Title = Title(SoughtWord))))
 
-Node & Pivotal -> Recurring
-  Recurring = Length(Filtered(Nested(Node) & (Node = Node(Pivotal))))
-
-Node & Title -> Times
-  Hunted = Title
-  Times = Length(Filtered(Mentions(Node) & (Title = Title(Hunted))))
-
-Overlooked = Tellings
+NodeCount = Int
+OneAside = Moved
 Parted = Moved
 
-Pattern -> Bindery
-  Bindery = List() when Pattern = (Number | Quoted)
-  Bindery = List(Fastened(Variant)) when Pattern = Variant
+Pattern -> PatternBinders
+  PatternBinders = List() when Pattern = (Number | Quoted)
+  PatternBinders = List(BoundText(Variant)) when Pattern = Variant
 
+PatternBinders = List(Text)
 Premises = List(Node)
-Recurring = Int
-Restood = Telling
-Shifted = Moved
-Spokens = List(Node)
-Stepped = Moved
-Times = Int
-Unhidden = Moved
-Vacated = Moved
 
-Variant -> Fastened
-  Fastened = Stem(Named(Type)) when First(Types(Variant)) = Type & IsWrapping(Variant)
-  Fastened = Stem(Named(Variant)) when First(Types(Variant)) = Nothing & IsWrapping(Variant)
-  Fastened = Stem(Named(Variant)) when IsWrapping(Variant) = False
+RoledLaws -> ClauseNodes
+  ClauseNodes = Folded(
+    RoledLaws
+    & List(Node)()
+    & (List(Node) & RoledLaw -> List(Node)
+        List = List then Clauses(Law(RoledLaw))
+      )
+  )
+
+SoughtWord = Title
+TitleCount = Int
+UsedTwice = RoledLaw
+
+Variant -> BoundText
+  BoundText = Stem(Named(Type)) when First(Types(Variant)) = Type & IsWrapping(Variant)
+  BoundText = Stem(Named(Variant)) when First(Types(Variant)) = Nothing & IsWrapping(Variant)
+  BoundText = Stem(Named(Variant)) when IsWrapping(Variant) = False
 
 Variant -> IsWrapping
   IsWrapping = Contains(Contained = Stem(Named(Variant)) & ("Err" then "Ok" then "Some"))
+
+WithAsideReading = Moved
+WithHidden = Moved
+WithStand = Telling
+WithoutReading = Moved

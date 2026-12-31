@@ -1,6 +1,6 @@
 Bay & Bays from solved
 Genre from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 AfterStep = SearchStep
@@ -385,12 +385,12 @@ RecalledStep = SearchStep
 
 RowMask & ScopeSpot & SearchScopes -> OriginMask
   OriginMask = "" when At(SearchScopes & ScopeSpot) = Nothing
-  OriginMask = Joint(
+  OriginMask = JoinedText(
     Mark = ""
     & Texts = List(
         RowGroups(SearchScope)
         & (RowGroup -> Text
-            = Joint(
+            = JoinedText(
                 Mark = ""
                 & Texts = List(
                     GroupRows(RowGroup)

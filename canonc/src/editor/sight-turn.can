@@ -1,10 +1,11 @@
 Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
-AskingSight = Turn
+AnswerTurn = Turn
+ContextPicks = SightPicks
 
-EditorErrand & PreludeNear & SightPicks -> FilePieces
+EditorTask & PreludeNear & SightPicks -> FilePieces
   FilePieces = "@({
     Packed(
       Pieces = Folded(
@@ -22,11 +23,11 @@ EditorErrand & PreludeNear & SightPicks -> FilePieces
       )
     )
   }"
-    when EditorErrand = "definition"
-  FilePieces = "@=" when EditorErrand != "definition"
+    when EditorTask = "definition"
+  FilePieces = "@=" when EditorTask != "definition"
 
-EditorErrand & Sheets & SightScene -> EndingSight
-  EndingSight = Turn(
+EditorTask & Sheets & SightContext -> AnswerTurn
+  AnswerTurn = Turn(
     Jobs = List(
       Packed(
         Pieces = ("editor"
@@ -35,15 +36,15 @@ EditorErrand & Sheets & SightScene -> EndingSight
            then "@#2"
            then "@="
            then WitPieces(
-                  NearPath = NearPath(OpenNear(SightScene))
+                  NearPath = NearPath(OpenNear(SightContext))
                   & Sheets = Sheets(Text = Sheet(Nth = 7 & Sheets))
                   & WitNth = 1
                 )
            then Text(
                   FilePieces(
-                    EditorErrand
+                    EditorTask
                     & PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
-                    & SightPicks = ScenePicks(SightScene)
+                    & SightPicks = ContextPicks(SightContext)
                   )
                 )
            then "@={
@@ -51,7 +52,7 @@ EditorErrand & Sheets & SightScene -> EndingSight
                     SightRows = SeenRows(
                       PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
                       & Sheets
-                      & SightScene
+                      & SightContext
                     )
                   )
                 }")
@@ -61,17 +62,16 @@ EditorErrand & Sheets & SightScene -> EndingSight
     & NextStep = ""
   )
 
-EndingSight = Turn
 FilePieces = Text
 HomeRows = SightRows
 
 HomeRows & PreludeNear & Sheets -> SeenRows
   SeenRows
     = HomeRows
-        then LentRows(
+        then LibraryRows(
                NearRows = PreludeNear
                & OwnNames = " {
-                   Joint(
+                   JoinedText(
                      Mark = " "
                      & Texts = List(
                          Filtered(HomeRows & RowName(SightRow) != "")
@@ -89,37 +89,37 @@ HostFolder & RowName -> IsCapability
 
 InterfaceName = Text
 IsCapability = Bool
+IsFromLibrary = Bool
 IsHostFile = Bool
 
-IsHostFile & NearBerth & OwnNames & SightRow -> IsLent
-  IsLent = (IsCapability(HostFolder(NearBerth) & RowName(SightRow)) | IsHostFile = False)
+IsHostFile & NearLocation & OwnNames & SightRow -> IsFromLibrary
+  IsFromLibrary = (IsCapability(HostFolder(NearLocation) & RowName(SightRow)) | IsHostFile = False)
     when Contains(OwnNames & " {RowKey(SightRow)} ") = False & RowKind(SightRow) = "type"
-  IsLent = (IsHostFile = False)
+  IsFromLibrary = (IsHostFile = False)
     when Contains(OwnNames & " {RowKey(SightRow)} ") = False & RowKind(SightRow) = "passage"
-  IsLent = False
+  IsFromLibrary = False
     when Contains(OwnNames & " {RowKey(SightRow)} ") | RowKind(SightRow) != ("passage" | "type")
 
-IsLent = Bool
-LentRows = SightRows
+LibraryRows = SightRows
 
-NearBerth -> HostFolder
-  HostFolder = Joint(
+NearLocation -> HostFolder
+  HostFolder = JoinedText(
     Mark = ""
     & Texts = Split(
         Separator = "-"
-        & Text = Sheet(Nth = 3 & Sheets = Split(Separator = "/" & Text(NearBerth)))
+        & Text = Sheet(Nth = 3 & Sheets = Split(Separator = "/" & Text(NearLocation)))
       )
   )
 
-NearBerth -> IsHostFile
+NearLocation -> IsHostFile
   IsHostFile
-    = (Contains(Text(NearBerth) & "@")
-         & EndsWith(Text(NearBerth) & "/main.can")
-         & Length(Split(Separator = "/" & Text(NearBerth))) = 4)
+    = (Contains(Text(NearLocation) & "@")
+         & EndsWith(Text(NearLocation) & "/main.can")
+         & Length(Split(Separator = "/" & Text(NearLocation))) = 4)
 
 NearPath & NearRows -> OpenNear
   OpenNear = NearRow when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = NearRow
-  OpenNear = NearRow(NearBerth = "" & NearFolder = "?" & NearPath & NearNth = 0 & NearOrigin = "?")
+  OpenNear = NearRow(NearFolder = "?" & NearLocation = "" & NearPath & NearNth = 0 & NearOrigin = "?")
     when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = Nothing
 
 NearRow & OwnNames & Sheets -> SharedRows
@@ -128,11 +128,11 @@ NearRow & OwnNames & Sheets -> SharedRows
       RowPath = "{NearPath(NearRow)}"
       & Sheets(Text = Sheet(Nth = NearNth(NearRow) & Sheets))
     )
-    & IsLent(IsHostFile(NearBerth(NearRow)) & NearBerth(NearRow) & OwnNames & SightRow)
+    & IsFromLibrary(IsHostFile(NearLocation(NearRow)) & NearLocation(NearRow) & OwnNames & SightRow)
   )
 
-NearRows & OwnNames & Sheets -> LentRows
-  LentRows = Folded(
+NearRows & OwnNames & Sheets -> LibraryRows
+  LibraryRows = Folded(
     NearRows
     & SightRows = List(SightRow)()
     & (NearRow & SightRows -> SightRows = SightRows then SharedRows(NearRow & OwnNames & Sheets))
@@ -141,30 +141,31 @@ NearRows & OwnNames & Sheets -> LentRows
 OwnNames = Text
 PreludeNear = NearRows
 
-PreludeNear & Sheets & SightScene -> SeenRows
+PreludeNear & Sheets & SightContext -> SeenRows
   SeenRows = SeenRows(
-    HomeRows = (HomeRows(Sheets(Text = Sheet(Nth = 5 & Sheets)) & SightPicks = ScenePicks(SightScene))
+    HomeRows = (HomeRows(Sheets(Text = Sheet(Nth = 5 & Sheets)) & SightPicks = ContextPicks(SightContext))
        then HomeRows(
               Sheets(Text = Sheet(Nth = 6 & Sheets))
-              & SightPicks = PreludePicks(PreludeNear & SightScene)
+              & SightPicks = PreludePicks(PreludeNear & SightContext)
             ))
-    & PreludeNear = Filtered(PreludeNear & NearPath(NearRow) != NearPath(OpenNear(SightScene)))
+    & PreludeNear = Filtered(PreludeNear & NearPath(NearRow) != NearPath(OpenNear(SightContext)))
     & Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets))
   )
 
-PreludeNear & SightScene -> PreludePicks
+PreludeNear & SightContext -> PreludePicks
   PreludePicks = List(
     SightPicks(
-      ImportSights(SightScene)
+      ImportLines(SightContext)
       & NearRows = PreludeNear
-      & OpenNear(SightScene)
-      & OwnerName(SightScene)
+      & OpenNear(SightContext)
+      & OwnerName(SightContext)
       & SightPicks = List(SightPick)()
     )
     & (SightPick -> SightPick = SightPick(SightPick & PickNth = NearNth(NearRow(SightPick))))
   )
 
 PreludePicks = SightPicks
+QuestionTurn = Turn
 
 RowName -> InterfaceName
   InterfaceName = "IpNameLookup" when RowName = "Network"
@@ -176,7 +177,6 @@ RowName -> InterfaceName
   InterfaceName = Text(RowName)
     when RowName != ("Clock" | "Disk" | "Errors" | "Input" | "Network" | "Output")
 
-ScenePicks = SightPicks
 SeenRows = SightRows
 SharedRows = SightRows
 
@@ -188,31 +188,42 @@ Sheets & SightPicks -> HomeRows
   )
 
 Sheets & SightStep -> SightTurn
-  SightTurn = AskingSight(SightPicks = ScenePicks(SightScene(Sheets))) when SightStep = "picked"
-  SightTurn = EndingSight(
-    EditorErrand = Sheet(Nth = 1 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  SightTurn = AnswerTurn(
+    EditorTask = Sheet(Nth = 1 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
     & Sheets
-    & SightScene(Sheets)
+    & SightContext(Sheets)
   )
     when SightStep = "told"
+  SightTurn = QuestionTurn(SightPicks = ContextPicks(SightContext(Sheets)))
+    when SightStep = "picked"
   SightTurn = Turn(Jobs = List(Text)() & NextInputs = ("1" then "2" then "3") & NextStep = "sight picked")
     when SightStep != ("picked" | "told")
 
-Sheets -> SightScene
+Sheets -> SightContext
   OpenPath = Sheet(Nth = 3 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
-  SightScene = SightScene(
-    ImportSights(Text(Sheet(Nth = 2 & Sheets)))
+  SightContext = SightContext(
+    ImportLines(Text(Sheet(Nth = 2 & Sheets)))
     & NearRows(Sheets(Text = Sheet(Nth = 3 & Sheets)))
     & OpenNear = OpenNear(NearPath = "{OpenPath}" & NearRows(Sheets(Text = Sheet(Nth = 3 & Sheets))))
     & OwnerName = "{Sheet(Nth = 4 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))}"
+  )
+
+SightContext = ImportLines & NearRows & OpenNear & OwnerName
+
+SightContext -> ContextPicks
+  ContextPicks = NearPicks(
+    ImportLines(SightContext)
+    & NearRows(SightContext)
+    & OpenNear(SightContext)
+    & OwnerName(SightContext)
   )
 
 SightPick -> SourceRef
   SourceRef = "@#2" when PickNth(SightPick) = 1
   SourceRef = "@#4.{3 * NearNth(NearRow(SightPick))}" when PickNth(SightPick) != 1
 
-SightPicks -> AskingSight
-  AskingSight = Turn(
+SightPicks -> QuestionTurn
+  QuestionTurn = Turn(
     Jobs = (Packed(
          Pieces = (Text("+epitomes")
             then List(SightPicks & (SightPick -> Text = Text(SourceRef(SightPick)))))
@@ -220,16 +231,6 @@ SightPicks -> AskingSight
        then Packed(Pieces = ("+epitomes" then "#6")))
     & NextInputs = ("1" then "2" then "3" then "5" then "8" then "9" then "7")
     & NextStep = "sight told"
-  )
-
-SightScene = ImportSights & NearRows & OpenNear & OwnerName
-
-SightScene -> ScenePicks
-  ScenePicks = NearPicks(
-    ImportSights(SightScene)
-    & NearRows(SightScene)
-    & OpenNear(SightScene)
-    & OwnerName(SightScene)
   )
 
 SightStep = Text

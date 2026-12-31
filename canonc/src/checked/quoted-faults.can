@@ -1,0 +1,46 @@
+Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
+LiteralKind from written
+
+Expr -> WrittenText | Nothing
+  Nothing when Length(Steps(Expr)) != 0 | Operand(Expr) != Quoted
+  WrittenText = Quoted when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+
+Goal & Text -> NeedlessQuotes
+  NeedlessQuotes = List(
+    "`Html(\"…\")` reads a text that is written here: write the Html itself (`<tag>…</tag>`)"
+  )
+    when Goal = "Html" & LiteralKind(Text) = "Html"
+  NeedlessQuotes = List(
+    "`Json(\"…\")` reads a text that is written here: write the Json itself (`{{\"k\":v}}` / `[v]`)"
+  )
+    when Goal = "Json" & LiteralKind(Text) = "Json"
+  NeedlessQuotes = List(Text)() when Goal != ("Html" | "Json")
+  NeedlessQuotes = List(Text)() when Goal = "Html" & LiteralKind(Text) != "Html"
+  NeedlessQuotes = List(Text)() when Goal = "Json" & LiteralKind(Text) != "Json"
+
+NeedlessQuotes = List(Text)
+QuotedFaults = Faults
+
+Spot -> QuotedFaults
+  QuotedFaults = List(Fault)()
+    when First(Arguments(CallMade)) = Expr
+      & FirstCall(Expr(Spot)) = CallMade
+      & Length(Arguments(CallMade)) = 1
+      & WrittenText(Expr) = Nothing
+  QuotedFaults = List(Fault)()
+    when First(Arguments(CallMade)) = Nothing
+      & FirstCall(Expr(Spot)) = CallMade
+      & Length(Arguments(CallMade)) = 1
+  QuotedFaults = List(Fault)()
+    when FirstCall(Expr(Spot)) = CallMade & Length(Arguments(CallMade)) != 1
+  QuotedFaults = List(Fault)() when FirstCall(Expr(Spot)) = Nothing
+  QuotedFaults = ToldFaults(
+    Claims = NeedlessQuotes(Goal(CallMade) & Text = WrittenText)
+    & Spot = Spot(Expr & Place = "{SpotEnd(Spot)}.1")
+  )
+    when First(Arguments(CallMade)) = Expr
+      & FirstCall(Expr(Spot)) = CallMade
+      & Length(Arguments(CallMade)) = 1
+      & WrittenText(Expr) = WrittenText
+
+WrittenText = Text

@@ -1,12 +1,12 @@
+AnswerPlace from decision
 Expr from canonc
 Head & Kind & Kinds & Title & Wanted from kinds
 Node from written
-Slot from decision
 
-Expr & Kind & Node & Setting & Slot & Wanted -> Presumed
+AnswerPlace & Expr & Kind & Node & Setting & Wanted -> Presumed
   IsPresumed
-    = (Head(Kind = Wanted) != ""
-         & Slot = 1
+    = (AnswerPlace = 1
+         & Head(Kind = Wanted) != ""
          & Suiting(Glossary(Setting) & Kind & Wanted) != "outright")
   Presumed = List() when IsPresumed = False
   Presumed = Unasked(Expr & Kinds = List() & Node & Setting & Title(Head(Kind = Wanted)))

@@ -1,10 +1,9 @@
 Actuals & Arguments & Arm & Arrow & Body & Call & Code & Cursor & Expr & Hexed & Inputs & Item & Items & Leb & Mark & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Raw & Returned & Sign & Stem & Step & Steps & Succeeded & Type & Types & Variant from canonc
 Arms & Form & Payloads & Shape & Shapes from interfaces
-Crew & Lineup & Registry from checked
+OrderedTypes & Registry & WitInputs from checked
 Written from bound
 
 Address & Arrow & Nth & Registry & Shape & Shapes -> Export
-  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = Crew(Arrow & Registry))
   Export = Export(
     Arrow
     & WrapperName(Address)
@@ -14,13 +13,14 @@ Address & Arrow & Nth & Registry & Shape & Shapes -> Export
         Slots = Slots(
           Arms = Skipped(Arms(Shape) & 1)
           & Shapes
-          & Names = List(Crew & (Type -> Text = Named(Type)))
+          & Names = List(WitInputs & (Type -> Text = Named(Type)))
           & Registry
-          & Types = Crew
+          & Types = WitInputs
         )
       )
   )
   Payloads = Payloads(Arms = Taken(Arms(Shape) & 1))
+  WitInputs = OrderedTypes(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = WitInputs(Arrow & Registry))
 
 Address -> WrapperName
   WrapperName = "Dock@{Address}" when StartsWith(Address & "[export]") = False

@@ -1,7 +1,7 @@
 Arguments from canonc
 Kind & LetterKind & Owner & PartOf & PartTitle & Replied & Said & Scope & Simple & Title from kinds
 Message & Node & Nodes & Word from written
-State & Uttered from decision
+ReadExpr & State from decision
 
 Node & Setting & State & Title -> Voicing
   Said = Said(Glossary(Setting) & Scope(State) & Title)
@@ -23,14 +23,14 @@ Node & Setting & State & Title -> Voicing
     when Said = Constant
   Voicing = Valued(
     Expr = Parted(
-      Expr = Uttered(State & Title = Title(Owner(PartOf)))
+      Expr = ReadExpr(State & Title = Title(Owner(PartOf)))
       & Title = Cored(Title = PartTitle(Kind(PartOf) & Title))
     )
     & Kind(PartOf)
     & Traces = List()
   )
     when Said = PartOf
-  Voicing = Valued(Expr = Uttered(State & Title) & Kind(LetterKind) & Traces = List())
+  Voicing = Valued(Expr = ReadExpr(State & Title) & Kind(LetterKind) & Traces = List())
     when Said = LetterKind
   Voicing = Valued(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Traces = List())
     when IsFree(State) & Said = Unclear

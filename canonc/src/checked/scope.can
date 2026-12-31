@@ -1,12 +1,12 @@
 Arm & Arms & Arrow & Number & Pattern & Quoted & Type & Types & Variant from canonc
 
-Arm & Manner & Registry & Title -> Brought
-  Brought = Bases(Registry & Title) when Manner = "literal"
-  Brought = List(Text)() when First(Awaited(Arm)) = Nothing & Manner != "literal"
-  Brought = Title(Type) then Bases(Registry & Title)
-    when First(Awaited(Arm)) = Type & Manner = "binding"
-  Brought = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
-    when First(Awaited(Arm)) = Type & Manner != ("binding" | "literal")
+Arm & DispatchKind & Registry & Title -> ArmNames
+  ArmNames = List(Text)() when DispatchKind != "literal" & First(Awaited(Arm)) = Nothing
+  ArmNames = OwnBases(Registry & Title) when DispatchKind = "literal"
+  ArmNames = Title(Type) then OwnBases(Registry & Title)
+    when DispatchKind = "binding" & First(Awaited(Arm)) = Type
+  ArmNames = Titles(Types = Types(Type)) then CaseNames(Registry & Title(Type))
+    when DispatchKind != ("binding" | "literal") & First(Awaited(Arm)) = Type
 
 Arm -> Awaited
   Awaited = Folded(
@@ -18,21 +18,23 @@ Arm -> Awaited
       )
   )
 
-Arms & Registry & Title -> Manner
+ArmNames = Names
+
+Arms & Registry & Title -> DispatchKind
+  DispatchKind = "binding"
+    when First(Arms) = Arm
+      & IsCaseOf(Registry & Title & Types = Awaited(Arm)) = False
+      & IsLiteral = False
+      & Length(Arms) = 1
+  DispatchKind = "literal" when IsLiteral
+  DispatchKind = "union"
+    when First(Arms) = Arm
+      & IsCaseOf(Registry & Title & Types = Awaited(Arm))
+      & IsLiteral = False
+      & Length(Arms) = 1
+  DispatchKind = "union" when First(Arms) = Arm & IsLiteral = False & Length(Arms) != 1
+  DispatchKind = "union" when First(Arms) = Nothing & IsLiteral = False
   IsLiteral = (Length(Filtered(Arms & Length(Awaited(Arm)) = 0)) != 0)
-  Manner = "binding"
-    when First(Arms) = Arm
-      & IsKin(Registry & Title & Types = Awaited(Arm)) = False
-      & IsLiteral = False
-      & Length(Arms) = 1
-  Manner = "literal" when IsLiteral
-  Manner = "union"
-    when First(Arms) = Arm
-      & IsKin(Registry & Title & Types = Awaited(Arm))
-      & IsLiteral = False
-      & Length(Arms) = 1
-  Manner = "union" when First(Arms) = Arm & IsLiteral = False & Length(Arms) != 1
-  Manner = "union" when First(Arms) = Nothing & IsLiteral = False
 
 Arrow -> Scope
   Scope = Scope(
@@ -41,37 +43,36 @@ Arrow -> Scope
   )
 
 Awaited = Types
-Bases = Names
-Brought = Names
-IsKin = Bool
+CaseNames = Names
+DispatchKind = Text
+IsCaseOf = Bool
 IsLiteral = Bool
-Manner = Text
 Names = List(Text)
+OwnBases = Names
 
-Registry & Title & Types -> IsKin
-  IsKin = False when First(Types) = Nothing
-  IsKin = False when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = False
-  IsKin = IsAmong(Goal = Title(Type) & Registry & Title)
+Registry & Title & Types -> IsCaseOf
+  IsCaseOf = False when First(Types) = Nothing
+  IsCaseOf = False when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = False
+  IsCaseOf = IsAmong(Goal = Title(Type) & Registry & Title)
     when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) & Title != "<unknown>"
-  IsKin = True
+  IsCaseOf = True
     when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) & Title = "<unknown>"
 
-Registry & Title -> Bases
-  Bases = List(Text)() when Title = "<unknown>"
-  Bases = Title then Root(Registry & Title) when Title != "<unknown>"
-
-Registry & Title -> Tagged
-  Tagged = List(Text)()
+Registry & Title -> CaseNames
+  CaseNames = List(Text)()
     when Arity(Registry & Title) = Arity
       & IsBuiltin(Title) = False
       & IsChosen(Choices(Registry) & Title) = False
-  Tagged = List(Text)() when Arity(Registry & Title) = Nothing
-  Tagged = List(Title)
+  CaseNames = List(Text)() when Arity(Registry & Title) = Nothing
+  CaseNames = List(Title)
     when (IsBuiltin(Title) | IsChosen(Choices(Registry) & Title)) & Arity(Registry & Title) = Arity
+
+Registry & Title -> OwnBases
+  OwnBases = List(Text)() when Title = "<unknown>"
+  OwnBases = Title then Root(Registry & Title) when Title != "<unknown>"
 
 Repeats = Types
 Scope = Names & Repeats
-Tagged = Names
 Titles = Names
 
 Types -> Titles

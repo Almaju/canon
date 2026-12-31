@@ -1,0 +1,59 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+AllSites = Sites
+Answer = Type
+
+Arrow & Place & Type -> HeaderSites
+  HeaderSites = Sites(Place & Types = Inputs(Arrow)) then Site(Place = "{Place}.0" & Type)
+
+Arrow -> Answer
+  Answer = Type
+    when First(Types(Type(Arrow))) = Type & Length(Body(Arrow)) = 0 & Title(Type(Arrow)) = "Future"
+  Answer = Type(Arrow)
+    when First(Types(Type(Arrow))) = Nothing | Length(Body(Arrow)) != 0 | Title(Type(Arrow)) != "Future"
+
+Header = Item & Place
+
+Header -> AllSites
+  AllSites = AllSites(Sites = HeaderSites(Header))
+
+Header -> HeaderSites
+  HeaderSites = HeaderSites(Arrow & Place(Header) & Type = Answer(Arrow)) when Item(Header) = Arrow
+  HeaderSites = HeaderSites(Arrow(Signature) & Place(Header) & Type(Arrow(Signature)))
+    when Item(Header) = Signature
+  HeaderSites = Sites(Place(Header) & Types = Factors)
+    when Item(Header) = Typedef & Shape(Typedef) = Factors
+  HeaderSites = Sites(Place(Header) & Types = Variants)
+    when Item(Header) = Typedef & Shape(Typedef) = Variants
+
+HeaderSites = Sites
+Headers = List(Header)
+InnerSites = Sites
+
+Place & Types -> Sites
+  Sites = Folded(
+    Types
+    & Sites = List(Site)()
+    & (Sites & Type -> Sites = Sites then Site(Place = "{Place}.{Length(Sites) + 1}" & Type))
+  )
+
+Program -> Headers
+  Headers = Folded(
+    AllItems(Program)
+    & Headers = List(Header)()
+    & (Headers & Item -> Headers = Headers then Header(Item & Place = "{Length(Headers) + 1}"))
+  )
+
+Site = Place & Type
+
+Site -> InnerSites
+  InnerSites = Site then AllSites(Sites = Sites(Place(Site) & Types = Types(Type(Site))))
+
+Sites = List(Site)
+
+Sites -> AllSites
+  AllSites = Folded(
+    Sites
+    & AllSites = List(Site)()
+    & (AllSites & Site -> AllSites = AllSites then InnerSites(Site))
+  )

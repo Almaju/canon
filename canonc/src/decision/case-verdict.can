@@ -1,0 +1,150 @@
+Applied & Cases & Chain & FirstKind & Glossary & Head & InnerKinds & Kind & Kinds & Mapping & Outcomes & Parts & Root & Title from kinds
+Node from written
+
+AllCases = Kinds
+CaseVerdict = Verdict
+CasesFound = Kinds
+
+Chain & Kinds -> ChainKind | Nothing
+  ChainKind = ChainKind(Chain = Skipped(Chain & 1) & Kinds)
+    when First(Chain) = Kind & Length(SameKinds(Kinds & SoughtKind = Kind)) = 0
+  ChainKind = FirstKind(Kinds = SameKinds(Kinds & SoughtKind = Kind))
+    when First(Chain) = Kind & Length(SameKinds(Kinds & SoughtKind = Kind)) != 0
+
+ChainKind = Kind
+CloseKinds = Kinds
+DeepVerdict = Verdict
+DistinctKinds = Kinds
+FirstKinds = Kinds
+
+FirstKinds & Glossary & Kind & SoughtKind -> IsManyCases
+  IsManyCases
+    = (Contains(Contained = Kind & FirstKinds) = False
+         & Contains(Contained = Kind(SoughtKind) & AllCases(Glossary & Kind)))
+    when Kind != Outcomes
+  IsManyCases = IsOneOf(Kinds = Outcomes & SoughtKind) when Kind = Outcomes
+
+FoundKinds = Kinds
+
+FoundKinds & Glossary & KindsLeft -> CasesFound
+  CasesFound = CasesFound(
+    FoundKinds = (FoundKinds then NewKinds)
+    & Glossary
+    & KindsLeft = (Taken(KindsLeft & Length(KindsLeft) - 1) then NewKinds)
+  )
+    when Length(KindsLeft) != 0
+  CasesFound = FoundKinds when Length(KindsLeft) = 0
+  NewKinds = Filtered(
+    DistinctKinds(Kinds = OwnCases(Glossary & Kind = Root(Chain = KindsLeft)))
+    & Contains(Contained = Kind & FoundKinds) = False
+  )
+
+Glossary & Kind & Node & SoughtKind & State -> CaseVerdict | Nothing
+  CaseVerdict = CaseQuestion(Kind & Node)
+    when KnownVerdict(Glossary & Node & SoughtKind & State) = Nothing
+      & MatchingKind(Glossary & Kinds = AllCases(Glossary & Kind) & SoughtKind) = MatchingKind
+  CaseVerdict = DeepVerdict
+    when DeepVerdict(Glossary & Kind & Node & SoughtKind & State) = DeepVerdict
+      & KnownVerdict(Glossary & Node & SoughtKind & State) = Nothing
+      & MatchingKind(Glossary & Kinds = AllCases(Glossary & Kind) & SoughtKind) = Nothing
+  CaseVerdict = KnownVerdict when KnownVerdict(Glossary & Node & SoughtKind & State) = KnownVerdict
+
+Glossary & Kind & Node & SoughtKind & State -> DeepVerdict | Nothing
+  DeepVerdict = TruthOf(IsTrue = IsOneOf(Kinds = Chain(Glossary & Kind) & SoughtKind = MatchingKind))
+    when IsOneOf(Kinds = KnownKinds & SoughtKind = Kind) = False
+      & MatchingKind(Glossary & Kinds = KnownKinds & SoughtKind) = MatchingKind
+      & Telling(Node & State) = Telling
+  DeepVerdict = TruthOf(IsTrue = IsSameKind(Kind & SoughtKind = MatchingKind))
+    when IsOneOf(Kinds = KnownKinds & SoughtKind = Kind)
+      & MatchingKind(Glossary & Kinds = KnownKinds & SoughtKind) = MatchingKind
+      & Telling(Node & State) = Telling
+  DeepVerdict = Yes
+    when IsFreeKind(Glossary & Kind & SoughtKind & State)
+      & MatchingKind(Glossary & Kinds = KnownKinds & SoughtKind) = Nothing
+      & Telling(Node & State) = Telling
+  DeepVerdict = Yes
+    when IsFreeKind(Glossary & Kind & SoughtKind & State) & Telling(Node & State) = Nothing
+  KnownKinds = AllCases(Glossary & Kind = UnaskedKind(Glossary & Node & State))
+
+Glossary & Kind & SoughtKind & State -> IsFreeKind
+  IsFreeKind
+    = (Head(Kind = SoughtKind) != ""
+         & IsBound(State & Title = Title(Head(Kind = SoughtKind))) = False
+         & IsLenient(State) = False
+         & IsOneOf(
+             Kinds = Filtered(
+               Chain(Glossary & Kind)
+               & Length(InnerKinds(Kind)) = Length(InnerKinds(Kind = SoughtKind))
+             )
+             & SoughtKind
+           ))
+
+Glossary & Kind -> AllCases
+  AllCases = CasesFound(FoundKinds = List() & Glossary & KindsLeft = List(Kind))
+
+Glossary & Kind -> OwnCases
+  OwnCases = InnerKinds(Kind = Root) when Root = (Cases | Outcomes)
+  OwnCases = List() when Root != (Cases | Outcomes)
+  Root = Root(Glossary & Kind)
+
+Glossary & Kinds & SoughtKind -> MatchingKind | Nothing
+  CloseKinds = Filtered(Kinds & IsOneOf(Kinds = Chain(Glossary & Kind) & SoughtKind))
+  MatchingKind = ChainKind
+    when ChainKind(Chain = Chain(Glossary & Kind = SoughtKind) & Kinds) = ChainKind
+  MatchingKind = FirstKind(Kinds = CloseKinds)
+    when ChainKind(Chain = Chain(Glossary & Kind = SoughtKind) & Kinds) = Nothing
+      & Length(CloseKinds) = 1
+
+Glossary & Node & SoughtKind & State -> KnownVerdict | Nothing
+  FirstKinds = OwnCases(Glossary & Kind = UnaskedKind(Glossary & Node & State))
+  KnownVerdict = TruthOf(IsTrue = IsSameKind(Kind(Telling) & SoughtKind))
+    when IsManyCases(Glossary & Kind(Telling) & FirstKinds & SoughtKind) = False
+      & IsOneOf(Kinds = FirstKinds & SoughtKind)
+      & Telling(Node & State) = Telling
+  KnownVerdict = Yes
+    when IsOneOf(Kinds = Chain(Glossary & Kind(Telling)) & SoughtKind)
+      & IsOneOf(Kinds = FirstKinds & SoughtKind) = False
+      & IsSameKind(Kind(Telling) & SoughtKind) = False
+      & Telling(Node & State) = Telling
+  Nothing
+    when (IsOneOf(Kinds = Chain(Glossary & Kind(Telling)) & SoughtKind) = False
+         | IsSameKind(Kind(Telling) & SoughtKind))
+      & IsOneOf(Kinds = FirstKinds & SoughtKind) = False
+      & Telling(Node & State) = Telling
+  Nothing
+    when IsManyCases(Glossary & Kind(Telling) & FirstKinds & SoughtKind)
+      & IsOneOf(Kinds = FirstKinds & SoughtKind)
+      & Telling(Node & State) = Telling
+
+IsFreeKind = Bool
+IsManyCases = Bool
+IsOneOf = Bool
+IsSameKind = Bool
+
+Kind & SoughtKind -> IsSameKind
+  IsSameKind = ((Head(Kind) != "" & Head(Kind) = Head(Kind = SoughtKind)) | Kind = Kind(SoughtKind))
+
+Kinds & SoughtKind -> IsOneOf
+  IsOneOf = (Length(SameKinds(Kinds & SoughtKind)) != 0)
+
+Kinds & SoughtKind -> SameKinds
+  SameKinds = Filtered(Kinds & IsSameKind(Kind & SoughtKind))
+
+Kinds -> DistinctKinds
+  DistinctKinds = Folded(
+    Kinds
+    & List(Kind)()
+    & (Kind & List(Kind) -> List(Kind)
+        List = List then Kind when Contains(Contained = Kind & List) = False
+        List = List when Contains(Contained = Kind & List)
+      )
+  )
+
+KindsLeft = Kinds
+KnownKinds = Kinds
+KnownVerdict = Verdict
+MatchingKind = Kind
+NewKinds = Kinds
+OwnCases = Kinds
+SameKinds = Kinds
+SoughtKind = Kind

@@ -1,0 +1,192 @@
+Asked & Called & ChildNodes & Comparison & Condition & Declared & Example & Fact & FlatText & Item & Law & Laws & Left & Meaning & Node & Nodes & Operator & Passage & Right & Side & Sides & Subject & Swap & Swaps & WithSwappedParts & Word from written
+DeepestVerdict & IsBound & IsFree & OutcomeKinds & State & TermKind & WithPassage & WithTitle from decision
+Glossary & Head & Inferred & IsLenient & Kind & Root & Scope & Title & WithTestPassage from kinds
+IsProperty from core
+
+ArgumentValues = List(Node)
+
+Asked & Glossary & State -> WithoutHeader
+  ShortAsked = Asked(Asked & Nodes = List(Nodes(Asked) & (Node -> Node = BodyNode(Node))))
+  WithoutHeader = Asked
+    when ArgumentValues(Asked = WithTestPassage(Asked = ShortAsked & Glossary & Scope(State)))
+        != ArgumentValues(Asked)
+      | ShortAsked = Asked
+  WithoutHeader = ShortAsked
+    when ArgumentValues(Asked = WithTestPassage(Asked = ShortAsked & Glossary & Scope(State))) = ArgumentValues(Asked)
+      & ShortAsked != Asked
+
+Asked -> ArgumentValues
+  ArgumentValues = List(Nodes(Asked) & (Node -> Node = Unlabelled(Node)))
+
+BodyNode = Node
+
+Comparison & Glossary & State -> WithoutTrue
+  WithoutTrue = Comparison
+    when First(Sides(Comparison)) = Side
+      & IsPlainBool(Glossary & Node = Subject(Comparison) & State) = False
+      & Length(Sides(Comparison)) = 1
+  WithoutTrue = Comparison when First(Sides(Comparison)) = Nothing | Length(Sides(Comparison)) != 1
+  WithoutTrue = WithoutTrue(Side & Subject(Comparison))
+    when First(Sides(Comparison)) = Side
+      & IsPlainBool(Glossary & Node = Subject(Comparison) & State)
+      & Length(Sides(Comparison)) = 1
+
+FallbackNode = Node
+
+FallbackNode & Passage -> PassageBody
+  PassageBody = FallbackNode
+    when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Nothing
+  PassageBody = FallbackNode when First(Laws(Passage)) = Nothing | Length(Laws(Passage)) != 1
+  PassageBody = Node
+    when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Node
+
+Glossary & IsProperty & Law & State -> ShortLaw
+  Fact = Fact(Law) when Acts(Law) = False
+  Fact = Fact(ShortNode(Glossary & Node = Fact(Law) & State)) when Acts(Law)
+  ShortLaw = Law(
+    Law
+    & Condition = ShortCondition(Glossary & Meaning = Condition(Law) & State)
+    & Fact
+    & Meaning = ShortMeaning(Glossary & Meaning(Law) & State)
+  )
+    when IsPlainBool(Glossary & Node = Fact(Law) & State) = False
+      | IsProperty = False
+      | Meaning(Law) != Word("True")
+  ShortLaw = Law(
+    Law
+    & Condition = ShortCondition(Glossary & Meaning = Condition(Law) & State)
+    & Meaning = Nothing
+  )
+    when IsPlainBool(Glossary & Node = Fact(Law) & State) & IsProperty & Meaning(Law) = Word("True")
+
+Glossary & Item -> ShortItem
+  ShortItem = Declared(
+    Declared
+    & Condition = ShortCondition(
+        Glossary
+        & Meaning = Condition(Declared)
+        & State(IsFree = True & IsLenient = True)
+      )
+  )
+    when Item = Declared
+  ShortItem = Example(
+    Left = ShortSide(Glossary & Node = Left(Example))
+    & Right = ShortSide(Glossary & Node = Right(Example))
+  )
+    when Item = Example
+  ShortItem = ShortPassage(Glossary & Passage & State(Passage)) when Item = Passage
+
+Glossary & Law & State -> LawState
+  LawState = State
+    when (IsBound(State & Title = Title(Word)) | Meaning(Law) = Nothing) & Fact(Law) = Word
+  LawState = State when Fact(Law) != Word
+  LawState = WithTitle(
+    Kind = TermKind(Glossary & Law & State & Title = Title(Word))
+    & State
+    & Title = Title(Word)
+  )
+    when Fact(Law) = Word & IsBound(State & Title = Title(Word)) = False & Meaning(Law) != Nothing
+
+Glossary & Meaning & State -> ShortCondition
+  ShortCondition = Nothing when ShortMeaning(Glossary & Meaning & State) = Nothing
+  ShortCondition = SortedCondition(Node) when ShortMeaning(Glossary & Meaning & State) = Node
+
+Glossary & Meaning & State -> ShortMeaning
+  ShortMeaning = Nothing when Meaning = Nothing
+  ShortMeaning = ShortNode(Glossary & Node & State) when Meaning = Node
+
+Glossary & Node & State -> IsPlainBool
+  Inferred = Inferred(Glossary & Node & Scope(State))
+  IsPlainBool
+    = (DeepestVerdict(Glossary & Node & State) = Nothing
+         & Head(Kind = Root(Glossary & Kind = Inferred)) = "Bool"
+         & OutcomeKinds(Glossary & Kind = Inferred) = Nothing)
+
+Glossary & Node & State -> ReducedNode
+  ReducedNode = Node when Node != (Asked | Comparison)
+  ReducedNode = WithoutHeader(Asked = WithoutRepeats(Asked & Glossary & State) & Glossary & State)
+    when Node = Asked
+  ReducedNode = WithoutTrue(Comparison & Glossary & State) when Node = Comparison
+
+Glossary & Node & State -> ShortNode
+  ShortNode = ReducedNode(
+    Glossary
+    & Node = CanonicalNode(
+        Glossary
+        & Node = WithSwappedParts(Node & Swaps = Swaps(Glossary & Nodes = ChildNodes(Node) & State))
+      )
+    & State
+  )
+    when Node != Passage
+  ShortNode = ShortPassage(Glossary & Passage & State = WithPassage(Passage & State))
+    when Node = Passage
+
+Glossary & Node -> ShortSide
+  ShortSide = Node when Node = Comparison
+  ShortSide = ShortNode(Glossary & Node & State(IsFree = True & IsLenient = True))
+    when Node != Comparison
+
+Glossary & Nodes & State -> Swaps
+  Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = ShortNode(Glossary & Node & State))))
+
+Glossary & Passage & State -> ShortPassage
+  PassageState = Folded(Laws(Passage) & State & (Law & State -> State = LawState(Glossary & Law & State)))
+  ShortPassage = Passage(
+    Passage
+    & Laws = List(
+        Laws(Passage)
+        & (Law -> Law
+            Law = ShortLaw(
+              Glossary
+              & IsProperty(Law = Law(Law & Meaning = Nothing) & Passage)
+              & Law
+              & State = PassageState
+            )
+              when IsProperty(Law & Passage) = False
+            Law = ShortLaw(
+              Glossary
+              & IsProperty(Law = Law(Law & Meaning = Nothing) & Passage)
+              & Law
+              & State(IsFree = True & IsLenient = True)
+            )
+              when IsProperty(Law & Passage)
+          )
+      )
+  )
+
+IsPlainBool = Bool
+LawState = State
+
+Node -> BodyNode
+  BodyNode = Node when Unlabelled(Node) != Passage
+  BodyNode = PassageBody(Passage & FallbackNode = Node) when Unlabelled(Node) = Passage
+
+Node -> Unlabelled
+  Unlabelled = Given(Called) when Given(Called) = Passage & Node = Called
+  Unlabelled = Node when Given(Called) != Passage & Node = Called
+  Unlabelled = Node when Node != Called
+
+PassageBody = Node
+PassageState = State
+ReducedNode = Node
+ShortAsked = Asked
+ShortCondition = Node | Nothing
+ShortItem = Item
+ShortLaw = Law
+ShortMeaning = Node | Nothing
+ShortNode = Node
+ShortPassage = Passage
+ShortSide = Node
+
+Side & Subject -> WithoutTrue
+  SideText = "{Operator(Side)} {FlatText(Node(Side))}"
+  WithoutTrue = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject)
+    when SideText = "!= True"
+  WithoutTrue = Comparison(Sides = List(Side) & Subject)
+    when SideText != ("!= False" | "!= True" | "= True")
+  WithoutTrue = Subject when SideText = ("!= False" | "= True")
+
+SideText = Text
+Unlabelled = Node
+WithoutHeader = Asked
+WithoutTrue = Node

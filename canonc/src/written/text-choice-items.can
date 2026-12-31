@@ -1,0 +1,151 @@
+Acts & Asked & Choice & Comparison & Condition & Declared & Example & Fact & Item & Items & Law & Laws & Leading & Meaning & Named & Node & Nodes & Operator & OrderedNodes & Passage & Quoted & Side & Sides & Subject & Word from written
+
+ChoiceCondition = Node
+ChoiceLaws = Laws
+ChoiceNodes = List(Node)
+
+ChoiceNodes & Named -> ChoiceCondition
+  ChoiceCondition = Comparison(
+    Sides = List(ChoiceNodes & (Node -> Side = Side(Node & Operator = "=")))
+    & Subject = Word(Named)
+  )
+    when Length(ChoiceNodes) = 1
+  ChoiceCondition = Comparison(
+    Sides = List(Side(Node = Choice(ChoiceNodes) & Operator = "="))
+    & Subject = Word(Named)
+  )
+    when Length(ChoiceNodes) != 1
+
+ChoiceNodes & Named -> ChoiceLaws
+  ChoiceLaws = List(
+    ChoiceNodes
+    & (Node -> Law
+        = Law(
+            Acts = False
+            & Condition = Nothing
+            & Fact = Asked(Nodes = List(Node) & Word = Named)
+            & Meaning = Node
+          )
+      )
+  )
+
+ChoiceNodes & TextChoice -> ShortForm
+  ShortForm = TextChoice(
+    Declared(
+      Declared(TextChoice)
+      & Condition = ChoiceCondition(ChoiceNodes & Named(Declared(TextChoice)))
+    )
+    & Passage(Passage(TextChoice) & Laws = List())
+  )
+
+ChoiceNodes -> IsAllTexts
+  IsAllTexts = (Length(ChoiceNodes) != 0 & Length(Filtered(ChoiceNodes & Node != Quoted)) = 0)
+
+Declared -> ChoiceNodes
+  ChoiceNodes = ChoiceNodes(Node) when Condition(Declared) = Node
+  ChoiceNodes = List() when Condition(Declared) = Nothing
+
+IsAllTexts = Bool
+IsShort = Bool
+
+IsShort & Item & Items -> RewrittenItem
+  RewrittenItem = Declared(RewrittenChoice(TextChoice & IsShort))
+    when First(TextChoices(Items & Named = ReadTitle(Item))) = TextChoice & Item = Declared
+  RewrittenItem = Item
+    when First(TextChoices(Items & Named = ReadTitle(Item))) = TextChoice & Item = Example
+  RewrittenItem = Item when First(TextChoices(Items & Named = ReadTitle(Item))) = Nothing
+  RewrittenItem = Passage(RewrittenChoice(TextChoice & IsShort))
+    when First(TextChoices(Items & Named = ReadTitle(Item))) = TextChoice & Item = Passage
+
+IsShort & Items -> TextChoiceItems
+  TextChoiceItems = List(Items & (Item -> Item = RewrittenItem(IsShort & Item & Items)))
+
+IsShort & TextChoice -> RewrittenChoice
+  ChoiceNodes = ChoiceNodes(Declared(TextChoice)) then ChoiceNodes(Laws(Passage(TextChoice)))
+  LongForm = TextChoice(
+    Declared(Declared(TextChoice) & Condition = Nothing)
+    & Passage(Passage(TextChoice) & Laws = ChoiceLaws(ChoiceNodes & Named(Declared(TextChoice))))
+  )
+  RewrittenChoice = LongForm
+    when IsAllTexts(ChoiceNodes) & IsShort = False & TextChoice = ShortForm(TextChoice & ChoiceNodes)
+  RewrittenChoice = ShortForm(TextChoice & ChoiceNodes = OrderedNodes(Nodes = ChoiceNodes))
+    when IsAllTexts(ChoiceNodes)
+      & IsShort
+      & TextChoice = (LongForm | ShortForm(TextChoice & ChoiceNodes))
+  RewrittenChoice = TextChoice
+    when IsAllTexts(ChoiceNodes)
+      & IsShort
+      & TextChoice != (LongForm | ShortForm(TextChoice & ChoiceNodes))
+  RewrittenChoice = TextChoice
+    when IsAllTexts(ChoiceNodes) & IsShort = False & TextChoice != ShortForm(TextChoice & ChoiceNodes)
+  RewrittenChoice = TextChoice when IsAllTexts(ChoiceNodes) = False
+
+Item -> ReadTitle
+  ReadTitle = "" when Item = Example
+  ReadTitle = Named(Declared) when Item = Declared
+  ReadTitle = ReadTitle(Passage) when Item = Passage
+
+Items & Named -> TextChoices
+  TextChoices = Folded(
+    Items
+    & TextChoices = List(TextChoice)()
+    & (Item & TextChoices -> TextChoices
+        TextChoices
+          = TextChoices
+              then List(
+                     TextPassages(Items & Named)
+                     & (Passage -> TextChoice = TextChoice(Declared & Passage))
+                   )
+          when Item = Declared & Named(Declared) = Named
+        TextChoices = TextChoices when Item != Declared
+        TextChoices = TextChoices when Item = Declared & Named(Declared) != Named
+      )
+  )
+
+Items & Named -> TextPassages
+  TextPassages = Folded(
+    Items
+    & TextPassages = List(Passage)()
+    & (Item & TextPassages -> TextPassages
+        TextPassages = TextPassages then Passage when Item = Passage & ReadTitle(Passage) = Named
+        TextPassages = TextPassages when Item != Passage
+        TextPassages = TextPassages when Item = Passage & ReadTitle(Passage) != Named
+      )
+  )
+
+Laws -> ChoiceNodes
+  ChoiceNodes = Folded(
+    Laws
+    & ChoiceNodes = List(Node)()
+    & (ChoiceNodes & Law -> ChoiceNodes
+        ChoiceNodes = ChoiceNodes then Node when Meaning(Law) = Node
+        ChoiceNodes = ChoiceNodes when Meaning(Law) = Nothing
+      )
+  )
+
+Node -> ChoiceNodes
+  ChoiceNodes = List() when First(Sides(Comparison)) = Nothing & Node = Comparison
+  ChoiceNodes = List() when Node != Comparison
+  ChoiceNodes = List(Choice & (Node -> Node = Node))
+    when First(Sides(Comparison)) = Side & Node = Comparison & Node(Side) = Choice
+  ChoiceNodes = List(Node(Side))
+    when First(Sides(Comparison)) = Side & Node = Comparison & Node(Side) != Choice
+
+Passage -> ReadTitle
+  ReadTitle = ""
+    when Inputs(Passage) != List(Node(Word("Text")))
+      | Length(Bounds(Passage)) != 0
+      | Length(World(Passage)) != 0
+  ReadTitle = Leading(Nodes = Answers(Passage))
+    when Inputs(Passage) = List(Node(Word("Text")))
+      & Length(Bounds(Passage)) = 0
+      & Length(World(Passage)) = 0
+
+ReadTitle = Text
+RewrittenChoice = TextChoice
+RewrittenItem = Item
+ShortForm = TextChoice
+TextChoice = Declared & Passage
+TextChoiceItems = Items
+TextChoices = List(TextChoice)
+TextPassages = List(Passage)

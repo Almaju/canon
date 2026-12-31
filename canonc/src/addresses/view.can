@@ -1,7 +1,7 @@
 Glossary & Title from kinds
 Row from tables
 
-Found = Row & Title
-Founds = List(Found)
+FoundRow = Row & Title
+FoundRows = List(FoundRow)
 Titles = List(Title)
-View = Founds & Glossary & Spots & Titles
+View = FoundRows & Glossary & StoredPlaces & Titles

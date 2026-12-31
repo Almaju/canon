@@ -1,6 +1,6 @@
 AfterText & BeforeText & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from score
 HostCall & HostJob & HostJobs & HostWords from command
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -236,7 +236,7 @@ ProgramLine & Sheets -> ShelvedTurn
 
 ProgramLine & Sheets -> WorldLines
   EntryNames = Skipped(Sheets(Text = Sheet(Nth = 2 & Sheets)) & 6)
-  WorldLines = Joint(Mark = "\n" & Texts = WorldRows)
+  WorldLines = JoinedText(Mark = "\n" & Texts = WorldRows)
   WorldRows = Folded(
     Lines(Sheet(Nth = 3 & Sheets))
     & WorldRows = List(Text)()

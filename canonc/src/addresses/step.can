@@ -1,27 +1,29 @@
 Asked & Node & Nodes & Word from written
 Glossary & Head & Kind & MeasureKind & Root & Simple & Title from kinds
 
-Gauge = Text
+Glossary & Node & Title -> ReadValue
+  ReadValue = Asked(
+    Nodes = List(Asked(Nodes = List(Node) & Word = ReaderName(Glossary & Title)))
+    & Word = Title
+  )
+    when ReaderName(Glossary & Title) != ""
+  ReadValue = Asked(Nodes = List(Node) & Word = Title) when ReaderName(Glossary & Title) = ""
 
-Glossary & Node & Title -> Perused
-  Perused = Asked(Nodes = List(Asked(Nodes = List(Node) & Word = Reader(Glossary & Title))) & Word = Title)
-    when Reader(Glossary & Title) != ""
-  Perused = Asked(Nodes = List(Node) & Word = Title) when Reader(Glossary & Title) = ""
+Glossary & Title -> ReaderName
+  MeasureName = Head(Kind = MeasureKind(Glossary & Kind = Simple(Title)))
+  ReaderName = "" when MeasureName = "" & RootName != ("Bool" | "Int" | "Text")
+  ReaderName = "Bool" when MeasureName = "" & RootName = "Bool"
+  ReaderName = "Decoded" when MeasureName = "" & RootName = "Text"
+  ReaderName = "Number" when MeasureName = "" & RootName = "Int"
+  ReaderName = MeasureName when MeasureName != ""
+  RootName = Head(Kind = Root(Glossary & Kind = Simple(Title)))
 
-Glossary & Title -> Reader
-  Gauge = Head(Kind = MeasureKind(Glossary & Kind = Simple(Title)))
-  Reader = "" when Gauge = "" & Scalar != ("Bool" | "Int" | "Text")
-  Reader = "Bool" when Gauge = "" & Scalar = "Bool"
-  Reader = "Decoded" when Gauge = "" & Scalar = "Text"
-  Reader = "Number" when Gauge = "" & Scalar = "Int"
-  Reader = Gauge when Gauge != ""
-  Scalar = Head(Kind = Root(Glossary & Kind = Simple(Title)))
-
-Perused = Node
-Proof = Query & Status
+MeasureName = Text
 Query = Node
-Reader = Text
+ReadValue = Node
+ReaderName = Text
 Reading = Query & Status & Title
-Scalar = Text
-Step = Proof | Reading
+RootName = Text
+Step = Reading | ValueCheck
 Steps = List(Step)
+ValueCheck = Query & Status

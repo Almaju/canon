@@ -1,9 +1,9 @@
 Arrow & Item & Type from canonc
 Made & Spelling & Title from checked
 
-Arrow & Atlas -> IsIdentity
+Arrow & StampTables -> IsIdentity
   IsIdentity
     = (List(Types(Made(Arrow)) & (Type -> Text = Spelling(Type))) = ItemLetters(Item = Arrow)
-         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing)
+         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(StampTables)) != Nothing)
 
 IsIdentity = Bool

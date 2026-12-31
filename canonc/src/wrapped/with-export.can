@@ -1,6 +1,6 @@
 Body from wrapped
-Dotless & Title from checked
 KeyHome & WitKey from bindings
+LastWord & Title from checked
 Nth & Sheet & Sheets from canonc
 
 Draft & Export & MainIndex & World -> LiftedExport
@@ -46,7 +46,7 @@ Draft & ExportedInterface & FunctionIndex & World -> WithExportInstance
             RowHex(
               Index = Index(TypeKey = Text & TypeIndexes(TypeTable(Draft)))
               & RowKind = "03"
-              & RowName = Dotless(Title = Text)
+              & RowName = LastWord(Title = Text)
               & RowPrefix = "00"
             )
           }"

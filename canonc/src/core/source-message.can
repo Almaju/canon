@@ -1,4 +1,4 @@
-DigitEdge & Joint & Mark & Source & Texts from written
+DigitEdge & JoinedText & Mark & Source & Texts from written
 Title from kinds
 
 AppliedText = Text
@@ -192,11 +192,11 @@ PieceText = Text
 PieceTexts = List(Text)
 
 PieceTexts & Text -> AppliedText
-  AppliedText = "{SourceName(Text)}({Joint(Mark = " & " & Texts = PieceTexts)})"
+  AppliedText = "{SourceName(Text)}({JoinedText(Mark = " & " & Texts = PieceTexts)})"
     when (Length(PieceTexts) != 1 | Text != "Option") & (Length(PieceTexts) != 2 | Text != "Result")
-  AppliedText = Joint(Mark = " | " & Texts = (PieceTexts then "Nothing"))
+  AppliedText = JoinedText(Mark = " | " & Texts = (PieceTexts then "Nothing"))
     when Length(PieceTexts) = 1 & Text = "Option"
-  AppliedText = Joint(Mark = " | " & Texts = PieceTexts)
+  AppliedText = JoinedText(Mark = " | " & Texts = PieceTexts)
     when Length(PieceTexts) = 2 & Text = "Result"
 
 PieceTexts -> MessagePieces

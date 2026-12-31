@@ -1,0 +1,112 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Declared & Emptied & Fault & FlatText & Given & Head & Hole & Item & Items & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Piece & Quoted & Segments & Sequence & Table & Together & UnitDefinitions & Whole & Word & Words from written
+Glossary & Title from kinds
+IsType & Key & Row from tables
+
+AddressFault = Fault
+
+Asked & RequestPlan & StepNumber -> WithKey | Fault
+  Fault = AddressFault(Node = Asked) when Row = ""
+  Key = Text(Word(Asked))
+  Row = Text(LookupRow(Asked))
+  WithKey = WithReadStep(
+    Reading(
+      Query = SegmentValue(Glossary(View(RequestPlan)) & Title = Title(Key) & StepNumber)
+      & Status = 404
+      & Title = Title("{Key}0{Row}")
+    )
+    & RequestPlan = WithLookupType(Key & Row & RequestPlan)
+  )
+    when Row != ""
+
+Asked -> LookupRow
+  LookupRow = "" when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
+  LookupRow = "" when Length(Nodes(Asked)) != 1
+  LookupRow = Head(Node) when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1
+
+Glossary & StepNumber & Title -> SegmentValue
+  ReaderName = ReaderName(Glossary & Title)
+  SegmentPart = Asked(
+    Nodes = (Word("RouteAsked") then Called(Given = Whole(StepNumber) & Word = "WordAt"))
+    & Word = "RoutePart"
+  )
+  SegmentValue = Asked(
+    Nodes = List(
+      Asked(
+        Nodes = List(Asked(Nodes = List(Called(Given = SegmentPart & Word = "Text")) & Word = "Json"))
+        & Word = ReaderName
+      )
+    )
+    & Word = Title
+  )
+    when ReaderName != ("" | "Decoded" | "Number")
+  SegmentValue = Asked(
+    Nodes = List(Asked(Nodes = List(Called(Given = SegmentPart & Word = "Text")) & Word = "Int"))
+    & Word = Title
+  )
+    when ReaderName = "Number"
+  SegmentValue = Asked(Nodes = List(Called(Given = SegmentPart & Word = "Text")) & Word = Title)
+    when ReaderName = ("" | "Decoded")
+
+Key & RequestPlan & Row -> WithLookupType | Fault
+  WithLookupType = WithLookup(
+    Key
+    & Node = Asked(Nodes = List(Word(Row)) & Word = Key)
+    & Row
+    & Query = Word("{Key}0{Row}")
+    & RequestPlan = RequestPlan(
+        RequestPlan
+        & Items = (Items(RequestPlan)
+             then Item(
+                    Declared(
+                      Condition = Nothing
+                      & Named = "{Key}0{Row}"
+                      & Node = Word(Key)
+                      & Parameters = List()
+                      & UnitDefinitions = List()
+                    )
+                  ))
+      )
+  )
+
+LookupRow = Text
+
+Node & RequestPlan & StepNumber -> WithSegment | Fault
+  Fault = AddressFault(Node)
+    when IsType(Glossary(View(RequestPlan)) & Title = Title(Word)) = False & Node = Word
+  Fault = AddressFault(Node) when Node != (Asked | Word)
+  WithSegment = WithCheckStep(
+    RequestPlan = WithReadStep(
+      Reading(
+        Query = SegmentValue(Glossary(View(RequestPlan)) & Title = Title(Word) & StepNumber)
+        & Status = 404
+        & Title = Title(Word)
+      )
+      & RequestPlan
+    )
+    & Status = 404
+    & Title = Title(Word)
+  )
+    when IsType(Glossary(View(RequestPlan)) & Title = Title(Word)) & Node = Word
+  WithSegment = WithKey(Asked & RequestPlan & StepNumber) when Node = Asked
+
+Node -> AddressFault
+  AddressFault = Fault(Message = "`{FlatText(Node)}` is no part of an address: it is a type, or `Id(Todo)`" & Node)
+
+RequestPlan & Segments & StepNumber -> WithSegments | Fault
+  WithSegments = RequestPlan when First(Segments) = Nothing
+  WithSegments = WithSegments(
+    RequestPlan = WithSegment(Node = Hole & RequestPlan & StepNumber)
+    & Segments = Skipped(Segments & 1)
+    & StepNumber = StepNumber + 1
+  )
+    when First(Segments) = Piece & Piece = Hole
+  WithSegments = WithSegments(Segments = Skipped(Segments & 1) & RequestPlan & StepNumber = StepNumber + 1)
+    when First(Segments) = Piece & Piece = Words
+
+SegmentPart = Node
+SegmentValue = Node
+StepNumber = Int
+WithKey = RequestPlan
+WithLookupType = RequestPlan
+WithSegment = RequestPlan
+WithSegments = RequestPlan

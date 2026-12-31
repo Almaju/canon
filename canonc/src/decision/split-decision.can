@@ -1,0 +1,281 @@
+Arguments & Arm & Arms & Body & Expr & Match & Number & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Law & Laws & Left & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Right & Sequence & Side & Table & Together & Whole & Word from written
+Built & Coerced & Cored & Counted & Piped & Plain & Principal & Resulting & Setting & Shelved & Traces & Valued & Worded from core
+Head & Kind & Kinds & Simple & Title from kinds
+
+AllRenamed = State
+
+Arms & Branches & RoledLaws & Setting & State & Traces & Verdict -> BranchArms
+  BranchArms = BranchArms(
+    Arms = (Arms
+       then Arm(
+              Body(BranchDecision)
+              & Patterns = List(Pattern(Branch))
+              & Returned = Resulting(Kinds = Goal(Setting))
+            ))
+    & Branches = Skipped(Branches & 1)
+    & RoledLaws
+    & Setting
+    & State
+    & Verdict
+    & Traces = (Traces then Traces(BranchDecision))
+  )
+    when First(Branches) = Branch
+  BranchArms = BranchArms(Arms & Traces) when First(Branches) = Nothing
+  BranchDecision = BranchDecision(Branch & RoledLaws & Setting & State & Verdict)
+    when First(Branches) = Branch
+
+Aside & Decision & Setting -> WithAside
+  HeldTitle = HeldTitle(Kind(Aside) & Title(Aside))
+  WithAside = Decision(
+    Body = List(
+      Built(
+        Expr = Piped(Arguments = List() & Expr(Aside) & Title = HeldTitle)
+        & Step(
+            Match = List(
+              Arm(
+                Body(Decision)
+                & Patterns = List(
+                    Pattern(
+                      Variant = Plain(
+                        Title = HeldTitle
+                        & Types = List(
+                            Letters(Kind(Aside))
+                            & (Title -> Type = Plain(Title & Types = List()))
+                          )
+                      )
+                    )
+                  )
+                & Returned = Resulting(Kinds = Goal(Setting))
+              )
+            )
+          )
+      )
+    )
+    & Traces = (Traces(Decision) then Shelved(Kind(Aside) & Title(Aside)))
+  )
+
+Asides & Decision & Setting -> WithAsides
+  WithAsides = Folded(
+    Reversed(Asides)
+    & Decision
+    & (Aside & Decision -> Decision = WithAside(Aside & Decision & Setting))
+  )
+
+AskedExpr = Coerced
+AskedNode = Node
+
+Body & Expr & Setting & Title -> RenamedBody
+  RenamedBody = List(
+    Built(
+      Expr = Piped(Arguments = List() & Expr & Title = Cored(Title))
+      & Step(
+          Match = List(
+            Arm(
+              Body
+              & Patterns = List(Pattern(Variant = Plain(Title = Cored(Title) & Types = List())))
+              & Returned = Resulting(Kinds = Goal(Setting))
+            )
+          )
+        )
+    )
+  )
+
+Branch & RoledLaws & Setting & State & Verdict -> BranchDecision
+  BranchDecision = Decision(RoledLaws & Setting(Branch & Setting) & State(Branch))
+    when LastTelling(Branch & Verdict) = Nothing
+  BranchDecision = RenamedDecision(
+    RoledLaws
+    & IsTitleKept = IsBound(State & Title = Title(Head(Kind(Telling))))
+    & Setting(Branch & Setting)
+    & State(Branch)
+    & Telling
+    & Renames = FreeRenames(
+        Node(Telling)
+        & Renames = Renames(RoledLaws & Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
+        & Setting
+        & State
+      )
+  )
+    when LastTelling(Branch & Verdict) = Telling
+
+Branch & Setting -> Setting
+  Setting = Setting(Setting & Glossary(Branch))
+
+Branch & Verdict -> LastTelling | Nothing
+  LastTelling = First(Reversed(Tellings(State(Branch)))) when Verdict = CaseQuestion
+  Nothing when Verdict != CaseQuestion
+
+BranchArms = Arms & Traces
+BranchDecision = Decision
+DoubtExpr = Coerced
+FreeRenames = Renames
+InnerDecision = Decision
+
+IsBound & Node & Renames & State & Title -> WithRenames
+  AllRenamed = Folded(
+    Renames
+    & State
+    & (State & Title -> State
+        = WithLoan(Node & State = WithTitle(Kind = Simple(Title) & State & Title) & Title)
+      )
+  )
+  WithRenames = AllRenamed when (IsBound | Title = "") & Length(Renames) != 0
+  WithRenames = State when Length(Renames) = 0
+  WithRenames = State(State = AllRenamed & Readings = Filtered(Readings(AllRenamed) & Title(Reading) != Title))
+    when IsBound = False & Length(Renames) != 0 & Title != ""
+
+IsNumberChoice & RangeQuestion & Setting & State -> SizeExpr
+  Principal = Principal(Node(RangeQuestion) & Setting & State)
+  SizeExpr = Coerced(
+    Expr = Piped(
+      Arguments = List(Counted(Number = Limit(Like(RangeQuestion))))
+      & Expr(Principal)
+      & Title = OperationTitle(SignCode(RangeQuestion))
+    )
+    & Traces(Principal)
+  )
+    when IsNumberChoice = False
+  SizeExpr = Coerced(Expr(Principal) & Traces(Principal)) when IsNumberChoice
+
+IsTitleKept = Bool
+
+IsTitleKept & Renames & RoledLaws & Setting & State & Telling -> RenamedDecision
+  InnerDecision = Decision(
+    RoledLaws
+    & Setting
+    & State = WithRenames(
+        IsBound = IsTitleKept
+        & Node(Telling)
+        & Renames
+        & State
+        & Title = Title(Head(Kind(Telling)))
+      )
+  )
+  RenamedDecision = Decision(
+    InnerDecision
+    & Body = Folded(
+        Renames
+        & Body(InnerDecision)
+        & (Body & Title -> Body = RenamedBody(Body & Expr(Telling) & Setting & Title))
+      )
+  )
+
+LastTelling = Telling
+
+Node & Renames & Setting & State -> FreeRenames
+  FreeRenames = Filtered(
+    Renames
+    & (IsBound(State & Title) = False | Length(OtherOwners(Node & State & Title)) != 0)
+  )
+    when IsLaw(Setting) = False
+  FreeRenames = Filtered(Renames & IsBound(State & Title) = False) when IsLaw(Setting)
+
+Node & Setting & State -> DoubtExpr
+  DoubtExpr = Coerced(Expr(Principal) & Traces(Principal))
+    when First(Sides(Comparison)) = Nothing & Node = Comparison
+  DoubtExpr = Coerced(Expr(Principal) & Traces(Principal)) when Node != Comparison
+  DoubtExpr = ComparedExprs(
+    Left = Subject(Comparison)
+    & OperationTitle = OperationTitle(SignCode(Operator(Side)))
+    & Right = Node(Side)
+    & Setting
+    & State
+  )
+    when First(Sides(Comparison)) = Side & Node = Comparison
+  Principal = Principal(Node & Setting & State)
+
+RenamedBody = Body
+RenamedDecision = Decision
+
+RoledLaws & Setting & State & Verdict -> AskedExpr
+  AskedExpr = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when Verdict = (No | Yes)
+  AskedExpr = Coerced(Expr(Principal) & Traces(Principal)) when Verdict = TextQuestion
+  AskedExpr = Coerced(Expr(Valued) & Traces(Valued)) when Verdict = CaseQuestion
+  AskedExpr = ComparedExprs(
+    Left(Relation)
+    & OperationTitle = OperationTitle(SignCode(Relation))
+    & Right(Relation)
+    & Setting
+    & State
+  )
+    when Verdict = Relation
+  AskedExpr = DoubtExpr(Node(Doubt) & Setting & State) when Verdict = Doubt
+  AskedExpr = SizeExpr(
+    IsNumberChoice = IsNumberChoice(
+      Laws = List(RoledLaws & (RoledLaw -> Law = Law(RoledLaw)))
+      & RangeQuestion
+      & State
+    )
+    & Setting
+    & RangeQuestion
+    & State
+  )
+    when Verdict = RangeQuestion
+  Principal = Principal(Node = Node(TextQuestion) & Setting & State) when Verdict = TextQuestion
+  Valued = Valued(Node(CaseQuestion) & Setting & State) when Verdict = CaseQuestion
+
+RoledLaws & Setting & State & Verdict -> SplitDecision | Fault
+  AskedExpr = AskedExpr(RoledLaws = SeparatedLaws & Setting & State(Moved) & Verdict)
+  AskedNode = AskedNode(Verdict)
+  Binders = Binders(
+    Branches(
+      Glossary(Setting)
+      & Laws = List(RoledLaws & (RoledLaw -> Law = Law(RoledLaw)))
+      & State
+      & Verdict
+    )
+  )
+  BranchArms = BranchArms(
+    Arms = List()
+    & Branches = Branches(
+        Glossary(Setting)
+        & Laws = List(SeparatedLaws & (RoledLaw -> Law = Law(RoledLaw)))
+        & State(Moved)
+        & Verdict
+      )
+    & RoledLaws = SeparatedLaws
+    & Setting
+    & State(Moved)
+    & Traces = List()
+    & Verdict
+  )
+  Moved = AllMoved(
+    Binders
+    & Node = AskedNode
+    & Moved(Asides = List() & State)
+    & RoledLaws = SeparatedLaws
+    & Setting
+  )
+  SeparatedLaws = RoledLaws when IsLaw(Setting)
+  SeparatedLaws = SeparatedLaws(
+    RoledLaws
+    & Node = AskedNode
+    & Setting
+    & State
+    & Titles = Unrepeated(Titles = Sorted(ConditionTitles(RoledLaws & Node = AskedNode)))
+  )
+    when IsLaw(Setting) = False
+  SplitDecision = WithAsides(
+    Asides(Moved)
+    & Decision = Decision(
+        Body = List(Built(Expr(AskedExpr) & Step(Match = Merged(Arms(BranchArms)))))
+        & Traces = (Traces(AskedExpr) then Traces(BranchArms))
+      )
+    & Setting
+  )
+
+SizeExpr = Coerced
+SplitDecision = Decision
+
+Verdict -> AskedNode
+  AskedNode = Left(Relation) when Verdict = Relation
+  AskedNode = Node(CaseQuestion) when Verdict = CaseQuestion
+  AskedNode = Node(Doubt) when Verdict = Doubt
+  AskedNode = Node(RangeQuestion) when Verdict = RangeQuestion
+  AskedNode = Node(TextQuestion) when Verdict = TextQuestion
+  AskedNode = Word("Nothing") when Verdict = (No | Yes)
+
+WithAside = Decision
+WithAsides = Decision
+WithRenames = State

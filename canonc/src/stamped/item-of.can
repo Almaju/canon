@@ -1,7 +1,7 @@
 Item from canonc
 Title from checked
 
-Atlas & Title -> ItemOf | Nothing
-  ItemOf = Value(Key = Title & Map = FormTable(Atlas))
-
 ItemOf = Item
+
+StampTables & Title -> ItemOf | Nothing
+  ItemOf = Value(Key = Title & Map = FormTable(StampTables))

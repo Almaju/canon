@@ -1,0 +1,225 @@
+Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Head & Law & Left & Markup & Meaning & Measure & Moment & Negation & Node & Nodes & Numbered & Operator & OppositeSign & Passage & Quoted & Right & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
+Arguments & Body & Expr from canonc
+Coerced & Goal & IsFactual & Piped & Principal & Setting & Traces & Worded from core
+FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Root & Scope & Simple & Takers & Title from kinds
+
+AllLinked = Coerced
+AsDecision = Coerced
+AsOperation = Coerced
+
+Body -> LastExpr
+  LastExpr = Expr when At(Body & Length(Body)) = Expr
+  LastExpr = Worded(Title = "Unit") when At(Body & Length(Body)) = Nothing
+
+Coerced & LinkTitle & Nodes & Setting & State -> LinkedExprs
+  ConditionExpr = ConditionExpr(Node & Setting & State) when First(Nodes) = Node
+  LinkedExprs = Coerced when First(Nodes) = Nothing
+  LinkedExprs = LinkedExprs(
+    Coerced = LinkedPair(Coerced & LinkTitle & OtherExpr = Expr(ConditionExpr) & Traces(ConditionExpr))
+    & LinkTitle
+    & Nodes = Skipped(Nodes & 1)
+    & Setting
+    & State
+  )
+    when First(Nodes) = Node
+
+Coerced & LinkTitle & OtherExpr & Traces -> LinkedPair
+  LinkedPair = Coerced(
+    Expr = Piped(Arguments = List(OtherExpr) & Expr(Coerced) & Title = LinkTitle)
+    & Traces = (Traces(Coerced) then Traces)
+  )
+
+Coerced -> NegatedExpr
+  NegatedExpr = Coerced(Coerced & Expr = Piped(Arguments = List() & Expr(Coerced) & Title = "Not"))
+
+ComparedTo & Glossary & Operator & State & Subject -> NeedsDecision
+  NeedsDecision
+    = NeedsInner(Glossary & Node = Subject & State)
+        | NeedsQuestion(Glossary & ComparedTo & State & Subject)
+    when Operator = ("!=" | "=")
+  NeedsDecision = False when Operator != ("!=" | "=")
+
+ComparedTo & Glossary & State & Subject -> IsPossibleCase
+  IsPossibleCase = False
+    when CaseVerdict(
+      Glossary
+      & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+      & Node = Subject
+      & SoughtKind = Kind(Node = ComparedTo)
+      & State
+    ) = Nothing
+  IsPossibleCase = True
+    when CaseVerdict(
+      Glossary
+      & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+      & Node = Subject
+      & SoughtKind = Kind(Node = ComparedTo)
+      & State
+    ) = CaseVerdict
+
+ComparedTo & Glossary & State & Subject -> NeedsQuestion
+  NeedsQuestion
+    = NeedsInner(Glossary & Node = ComparedTo & State)
+        | NeedsInner(Glossary & Node = Subject & State)
+    when ComparedTo != Choice & IsTyped(Node = ComparedTo & State) = False
+  NeedsQuestion = IsPossibleCase(Glossary & ComparedTo & State & Subject)
+    when ComparedTo != Choice & IsTyped(Node = ComparedTo & State)
+  NeedsQuestion = True when ComparedTo = Choice
+
+ComparedTo & Operator & Setting & State & Subject -> AsDecision
+  AsDecision = Coerced(Expr = LastExpr(Body(Decision)) & Traces(Decision))
+  Decision = Decision(
+    RoledLaws = (TruthLaw(Condition = OneComparison(ComparedTo & Operator & Subject) & Word = "True")
+       then TruthLaw(
+              Condition = OneComparison(ComparedTo & Operator = OppositeSign(Operator) & Subject)
+              & Word = "False"
+            ))
+    & Setting = Setting(Setting & Goal = List(Simple(Title = "Bool")))
+    & State
+  )
+
+ComparedTo & Operator & Setting & State & Subject -> AsOperation
+  AsOperation = ComparedExprs(
+    Left = Subject
+    & OperationTitle = OperationTitle(SignCode(Operator))
+    & Right = ComparedTo
+    & Setting
+    & State
+  )
+    when Operator != "!="
+  AsOperation = ComparedExprs(Left = Subject & OperationTitle = "Ne" & Right = ComparedTo & Setting & State)
+    when IsScalar & Operator = "!="
+  AsOperation = NegatedExpr(
+    Coerced = ComparedExprs(
+      Left = Subject
+      & OperationTitle = OperationTitle(SignCode(Operator))
+      & Right = ComparedTo
+      & Setting
+      & State
+    )
+  )
+    when IsScalar = False & Operator = "!="
+  Inferences = Inferences(Glossary(Setting) & Nodes = (Node(Subject) then Node(ComparedTo)) & Scope(State))
+  IsScalar
+    = (IsWhole(Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title = "Same")) = False
+           & kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences))))
+               = ("Float" | "Int" | "Text"))
+        | IsLaw(Setting)
+
+ComparedTo & Operator & Setting & State & Subject -> EqualityExpr
+  EqualityExpr = AsDecision(ComparedTo & Operator & Setting & State & Subject)
+    when NeedsDecision(Glossary(Setting) & ComparedTo & Operator & State & Subject)
+      & TruthAnswer != ("no" | "yes")
+  EqualityExpr = AsOperation(ComparedTo & Operator & Setting & State & Subject)
+    when NeedsDecision(Glossary(Setting) & ComparedTo & Operator & State & Subject) = False
+      & TruthAnswer != ("no" | "yes")
+  EqualityExpr = ConditionExpr(Node = Subject & Setting & State) when TruthAnswer = "yes"
+  EqualityExpr = NegatedExpr(Coerced = ConditionExpr(Node = Subject & Setting & State))
+    when TruthAnswer = "no"
+  TruthAnswer = TruthAnswer(ComparedTo & Operator & Setting & State & Subject)
+
+ComparedTo & Operator & Setting & State & Subject -> TruthAnswer
+  TruthAnswer = ""
+    when IsBare(Operator & Setting & State & Subject) = False
+      | written.Head(Node = ComparedTo) != ("False" | "True")
+  TruthAnswer = "no"
+    when IsBare(Operator & Setting & State & Subject)
+      & Operator != "="
+      & written.Head(Node = ComparedTo) = "True"
+  TruthAnswer = "no"
+    when IsBare(Operator & Setting & State & Subject)
+      & Operator = "="
+      & written.Head(Node = ComparedTo) = "False"
+  TruthAnswer = "yes"
+    when IsBare(Operator & Setting & State & Subject)
+      & Operator != "="
+      & written.Head(Node = ComparedTo) = "False"
+  TruthAnswer = "yes"
+    when IsBare(Operator & Setting & State & Subject)
+      & Operator = "="
+      & written.Head(Node = ComparedTo) = "True"
+
+Condition & Word -> TruthLaw
+  TruthLaw = RoledLaw(
+    Law = Law(Acts = False & Condition & Fact = Word("Bool") & Meaning = Word)
+    & Role = AnswerPlace(1)
+  )
+
+ConditionExpr = Coerced
+EqualityExpr = Coerced
+FirstLinked = Coerced
+
+Glossary & Node & State -> NeedsInner
+  NeedsInner = False when DeepestVerdict(Glossary & Node & State) = Nothing
+  NeedsInner = True when DeepestVerdict(Glossary & Node & State) = DeepestVerdict
+
+IsBare = Bool
+IsOneComparison = Bool
+IsPossibleCase = Bool
+IsScalar = Bool
+LastExpr = Expr
+LinkTitle = Title
+
+LinkTitle & Node & Setting & State -> FirstLinked
+  FirstLinked = ConditionExpr(Node & Setting & State)
+    when IsLaw(Setting) = False | IsOneComparison(Node) = False | LinkTitle != "Or"
+  FirstLinked = NegatedExpr(Coerced = ConditionExpr(Node = Negation(Node) & Setting & State))
+    when IsLaw(Setting) & IsOneComparison(Node) & LinkTitle = "Or"
+
+LinkTitle & Nodes & Setting & State -> AllLinked
+  AllLinked = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when First(Nodes) = Nothing
+  AllLinked = LinkedExprs(
+    Coerced = FirstLinked(LinkTitle & Node & Setting & State)
+    & LinkTitle
+    & Nodes = Skipped(Nodes & 1)
+    & Setting
+    & State
+  )
+    when First(Nodes) = Node
+
+LinkedExprs = Coerced
+LinkedPair = Coerced
+NeedsDecision = Bool
+NeedsInner = Bool
+NeedsQuestion = Bool
+NegatedExpr = Coerced
+
+Node & Setting & State -> ConditionExpr
+  ConditionExpr = AllLinked(LinkTitle = "And" & Nodes = Together & Setting & State)
+    when Node = Together
+  ConditionExpr = AllLinked(LinkTitle = "Or" & Nodes = Choice & Setting & State) when Node = Choice
+  ConditionExpr = ConditionExpr(
+    Node = Comparison(Sides = List(Side(Node = Given(Called) & Operator = "=")) & Subject = Word(Called))
+    & Setting
+    & State
+  )
+    when Node = Called
+  ConditionExpr = ConditionExpr(
+    Node = Together(Pairwise(Sides(Comparison) & Subject(Comparison)))
+    & Setting
+    & State
+  )
+    when (First(Sides(Comparison)) = Nothing | Length(Sides(Comparison)) != 1) & Node = Comparison
+  ConditionExpr = EqualityExpr(ComparedTo = Node(Side) & Operator(Side) & Setting & State & Subject(Comparison))
+    when First(Sides(Comparison)) = Side & Length(Sides(Comparison)) = 1 & Node = Comparison
+  ConditionExpr = PlainExpr(Node & Setting & State)
+    when Node != (Called | Choice | Comparison | Together)
+
+Node & Setting & State -> PlainExpr
+  PlainExpr = Coerced(Expr(Principal) & Traces(Principal))
+  Principal = Principal(Node & Setting & State)
+
+Node -> IsOneComparison
+  IsOneComparison = (Length(Sides(Comparison)) = 1) when Node = Comparison
+  IsOneComparison = False when Node != Comparison
+
+Operator & Setting & State & Subject -> IsBare
+  IsBare
+    = (IsLaw(Setting) | NeedsInner(Glossary(Setting) & Node = Subject & State) = False)
+        & IsFactual(Glossary(Setting) & Node = Subject & Scope(State))
+    when Operator = ("!=" | "=")
+  IsBare = False when Operator != ("!=" | "=")
+
+PlainExpr = Coerced
+TruthAnswer = Text
+TruthLaw = RoledLaw

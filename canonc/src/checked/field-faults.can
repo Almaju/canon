@@ -1,0 +1,122 @@
+Arrow & Call & Expr & Field & Match & Method & Step & Type & Types from canonc
+
+Count & Goal & Registry & Title -> IsOffered
+  IsOffered
+    = ((Contains(Contained = Goal & Lineage(Registry & Title)) & Count = 0)
+         | IsNative(Count & Goal & Root = Root(Registry & Title))
+         | Length(
+             Filtered(
+               AllTakers(Goal & Lineage(Registry & Title) & Registry)
+               & Length(Components(Arrow)) = Count + 1
+             )
+           ) != 0)
+
+Count & Goal & Root -> IsNative
+  IsNative
+    = ((Goal = ("Append" | "At" | "Joined" | "Mapped" | "Skip" | "Take") & Root = "List")
+         | (Goal = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight") & Root = "Int")
+         | (Goal = ("ByteAt" | "Eq" | "Joined" | "Lt") & Root = "String")
+         | (Goal = ("Difference" | "Eq" | "Lt" | "Product" | "Quotient" | "Remainder" | "Sum")
+              & Root = ("Float" | "Int"))
+         | (Goal = ("Eprint" | "Print") & Root = ("Bool" | "Float" | "Int" | "String"))
+         | (Goal = ("Mapped" | "Take") & Root = "Stream")
+         | (Goal = ("Quotient_" | "Remainder_") & Root = "Int")
+         | Goal = "Unfolded")
+    when Count = 1
+  IsNative = Contains(
+    Contained = "{Root} {Goal}"
+    & ("List First" then "List Length" then "List Stream" then "Stream First" then "String Length")
+  )
+    when Count = 0
+  IsNative = Contains(
+    Contained = "{Root} {Goal}"
+    & ("List Folded" then "Stream Folded" then "String Substring")
+  )
+    when Count = 2
+  IsNative = False when Count < 0 | Count > 2
+
+Count & Index & Title -> WrongNumber
+  WrongNumber = List("there is no `{Title} {Index}`: the header has {Count}")
+    when Index < 1 | Index > Count
+  WrongNumber = List(Text)() when 1 <= Index <= Count
+
+Expr & Index & Registry & Scope -> NumberFaults
+  NumberFaults = TooManyAsked(Index & Registry & Title = TypeTitle(Expr & Registry))
+    when Count(Scope & Title = WordHeard) = 0 & WordHeard(Expr) = WordHeard
+  NumberFaults = TooManyAsked(Index & Registry & Title = TypeTitle(Expr & Registry))
+    when WordHeard(Expr) = Nothing
+  NumberFaults = WrongNumber(Count(Scope & Title = WordHeard) & Index & Title = WordHeard)
+    when Count(Scope & Title = WordHeard) != 0 & WordHeard(Expr) = WordHeard
+
+Expr & Registry & Scope -> FieldFaults
+  FieldFaults = List(Text)() when LastStep(Expr) = Nothing
+  FieldFaults = List(Text)() when LastStep(Expr) = Step & Step = (Call | Match | Method | Try)
+  FieldFaults = NumberFaults(Expr = ExprBefore(Expr) & Index(Field) & Registry & Scope)
+    when Index(Field) >= 0 & LastStep(Expr) = Step & Step = Field
+  FieldFaults = UnknownField(
+    Field
+    & Registry
+    & Title = TypeTitle(Expr = ExprBefore(Expr) & Registry)
+    & TypeTitle = Specific(Expr = ExprBefore(Expr) & Registry)
+  )
+    when Index(Field) < 0 & LastStep(Expr) = Step & Step = Field
+
+Expr & Registry -> Specific
+  Specific = TypeTitle(Expr & Registry)
+    when (IsChosen(Choices(Registry) & Title = WordHeard) = False
+         | IsDeclared(Declarations(Registry) & Title = WordHeard) = False)
+      & WordHeard(Expr) = WordHeard
+  Specific = TypeTitle(Expr & Registry) when WordHeard(Expr) = Nothing
+  Specific = WordHeard
+    when IsChosen(Choices(Registry) & Title = WordHeard)
+      & IsDeclared(Declarations(Registry) & Title = WordHeard)
+      & WordHeard(Expr) = WordHeard
+
+Field & Registry & Title & TypeTitle -> UnknownField
+  IsRead
+    = Contains(Contained = Field & Skipped(Lineage(Registry & Title = TypeTitle) & 1))
+        | Contains(Contained = Field & Titles(Types = Contents(Registry & Title = TypeTitle)))
+  UnknownField = List("field access `.{Field}` on `{TypeTitle}`: not a product field")
+    when Field != TypeTitle
+      & IsGiven(Goal = Field & Registry & Title = TypeTitle) = False
+      & IsRead = False
+      & Length(Contents(Registry & Title = TypeTitle)) = 0
+      & Title != "<unknown>"
+  UnknownField = List("the value already is a `{Field}`: drop `.{Field}`")
+    when Field = TypeTitle & Title != "<unknown>"
+  UnknownField = List("type `{TypeTitle}` has no field `{Field}`")
+    when Field != TypeTitle
+      & IsGiven(Goal = Field & Registry & Title = TypeTitle) = False
+      & IsRead = False
+      & Length(Contents(Registry & Title = TypeTitle)) != 0
+      & Title != "<unknown>"
+  UnknownField = List("type `{TypeTitle}` has no field `{Field}`: `-> {Field}` constructs one")
+    when Field != TypeTitle
+      & IsGiven(Goal = Field & Registry & Title = TypeTitle)
+      & IsRead = False
+      & Title != "<unknown>"
+  UnknownField = List(Text)() when Field != TypeTitle & IsRead & Title != "<unknown>"
+  UnknownField = List(Text)() when Title = "<unknown>"
+
+FieldFaults = Claims
+
+Goal & Registry & Title -> IsGiven
+  IsGiven = IsOffered(Count = 0 & Goal & Registry & Title)
+
+Index & Registry & Title -> TooManyAsked
+  TooManyAsked = List("a `{Title}` has {Exponent(Type)} `{Title(Type)}`, no {Index}")
+    when (Index < 1 | Index > Exponent(Type)) & First(Multiples(Registry & Title)) = Type
+  TooManyAsked = List("positional access `.{Index}` applies only to repetition parameters (`T^N` inputs)")
+    when First(Multiples(Registry & Title)) = Nothing
+  TooManyAsked = List(Text)()
+    when 1 <= Index <= Exponent(Type) & First(Multiples(Registry & Title)) = Type
+
+IsGiven = Bool
+IsNative = Bool
+IsOffered = Bool
+IsRead = Bool
+NumberFaults = Claims
+Specific = Text
+TooManyAsked = Claims
+UnknownField = Claims
+WrongNumber = Claims

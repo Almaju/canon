@@ -1,7 +1,0 @@
-Node & Word from written
-
-Reading -> Wharf
-  Wharf = List() when Status(Reading) != 500
-  Wharf = List(Word("Disk")) when Status(Reading) = 500
-
-Wharf = List(Node)

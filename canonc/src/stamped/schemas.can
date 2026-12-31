@@ -1,15 +1,18 @@
 Arrow & Signature & Typedef from canonc
 
-Registrants -> Schemas
+RegisteredItems -> Schemas
   Schemas = Folded(
-    Registrants
+    RegisteredItems
     & Schemas = List(Schema)()
-    & (Registrant & Schemas -> Schemas
+    & (RegisteredItem & Schemas -> Schemas
         Schemas = Schemas
-          when (ItemMark(Registrant) = "l" | Length(Parameters(Arrow)) = 0) & Item(Registrant) = Arrow
-        Schemas = Schemas then Schema(Arrow & SchemaPlace(Registrant))
-          when Item(Registrant) = Arrow & ItemMark(Registrant) != "l" & Length(Parameters(Arrow)) != 0
-        Schemas = Schemas when Item(Registrant) = (Signature | Typedef)
+          when (ItemMark(RegisteredItem) = "l" | Length(Parameters(Arrow)) = 0)
+            & Item(RegisteredItem) = Arrow
+        Schemas = Schemas then Schema(Arrow & SchemaPlace(RegisteredItem))
+          when Item(RegisteredItem) = Arrow
+            & ItemMark(RegisteredItem) != "l"
+            & Length(Parameters(Arrow)) != 0
+        Schemas = Schemas when Item(RegisteredItem) = (Signature | Typedef)
       )
   )
 

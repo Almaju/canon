@@ -1,7 +1,7 @@
 Arguments & Arms & Arrow & Body & Expr & Inputs & Item & Items & Named & Parameters & Signature & Stem & Type & Typedef & Types from canonc
 Input from derived
 Piped & Plain & Told & Worded & Yielded from core
-Snake from written
+SnakeCase from written
 Title from kinds
 
 Arrow & Declarations & ModelName -> GivesFirstModel
@@ -124,7 +124,7 @@ Declarations & Page -> UpdateArrow
               & Type = Wrapped(InnerName = "Field" & Title = "Ok")
             ))
     & Expr = Piped(
-        Arguments = List(TextLiteral(Text = Snake(Named = ShortName(Title(Page)))))
+        Arguments = List(TextLiteral(Text = SnakeCase(Named = ShortName(Title(Page)))))
         & Expr = Worded(Title = "Json")
         & Title = "Field"
       )

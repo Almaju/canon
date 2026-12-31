@@ -1,0 +1,33 @@
+Cursor & NameStart & Source & WordEdge from written
+
+CaughtName = Text
+
+Cursor & Source & WrittenNames -> NamesSoFar
+  CaughtName = Substring(Source & From = Cursor & To = NameEnd - 1)
+  NameEnd = WordEdge(Cursor & Source) when NameStart(Cursor & Source) = 0
+  NameEnd = WordEdge(Cursor = NameStart(Cursor & Source) & Source)
+    when NameStart(Cursor & Source) != 0
+  NamesSoFar = NamesSoFar(
+    Cursor = NameEnd
+    & WrittenNames = Inserted(Key = Text(CaughtName) & Map = WrittenNames & Value = True)
+    & Source
+  )
+    when (65 <= Byte <= 90 | NameStart(Cursor & Source) != 0)
+      & ByteAt(Source & Cursor) = Byte
+      & NameEnd != Cursor
+  NamesSoFar = NamesSoFar(Cursor = Cursor + 1 & WrittenNames & Source)
+    when ByteAt(Source & Cursor) = Byte & NameEnd = Cursor
+  NamesSoFar = NamesSoFar(Cursor = NameEnd & WrittenNames & Source)
+    when (Byte < 65 | Byte > 90)
+      & ByteAt(Source & Cursor) = Byte
+      & NameEnd != Cursor
+      & NameStart(Cursor & Source) = 0
+  NamesSoFar = WrittenNames when ByteAt(Source & Cursor) = Nothing
+
+NameEnd = Int
+NamesSoFar = WrittenNames
+
+Source -> WrittenNames
+  WrittenNames = NamesSoFar(Cursor = 1 & WrittenNames = Map(Text & Bool)() & Source)
+
+WrittenNames = Map(Text & Bool)

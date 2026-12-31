@@ -1,0 +1,385 @@
+AllLawNodes & Answers & Asked & Called & ChildNodes & Choice & Datum & Declared & Example & Given & Head & Item & JoinedText & Law & LawNodes & Laws & Listing & Mark & Markup & Node & Parsed & Passage & Quoted & Source & Texts & Unread & Word from written
+Nth & Sheet & Sheets from canonc
+
+AllNames = List(Text)
+AllNodes = List(Node)
+AllSignatures = List(Signature)
+AnswerName = Text
+AnswerNames = NameSet
+AsSet = Map(Text & Bool)
+AskedNames = List(Text)
+Blocks = List(Text)
+CaseNames = List(Text)
+Declarations = Map(Text & Declared)
+
+Declarations & LibraryDeclarations & Text -> IsLinkable
+  IsLinkable
+    = ((Value(Key = Text & Map = Declarations) != Nothing
+            | Value(Key = Text & Map = LibraryDeclarations) = Nothing)
+         & Length(Text) > 1
+         & Text != "Nothing")
+
+DeclaredNames = List(Text)
+Dependencies = List(Text)
+DirectDependencies = List(Text)
+
+Example & RefusalNames -> IsRefusing
+  IsRefusing = (Value(Key = Head(Node = Right(Example)) & Map = RefusalNames) != Nothing)
+
+FencedText = Text
+FileItems = List(Item)
+
+FileItems -> AllSignatures
+  AllSignatures = Folded(
+    FileItems
+    & AllSignatures = List(Signature)()
+    & (AllSignatures & Item -> AllSignatures
+        AllSignatures = AllSignatures then Signature(Passage) when Item = Passage
+        AllSignatures = AllSignatures when Item != Passage
+      )
+  )
+
+FileItems -> DeclaredNames
+  DeclaredNames = Folded(
+    FileItems
+    & DeclaredNames = List(Text)()
+    & (DeclaredNames & Item -> DeclaredNames
+        DeclaredNames = DeclaredNames then List(Answers(Passage) & (Node -> Text = Unwrapped(Node)))
+          when Item = Passage
+        DeclaredNames = DeclaredNames then Text(Named(Declared)) then CaseNames(Node(Declared))
+          when Item = Declared
+        DeclaredNames = DeclaredNames when Item = Example
+      )
+  )
+
+FileItems -> NamedDeclarations
+  NamedDeclarations = Folded(
+    FileItems
+    & NamedDeclarations = Map(Text & Declared)()
+    & (Item & NamedDeclarations -> NamedDeclarations
+        NamedDeclarations = Inserted(Key = Text(Named(Declared)) & Map = NamedDeclarations & Value = Declared)
+          when Item = Declared
+        NamedDeclarations = NamedDeclarations when Item != Declared
+      )
+  )
+
+FileItems -> Roots
+  Roots = Folded(
+    FileItems
+    & Roots = List(Node)()
+    & (Item & Roots -> Roots
+        Roots = Roots then Left(Example) then Right(Example) when Item = Example
+        Roots = Roots then LocalCalls(Laws(Passage)) then AllLawNodes(Laws(Passage))
+          when Item = Passage
+        Roots = Roots then Node(Declared) when Item = Declared
+      )
+  )
+
+FileItems -> ShapeNames
+  ShapeNames = Folded(
+    FileItems
+    & ShapeNames = List(Text)()
+    & (Item & ShapeNames -> ShapeNames
+        ShapeNames = ShapeNames then AllNames(Node(Declared)) when Item = Declared
+        ShapeNames = ShapeNames when Item != Declared
+      )
+  )
+
+FileItems -> TestExamples
+  TestExamples = Folded(
+    FileItems
+    & TestExamples = List(Example)()
+    & (Item & TestExamples -> TestExamples
+        TestExamples = TestExamples then Example when Item = Example
+        TestExamples = TestExamples when Item != Example
+      )
+  )
+
+FileItems -> TestPassages
+  TestPassages = List(AllSignatures(FileItems) & (Signature -> Passage = Passage(Signature)))
+
+HasHoles = Bool
+InnerSteps = NameSet
+InputNames = List(Text)
+IsConstructor = Bool
+IsFact = Bool
+
+IsFact & IsInHole & Node & Signature -> Dependencies
+  Dependencies = List() when Head(Node) = AnswerName(Signature) & IsFact
+  Dependencies = NestedDependencies(IsFact & IsInHole & Node & Signature)
+    when Head(Node) != AnswerName(Signature) | IsFact = False
+
+IsFact & IsInHole & Node & Signature -> NestedDependencies
+  HasHoles = HasHoles(Node)
+  NestedDependencies = Folded(
+    ChildNodes(Node)
+    & Dependencies = DirectDependencies(IsInHole & Node & Signature)
+    & (Dependencies & Node -> Dependencies
+        = Dependencies then Dependencies(IsFact & IsInHole = HasHoles & Node & Signature)
+      )
+  )
+
+IsInHole = Bool
+
+IsInHole & Node & Signature -> DirectDependencies
+  DirectDependencies = List()
+    when Contains(InputNames(Signature) & Text(Head(Node))) & IsInHole & Node = Word
+  DirectDependencies = List() when Head(Node) = AnswerName(Signature) & Node = Asked
+  DirectDependencies = List() when IsInHole = False & Node = Word
+  DirectDependencies = List() when Node != (Asked | Word)
+  DirectDependencies = List(Text(Word(Asked)))
+    when Head(Node) != AnswerName(Signature) & Node = Asked
+  DirectDependencies = List(Text(Word))
+    when Contains(InputNames(Signature) & Text(Head(Node))) = False & IsInHole & Node = Word
+
+IsLinkable = Bool
+IsRefusing = Bool
+
+Law & Signature -> Dependencies
+  Dependencies
+    = Dependencies(IsFact = True & IsInHole = False & Node = Fact(Law) & Signature)
+        then Folded(
+               Skipped(LawNodes(Law) & 1)
+               & Dependencies = List(Text)()
+               & (Dependencies & Node -> Dependencies
+                   = Dependencies
+                       then Dependencies(IsFact = False & IsInHole = False & Node & Signature)
+                 )
+             )
+
+Laws -> LocalCalls
+  LocalCalls = Folded(
+    Laws
+    & LocalCalls = List(Node)()
+    & (Law & LocalCalls -> LocalCalls
+        LocalCalls = LocalCalls then Called(Given = Node & Word)
+          when Fact(Law) = Word & Meaning(Law) = Node
+        LocalCalls = LocalCalls when Fact(Law) != Word
+        LocalCalls = LocalCalls when Fact(Law) = Word & Meaning(Law) = Nothing
+      )
+  )
+
+LibraryDeclarations = Map(Text & Declared)
+LocalCalls = List(Node)
+MainSignatures = List(Signature)
+NameSet = Map(Text & Bool)
+
+NameSet & Signature -> IsConstructor
+  IsConstructor
+    = (JoinedText(Mark = "," & Texts = Refusals(Signature)) = "Nothing"
+         & Length(Filtered(InputNames(Signature) & Contains(" Int Text " & " {Text} ") = False)) = 0
+         & Value(Key = Text(AnswerName(Signature)) & Map = NameSet) != Nothing)
+
+NamedDeclarations = Map(Text & Declared)
+Names = NameSet
+NestedDependencies = List(Text)
+
+Node -> AllNames
+  AllNames = List(AllNodes(Node) & (Node -> Text = Head(Node)))
+
+Node -> AllNodes
+  AllNodes = Folded(
+    ChildNodes(Node)
+    & AllNodes = List(Node)
+    & (AllNodes & Node -> AllNodes = AllNodes then AllNodes(Node))
+  )
+
+Node -> AskedNames
+  AskedNames = List(
+    Filtered(
+      AllNodes(Node)
+      & (Node -> Bool
+          Bool = False when Node != Asked
+          Bool = True when Node = Asked
+        )
+    )
+    & (Node -> Text = Head(Node))
+  )
+
+Node -> CaseNames
+  CaseNames = List() when Node != Choice
+  CaseNames = List(Choice & (Node -> Text = Head(Node))) when Node = Choice
+
+Node -> HasHoles
+  HasHoles = False when Node != (Datum | Markup | Quoted)
+  HasHoles = True when Node = (Datum | Markup | Quoted)
+
+Node -> Unwrapped
+  Unwrapped = Folded(Taken(ChildNodes(Node) & 1) & "" & (Node & Text -> Text = Head(Node)))
+    when Head(Node) = "Future"
+  Unwrapped = Head(Node) when Head(Node) != "Future"
+
+Owner = Text
+
+Owner & SourceFiles -> Package
+  AnswerNames = AsSet(Titles = List(Signatures & (Signature -> Text = Text(AnswerName(Signature)))))
+  Declarations = NamedDeclarations(FileItems)
+  FileItems = RoleItems(SourceFiles & Role = "own")
+  InnerSteps = AsSet(
+    Titles = Filtered(
+      UsedAnswers
+      & (Value(Key = Text & Map = AnswerNames) != Nothing
+           & Value(Key = Text & Map = ReadmeNames) = Nothing)
+    )
+  )
+  LibraryDeclarations = NamedDeclarations(FileItems = RoleItems(SourceFiles & Role = "library"))
+  MainSignatures = Filtered(
+    Signatures
+    & (Value(Key = Text(AnswerName(Signature)) & Map = InnerSteps) = Nothing
+         & Value(Key = Text(AnswerName(Signature)) & Map = Names) != Nothing)
+  )
+  NameSet = AsSet(Titles = ShapeNames(FileItems))
+  Names = AsSet(
+    Titles = Filtered(DeclaredNames(FileItems) & IsLinkable(LibraryDeclarations & Declarations & Text))
+  )
+  Package = Package(
+    LibraryDeclarations
+    & MainSignatures
+    & Names
+    & Signatures
+    & Owner
+    & TestExamples
+    & RefusalNames
+    & Samples
+    & Declarations
+    & InnerSteps
+    & TestPassages
+  )
+  PassingExamples = Filtered(TestExamples & IsRefusing(Example & RefusalNames) = False)
+  ReadmeNames = AsSet(
+    Titles = Folded(
+      ReadmeNodes
+      & AskedNames = List(Text)()
+      & (AskedNames & Node -> AskedNames = AskedNames then AskedNames(Node))
+    )
+  )
+  ReadmeNodes = Roots(FileItems = RoleItems(SourceFiles & Role = "readme"))
+  RefusalNames = AsSet(
+    Titles = Folded(
+      Signatures
+      & Refusals = List(Text)()
+      & (Refusals & Signature -> Refusals = Refusals then Refusals(Signature))
+    )
+  )
+  Samples = Samples(Roots = (ReadmeNodes then TestNodes) & Declarations)
+  Signatures = AllSignatures(FileItems)
+  TestExamples = TestExamples(FileItems = RoleItems(SourceFiles & Role = "test"))
+  TestNodes
+    = Folded(
+          TestPassages
+          & TestNodes = List(PassingExamples & (Example -> Node = Left(Example)))
+          & (Passage & TestNodes -> TestNodes
+              = TestNodes then LocalCalls(Laws(Passage)) then AllLawNodes(Laws(Passage))
+            )
+        )
+        then List(
+               Filtered(PassingExamples & Head(Node = Left(Example)) != "")
+               & (Example -> Node
+                   = Called(Given = Right(Example) & Word = Head(Node = Left(Example)))
+                 )
+             )
+  TestPassages = TestPassages(FileItems = RoleItems(SourceFiles & Role = "test"))
+  UsedAnswers
+    = Folded(
+          Signatures
+          & UsedAnswers = List(Text)()
+          & (Signature & UsedAnswers -> UsedAnswers = UsedAnswers then Dependencies(Signature))
+        )
+        then List(
+               Filtered(Signatures & IsConstructor(NameSet & Signature))
+               & (Signature -> Text = Text(AnswerName(Signature)))
+             )
+
+Package
+  = Declarations
+      & InnerSteps
+      & LibraryDeclarations
+      & MainSignatures
+      & Names
+      & Owner
+      & RefusalNames
+      & Samples
+      & Signatures
+      & TestExamples
+      & TestPassages
+
+Passage -> Signature
+  AnswerName = Folded(Taken(Answers(Passage) & 1) & "" & (Node & Text -> Text = Unwrapped(Node)))
+  InputNames = List(Inputs(Passage) & (Node -> Text = Head(Node)))
+  Refusals = List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+  Signature = Signature(InputNames & AnswerName & Passage & Refusals)
+
+ReadFiles = List(SourceFile)
+ReadmeNames = NameSet
+ReadmeNodes = List(Node)
+RefusalNames = NameSet
+Refusals = List(Text)
+Role = Text
+
+Role & Source -> FileItems | Unread
+  FileItems = Folded(
+    Skipped(Split(Separator = "```canon" & Text = Text(Source)) & 1)
+    & FileItems = List(Item)()
+    & (FileItems & Text -> FileItems = FileItems then SnippetItems(Text))
+  )
+    when Role = "readme"
+  FileItems = Items(Listing) when Role != "readme"
+  Listing = Parsed(Source)
+
+Role & SourceFiles -> RoleItems
+  RoleItems = Folded(
+    Filtered(SourceFiles & Text(Role(SourceFile)) = Role)
+    & RoleItems = List(Item)()
+    & (RoleItems & SourceFile -> RoleItems = RoleItems then FileItems(SourceFile))
+  )
+
+RoleItems = List(Item)
+Roots = List(Node)
+ShapeNames = List(Text)
+
+Sheets & SourceFiles -> ReadFiles | Unread
+  ReadFiles = ReadFiles(
+    Sheets = Skipped(Sheets & 3)
+    & SourceFiles = (SourceFiles then SourceFile(FileItems & Role))
+  )
+    when FileItems(Role & Source = Sheet(Nth = 3 & Sheets)) = FileItems & Length(Sheets) != 0
+  ReadFiles = SourceFiles when Length(Sheets) = 0
+  Role = Text(Sheet(Nth = 1 & Sheets))
+  Unread = "{Sheet(Nth = 2 & Sheets)}:{SpotText(SourceText = Sheet(Nth = 3 & Sheets) & Text(Unread))}"
+    when FileItems(Role & Source = Sheet(Nth = 3 & Sheets)) = Unread & Length(Sheets) != 0
+
+Signature = AnswerName & InputNames & Passage & Refusals
+
+Signature -> Dependencies
+  Dependencies = Folded(
+    Laws(Passage(Signature))
+    & Dependencies = List(Text)()
+    & (Dependencies & Law -> Dependencies = Dependencies then Dependencies(Law & Signature))
+  )
+
+Signatures = List(Signature)
+Snippet = Text
+SnippetItems = List(Item)
+SourceFile = FileItems & Role
+SourceFiles = List(SourceFile)
+TestExamples = List(Example)
+TestNodes = List(Node)
+TestPassages = List(Passage)
+
+Text -> SnippetItems
+  FencedText = JoinedText(Mark = "" & Texts = Taken(Split(Separator = "\n```" & Text) & 1))
+  Snippet = JoinedText(Mark = "\n" & Texts = Skipped(Split(Separator = "\n" & Text = FencedText) & 1))
+  SnippetItems = Items(Listing = Parsed) when Parsed(Source = Snippet) = Parsed
+  SnippetItems = List() when Parsed(Source = Snippet) = Unread
+
+Titles = List(Text)
+
+Titles -> AsSet
+  AsSet = Folded(
+    Titles
+    & NameSet = Map(Text & Bool)()
+    & (NameSet & Text -> NameSet = Inserted(Key = Text & Map = NameSet & Value = True))
+  )
+
+Unwrapped = Text
+UsedAnswers = List(Text)

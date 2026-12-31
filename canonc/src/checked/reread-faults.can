@@ -1,0 +1,154 @@
+Arm & Arms & Arrow & Call & Datum & Decimal & Field & Markup & Match & Method & Number & Quoted & Signature & Step & Template & Type & Typedef & Types & Word from canonc
+
+Arm -> StreamName
+  StreamName = "" when First(Awaited(Arm)) = Nothing
+  StreamName = "" when First(Awaited(Arm)) = Type & Length(Awaited(Arm)) != 1
+  StreamName = StreamName(Type) when First(Awaited(Arm)) = Type & Length(Awaited(Arm)) = 1
+
+Arms & Blocks & Registry & StreamName -> MostReads
+  MostReads = List(StreamRead)() when First(Arms) = Arm & First(Blocks) = Nothing
+  MostReads = List(StreamRead)() when First(Arms) = Nothing
+  MostReads = ReadsLater
+    when (Length(StreamReads(Blocks = List(Block) & Registry & StreamName)) <= Length(ReadsLater)
+         | StreamName(Arm) = StreamName)
+      & First(Arms) = Arm
+      & First(Blocks) = Block
+  MostReads = StreamReads(Blocks = List(Block) & Registry & StreamName)
+    when First(Arms) = Arm
+      & First(Blocks) = Block
+      & Length(StreamReads(Blocks = List(Block) & Registry & StreamName)) > Length(ReadsLater)
+      & StreamName(Arm) != StreamName
+  ReadsLater = MostReads(Arms = Skipped(Arms & 1) & Blocks = Skipped(Blocks & 1) & Registry & StreamName)
+
+Arms & Blocks & Registry -> RereadFaults
+  RereadFaults
+    = SecondReads(Blocks = List(Block) & Registry & StreamName(Arm))
+        then RereadFaults(Arms = Skipped(Arms & 1) & Blocks = Skipped(Blocks & 1) & Registry)
+    when First(Arms) = Arm & First(Blocks) = Block
+  RereadFaults = List(Fault)() when First(Arms) = Arm & First(Blocks) = Nothing
+  RereadFaults = List(Fault)() when First(Arms) = Nothing
+
+Blocks & Registry & StreamName -> SecondReads
+  SecondReads = List(Fault)() when IsStream(Registry & Title = StreamName) = False
+  SecondReads = List(Taken(Skipped(StreamReads & 1) & 1) & (StreamRead -> Fault = Fault(StreamRead & StreamName)))
+    when IsStream(Registry & Title = StreamName)
+      & Length(Filtered(Taken(StreamReads & 1) & IsReadAgain(StreamRead))) = 0
+  SecondReads = List(Taken(StreamReads & 1) & (StreamRead -> Fault = Fault(StreamRead & StreamName)))
+    when IsStream(Registry & Title = StreamName)
+      & Length(Filtered(Taken(StreamReads & 1) & IsReadAgain(StreamRead))) != 0
+  StreamReads = StreamReads(Blocks & Registry & StreamName)
+
+Blocks & Registry & StreamName -> StreamReads
+  StreamReads = Folded(
+    SpotsOf(Blocks)
+    & StreamReads = List(StreamRead)()
+    & (Spot & StreamReads -> StreamReads
+        = StreamReads then StreamReads(Registry & Spot & StreamName)
+      )
+  )
+
+Blocks & Registry -> RereadFaults
+  RereadFaults = Folded(
+    SpotsOf(Blocks)
+    & RereadFaults = List(Fault)()
+    & (RereadFaults & Spot -> RereadFaults
+        RereadFaults
+          = RereadFaults
+              then RereadFaults(Arms = Match & Blocks(Registry & Spot) & Registry)
+              then RereadFaults(Blocks(Registry & Spot) & Registry)
+          when LastStep(Expr(Spot)) = Step & Step = Match
+        RereadFaults = RereadFaults then RereadFaults(Blocks(Registry & Spot) & Registry)
+          when LastStep(Expr(Spot)) = Nothing
+        RereadFaults = RereadFaults then RereadFaults(Blocks(Registry & Spot) & Registry)
+          when LastStep(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+      )
+  )
+
+Blocks -> SpotsOf
+  SpotsOf = Folded(
+    Blocks
+    & SpotsOf = List(Spot)()
+    & (Block & SpotsOf -> SpotsOf
+        = SpotsOf
+            then Folded(
+                   BlockSpots(Block)
+                   & SpotsOf = List(Spot)()
+                   & (Spot & SpotsOf -> SpotsOf = SpotsOf then SpotSteps(Spot))
+                 )
+      )
+  )
+
+Header & Registry -> RereadFaults
+  RereadFaults
+    = Folded(
+          Titles(Types = Inputs(Arrow))
+          & RereadFaults = List(Fault)()
+          & (RereadFaults & Text -> RereadFaults
+              = RereadFaults then SecondReads(Blocks(Header) & Registry & StreamName = Text)
+            )
+        )
+        then RereadFaults(Blocks(Header) & Registry)
+    when Item(Header) = Arrow
+  RereadFaults = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+IsAnyStream = Bool
+IsReadAgain = Bool
+IsStream = Bool
+MostReads = StreamReads
+
+Program & Registry -> RereadFaults
+  IsAnyStream = Contains(
+    Contained = True
+    & List(Keys(Declarations(Registry)) & (Text -> Bool = IsStream(Registry & Title = Text)))
+  )
+  RereadFaults = Folded(
+    Headers(Program)
+    & RereadFaults = List(Fault)()
+    & (Header & RereadFaults -> RereadFaults = RereadFaults then RereadFaults(Header & Registry))
+  )
+    when IsAnyStream
+  RereadFaults = List(Fault)() when IsAnyStream = False
+
+ReadsLater = StreamReads
+
+Registry & Spot & StreamName -> StreamReads
+  StreamReads = List(
+    StreamReads(Blocks(Registry & Spot) & Registry & StreamName)
+    & (StreamRead -> StreamRead = StreamRead(StreamRead & IsReadAgain = True))
+  )
+    when LastStep(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Arrow
+  StreamReads = List(StreamRead(IsReadAgain = False & Place = SpotEnd(Spot)))
+    when LastStep(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Word & Word = StreamName
+  StreamReads = List(StreamRead)()
+    when LastStep(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Word & Word != StreamName
+  StreamReads = MostReads(Arms = Match & Blocks(Registry & Spot) & Registry & StreamName)
+    when LastStep(Expr(Spot)) = Step & Step = Match
+  StreamReads = StreamReads(Blocks(Registry & Spot) & Registry & StreamName)
+    when LastStep(Expr(Spot)) = Nothing
+      & Operand(Expr(Spot)) = (Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  StreamReads = StreamReads(Blocks(Registry & Spot) & Registry & StreamName)
+    when LastStep(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+
+Registry & Spot -> Blocks
+  Blocks = Blocks(Registry & Scope = Scope(Names = List(Text)() & Repeats = List(Type)()) & Spot)
+
+Registry & Title -> IsStream
+  IsStream = Contains(Contained = "Stream" & Skipped(Lineage(Registry & Title) & 1))
+
+RereadFaults = Faults
+SecondReads = Faults
+SpotsOf = List(Spot)
+StreamName = Text
+
+StreamName & StreamRead -> Fault
+  Fault = Fault(
+    Message = "`{StreamName}` is a stream: it is read once, and what reads it again finds nothing left: read it once, as `String({StreamName})`, and use that"
+    & Place(StreamRead)
+  )
+
+StreamRead = IsReadAgain & Place
+StreamReads = List(StreamRead)
+
+Type -> StreamName
+  StreamName = Linked(Mark = "" & Texts = Titles(Types(Type))) when Length(Types(Type)) = 1
+  StreamName = Title(Type) when Length(Types(Type)) != 1

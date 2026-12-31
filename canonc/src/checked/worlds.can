@@ -1,8 +1,8 @@
 Arrow & Factors & Item & Items & Signature & Type & Typedef & Types & Variants from canonc
 
-Arrow & Capabilities & Trials -> IsTried
-  IsTried
-    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials)
+Arrow & Capabilities & TrialTitles -> IsTrial
+  IsTrial
+    = (Contains(Contained = Title(Type = Made(Arrow)) & TrialTitles)
          & Length(
              Filtered(
                Inputs(Arrow)
@@ -14,55 +14,78 @@ Arrow & Capabilities & Trials -> IsTried
 Arrow & Model & Registry -> IsModel
   IsModel
     = (Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow))))
-         & Length(Types(Type(Arrow))) = 0
-         & Realm(Arrow) = Ordinary)
+         & EntryKind(Arrow) = Ordinary
+         & Length(Types(Type(Arrow))) = 0)
 
-Arrow & Model -> IsHeeding
-  IsHeeding
-    = (Length(Filtered(Listened & (Text = ("Json" | "Msg")))) = 1
+Arrow & Model -> IsUpdate
+  IsUpdate
+    = (Length(Filtered(MessageInputs & (Text = ("Json" | "Msg")))) = 1
          & Length(Inputs(Arrow)) = 2
-         & Length(Listened) = 1
+         & Length(MessageInputs) = 1
          & Spelling(Type(Arrow)) = Model)
-  Listened = Filtered(List(Inputs(Arrow) & (Type -> Text = Spelling(Type))) & Text != Model)
+  MessageInputs = Filtered(List(Inputs(Arrow) & (Type -> Text = Spelling(Type))) & Text != Model)
 
 Arrow -> IsView
   IsView
-    = (Length(
-           Filtered(
-             Inputs(Arrow)
-             & (Contains(
-                    Contained = Title(Type)
-                    & ("Bool"
-                         then "Byte"
-                         then "Float"
-                         then "Html"
-                         then "Int"
-                         then "String"
-                         then "Unit")
-                  ) = False
-                  & Spelling(Type) = Title(Type))
-           )
-         ) = 1
+    = (EntryKind(Arrow) = Ordinary
+         & Length(
+             Filtered(
+               Inputs(Arrow)
+               & (Contains(
+                      Contained = Title(Type)
+                      & ("Bool"
+                           then "Byte"
+                           then "Float"
+                           then "Html"
+                           then "Int"
+                           then "String"
+                           then "Unit")
+                    ) = False
+                    & Spelling(Type) = Title(Type))
+             )
+           ) = 1
          & Length(Inputs(Arrow)) = 1
-         & Realm(Arrow) = Ordinary
          & Spelling(Type(Arrow)) = "Html")
 
-Capabilities & Own -> Tried
-  Trials = Trials(Own)
-  Tried = Filtered(Performed(Items = Own) & IsTried(Arrow & Capabilities & Trials))
+ArrowsWithBody = List(Arrow)
 
-IsHeeding = Bool
+ArrowsWithBody & Model & Registry -> IsPageModel
+  IsPageModel
+    = (Length(
+           Filtered(
+             ArrowsWithBody
+             & (IsModel(Arrow & Model & Registry) & Length(Components(Arrow)) = 0)
+           )
+         ) = 1
+         & Length(Filtered(ArrowsWithBody & IsUpdate(Arrow & Model))) = 1)
+
+ArrowsWithBody & Registry -> Models
+  Models = Filtered(
+    Titles(
+      Types = Folded(
+        Filtered(ArrowsWithBody & IsView(Arrow))
+        & Types = List(Type)()
+        & (Arrow & Types -> Types = Types then Inputs(Arrow))
+      )
+    )
+    & IsPageModel(ArrowsWithBody & Model = Text & Registry)
+  )
+
+Capabilities & OwnItems -> TrialArrows
+  TrialArrows = Filtered(ArrowsWithBody(Items = OwnItems) & IsTrial(Arrow & Capabilities & TrialTitles))
+  TrialTitles = TrialTitles(OwnItems)
+
 IsModel = Bool
 IsPage = Bool
 
 IsPage & IsRun & IsTested & Servers -> Worlds
   Worlds
-    = Blamed(
+    = FaultWhen(
           IsBad = (IsPage = True & IsRun = True)
           & Message = "this module is a program (`Run`) and a page (`Model => Html`): a component is one of them"
           & Place = ""
         )
-        then Blamed(
+        then FaultWhen(
                IsBad = (IsPage = False & IsRun = False & IsTested = False)
                & Message = "nothing to run: a program answers `Run`, a server is `Request => Response`, a page is `Model => Html` with its `Unit => Init` and `Model * Msg => Model`"
                & Place = ""
@@ -93,77 +116,56 @@ IsPage & IsRun & IsTested & Servers -> Worlds
   )
     when First(Servers) = Header & IsPage = False & IsRun = False
 
-IsPaged = Bool
+IsPageModel = Bool
 IsRun = Bool
 IsServer = Bool
 IsTested = Bool
-IsTried = Bool
+IsTrial = Bool
+IsUpdate = Bool
 IsView = Bool
 
 Item -> IsServer
-  IsServer = (Realm(Arrow) = Handler) when Item = Arrow
+  IsServer = (EntryKind(Arrow) = Handler) when Item = Arrow
   IsServer = False when Item = (Signature | Typedef)
 
-Items -> Performed
-  Performed = Folded(
+Items -> ArrowsWithBody
+  ArrowsWithBody = Folded(
     Items
-    & Performed = List(Arrow)()
-    & (Item & Performed -> Performed
-        Performed = Performed then Arrow when Item = Arrow & Length(Body(Arrow)) != 0
-        Performed = Performed when Item = (Signature | Typedef)
-        Performed = Performed when Item = Arrow & Length(Body(Arrow)) = 0
+    & ArrowsWithBody = List(Arrow)()
+    & (ArrowsWithBody & Item -> ArrowsWithBody
+        ArrowsWithBody = ArrowsWithBody then Arrow when Item = Arrow & Length(Body(Arrow)) != 0
+        ArrowsWithBody = ArrowsWithBody when Item = (Signature | Typedef)
+        ArrowsWithBody = ArrowsWithBody when Item = Arrow & Length(Body(Arrow)) = 0
       )
   )
 
-Listened = List(Text)
+MessageInputs = List(Text)
 Model = Text
-
-Model & Performed & Registry -> IsPaged
-  IsPaged
-    = (Length(
-           Filtered(Performed & (IsModel(Arrow & Model & Registry) & Length(Components(Arrow)) = 0))
-         ) = 1
-         & Length(Filtered(Performed & IsHeeding(Arrow & Model))) = 1)
-
 Models = List(Text)
 
-Own -> Trials
-  Trials = Folded(
-    Own
-    & Trials = List(Text)()
-    & (Item & Trials -> Trials
-        Trials = Trials
+OwnItems -> TrialTitles
+  TrialTitles = Folded(
+    OwnItems
+    & TrialTitles = List(Text)()
+    & (Item & TrialTitles -> TrialTitles
+        TrialTitles = TrialTitles
           when (Length(Letters(Item)) != 0
                | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
                    != "TestResult")
             & Item = Typedef
             & Shape(Typedef) = Factors
-        Trials = Trials then Title(Item)
+        TrialTitles = TrialTitles then Title(Item)
           when Item = Typedef
             & Length(Letters(Item)) = 0
             & Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type)))) = "TestResult"
             & Shape(Typedef) = Factors
-        Trials = Trials when Item = (Arrow | Signature)
-        Trials = Trials when Item = Typedef & Shape(Typedef) = Variants
+        TrialTitles = TrialTitles when Item = (Arrow | Signature)
+        TrialTitles = TrialTitles when Item = Typedef & Shape(Typedef) = Variants
       )
-  )
-
-Performed = List(Arrow)
-
-Performed & Registry -> Models
-  Models = Filtered(
-    Titles(
-      Types = Folded(
-        Filtered(Performed & IsView(Arrow))
-        & Types = List(Type)()
-        & (Arrow & Types -> Types = Types then Inputs(Arrow))
-      )
-    )
-    & IsPaged(Performed & Model = Text & Registry)
   )
 
 Program & Registry -> IsPage
-  IsPage = (Length(Models(Performed(Items = Every(Program)) & Registry)) = 1)
+  IsPage = (Length(Models(ArrowsWithBody(Items = AllItems(Program)) & Registry)) = 1)
 
 Program & Registry -> Worlds
   Worlds = Worlds(
@@ -171,17 +173,17 @@ Program & Registry -> Worlds
     & IsRun(Program)
     & IsTested = (IsLibrary(Program)
          | Length(Equations(Program)) != 0
-         | Length(Tried(Capabilities(Program) & Own(Program))) != 0)
+         | Length(TrialArrows(Capabilities(Program) & OwnItems(Program))) != 0)
     & Servers(Program)
   )
 
 Program -> IsRun
-  IsRun = (Length(Filtered(Performed(Items = Every(Program)) & Realm(Arrow) = Command)) != 0)
+  IsRun = (Length(Filtered(ArrowsWithBody(Items = AllItems(Program)) & EntryKind(Arrow) = Command)) != 0)
 
 Program -> Servers
   Servers = Filtered(Skipped(Headers(Program) & Length(Imported(Program))) & IsServer(Item(Header)))
 
 Servers = Headers
-Trials = List(Text)
-Tried = Performed
+TrialArrows = ArrowsWithBody
+TrialTitles = List(Text)
 Worlds = Faults

@@ -1,20 +1,19 @@
-Chart = List(Ticks)
+CasePlace & Picks & Ticks -> PickOne
+  PickOne = List(Int(CasePlace))
+    when At(Ticks & CasePlace) = Bool & Bool & Contains(Contained = Int(CasePlace) & Picks) = False
+  PickOne = List(Int)() when At(Ticks & CasePlace) = Nothing
+  PickOne = PickOne(Picks & CasePlace = CasePlace + 1 & Ticks)
+    when (Bool = False | Contains(Contained = Int(CasePlace) & Picks)) & At(Ticks & CasePlace) = Bool
 
-Chart -> Picks
-  Picks = Folded(
-    Chart
-    & Picks = List(Int)()
-    & (Picks & Ticks -> Picks = Picks then Pick(Picks & Rung = 1 & Ticks))
-  )
-
-Pick = Picks
+PickOne = Picks
 Picks = List(Int)
+TickRows = List(Ticks)
 
-Picks & Rung & Ticks -> Pick
-  Pick = List(Int(Rung))
-    when At(Ticks & Rung) = Bool & Bool & Contains(Contained = Int(Rung) & Picks) = False
-  Pick = List(Int)() when At(Ticks & Rung) = Nothing
-  Pick = Pick(Picks & Rung = Rung + 1 & Ticks)
-    when (Bool = False | Contains(Contained = Int(Rung) & Picks)) & At(Ticks & Rung) = Bool
+TickRows -> Picks
+  Picks = Folded(
+    TickRows
+    & Picks = List(Int)()
+    & (Picks & Ticks -> Picks = Picks then PickOne(Picks & CasePlace = 1 & Ticks))
+  )
 
 Ticks = List(Bool)

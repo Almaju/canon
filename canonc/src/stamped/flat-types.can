@@ -1,6 +1,6 @@
 Type & Types from canonc
 
-Atlas & Types -> FlatTypes
-  FlatTypes = List(Types & (Type -> Type = FlatType(Atlas & Type)))
-
 FlatTypes = Types
+
+StampTables & Types -> FlatTypes
+  FlatTypes = List(Types & (Type -> Type = FlatType(StampTables & Type)))

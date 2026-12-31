@@ -1,0 +1,67 @@
+Node from written
+
+AllLawNodes = List(Node)
+ChildNodes = List(Node)
+ConditionList = List(Node)
+Holes = List(Node)
+
+Law -> ConditionList
+  ConditionList = List() when Condition(Law) = Nothing
+  ConditionList = List(Node) when Condition(Law) = Node
+
+Law -> LawNodes
+  LawNodes = Fact(Law) then ConditionList(Law) when Meaning(Law) = Nothing
+  LawNodes = Fact(Law) then Node then ConditionList(Law) when Meaning(Law) = Node
+
+LawNodes = List(Node)
+
+Laws -> AllLawNodes
+  AllLawNodes = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = Folded(
+          LawNodes(Law)
+          & List
+          & (List(Node) & Node -> List(Node)
+              List = List then Node
+            )
+        )
+      )
+  )
+
+Node -> ChildNodes
+  ChildNodes = AllLawNodes(Laws(Passage)) when Node = Passage
+  ChildNodes = Choice when Node = Choice
+  ChildNodes = Folded(
+    Sides(Comparison)
+    & List(Node(Subject(Comparison)))
+    & (List(Node) & Side -> List(Node)
+        List = List then Node(Side)
+      )
+  )
+    when Node = Comparison
+  ChildNodes = Holes(Pieces = Datum) when Node = Datum
+  ChildNodes = Holes(Pieces = Markup) when Node = Markup
+  ChildNodes = Holes(Pieces = Quoted) when Node = Quoted
+  ChildNodes = Left(Arithmetic) then Right(Arithmetic) when Node = Arithmetic
+  ChildNodes = Left(Change) then Right(Change) when Node = Change
+  ChildNodes = Left(Table) then Right(Table) when Node = Table
+  ChildNodes = List() when Node = (Decimal | Measure | Whole | Word)
+  ChildNodes = List(Node(Given(Called))) when Node = Called
+  ChildNodes = List(Node(Given(Moment))) when Node = Moment
+  ChildNodes = List(Node(Given(Numbered))) when Node = Numbered
+  ChildNodes = Nodes(Asked) when Node = Asked
+  ChildNodes = Nodes(Emptied) when Node = Emptied
+  ChildNodes = Sequence when Node = Sequence
+  ChildNodes = Together when Node = Together
+
+Pieces -> Holes
+  Holes = Folded(
+    Pieces
+    & List(Node)()
+    & (List(Node) & Piece -> List(Node)
+        List = List then Node(Hole) when Piece = Hole
+        List = List when Piece = Words
+      )
+  )

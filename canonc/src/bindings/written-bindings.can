@@ -1,13 +1,13 @@
 Arm & Family & Label & Library & Shape & Shapes & StrayNames & Unread from interfaces
 Cursor & FormWord & FormWords & IsNameWord & SourceName from core
-Dotless & Pascal & Title from checked
-Draft & Frontispiece & Joint & Mark & Relaid & Source & Texts & Unique from written
+ImportsText & JoinedText & LayoutDraft & LayoutResult & Mark & Source & Texts & Unique from written
+LastWord & Pascal & Title from checked
 Nth & Sheet & Sheets & Sleeved from canonc
 
 BindingDraft = BindingItems & FiledTypes & IsHosted & SkippedNotes & TakenTitles
 
 BindingDraft & BindingHome & Shape & Shapes & StapleNames & WitKey -> TypedDraft
-  ItemName = Pascal(Label = Dotless(Title = Text(WitKey)))
+  ItemName = Pascal(Label = LastWord(Title = Text(WitKey)))
   TypedDraft = BindingDraft when IsAbroadAlias(BindingHome & Shape)
   TypedDraft = BindingDraft(
     BindingDraft
@@ -23,7 +23,7 @@ BindingDraft & BindingHome & Shape & Shapes & StapleNames & WitKey -> TypedDraft
          then BindingFile(
                 BindingItems = TypeItems
                 & FileCases = CaseTitles(Shape)
-                & FilePath = "{HomePath(BindingHome)}{Lowercased(Dotless(Title = Text(WitKey)))}/main.can"
+                & FilePath = "{HomePath(BindingHome)}{Lowercased(LastWord(Title = Text(WitKey)))}/main.can"
                 & SkippedNotes = List(Text)()
               ))
   )
@@ -91,10 +91,10 @@ BindingFile & DeclarerMap -> LaidBinding
   LaidBinding = "" when Length(BindingItems(BindingFile)) = 0
   LaidBinding = Substring(
     From = 2
-    & Text = Relaid(
-        Draft(
-          Frontispiece = ImportText(ImportMap(BindingFile & DeclarerMap))
-          & Source = Joint(
+    & Text = LayoutResult(
+        LayoutDraft(
+          ImportsText = ImportText(ImportMap(BindingFile & DeclarerMap))
+          & Source = JoinedText(
               Mark = "\n\n"
               & Texts = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemText(BindingItem)))
             )
@@ -152,14 +152,14 @@ BindingFiles -> WrittenBindings
   FullFiles = Filtered(BindingFiles & Length(BindingItems(BindingFile)) != 0)
   WrittenBindings = "0:{
     Sleeved(
-      Text = Joint(
+      Text = JoinedText(
         Mark = "\n"
         & Texts = List(FullFiles & (BindingFile -> Text = Text(FilePath(BindingFile))))
       )
     )
   }{
     Sleeved(
-      Text = Joint(
+      Text = JoinedText(
         Mark = "\n"
         & Texts = Folded(
             BindingFiles
@@ -170,7 +170,7 @@ BindingFiles -> WrittenBindings
     )
   }{
     Sleeved(
-      Text = Joint(
+      Text = JoinedText(
         Mark = ""
         & Texts = List(
             FullFiles
@@ -233,11 +233,11 @@ BindingHome -> HomePath
   EditionText = "@{Sheet(Nth = 2 & Sheets = Split(Separator = "@" & Text(BindingHome)))}"
     when Contains(Text(BindingHome) & "@")
   HomePath = "{
-    Joint(
+    JoinedText(
       Mark = "/"
       & Texts = Split(
           Separator = ":"
-          & Text = Joint(
+          & Text = JoinedText(
               Mark = "_"
               & Texts = Split(Separator = "-" & Text = Sheet(Nth = 1 & Sheets = HomeTexts))
             )
@@ -283,7 +283,7 @@ FileModule & ImportMap & ItemName -> JoinedImport
 FilePath = Text
 
 FilePath -> FileModule
-  FileModule = Joint(
+  FileModule = JoinedText(
     Mark = "."
     & Texts = List(
         Taken(PathTexts & Length(PathTexts) - 1)
@@ -369,7 +369,7 @@ WitKey -> KeyHome
   KeyHome = Substring(
     Text(WitKey)
     & From = 1
-    & To = Length(WitKey) - Length(Dotless(Title = Text(WitKey))) - 1
+    & To = Length(WitKey) - Length(LastWord(Title = Text(WitKey))) - 1
   )
     when Contains(Text(WitKey) & "#") = False
 

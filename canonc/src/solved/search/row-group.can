@@ -1,6 +1,6 @@
 Bundles from solved
 IsHolder from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Stem from canonc
 Title from kinds
 
@@ -85,7 +85,7 @@ RawPlot & SearchTask -> NearPlot
   NearPlot = Plot(
     BarePlot
     & NearWords = " {
-        Joint(
+        JoinedText(
           Mark = " "
           & Texts = (AimText(BarePlot & SearchTask)
                then List(

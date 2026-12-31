@@ -1,74 +1,78 @@
 Source & WordEdge from written
 
 Code = Html
-Coded = Html
-Cursor = Int
+CodeText = Text
 
-Cursor & Desk & Drawn & Nest & Script -> Scribed
-  Scribed = Drawn when Cursor > Length(Script)
-  Scribed = Scribed(
-    Cursor = Cursor + Length(Stroke)
-    & Desk
-    & Drawn = "{Drawn}{Inked(Desk & Nest & Stroke)}"
-    & Nest = Nested(Nest & Stroke)
-    & Script
+CodeText & Cursor & Page & QuoteStack & WrittenSoFar -> Highlighted
+  Highlighted = Highlighted(
+    Cursor = Cursor + Length(Token)
+    & Page
+    & QuoteStack = NextStack(QuoteStack & Token)
+    & WrittenSoFar = "{WrittenSoFar}{HighlightedToken(Page & QuoteStack & Token)}"
+    & CodeText
   )
-    when Cursor <= Length(Script)
-  Stroke = Stroke(Cursor & Nest & Script)
+    when Cursor <= Length(CodeText)
+  Highlighted = WrittenSoFar when Cursor > Length(CodeText)
+  Token = Token(Cursor & QuoteStack & CodeText)
 
-Cursor & Nest & Script -> Stroke
-  Edge = WordEdge(Cursor & Source = Text(Script))
-  Stroke = Substring(Script & From = Cursor & To = Cursor)
-    when ((StartsWith(Twosome & "\\") = False & Twosome != ("{{{{" | "}}}}"))
-         | IsQuoting(Nest) = False)
+CodeText & Cursor & QuoteStack -> Token
+  Edge = WordEdge(Cursor & Source = Text(CodeText))
+  NextTwo = Substring(CodeText & From = Cursor & To = Cursor + 1)
+  Token = NextTwo
+    when (NextTwo = ("{{{{" | "}}}}") | StartsWith(NextTwo & "\\"))
       & Edge <= Cursor
-  Stroke = Substring(Script & From = Cursor & To = Edge - 1) when Edge > Cursor
-  Stroke = Twosome
-    when (StartsWith(Twosome & "\\") | Twosome = ("{{{{" | "}}}}")) & Edge <= Cursor & IsQuoting(Nest)
-  Twosome = Substring(Script & From = Cursor & To = Cursor + 1)
+      & IsQuoting(QuoteStack)
+  Token = Substring(CodeText & From = Cursor & To = Cursor)
+    when ((NextTwo != ("{{{{" | "}}}}") & StartsWith(NextTwo & "\\") = False)
+         | IsQuoting(QuoteStack) = False)
+      & Edge <= Cursor
+  Token = Substring(CodeText & From = Cursor & To = Edge - 1) when Edge > Cursor
 
-Desk & Nest & Stroke -> Inked
-  Inked = "</i>{Stroke}" when IsQuoting(Nest) & Stroke = "{{"
-  Inked = "<i>{Escaped(Stroke)}" when IsQuoting(Nest) = False & Stroke = "\""
-  Inked = "{Escaped(Stroke)}</i>" when IsQuoting(Nest) & Stroke = "\""
-  Inked = "{Stroke}<i>" when IsQuoting(Nest = Outer(Nest)) & Stroke = "}}"
-  Inked = Stroke when IsQuoting(Nest = Outer(Nest)) = False & Stroke = "}}"
-  Inked = Stroke when IsQuoting(Nest) = False & Stroke = "{{"
-  Inked = Text(<a href="{Root(Desk)}type/{Stroke}.html">{Stroke}</a>)
-    when IsQuoting(Nest) = False
-      & Stroke != ("\"" | "{{" | "}}")
-      & Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) != Nothing
-  Inked = Text(Escaped(Stroke))
-    when (IsQuoting(Nest) | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
-      & Stroke != ("\"" | "{{" | "}}")
+CodeText & Page -> Code
+  Code = Html(Highlighted(Cursor = 1 & Page & QuoteStack = "" & WrittenSoFar = "" & CodeText))
 
-Desk & Script -> Code
-  Code = Html(Scribed(Cursor = 1 & Desk & Drawn = "" & Nest = "" & Script))
+CodeText & Page -> InlineCode
+  InlineCode = <code>{Code(Page & CodeText)}</code>
 
-Desk & Script -> Coded
-  Coded = <code>{Code(Desk & Script)}</code>
-
-Drawn = Text
-Inked = Text
+Cursor = Int
+Highlighted = Text
+HighlightedToken = Text
+InlineCode = Html
 IsQuoting = Bool
-Nest = Text
+NextStack = Text
+NextTwo = Text
+OuterStack = Text
 
-Nest & Stroke -> Nested
-  Nested = "{Nest}{Stroke}" when IsQuoting(Nest) = False & Stroke = "\""
-  Nested = "{Nest}{Stroke}" when Stroke = "{{"
-  Nested = Nest when Stroke != ("\"" | "{{" | "}}")
-  Nested = Outer(Nest) when IsQuoting(Nest) & Stroke = "\""
-  Nested = Outer(Nest) when Stroke = "}}"
+Page & QuoteStack & Token -> HighlightedToken
+  HighlightedToken = "</i>{Token}" when IsQuoting(QuoteStack) & Token = "{{"
+  HighlightedToken = "<i>{Escaped(Token)}" when IsQuoting(QuoteStack) = False & Token = "\""
+  HighlightedToken = "{Escaped(Token)}</i>" when IsQuoting(QuoteStack) & Token = "\""
+  HighlightedToken = "{Token}<i>" when IsQuoting(QuoteStack = OuterStack(QuoteStack)) & Token = "}}"
+  HighlightedToken = Text(<a href="{Root(Page)}type/{Token}.html">{Token}</a>)
+    when IsQuoting(QuoteStack) = False
+      & Token != ("\"" | "{{" | "}}")
+      & Value(Key = Text(Token) & Map = Names(Package(Page))) != Nothing
+  HighlightedToken = Text(Escaped(Token))
+    when (IsQuoting(QuoteStack) | Value(Key = Text(Token) & Map = Names(Package(Page))) = Nothing)
+      & Token != ("\"" | "{{" | "}}")
+  HighlightedToken = Token
+    when IsQuoting(QuoteStack = OuterStack(QuoteStack)) = False & Token = "}}"
+  HighlightedToken = Token when IsQuoting(QuoteStack) = False & Token = "{{"
 
-Nest -> IsQuoting
-  IsQuoting = EndsWith(Nest & "\"")
+QuoteStack = Text
 
-Nest -> Outer
-  Outer = Substring(Nest & From = 1 & To = Length(Nest) - 1)
+QuoteStack & Token -> NextStack
+  NextStack = "{QuoteStack}{Token}" when IsQuoting(QuoteStack) = False & Token = "\""
+  NextStack = "{QuoteStack}{Token}" when Token = "{{"
+  NextStack = OuterStack(QuoteStack) when IsQuoting(QuoteStack) & Token = "\""
+  NextStack = OuterStack(QuoteStack) when Token = "}}"
+  NextStack = QuoteStack when Token != ("\"" | "{{" | "}}")
 
-Nested = Text
-Outer = Text
-Scribed = Text
-Script = Text
-Stroke = Text
-Twosome = Text
+QuoteStack -> IsQuoting
+  IsQuoting = EndsWith(QuoteStack & "\"")
+
+QuoteStack -> OuterStack
+  OuterStack = Substring(QuoteStack & From = 1 & To = Length(QuoteStack) - 1)
+
+Token = Text
+WrittenSoFar = Text

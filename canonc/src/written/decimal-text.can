@@ -23,32 +23,25 @@ DecimalShape -> ExponentText
 DecimalText = Text
 ExponentText = Text
 FractionFigures = Text
-LedFigures = Text
-
-LedFigures -> TrailedFigures
-  TrailedFigures = LedFigures when EndsWith(LedFigures & "0") = False
-  TrailedFigures = TrailedFigures(LedFigures = Substring(From = 1 & Text = LedFigures & To = Length(LedFigures) - 1))
-    when EndsWith(LedFigures & "0")
-
 NumberFigures = Text
 
-NumberFigures -> LedFigures
-  LedFigures = LedFigures(
+NumberFigures -> WithoutLeadingZeros
+  WithoutLeadingZeros = NumberFigures when StartsWith(NumberFigures & "0") = False
+  WithoutLeadingZeros = WithoutLeadingZeros(
     NumberFigures = Substring(From = 2 & Text = NumberFigures & To = Length(NumberFigures))
   )
     when StartsWith(NumberFigures & "0")
-  LedFigures = NumberFigures when StartsWith(NumberFigures & "0") = False
 
 Numeral = Text
 
 Numeral -> DecimalShape
   DecimalShape = DecimalShape(
-    DecimalFigures = TrailedFigures(LedFigures)
-    & DecimalPoint = Length(LedFigures) - Length(FractionFigures(Numeral)) + NumeralPower(Numeral)
+    DecimalFigures = WithoutTrailingZeros(WithoutLeadingZeros)
+    & DecimalPoint = Length(WithoutLeadingZeros) - Length(FractionFigures(Numeral)) + NumeralPower(Numeral)
   )
-    when LedFigures != ""
-  DecimalShape = DecimalShape(DecimalFigures = "0" & DecimalPoint = 1) when LedFigures = ""
-  LedFigures = LedFigures(NumberFigures = "{WholeFigures(Numeral)}{FractionFigures(Numeral)}")
+    when WithoutLeadingZeros != ""
+  DecimalShape = DecimalShape(DecimalFigures = "0" & DecimalPoint = 1) when WithoutLeadingZeros = ""
+  WithoutLeadingZeros = WithoutLeadingZeros(NumberFigures = "{WholeFigures(Numeral)}{FractionFigures(Numeral)}")
 
 Numeral -> DecimalText
   DecimalText = ExponentText(DecimalShape(Numeral))
@@ -80,5 +73,14 @@ NumeralPower = Int
 NumeralStem = Text
 PlacedFigures = Text
 PlainDecimal = Text
-TrailedFigures = Text
 WholeFigures = Text
+WithoutLeadingZeros = Text
+
+WithoutLeadingZeros -> WithoutTrailingZeros
+  WithoutTrailingZeros = WithoutLeadingZeros when EndsWith(WithoutLeadingZeros & "0") = False
+  WithoutTrailingZeros = WithoutTrailingZeros(
+    WithoutLeadingZeros = Substring(From = 1 & Text = WithoutLeadingZeros & To = Length(WithoutLeadingZeros) - 1)
+  )
+    when EndsWith(WithoutLeadingZeros & "0")
+
+WithoutTrailingZeros = Text

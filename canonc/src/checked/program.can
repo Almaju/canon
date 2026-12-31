@@ -1,86 +1,86 @@
 Items from canonc
 Shapes from interfaces
 
-Abroad = Items
-Ailments = Faults
+AllItems = Items
 
-Block & Registry -> Walked
-  Walked = Folded(
-    Strand(Block)
-    & Walked = List(Fault)()
-    & (Spot & Walked -> Walked
-        = Walked
-            then Misplaced(IsHanding(Block) & Registry & Spot)
-            then Ailments(Registry & Scope(Block) & Spot)
+Block & Registry -> BlockFaults
+  BlockFaults = Folded(
+    BlockSpots(Block)
+    & BlockFaults = List(Fault)()
+    & (BlockFaults & Spot -> BlockFaults
+        = BlockFaults
+            then Misplaced(IsPassedOn(Block) & Registry & Spot)
+            then SpotFaults(Registry & Scope(Block) & Spot)
       )
   )
 
-Bodies = Faults
+BlockFaults = Faults
+BodyFaults = Faults
 Capabilities = List(Text)
-Entered = Faults
 Equations = Items
-Every = Items
 
-Header & Registry -> Bodies
-  Bodies = Folded(
+Header & Registry -> BodyFaults
+  BodyFaults = Folded(
     Blocks(Header)
-    & Bodies = List(Fault)()
-    & (Block & Bodies -> Bodies
-        = Bodies then Conclusion(Block & Registry) then Walked(Block & Registry)
+    & BodyFaults = List(Fault)()
+    & (Block & BodyFaults -> BodyFaults
+        = BodyFaults then AnswerFaults(Block & Registry) then BlockFaults(Block & Registry)
       )
   )
 
 Header & Registry -> Faults
   Faults
-    = Circles(Header & Registry)
-        then Denials(Header & Registry)
-        then Echoes(Mentions = Listings(Header))
-        then Endless(Header & Registry)
-        then Heaps(Header)
-        then Intruders(Header & Registry)
-        then Kept(Header & Registry)
-        then Moots(Header & Registry)
-        then Bodies(Header & Registry)
-        then Strangers(Header & Registry)
+    = SelfCalls(Header & Registry)
+        then RefusalFaults(Header & Registry)
+        then RepeatedFaults(Mentions = ListedMentions(Header))
+        then EndlessFaults(Header & Registry)
+        then CopiesFaults(Header)
+        then InputFaults(Header & Registry)
+        then KeptFaults(Header & Registry)
+        then NeedlessPassages(Header & Registry)
+        then BodyFaults(Header & Registry)
+        then UnknownTypes(Header & Registry)
 
-Header & Registry -> IsSound
-  IsSound = (Length(Faults(Header & Registry)) = 0)
+Header & Registry -> IsFaultless
+  IsFaultless = (Length(Faults(Header & Registry)) = 0)
 
 Headers & Registry -> Faults
   Faults = Folded(
-    Filtered(Headers & IsSound(Header & Registry) = False)
-    & Faults = Echoes(Mentions = Passages(Headers))
+    Filtered(Headers & IsFaultless(Header & Registry) = False)
+    & Faults = RepeatedFaults(Mentions = Passages(Headers))
     & (Faults & Header -> Faults = Faults then Faults(Header & Registry))
   )
 
 Imported = Items
+IsFaultless = Bool
 IsLibrary = Bool
-IsSound = Bool
-Lexicon = List(Text)
+LibraryTitles = List(Text)
+NestedFaults = Faults
 Operations = List(Text)
-Own = Items
+OwnItems = Items
+PackageLines = List(Text)
 
 Program
-  = Abroad
+  = Bindings
       & Capabilities
       & Equations
       & Imported
       & IsLibrary
-      & Lexicon
-      & Moorings
+      & LibraryTitles
       & Operations
-      & Own
+      & OwnItems
+      & PackageLines
       & Shapes
-      & Shelf
+      & TestItems
 
 Program & Registry & Twins -> Faults
   Faults
     = Faults(Headers(Program) & Registry)
-        then Coils(Program & Registry)
-        then Dammed(Program & Registry)
-        then Equated(Program & Registry)
-        then Recalls(Program)
-        then Sipped(Program & Registry)
+        then RenewedFunctions(Program & Registry)
+        then StreamFaults(Program & Registry)
+        then ExampleFaults(Program & Registry)
+        then RunRecalls(Program)
+        then RereadFaults(Program & Registry)
         then Unused(Program)
         then Worlds(Program & Registry)
     when Length(Twins) = 0
@@ -89,43 +89,44 @@ Program & Registry & Twins -> Faults
 Program & Registry -> Faults
   Faults = Faults(Program & Registry & Twins(Headers(Program) & Registry))
 
-Program -> Every
-  Every = Imported(Program) then Own(Program)
+Program -> AllItems
+  AllItems = Imported(Program) then OwnItems(Program)
 
 Program -> Faults
   Faults = Faults(Program & Registry(Program))
 
-Registry & Scope & Spot & Uneven -> Walked
-  Walked
-    = Mutes(Registry & Scope & Spot)
-        then Overtold(Spot)
-        then Told(Claims = Misread(Expr(Spot) & Registry & Scope) & Spot)
-        then Unmatched(Registry & Spot)
-        then Called(Registry & Scope & Spot)
-        then Entered(Registry & Scope & Spot)
-    when First(Uneven) = Nothing
-  Walked = Told(Claims = Uneven & Spot) when First(Uneven) = Text
+Registry & Scope & Spot & WrongEach -> BlockFaults
+  BlockFaults
+    = SilentHoles(Registry & Scope & Spot)
+        then NeedlessTypes(Spot)
+        then ToldFaults(Claims = FieldFaults(Expr(Spot) & Registry & Scope) & Spot)
+        then DispatchFaults(Registry & Spot)
+        then CallFaults(Registry & Scope & Spot)
+        then NestedFaults(Registry & Scope & Spot)
+    when First(WrongEach) = Nothing
+  BlockFaults = ToldFaults(Claims = WrongEach & Spot) when First(WrongEach) = Text
 
-Registry & Scope & Spot -> Ailments
-  Ailments
-    = Told(Claims = Misnamed(Registry & Scope & Spot) & Spot = Rooted(Spot))
-        then Overdone(Spot = Rooted(Spot))
-        then Folded(
-               Strides(Spot)
-               & Ailments = List(Fault)()
-               & (Ailments & Spot -> Ailments
-                   = Ailments then Walked(Registry & Scope & Spot & Uneven(Expr(Spot) & Registry))
-                 )
-             )
-
-Registry & Scope & Spot -> Entered
-  Entered = Folded(
+Registry & Scope & Spot -> NestedFaults
+  NestedFaults = Folded(
     Blocks(Registry & Scope & Spot)
-    & Entered = List(Fault)()
-    & (Block & Entered -> Entered
-        = Entered then Closing(Block & Registry) then Walked(Block & Registry)
+    & NestedFaults = List(Fault)()
+    & (Block & NestedFaults -> NestedFaults
+        = NestedFaults then EndFaults(Block & Registry) then BlockFaults(Block & Registry)
       )
   )
 
-Shelf = List(Text)
-Walked = Faults
+Registry & Scope & Spot -> SpotFaults
+  SpotFaults
+    = ToldFaults(Claims = NameFaults(Registry & Scope & Spot) & Spot = SpotStart(Spot))
+        then QuotedFaults(Spot = SpotStart(Spot))
+        then Folded(
+               SpotSteps(Spot)
+               & SpotFaults = List(Fault)()
+               & (Spot & SpotFaults -> SpotFaults
+                   = SpotFaults
+                       then BlockFaults(Registry & Scope & Spot & WrongEach(Expr(Spot) & Registry))
+                 )
+             )
+
+SpotFaults = Faults
+TestItems = Items

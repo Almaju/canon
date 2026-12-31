@@ -1,0 +1,8 @@
+Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
+
+Expr -> HeldWord
+  HeldWord = "" when Length(Steps(Expr)) != 0 & Operand(Expr) = Word
+  HeldWord = "" when Operand(Expr) != Word
+  HeldWord = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+
+HeldWord = Text

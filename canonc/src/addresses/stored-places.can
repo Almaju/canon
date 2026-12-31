@@ -1,0 +1,79 @@
+AnswerName & Components & Glossary & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Hole & Law & Markup & Measure & Message & Moment & Node & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Together & Whole & Word & Words & World from written
+IsType & Table from tables
+
+Glossary & Node & StoredPlaces -> WithPlace | Fault
+  PlacePasses = PlacePasses(Glossary & Title = Title(Head(Node)))
+  WithPlace
+    = StoredPlaces
+        then StoredPlace(
+               Path = Path(Passage(Pass))
+               & StoredTable(Glossary & Title = Title(Head(Node)))
+               & Title = Title(Head(Node))
+             )
+    when First(PlacePasses) = Pass
+  WithPlace = StoredPlaces when First(PlacePasses) = Nothing
+
+Glossary & Passage -> IsPlacePassage
+  IsPlacePassage
+    = (AnswerName(Passage) = "Place"
+         & IsType(Glossary & Title = "Place") = False
+         & Length(Inputs(Passage)) = 1)
+
+Glossary & StoredPlaces & World -> WithPlace | Fault
+  WithPlace = StoredPlaces when First(World) = Nothing
+  WithPlace = WithPlace(
+    Glossary
+    & StoredPlaces = WithPlace(Glossary & Node & StoredPlaces)
+    & World = Skipped(World & 1)
+  )
+    when First(World) = Node
+
+Glossary & Title -> PlacePasses
+  PlacePasses = Filtered(
+    Passes(Known(Title = "Place" & Vocabulary(Glossary)))
+    & (InputName(Passage(Pass)) = Title & IsPlacePassage(Glossary & Passage(Pass)))
+  )
+
+Glossary & Title -> StoredTable
+  StoredTable = Table when Table(Glossary & Title) = Table
+  StoredTable = Table(Glossary & Kinds = Components(Glossary & Kind = Simple(Title)))
+    when Table(Glossary & Title) = Nothing
+
+Glossary & World -> StoredPlaces | Fault
+  StoredPlaces = WithPlace(Glossary & StoredPlaces = List() & World)
+
+InputName = Text
+IsPlacePassage = Bool
+
+Law & Passage -> Path | Fault
+  Fault = PlaceFault(Passage) when Condition(Law) = Node
+  Fault = PlaceFault(Passage) when Condition(Law) = Nothing & Meaning(Law) = Node & Node != Quoted
+  Fault = PlaceFault(Passage) when Condition(Law) = Nothing & Meaning(Law) = Nothing
+  Path = Path(Passage & Pieces = Quoted)
+    when Condition(Law) = Nothing & Meaning(Law) = Node & Node = Quoted
+
+Passage & Pieces -> Path | Fault
+  Fault = PlaceFault(Passage) when First(Pieces) = Nothing & Length(Pieces) = 1
+  Fault = PlaceFault(Passage) when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Hole
+  Fault = PlaceFault(Passage) when Length(Pieces) != 1
+  Path = Text(Words) when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Words
+
+Passage -> InputName
+  InputName = "" when First(Inputs(Passage)) = Nothing
+  InputName = Head(Node) when First(Inputs(Passage)) = Node
+
+Passage -> Path | Fault
+  Fault = PlaceFault(Passage) when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1
+  Fault = PlaceFault(Passage) when Length(Laws(Passage)) != 1
+  Path = Path(Law & Passage) when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
+
+Passage -> PlaceFault
+  PlaceFault = Fault(Message = "a place is one text: `Place = \"todos.json\"`" & Node = Passage)
+
+PlaceFault = Fault
+PlacePasses = Passes
+StoredPlace = Path & StoredTable & Title
+StoredPlaces = List(StoredPlace)
+StoredTable = Nothing | Table
+WithPlace = List(StoredPlace)

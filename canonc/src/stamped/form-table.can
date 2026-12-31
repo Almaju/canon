@@ -2,13 +2,17 @@ Arrow & Item & Signature & Typedef from canonc
 
 FormTable = Map(Text & Item)
 
-Registrants -> FormTable
+RegisteredItems -> FormTable
   FormTable = Folded(
-    Registrants
+    RegisteredItems
     & FormTable = Map(Text & Item)()
-    & (FormTable & Registrant -> FormTable
-        FormTable = FormTable when Item(Registrant) = Arrow
-        FormTable = Inserted(Key = ItemTitle(Item(Registrant)) & Map = FormTable & Value = Item(Registrant))
-          when Item(Registrant) = (Signature | Typedef)
+    & (FormTable & RegisteredItem -> FormTable
+        FormTable = FormTable when Item(RegisteredItem) = Arrow
+        FormTable = Inserted(
+          Key = ItemTitle(Item(RegisteredItem))
+          & Map = FormTable
+          & Value = Item(RegisteredItem)
+        )
+          when Item(RegisteredItem) = (Signature | Typedef)
       )
   )

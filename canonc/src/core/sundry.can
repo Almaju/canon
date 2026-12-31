@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Asked & Joint & Mark & Message & Node & Nodes & Quoted & Sequence & Texts & Word from written
+Asked & JoinedText & Mark & Message & Node & Nodes & Quoted & Sequence & Texts & Word from written
 FirstKind & Glossary & Head & Inferences & IsLetter & IsStated & Kind & KindText & Kinds & Known & PerItem & Scope & Simple & Success & Title & Wanted from kinds
 State from decision
 
@@ -11,7 +11,7 @@ Glossary & Kinds & Title -> Lament
   Lament = "`{Title}` is not known here"
     when IsLetter(Title) = False & IsStated(Known) = False & Length(Passes(Known)) = 0
   Lament = "nothing gives a `{Title}` from {
-    Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
+    JoinedText(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
   }{Givers(Glossary & Kinds & Title)}"
     when IsLetter(Title) | IsStated(Known) | Length(Passes(Known)) != 0
 

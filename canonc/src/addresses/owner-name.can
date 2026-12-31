@@ -1,0 +1,69 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & JoinedText & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Texts & Together & Whole & Word from written
+Kind & Portion & Simple & Title from kinds
+Table from tables
+
+Asked & View -> OwnerName | Fault
+  Fault = MomentFault(Node = Asked) when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
+  Fault = MomentFault(Node = Asked) when Length(Nodes(Asked)) != 1
+  OwnerName = OwnerName(Node & View) when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1
+
+HoldsTitle = Bool
+IsKnown = Bool
+IsWorldOutput = Bool
+
+Moment -> IsWorldOutput
+  IsWorldOutput = (Word = ("Errors" | "Output")) when Given(Moment) = Word
+  IsWorldOutput = False when Given(Moment) != Word
+
+MomentFault = Fault
+
+Node & View -> OwnerName | Fault
+  Fault = MomentFault(Node) when Node != (Asked | Moment | Word)
+  OwnerName = OwnerName(Asked & View) when Node = Asked
+  OwnerName = OwnerName(Node = Given(Moment) & View) when Node = Moment
+  OwnerName = OwnerName(View & Word) when Node = Word
+
+Node -> MomentFault
+  MomentFault = Fault(Message = "this has no before and after" & Node)
+
+OwnerName = Text
+PossibleOwners = List(Title)
+
+PossibleOwners & Word -> OwnerName | Fault
+  Fault = Fault(
+    Message = "whose `{Word}` is not said: {
+      JoinedText(
+        Mark = " or "
+        & Texts = List(Taken(PossibleOwners & 2) & (Title -> Text = "`{Word}({Title})`"))
+      )
+    }"
+    & Node = Word
+  )
+    when Length(PossibleOwners) > 1
+  Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word)
+    when First(PossibleOwners) = Nothing & Length(PossibleOwners) = 1
+  Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word)
+    when Length(PossibleOwners) = 0
+  OwnerName = Text(Title) when First(PossibleOwners) = Title & Length(PossibleOwners) = 1
+
+StoredPlace & Title -> HoldsTitle
+  HoldsTitle = (Row(Table) = Title) when StoredTable(StoredPlace) = Table
+  HoldsTitle = False when StoredTable(StoredPlace) = Nothing
+
+Title & View -> IsKnown
+  IsKnown
+    = (Contains(Titles(View) & Contained = Title)
+         | Length(Filtered(StoredPlaces(View) & HoldsTitle(StoredPlace & Title))) != 0)
+
+View & Word -> OwnerName | Fault
+  OwnerName = OwnerName(PossibleOwners(View & Word) & Word)
+    when IsKnown(Title = Title(Word) & View) = False
+  OwnerName = Word when IsKnown(Title = Title(Word) & View)
+
+View & Word -> PossibleOwners
+  PossibleOwners = Sorted(
+    Filtered(
+      Titles(View)
+      & Length(Portion(Glossary(View) & Kind = Simple(Title) & Title = Title(Word))) != 0
+    )
+  )

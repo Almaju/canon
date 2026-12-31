@@ -1,0 +1,80 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & JoinedText & Law & Laws & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Texts & Together & Whole & Word from written
+Title from kinds
+
+ChangedPlace = StoredPlace
+ChangedPlaces = List(StoredPlace)
+
+ChangedPlaces & Law & StoredPlace -> NextChanged | Fault
+  Fault = Fault(
+    Message = "{PlaceNames(StoredPlaces = (ChangedPlaces then StoredPlace))} change together, and only one place changes in one go: put them in one"
+    & Node = Fact(Law)
+  )
+    when ChangesTwoPlaces(ChangedPlaces & Title(StoredPlace))
+  Fault = Fault(Message = "this line changes the world: it starts with `!`" & Node = Fact(Law))
+    when Acts(Law) = False & ChangesTwoPlaces(ChangedPlaces & Title(StoredPlace)) = False
+  NextChanged = List(StoredPlace)
+    when Acts(Law) & ChangesTwoPlaces(ChangedPlaces & Title(StoredPlace)) = False
+
+ChangedPlaces & Laws & View -> ChangedSoFar | Fault
+  ChangedSoFar = ChangedPlaces when First(Laws) = Nothing
+  ChangedSoFar = ChangedSoFar(
+    ChangedPlaces = NextChanged(ChangedPlaces & Law & StoredPlace = ChangedPlace(Law & View))
+    & Laws = Skipped(Laws & 1)
+    & View
+  )
+    when First(Laws) = Law & IsNewValue(Law)
+  ChangedSoFar = ChangedSoFar(ChangedPlaces & Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsNewValue(Law) = False
+
+ChangedPlaces & Title -> ChangesTwoPlaces
+  ChangesTwoPlaces = (Length(Filtered(ChangedPlaces & Title(StoredPlace) != Title)) != 0)
+
+ChangedSoFar = List(StoredPlace)
+ChangesTwoPlaces = Bool
+
+FoundRows & Title -> SourceTitle
+  SourceTitle = Title when First(Filtered(FoundRows & Title(FoundRow) = Title)) = Nothing
+  SourceTitle = Title(Row(FoundRow))
+    when First(Filtered(FoundRows & Title(FoundRow) = Title)) = FoundRow
+
+HoldingPlaces = List(StoredPlace)
+IsNewValue = Bool
+
+Law & View -> ChangedPlace | Fault
+  ChangedPlace = StoredPlace when First(HoldingPlaces) = StoredPlace & First(NamedPlaces) = Nothing
+  ChangedPlace = StoredPlace when First(NamedPlaces) = StoredPlace
+  Fault = Fault(
+    Message = "`{OwnerName}` changes here, and the header names no place that holds it after `!`"
+    & Node = Fact(Law)
+  )
+    when First(HoldingPlaces) = Nothing & First(NamedPlaces) = Nothing
+  HoldingPlaces = HoldingPlaces(
+    StoredPlaces(View)
+    & Title = SourceTitle(FoundRows(View) & Title = Title(OwnerName))
+  )
+  NamedPlaces = NamedPlaces(StoredPlaces(View) & Title = Title(OwnerName))
+  OwnerName = OwnerName(Node = Fact(Law) & View)
+
+Law -> IsNewValue
+  IsNewValue = (IsWorldOutput(Moment) = False & Word(Moment) = "new") when Fact(Law) = Moment
+  IsNewValue = False when Fact(Law) != Moment
+
+Laws & View -> ChangedPlaces | Fault
+  ChangedPlaces = ChangedSoFar(ChangedPlaces = List() & Laws & View)
+
+NamedPlaces = List(StoredPlace)
+NextChanged = List(StoredPlace)
+PlaceNames = Text
+SourceTitle = Title
+
+StoredPlaces & Title -> HoldingPlaces
+  HoldingPlaces = Filtered(StoredPlaces & HoldsTitle(StoredPlace & Title))
+
+StoredPlaces & Title -> NamedPlaces
+  NamedPlaces = Filtered(StoredPlaces & Title(StoredPlace) = Title)
+
+StoredPlaces -> PlaceNames
+  PlaceNames = JoinedText(
+    Mark = " and "
+    & Texts = List(StoredPlaces & (StoredPlace -> Text = "`{Title(StoredPlace)}`"))
+  )

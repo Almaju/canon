@@ -1,0 +1,247 @@
+Arrow & Item & Signature & Stem & Typedef from canonc
+Items & Path from written
+Title from kinds
+
+DeclaredTitles = List(Title)
+
+FileIndex & LoadProgress & SourceFile & Titles & WrittenNames -> WithNames | Fault
+  Find = Find(FileIndex & WrittenNames & Marks(LoadProgress) & Title & SourceFile)
+    when First(Titles) = Title
+  WithNames = LoadProgress when First(Titles) = Nothing
+  WithNames = WithNames(
+    FileIndex
+    & LoadProgress = WithFiles(
+        FileIndex
+        & LoadProgress = WithFind(Find & LoadProgress & Title & SourceFile)
+        & SourceFiles = FoundFiles(Find)
+      )
+    & WrittenNames
+    & Titles = Skipped(Titles & 1)
+    & SourceFile
+  )
+    when First(Titles) = Title
+
+FileIndex & LoadProgress & SourceFile -> NeededHelpers
+  GivenNames = GivenNames(LoadProgress & SourceFile)
+  HelperNames = HelperNames(Program(SourceFile))
+  NeededHelpers = Folded(
+    ("Json" then "Html" then "Int" then "String")
+    & NeededHelpers = List(SourceFile)()
+    & (NeededHelpers & Text -> NeededHelpers
+        NeededHelpers = NeededHelpers
+          when Contains(Contained = Text & GivenNames) | Contains(Contained = Text & HelperNames) = False
+        NeededHelpers = NeededHelpers then HelperFiles(FileIndex & Text)
+          when Contains(Contained = Text & GivenNames) = False & Contains(Contained = Text & HelperNames)
+      )
+  )
+
+FileIndex & LoadProgress & SourceFile -> WithFile | Fault
+  WithFile = LoadProgress when Contains(Key = Text(Location(SourceFile)) & Marks(LoadProgress))
+  WithFile = WithNewFile(FileIndex & LoadProgress = MarkedLoad(LoadProgress & SourceFile) & SourceFile)
+    when Contains(Key = Text(Location(SourceFile)) & Marks(LoadProgress)) = False
+
+FileIndex & LoadProgress & SourceFile -> WithNewFile | Fault
+  Fault = NamingFault when NamingFault(SourceFile) = NamingFault
+  WithNames = WithNames(
+    FileIndex
+    & LoadProgress = WithFiles(
+        FileIndex
+        & LoadProgress
+        & SourceFiles = NeededHelpers(FileIndex & LoadProgress & SourceFile)
+      )
+    & Titles = DistinctTexts(
+        Folded(
+          MentionedTitles(Program(SourceFile))
+          & Marks = Map(Text & Bool)()
+          & (Marks & Title -> Marks = Inserted(Key = Text(Title) & Map = Marks & Value = True))
+        )
+      )
+    & WrittenNames = HeaderWritten(WrittenNames(Source(SourceFile)) & Items(SourceFile) & Program(SourceFile))
+    & SourceFile
+  )
+  WithNewFile = LoadProgress(
+    WithNames
+    & Loaded = (Loaded(WithNames) then SourceFile)
+    & NeededNames = (NeededNames(WithNames) then ClarifyingNeeds(FileIndex & SourceFile))
+  )
+    when NamingFault(SourceFile) = Nothing
+
+FileIndex & LoadProgress & SourceFiles -> WithFiles | Fault
+  WithFiles = LoadProgress when First(SourceFiles) = Nothing
+  WithFiles = WithFiles(
+    FileIndex
+    & LoadProgress = WithFile(FileIndex & LoadProgress & SourceFile)
+    & SourceFiles = Skipped(SourceFiles & 1)
+  )
+    when First(SourceFiles) = SourceFile
+
+FileIndex & Text -> HelperFiles
+  HelperFiles
+    = FilesAt(Location = "canon:json.can" & FilesByLocation(FileIndex))
+        then LibraryFiles(FileIndex & IsBinding = False & Title = "Encoded")
+    when Text = "Json"
+  HelperFiles = FilesAt(Location = "canon:int.can" & FilesByLocation(FileIndex)) when Text = "Int"
+  HelperFiles = FilesAt(Location = "canon:web/html.can" & FilesByLocation(FileIndex))
+    when Text = "Html"
+  HelperFiles = LibraryFiles(FileIndex & IsBinding = False & Title = Text)
+    when Text != ("Html" | "Int" | "Json")
+
+FileMarks = Marks
+
+Find & LoadProgress & SourceFile & Title -> NextLinks
+  NextLinks = Inserted(Key = "{Location(SourceFile)} {Title}" & Map = Links(LoadProgress) & Value = Homes(Find))
+    when IsLinked(Find)
+  NextLinks = Links(LoadProgress) when IsLinked(Find) = False
+
+Find & LoadProgress & SourceFile & Title -> NextNeeds
+  NextNeeds
+    = NeededNames(LoadProgress)
+        then NeededName(Location(SourceFile) & Path(Find) & Title = OwnTitle(Title))
+    when Path(Find) != ""
+  NextNeeds = NeededNames(LoadProgress) when Path(Find) = ""
+
+Find & LoadProgress & SourceFile & Title -> WithFind
+  WithFind = LoadProgress(
+    LoadProgress
+    & Links = NextLinks(Find & LoadProgress & Title & SourceFile)
+    & NeededNames = NextNeeds(Find & LoadProgress & Title & SourceFile)
+    & UnloadedNames = NextUnloaded(Find & LoadProgress & Title)
+  )
+
+Find & LoadProgress & Title -> NextUnloaded
+  NextUnloaded
+    = UnloadedNames(LoadProgress)
+        then List(
+               SourceFiles(Find)
+               & (SourceFile -> UnloadedName = UnloadedName(Title & SourceFile))
+             )
+    when IsUnloaded(Find)
+  NextUnloaded = UnloadedNames(LoadProgress) when IsUnloaded(Find) = False
+
+Find -> FoundFiles
+  FoundFiles = List() when IsUnloaded(Find)
+  FoundFiles = SourceFiles(Find) when IsUnloaded(Find) = False
+
+Find -> Homes
+  Homes = List(FoundFiles(Find) & (SourceFile -> Home = Home(SourceFile)))
+
+Find -> IsLinked
+  IsLinked = (Length(Filtered(Homes(Find) & Origin(Home) != "canon")) != 0 | Path(Find) != "")
+
+FoundFiles = SourceFiles
+GivenNames = List(Text)
+HeaderWritten = WrittenNames
+HelperFiles = SourceFiles
+IsLinked = Bool
+
+Item & Marks & SourceFile -> ItemMarks
+  ItemMarks = Folded(
+    DeclaredTitles(Item)
+    & Marks
+    & (Marks & Title -> Marks
+        = Inserted(
+            Key = Text(HomeKey(Home(SourceFile) & Title))
+            & Map = Inserted(Key = "{Location(SourceFile)} {Title}" & Map = Marks & Value = True)
+            & Value = True
+          )
+      )
+  )
+    when Item = (Signature | Typedef)
+  ItemMarks = Folded(
+    DeclaredTitles(Item)
+    & Marks
+    & (Marks & Title -> Marks
+        = Inserted(Key = "{Location(SourceFile)} {Title}" & Map = Marks & Value = True)
+      )
+  )
+    when Item = Arrow
+
+Item -> DeclaredTitles
+  DeclaredTitles = List(Title(Stem(Named(Signature)))) when Item = Signature
+  DeclaredTitles = List(Title(Stem(Named(Type(Arrow))))) when Item = Arrow
+  DeclaredTitles = List(Title(Stem(Named(Type(Typedef))))) when Item = Typedef
+
+ItemMarks = Marks
+
+Items & Program & WrittenNames -> HeaderWritten
+  HeaderWritten = Folded(
+    Program
+    & WrittenNames
+    & (Item & WrittenNames -> WrittenNames
+        WrittenNames = Inserted(Key = Text & Map = WrittenNames & Value = IsInHeaders(Items & Text))
+          when First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Text & Item = Typedef
+        WrittenNames = WrittenNames
+          when First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Nothing & Item = Typedef
+        WrittenNames = WrittenNames when Item = (Arrow | Signature)
+      )
+  )
+
+Links = Map(Text & Homes)
+LoadProgress = Links & Loaded & Marks & NeededNames & UnloadedNames
+
+LoadProgress & SourceFile -> GivenNames
+  GivenNames
+    = MadeNames
+        then Filtered(
+               ("Html" then "Json")
+               & Contains(
+                   Key = Text(
+                     HomeKey(
+                       Home = Home(IsBinding = False & Module = "" & Origin = "")
+                       & Title = Text
+                     )
+                   )
+                   & Marks(LoadProgress)
+                 )
+             )
+    when Origin(Home(SourceFile)) != "canon"
+  GivenNames = "Html" then "Json" then MadeNames when Origin(Home(SourceFile)) = "canon"
+  MadeNames = MadeNames(Program(SourceFile))
+
+LoadProgress & SourceFile -> MarkedLoad
+  MarkedLoad = LoadProgress(
+    LoadProgress
+    & Marks = FileMarks(
+        Marks = Inserted(Key = Text(Location(SourceFile)) & Map = Marks(LoadProgress) & Value = True)
+        & SourceFile
+      )
+  )
+
+Loaded = SourceFiles
+MadeNames = List(Text)
+MarkedLoad = LoadProgress
+
+Marks & SourceFile -> FileMarks
+  FileMarks = Folded(
+    Program(SourceFile)
+    & Marks
+    & (Item & Marks -> Marks = ItemMarks(Item & Marks & SourceFile))
+  )
+
+NeededHelpers = SourceFiles
+NeededName = Location & Path & Title
+NeededNames = List(NeededName)
+NextLinks = Links
+NextNeeds = NeededNames
+NextUnloaded = UnloadedNames
+
+Program -> MadeNames
+  MadeNames = List(
+    Filtered(
+      Program
+      & (Item -> Bool
+          Bool = (Stem(Named(Type(Arrow))) = "Int") when Item = Arrow
+          Bool = False when Item = (Signature | Typedef)
+        )
+    )
+    & (Item -> Text = "Int")
+  )
+
+Titles = List(Title)
+UnloadedName = SourceFile & Title
+UnloadedNames = List(UnloadedName)
+WithFile = LoadProgress
+WithFiles = LoadProgress
+WithFind = LoadProgress
+WithNames = LoadProgress
+WithNewFile = LoadProgress

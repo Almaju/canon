@@ -1,7 +1,7 @@
 Type from canonc
 
-Atlas & Type -> TypeRoot
-  TypeBases = TypeBases(Atlas & Type)
+StampTables & Type -> TypeRoot
+  TypeBases = TypeBases(StampTables & Type)
   TypeRoot = AliasStep when At(TypeBases & Length(TypeBases)) = AliasStep
   TypeRoot = Type when At(TypeBases & Length(TypeBases)) = Nothing
 

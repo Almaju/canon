@@ -1,0 +1,28 @@
+Arrow & Call & Expr & Flattened & Invocations & Signature & Typedef from canonc
+
+Header -> IsAskingRun
+  IsAskingRun = (Length(
+     Filtered(
+       Flattened(Arrow)
+       & Length(Filtered(Invocations(Expr) & Title(Type(Call)) = "Run")) != 0
+     )
+   ) != 0)
+    when Item(Header) = Arrow
+  IsAskingRun = False when Item(Header) = (Signature | Typedef)
+
+IsAskingRun = Bool
+
+Program -> RunRecalls
+  RunRecalls = List(
+    Filtered(Headers(Program) & IsAskingRun(Header))
+    & (Header -> Fault
+        = Fault(
+            Message = "`Run` is where the program starts: no passage asks for it. Give what comes again a name of its own"
+            & Place = HeaderPlace(Header)
+          )
+      )
+  )
+    when IsRun(Program)
+  RunRecalls = List(Fault)() when IsRun(Program) = False
+
+RunRecalls = Faults

@@ -1,0 +1,15 @@
+GivenImports = Imports
+ImportsText = Text
+
+ImportsText -> GivenImports
+  GivenImports = Imports(Parsed) when Parsed(Source = Text(ImportsText)) = Parsed
+  GivenImports = List() when Parsed(Source = Text(ImportsText)) = Unread
+
+LayoutDraft = ImportsText & Source
+
+LayoutDraft -> LayoutResult
+  LayoutResult = "={Layout(Listing(Parsed & Imports = GivenImports(ImportsText(LayoutDraft))))}"
+    when Parsed(Source(LayoutDraft)) = Parsed
+  LayoutResult = Text(Unread) when Parsed(Source(LayoutDraft)) = Unread
+
+LayoutResult = Text

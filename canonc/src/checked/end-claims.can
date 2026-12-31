@@ -1,0 +1,163 @@
+Arrow & Expr & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Built & Declared & Given & Registry & Root & Spot & Title -> WrongCase
+  IsBareCase
+    = (Contains(Contained = Built & Members(Registry & Title = Declared))
+         & Length(EmptyCall(Expr(Spot))) != 0
+         & Root != Declared)
+  IsWrong = (Length(Members(Registry & Title = Root)) != 0) when IsBareCase
+  IsWrong = False when Given = Title & IsBareCase = False
+  IsWrong = IsOtherChoice(Built & Declared & Given = TypeTitle(Expr(Spot) & Registry) & Registry & Title)
+    when Given != Title & IsBareCase = False
+  WrongCase = ClaimWhen(IsWrong & Message = "a `{Title}` is asked for here, and this is a `{Given}`")
+
+Built & Declared & Given & Registry & Root & Spot & Title -> WrongType
+  WrongType
+    = WrongCase(Built & Declared & Given & Registry & Root & Spot & Title)
+        then WrongScalar(Declared & Given & Registry & Root & Title)
+        then WhichCase(Declared & Given & Registry & Root & Title)
+
+Built & Declared & Given & Registry & Title -> IsOtherChoice
+  IsOtherChoice
+    = (IsCase(Declared & Registry & Title = Built) = False
+         & IsCase(Declared & Registry & Title = Given) = False
+         & IsTaken = False
+         & Length(Members(Registry & Title = Declared)) != 0
+         & Length(Members(Registry & Title = Root(Registry & Title = Given))) != 0
+         & Root(Registry & Title = Built) != Declared
+         & Root(Registry & Title = Given) != Declared)
+  IsTaken
+    = Contains(Contained = Root(Registry & Title = Given) & Scalars())
+        & IsGiven(Goal = Title & Registry & Title = Built)
+
+Built & Given & Registry & Spot & Title -> WrongParts
+  WrongParts
+    = WrongUnit(Given & Registry & Title)
+        then WrongType(
+               Built
+               & Declared = Root(Registry & Title)
+               & Given = OperationType(Registry & Title = Given)
+               & Registry
+               & Root = Root(Registry & Title = Given)
+               & Spot
+               & Title = OperationType(Registry & Title)
+             )
+
+Built & Registry & Spot & Title -> EndClaims
+  EndClaims = WrongParts(Built & Given = Title & Registry & Spot & Title) when Built = Title
+  EndClaims = WrongParts(Built & Given = TypeTitle(Expr(Spot) & Registry) & Registry & Spot & Title)
+    when Built != Title
+
+CaseHint = Text
+ClaimWhen = Claims
+
+Claims -> CaseHint
+  CaseHint = "" when First(Claims) = Nothing
+  CaseHint = ": say which case" when First(Claims) = Text & Length(Claims) != 1
+  CaseHint = ": say which case, `{Text}(…)`" when First(Claims) = Text & Length(Claims) = 1
+
+Contents = Types
+Declared = Text
+
+Declared & Given & Registry & Root & Title -> WhichCase
+  IsWrong
+    = (Contains(Contained = Declared & Scalars()) = False
+         & IsCase(Declared & Registry & Title = Given) = False
+         & IsValueScalar(Title = Root)
+         & Length(Members(Registry & Title = Declared)) != 0)
+  LikelyGuesses = Filtered(Members(Registry & Title = Declared) & Root(Registry & Title = Text) = Root)
+  WhichCase = ClaimWhen(
+    IsWrong
+    & Message = "a `{Title}` is asked for here, and this is a `{Given}`{CaseHint(Claims = LikelyGuesses)}"
+  )
+
+Declared & Given & Registry & Root & Title -> WrongScalar
+  IsWrong
+    = ((IsValueScalar(Title = Root)
+            | Length(Contents(Registry & Title = Root)) != 0
+            | Length(Members(Registry & Title = Root)) != 0)
+         & IsValueScalar(Title = Declared)
+         & Root != Declared)
+  WrongScalar = ClaimWhen(
+    IsWrong
+    & Message = "a `{Title}`{RootAside(Root = Declared & Title)} is asked for here, and this is a `{Given}`{
+        RootBehind(Root & Title = Given)
+      }"
+  )
+
+Declared & Registry & Title -> IsCase
+  IsCase = (Length(
+     Filtered(
+       Lineage(Registry & Title)
+       & Contains(Contained = Text & Members(Registry & Title = Declared))
+     )
+   ) != 0)
+
+EmptyCall = List(Text)
+EndClaims = Claims
+
+Expr -> EmptyCall
+  EmptyCall = List(Goal(CallMade)) when FirstCall(Expr) = CallMade & Length(Arguments(CallMade)) = 0
+  EmptyCall = List(Text)() when FirstCall(Expr) = CallMade & Length(Arguments(CallMade)) != 0
+  EmptyCall = List(Text)() when FirstCall(Expr) = Nothing
+
+Given & Registry & Title -> WrongUnit
+  IsWrong
+    = (Contains(Contained = Root(Registry & Title = Given) & Scalars())
+         & IsUnit(Registry & Title = Given) != IsUnit(Registry & Title)
+         & Root(Registry & Title = Given) != "Never")
+  WrongUnit = ClaimWhen(IsWrong & Message = "a `{Title}` is asked for here, and this is a `{Given}`")
+    when Title != "Run"
+  WrongUnit = ClaimWhen(IsWrong & Message = "a `{Title}` is asked for here, and this is a `{Given}`: say `0`")
+    when Title = "Run"
+
+IsBareCase = Bool
+IsCase = Bool
+IsOtherChoice = Bool
+IsTaken = Bool
+IsValueScalar = Bool
+IsWrong = Bool
+
+IsWrong & Message -> ClaimWhen
+  ClaimWhen = List(Text(Message)) when IsWrong
+  ClaimWhen = List(Text)() when IsWrong = False
+
+Registry & Title -> Contents
+  Contents = Factors
+    when Item = Typedef
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Contents = List(Type)()
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Contents = List(Type)()
+    when Item = Typedef
+      & Length(Letters(Item)) != 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Contents = List(Type)()
+    when Item = Typedef
+      & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Contents = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Root & Title -> RootAside
+  RootAside = "" when Root = Title
+  RootAside = ", a `{Root}`," when Root != Title
+
+Root & Title -> RootBehind
+  RootBehind = "" when Root = Title
+  RootBehind = ", a `{Root}`" when Root != Title
+
+RootAside = Text
+RootBehind = Text
+
+Title -> IsValueScalar
+  IsValueScalar = (Contains(Contained = Title & Scalars()) & Title != "Never" & Title != "Unit")
+
+WhichCase = Claims
+WrongCase = Claims
+WrongParts = Claims
+WrongScalar = Claims
+WrongType = Claims
+WrongUnit = Claims

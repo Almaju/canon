@@ -1,4 +1,4 @@
-Accepted & Casts & Decision & State from decision
+AnswerKinds & Decision & RoledLaws & State from decision
 AnswerName & Glossary & Kind & Kinds & Scope & Title from kinds
 Fault & Passage from written
 Lowered from tables
@@ -7,7 +7,7 @@ Glossary & Passage -> Rebuffed
   Rebuffed = List(Trace(Fault)) when Heeding(Glossary & Laws(Passage) & Passage) = Fault
   Rebuffed = Traces(
     Decision(
-      Casts = Heeding
+      RoledLaws = Heeding
       & Setting = Setting(
           Glossary
           & Goal = Quest(Passage)
@@ -16,7 +16,7 @@ Glossary & Passage -> Rebuffed
           & IsTelling(Glossary & Passage)
           & Title = AnswerName(Passage)
         )
-      & State = State(State(Passage) & Accepted = List())
+      & State = State(State(Passage) & AnswerKinds = List())
     )
   )
     when Heeding(Glossary & Laws(Passage) & Passage) = Heeding
