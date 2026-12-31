@@ -8,8 +8,8 @@ FileTitles & SourceWorlds & StampedProgram from canonc.stamped
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
-Score from score
 SpottedFaults & WitPicks from program
+TurnText from score
 Unread from written
 WrappedComponent from wrapped
 WrittenBindings from bindings
@@ -56,12 +56,12 @@ Phase & Text -> Feedback
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
-  Feedback = Score(Sheets(Text)) when Phase = "score"
   Feedback = SiteGuide(Sheets(Text)) when Phase = "site"
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = SpottedFaults(Sheets(Text)) when Phase = "spotted"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"
+  Feedback = TurnText(Sheets(Text)) when Phase = "score"
   Feedback = WitPicks(Sheets(Text)) when Phase = "drawn"
   Feedback = WrappedComponent(Sheets(Text)) when Phase = "wrapped"
   Feedback = WrittenBindings(Sheets(Text)) when Phase = "bindings"

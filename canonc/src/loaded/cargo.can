@@ -1,6 +1,6 @@
 Arrow & Factors & Item & Signature & Stem & Type & Typedef & Variants from canonc
 Cored & IsVocal from core
-Fault & Message & Node & Word from written
+Message & Node & Word from written
 Title from kinds
 
 Cargo = Links & Loaded & Needs
@@ -30,9 +30,10 @@ Provided = Map(Text & Bool)
 
 Stray -> Misnamed
   Misnamed = Fault(
-    Message = "`{Cored(Title(Stray))}` is declared in `{Place(Volume(Stray))}`, but nothing loads that file: a reference resolves name → file, and no reference names a type it declares. Rename it to `{
-      Filed(Title(Stray))
-    }.can`, or reference one of its types."
+    Berth(Volume(Stray))
+    & Message = "`{Cored(Title(Stray))}` is declared in `{Place(Volume(Stray))}`, but nothing loads that file: a reference resolves name → file, and no reference names a type it declares. Rename it to `{
+        Filed(Title(Stray))
+      }.can`, or reference one of its types."
     & Node = Word(Cored(Title(Stray)))
   )
 

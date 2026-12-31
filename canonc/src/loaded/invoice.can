@@ -1,5 +1,5 @@
 Cored & SpokenMessage from core
-Fault & Flat & Joint & Mark & Source & Texts & Unread from written
+Flat & Joint & Mark & Source & Texts & Unread from written
 Nth & Sheet & Sheets & Sleeved from canonc
 Title from kinds
 
@@ -74,7 +74,9 @@ Legacy & Requisition -> Quittance
     Owner = Sheet(Nth = 1 & Sheets)
     & Volumes = Endowed(Legacy & Volumes = Consignment(Sheets = Skipped(Sheets & 4)))
   )
-  Quittance = "{Sleeved(Text = SpokenMessage(Text = Message(Fault)))}{Sleeved(Text = Flat(Node(Fault)))}"
+  Quittance = "{Sleeved(Text = SpokenMessage(Text = Message(Fault)))}{Sleeved(Text = Flat(Node(Fault)))}{
+    Sleeved(Text = "")
+  }{Sleeved(Text = "")}{Sleeved(Text = Text(Berth(Fault)))}"
     when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Fault
   Quittance = Quittance(Berths = Unheeded(Sheets) & Cargo & Depot & Legacy)
     when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Cargo

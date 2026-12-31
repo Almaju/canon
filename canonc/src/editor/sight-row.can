@@ -1,6 +1,6 @@
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
-Sheaf & SheafTexts from score
+Packed & Pieces from score
 
 BuiltinNote = Text
 CaseRows = SightRows
@@ -93,8 +93,8 @@ SightRows -> SeenText
     & Texts = List(
         SightRows
         & (SightRow -> Text
-            = Sheaf(
-                SheafTexts = (Text(RowPath(SightRow))
+            = Packed(
+                Pieces = (Text(RowPath(SightRow))
                    then Text(RowKind(SightRow))
                    then Text(RowText(SightRow))
                    then Text(RowHeader(SightRow))

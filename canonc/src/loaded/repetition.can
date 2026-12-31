@@ -1,17 +1,19 @@
-Fault & Import & Imports & Joint & Mark & Message & Named & Node & Path & Source & Texts & Word from written
+Import & Imports & Joint & Mark & Message & Named & Node & Path & Source & Texts & Word from written
 
-Heard & Imports & Named & Path -> Misnamings
+Heard & Imports & Named & Path & Volume -> Misnamings
   IsShared = (Length(Filtered(Imports & Contains(Contained = Named & Names(Import)))) > 1)
   Misnamings = List(
     Fault(
-      Message = "`{Named}` comes from two folders here: write `{Path}.{Named}` for this one"
+      Berth(Volume)
+      & Message = "`{Named}` comes from two folders here: write `{Path}.{Named}` for this one"
       & Node = Word(Named)
     )
   )
     when Contains(Heard & Key = "{Path}.{Named}") = False & IsShared
   Misnamings = List(
     Fault(
-      Message = "only one `{Named}` is named here: write `{Named}`, without `{Path}.`"
+      Berth(Volume)
+      & Message = "only one `{Named}` is named here: write `{Named}`, without `{Path}.`"
       & Node = Word("{Path}.{Named}")
     )
   )
@@ -39,7 +41,7 @@ Volume -> Repetition | Nothing
                    Names(Import)
                    & Misnamings = List(Fault)()
                    & (Misnamings & Named -> Misnamings
-                       = Misnamings then Misnamings(Heard & Imports & Named & Path(Import))
+                       = Misnamings then Misnamings(Heard & Imports & Named & Path(Import) & Volume)
                      )
                  )
       )

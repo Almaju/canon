@@ -11,7 +11,7 @@ BlockNames & Sheets -> FaultBlocks
           FaultBlock(
             BlockOwner = Text(Sheet(Nth = 1 & Sheets))
             & BlockPlace = PlainNumber(Text)
-            & FileBerth = Text(Sheet(Nth = 2 & Sheets))
+            & FileLocation = Text(Sheet(Nth = 2 & Sheets))
             & LawLines = Lines(Sheet(Nth = 3 & Sheets))
           )
         )
@@ -30,15 +30,13 @@ BlockNames -> BlockRefs
 
 BlockOwner & OwnerLines & SettledFaults -> PlaceJob
   FaultGroups = FaultGroups(BlockOwner & SettledFaults)
-  PlaceJob = Sheaf(
-    SheafTexts = ("locating"
+  PlaceJob = Packed(
+    Pieces = ("locating"
+       then "@({Packed(Pieces = List(FaultGroups & (FaultGroup -> Text = GroupPiece(FaultGroup))))}"
        then "@({
-              Sheaf(SheafTexts = List(FaultGroups & (FaultGroup -> Text = GroupPiece(FaultGroup))))
-            }"
-       then "@({
-              Sheaf(
-                SheafTexts = ("@={BlockOwner}"
-                   then "@={GroupBerths(FaultGroups)}"
+              Packed(
+                Pieces = ("@={BlockOwner}"
+                   then "@={GroupLocations(FaultGroups)}"
                    then "#6.{OwnerRank(BlockOwner & OwnerLines)}")
               )
             }")
@@ -76,11 +74,11 @@ CountLines & FaultRows & FaultSource -> FoundFaults
 
 FaultGroup = SettledFaults
 
-FaultGroup -> GroupBerth
-  GroupBerth = Folded(
+FaultGroup -> GroupLocation
+  GroupLocation = Folded(
     Taken(FaultGroup & 1)
-    & GroupBerth = ""
-    & (GroupBerth & SettledFault -> GroupBerth = "{FileBerth(FaultBlock(SettledFault))}")
+    & GroupLocation = ""
+    & (GroupLocation & SettledFault -> GroupLocation = "{FileLocation(FaultBlock(SettledFault))}")
   )
 
 FaultGroup -> GroupPiece
@@ -89,8 +87,8 @@ FaultGroup -> GroupPiece
     & GroupPiece = ""
     & (GroupPiece & SettledFault -> GroupPiece
         = "@({
-            Sheaf(
-              SheafTexts = ("@={FileBerth(FaultBlock(SettledFault))}"
+            Packed(
+              Pieces = ("@={FileLocation(FaultBlock(SettledFault))}"
                  then "@#5.{BlockPlace(FaultBlock(SettledFault))}.3"
                  then "@#2.{BlockPlace(FaultBlock(SettledFault))}.5"
                  then "@={
@@ -106,8 +104,8 @@ FaultGroup -> GroupPiece
 
 FaultGroups = List(FaultGroup)
 
-FaultGroups -> GroupBerths
-  GroupBerths = Joint(Mark = "\n" & Texts = List(FaultGroups & (FaultGroup -> Text = GroupBerth(FaultGroup))))
+FaultGroups -> GroupLocations
+  GroupLocations = Joint(Mark = "\n" & Texts = List(FaultGroups & (FaultGroup -> Text = GroupLocation(FaultGroup))))
 
 FaultGroups -> GroupedFaults
   GroupedFaults = Folded(
@@ -137,8 +135,8 @@ FoundFaults -> BlockNames
     )
   )
 
-GroupBerth = Text
-GroupBerths = Text
+GroupLocation = Text
+GroupLocations = Text
 GroupPiece = Text
 GroupedFaults = SettledFaults
 LocatedFaults = SettledFaults
@@ -204,7 +202,7 @@ SettledFaults -> FaultOwners
   )
 
 SettledFaults -> LocatedFaults
-  LocatedFaults = Filtered(SettledFaults & FileBerth(FaultBlock(SettledFault)) != "")
+  LocatedFaults = Filtered(SettledFaults & FileLocation(FaultBlock(SettledFault)) != "")
 
 SettledFaults -> ReportFaults
   ReportFaults
@@ -215,42 +213,42 @@ SettledFaults -> ReportFaults
               = ReportFaults then GroupedFaults(FaultGroups(BlockOwner = Text & SettledFaults))
             )
         )
-        then Filtered(SettledFaults & FileBerth(FaultBlock(SettledFault)) = "")
+        then Filtered(SettledFaults & FileLocation(FaultBlock(SettledFault)) = "")
 
 Sheets & VerdictStep -> Verdict
   FoundFaults = FoundFaults(Sheets)
-  SitedRefs = VerdictRefs then "6.1" then BlockRefs(BlockNames(FoundFaults))
-  UpheldFaults = UpheldFaults(
+  KeptFaults = KeptFaults(
     SettledFaults(FaultBlocks(BlockNames(FoundFaults) & Sheets = Skipped(Sheets & 5)) & FoundFaults)
   )
-  Verdict = Movement(
-    Baton = ""
-    & JobTexts = List(Text)()
-    & ShownRefs = List(
+  SitedRefs = VerdictRefs then "6.1" then BlockRefs(BlockNames(FoundFaults))
+  Verdict = Turn(
+    Jobs = List(Packed(Pieces = ("ruling" then "@#1.2" then "@#1.3" then "#4")))
+    & NextInputs = VerdictRefs
+    & NextStep = "verdict ruled"
+  )
+    when VerdictStep != ("placed" | "ruled" | "sited")
+  Verdict = Turn(
+    Jobs = List(Text)()
+    & NextInputs = List(
         "={
           FaultReport(
             ReplySheets = Skipped(Sheets & 5 + 3 * Length(BlockNames(FoundFaults)))
-            & SettledFaults = UpheldFaults
+            & SettledFaults = KeptFaults
           )
         }"
       )
+    & NextStep = ""
   )
     when VerdictStep = "placed"
-  Verdict = Movement(
-    Baton = "verdict placed"
-    & JobTexts = PlaceJobs(OwnerLines = Lines(Sheet(Nth = 5 & Sheets)) & SettledFaults = UpheldFaults)
-    & ShownRefs = (SitedRefs then ReplyRefs(FaultOwners(SettledFaults = UpheldFaults)))
+  Verdict = Turn(
+    Jobs = PlaceJobs(OwnerLines = Lines(Sheet(Nth = 5 & Sheets)) & SettledFaults = KeptFaults)
+    & NextInputs = (SitedRefs then ReplyRefs(FaultOwners(SettledFaults = KeptFaults)))
+    & NextStep = "verdict placed"
   )
     when VerdictStep = "sited"
-  Verdict = Movement(
-    Baton = "verdict ruled"
-    & JobTexts = List(Sheaf(SheafTexts = ("ruling" then "@#1.2" then "@#1.3" then "#4")))
-    & ShownRefs = VerdictRefs
-  )
-    when VerdictStep != ("placed" | "ruled" | "sited")
-  Verdict = Movement(Baton = "" & JobTexts = List(Text)() & ShownRefs = List(Text)())
+  Verdict = Turn(Jobs = List(Text)() & NextInputs = List(Text)() & NextStep = "")
     when Length(FoundFaults) = 0 & VerdictStep = "ruled"
-  Verdict = Movement(Baton = "verdict sited" & JobTexts = List(Text)() & ShownRefs = SitedRefs)
+  Verdict = Turn(Jobs = List(Text)() & NextInputs = SitedRefs & NextStep = "verdict sited")
     when Length(FoundFaults) != 0 & VerdictStep = "ruled"
   VerdictRefs = "1.1" then "1.6" then "3" then "7"
 
@@ -282,6 +280,6 @@ Sheets -> RulingRows
   RulingRows = Sheet(Nth = 4 & Sheets) when Sheet(Nth = 4 & Sheets) != "\u0000"
 
 SitedRefs = List(Text)
-Verdict = Movement
+Verdict = Turn
 VerdictRefs = List(Text)
 VerdictStep = Text

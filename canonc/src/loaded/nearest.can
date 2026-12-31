@@ -2,19 +2,35 @@ Cored from core
 Title from kinds
 
 Depot & Heard & Title & Volume -> Nearest
-  Known = Foreign(Volumes = Holding(Index(Depot) & Title))
-  Nearest = List() when Length(Known) = 0
-  Nearest = Nearest(
+  HeardTitles = List(
+    Filtered(Keys(Heard) & Test = (Text -> Bool = Value(Key = Text & Map = Heard) = True))
+    & (Text -> Title = Cored(Title = Text))
+  )
+  Imported = Nearest(
     Depot
     & Leads = Folded(
-        Filtered(Keys(Heard) & Test = (Text -> Bool = Value(Key = Text & Map = Heard) = True))
+        HeardTitles
         & Leads = List(Lead)()
-        & (Leads & Text -> Leads = Leads then Steered(Depot & Title = Cored(Title = Text) & Volume))
+        & (Leads & Title -> Leads = Leads then Steered(Depot & Title & Volume))
       )
     & Marks = Map(Text & Bool)()
     & Title
   )
-    when Length(Known) != 0
+  IsPrelude = (Length(Tier(Depot & IsBinding = False & Title)) != 0)
+  Known = Foreign(Volumes = Holding(Index(Depot) & Title))
+  Nearest = Imported when (IsPrelude | Length(Imported) != 0) & Length(Known) != 0
+  Nearest = List() when Length(Known) = 0
+  Nearest = Nearest(
+    Depot
+    & Leads = Folded(
+        HeardTitles
+        & Leads = List(Lead)()
+        & (Leads & Title -> Leads = Leads then Unimported(Depot & Title & Volume))
+      )
+    & Marks = Map(Text & Bool)()
+    & Title
+  )
+    when IsPrelude = False & Length(Imported) = 0 & Length(Known) != 0
 
 Depot & Lead & Title & Trail -> Trod
   Tread = "{Berth(Volume(Lead))} {Title(Lead)}"
@@ -39,7 +55,7 @@ Depot & Leads & Marks & Title -> Nearest
   )
 
 Depot & Sought & Title & Trail & Volume -> Reached
-  Landed = Led(Depot & Title & Volume) then Resting(Title & Volume)
+  Landed = Led(Depot & Title & Volume) then Resting(Depot & Title & Volume)
   Reached = Trail(Trail & Goals = (Goals(Trail) then List(Landed & (Lead -> Volume = Volume(Lead)))))
     when Sought = Title
   Reached = Trail(Trail & Leads = (Leads(Trail) then Landed)) when Sought != Title
@@ -54,10 +70,24 @@ Depot & Title & Volume -> Led
   Lodging = Lodging(Volume)
   Steered = Steered(Depot & Title & Volume)
 
+Depot & Title & Volume -> Resting
+  IsHolding = Contains(Entries(Volume) & Key = Title) | IsBare(Depot & Title & Volume)
+  Resting = List() when IsHolding = False
+  Resting = List(Lead(Title & Volume)) when IsHolding
+
 Depot & Title & Volume -> Steered
   Steered = List(Foreign(Volumes = Sighted(Depot & Title & Volume)) & (Volume -> Lead = Lead(Title & Volume)))
 
+Depot & Title & Volume -> Unimported
+  Unimported = List() when Length(Sighted(Depot & Title & Volume)) != 0
+  Unimported = List(Foreign(Volumes = Holding(Index(Depot) & Title)) & (Volume -> Lead = Lead(Title & Volume)))
+    when Length(Sighted(Depot & Title & Volume)) = 0
+
 Goals = Volumes
+HeardTitles = List(Title)
+Imported = Volumes
+IsHolding = Bool
+IsPrelude = Bool
 Landed = Leads
 Lead = Title & Volume
 Leads = List(Lead)
@@ -67,11 +97,7 @@ Reached = Trail
 Resting = Leads
 Sought = Title
 Steered = Leads
-
-Title & Volume -> Resting
-  Resting = List() when Contains(Entries(Volume) & Key = Title) = False
-  Resting = List(Lead(Title & Volume)) when Contains(Entries(Volume) & Key = Title)
-
 Trail = Goals & Leads & Marks
 Tread = Text
 Trod = Trail
+Unimported = Leads

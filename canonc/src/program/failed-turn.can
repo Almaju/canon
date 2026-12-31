@@ -1,17 +1,17 @@
-Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
 HostCall & HostJob & HostJobs & HostWords from command
+Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
 Nth & Sheet & Sheets from canonc
 
 CountJobs = HostJobs
-ErredMovement = Movement
-FailedMovement = Movement
+ErrorTurn = Turn
 FailedRef = Text
+FailedTurn = Turn
 
-GoalName & HostJobs -> FailedMovement
-  FailedMovement = Movement(Baton = "" & JobTexts = HostJobs & ShownRefs = List(Text(FailedRef(GoalName))))
+GoalName & HostJobs -> FailedTurn
+  FailedTurn = Turn(Jobs = HostJobs & NextInputs = List(Text(FailedRef(GoalName))) & NextStep = "")
 
-GoalName & StopWords -> ErredMovement
-  ErredMovement = FailedMovement(GoalName & HostJobs = List(WarnJob(WarnText = "error: {StopWords}")))
+GoalName & StopWords -> ErrorTurn
+  ErrorTurn = FailedTurn(GoalName & HostJobs = List(WarnJob(WarnText = "error: {StopWords}")))
 
 GoalName -> FailedRef
   FailedRef = "=" when GoalName != "trial"
@@ -27,8 +27,8 @@ GoalPath & SpotRow -> SpotLine
 
 IsCounted = Bool
 
-IsCounted & ProgramLine & SpotRows -> SpottedMovement
-  SpottedMovement = FailedMovement(
+IsCounted & ProgramLine & SpotRows -> SpottedTurn
+  SpottedTurn = FailedTurn(
     GoalName(ProgramLine)
     & HostJobs = (List(
            SpotRows
@@ -39,31 +39,31 @@ IsCounted & ProgramLine & SpotRows -> SpottedMovement
          then CountJobs(IsCounted & SpotRows))
   )
     when IsTelling(GoalName(ProgramLine))
-  SpottedMovement = PlainMovement(ShownRefs = List("={Sheaf(SheafTexts = SpotRows)}"))
+  SpottedTurn = PlainTurn(NextInputs = List("={Packed(Pieces = SpotRows)}"))
     when IsTelling(GoalName(ProgramLine)) = False
 
 IsCounted & SpotRows -> CountJobs
   CountJobs = List(HostJob)() when IsCounted = False
   CountJobs = List(WarnJob(WarnText = "{Length(SpotRows)} error(s) found.")) when IsCounted
 
-PlainMovement = Movement
+NextInputs -> PlainTurn
+  PlainTurn = Turn(Jobs = List(Text)() & NextStep = "" & NextInputs)
 
-ProgramLine & StopWords -> StoppedMovement
-  StoppedMovement = SpottedMovement(
+PlainTurn = Turn
+
+ProgramLine & StopWords -> StoppedTurn
+  StoppedTurn = SpottedTurn(
     IsCounted = False
     & ProgramLine
-    & SpotRows = List(Sheaf(SheafTexts = ("" then "0" then "0" then "0" then "{StopWords}")))
+    & SpotRows = List(Packed(Pieces = ("" then "0" then "0" then "0" then "{StopWords}")))
   )
-
-ShownRefs -> PlainMovement
-  PlainMovement = Movement(Baton = "" & JobTexts = List(Text)() & ShownRefs)
 
 SpotLine = Text
 SpotRows = List(Text)
-SpottedMovement = Movement
 SpottedPath = Text
+SpottedTurn = Turn
 StopWords = Text
-StoppedMovement = Movement
+StoppedTurn = Turn
 WarnJob = HostJob
 WarnText = Text
 

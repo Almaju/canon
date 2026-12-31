@@ -70,12 +70,13 @@ Depot & Import & Volume -> Homeless
           Errata(
             Clipped = ""
             & Lexis(Source(Volume))
-            & Traces = List(Trace(Unfound(Path(Import) & Title = Cored(Title(Named)))))
+            & Traces = List(Trace(Fault(Message(Unfound) & Node(Unfound))))
           )
         }"
           when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) = 0
         Homeless = Homeless
           when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) != 0
+        Unfound = Unfound(Path(Import) & Title = Cored(Title(Named)) & Volume)
       )
   )
 

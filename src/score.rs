@@ -22,13 +22,13 @@ pub fn conducted(
     mut slots: Vec<String>,
     machine: &mut dyn FnMut(&str, &[&str]) -> String,
 ) -> String {
-    let mut baton = format!("{name} opened");
+    let mut step = format!("{name} opened");
     let mut shown = String::new();
     loop {
-        let question = sheets([&baton[..]]) + &shown;
-        let movement = said("score", question).unwrap_or_default();
-        let movement = unbound(&movement);
-        let [next, refs, jobs @ ..] = &movement[..] else {
+        let question = sheets([&step[..]]) + &shown;
+        let turn = said("score", question).unwrap_or_default();
+        let turn = unbound(&turn);
+        let [next, refs, jobs @ ..] = &turn[..] else {
             return STOPPED.to_string();
         };
         let asked = |slots: &[String], job: &str| {
@@ -86,7 +86,7 @@ pub fn conducted(
             return ending;
         }
         shown = sheets(refs.lines().map(|at| part(&slots, at)));
-        baton = next.to_string();
+        step = next.to_string();
     }
 }
 

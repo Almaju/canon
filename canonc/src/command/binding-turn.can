@@ -1,23 +1,41 @@
-Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
-BegunBinding = Movement
 BindingFault = Text
 
 BindingFault & CommandLine -> RefusedBinding
-  RefusedBinding = FaultMovement(TargetFault = "error: install failed: {BindingFault}")
-    when BidVerb(CommandLine) = "renew"
-  RefusedBinding = FaultMovement(TargetFault = "error: {BindingFault}")
-    when BidVerb(CommandLine) != "renew"
+  RefusedBinding = FaultTurn(TargetFault = "error: install failed: {BindingFault}")
+    when Verb(CommandLine) = "renew"
+  RefusedBinding = FaultTurn(TargetFault = "error: {BindingFault}")
+    when Verb(CommandLine) != "renew"
 
 BindingFolder = Text
 BindingInput = Text
-BindingMovement = Movement
 BindingSource = BindingFolder & BindingInput
 BindingSources = List(BindingSource)
 
-BindingSources & BoundPages & ChangedPaths & CommandLine & DeferredNotes & PlaceKind -> ToldBinding
+BindingSources & BoundPages & ChangedPaths & CommandLine & DeferredNotes & PlaceKind
+    -> ReportedBinding
+  ReportedBinding = EndingTurn(
+    EndCode = 0
+    & HostJobs = (MessageJobs(
+           HostCall = "warn"
+           & MessageText = "installed {Length(ChangedPaths)} binding file(s)"
+         )
+         then MessageJobs(HostCall = "warn" & MessageText = "{SkippedLines}"))
+  )
+    when Length(ChangedPaths) != 0 & Verb(CommandLine) = "renew"
+  ReportedBinding = EndingTurn(
+    EndCode = 0
+    & HostJobs = (MessageJobs(HostCall = "say" & MessageText = "{WrittenLines}")
+         then MessageJobs(HostCall = "warn" & MessageText = "{SkippedLines}"))
+  )
+    when (SkippedLines != "" | WrittenLines != "") & Verb(CommandLine) != "renew"
+  ReportedBinding = EndingTurn(EndCode = 0 & HostJobs = List(HostJob)())
+    when Length(ChangedPaths) = 0 & Verb(CommandLine) = "renew"
+  ReportedBinding = NothingBoundTurn(CommandLine & PlaceKind)
+    when SkippedLines = "" & Verb(CommandLine) != "renew" & WrittenLines = ""
   SkippedLines = NotedLines(
     NoteTexts = (Folded(
          BoundPages
@@ -27,25 +45,6 @@ BindingSources & BoundPages & ChangedPaths & CommandLine & DeferredNotes & Place
        then DeferredNotes)
     & NoteTitle = "skipped"
   )
-  ToldBinding = EndingMovement(
-    EndCode = 0
-    & HostJobs = (SpokenJobs(
-           HostCall = "warn"
-           & SpokenWords = "installed {Length(ChangedPaths)} binding file(s)"
-         )
-         then SpokenJobs(HostCall = "warn" & SpokenWords = "{SkippedLines}"))
-  )
-    when BidVerb(CommandLine) = "renew" & Length(ChangedPaths) != 0
-  ToldBinding = EndingMovement(
-    EndCode = 0
-    & HostJobs = (SpokenJobs(HostCall = "say" & SpokenWords = "{WrittenLines}")
-         then SpokenJobs(HostCall = "warn" & SpokenWords = "{SkippedLines}"))
-  )
-    when (SkippedLines != "" | WrittenLines != "") & BidVerb(CommandLine) != "renew"
-  ToldBinding = EndingMovement(EndCode = 0 & HostJobs = List(HostJob)())
-    when BidVerb(CommandLine) = "renew" & Length(ChangedPaths) = 0
-  ToldBinding = UnboundMovement(CommandLine & PlaceKind)
-    when BidVerb(CommandLine) != "renew" & SkippedLines = "" & WrittenLines = ""
   WrittenLines = NotedLines(
     NoteTexts = Sorted(
       List = Folded(
@@ -70,27 +69,8 @@ BindingSources & BoundPages & ChangedPaths & CommandLine & DeferredNotes & Place
     & NoteTitle = "wrote"
   )
 
-BindingSources & CommandLine & DeferredNotes & PlaceKind -> SoughtBinding
-  SoughtBinding = Movement(
-    Baton = "binding read"
-    & JobTexts = (HostJob(HostCall = "staples" & HostWords = List(Text)())
-         then List(
-                BindingSources
-                & (BindingSource -> HostJob
-                    = HostJob(
-                        HostCall = "wit"
-                        & HostWords = List(Text(BindingInput(BindingSource)))
-                      )
-                  )
-              ))
-    & ShownRefs = Folded(
-        BindingSources
-        & ShownRefs = (Text("1") then "2" then "3")
-        & (BindingSource & ShownRefs -> ShownRefs = ShownRefs then "{2 + Length(ShownRefs)}.1")
-      )
-  )
-    when Length(BindingSources) != 0
-  SoughtBinding = ToldBinding(
+BindingSources & CommandLine & DeferredNotes & PlaceKind -> ReadingBinding
+  ReadingBinding = ReportedBinding(
     BindingSources
     & BoundPages = List(BoundPage)()
     & ChangedPaths = List(Text)()
@@ -99,58 +79,72 @@ BindingSources & CommandLine & DeferredNotes & PlaceKind -> SoughtBinding
     & PlaceKind
   )
     when Length(BindingSources) = 0
+  ReadingBinding = Turn(
+    Jobs = (HostJob(HostCall = "staples" & HostWords = List(Text)())
+       then List(
+              BindingSources
+              & (BindingSource -> HostJob
+                  = HostJob(HostCall = "wit" & HostWords = List(Text(BindingInput(BindingSource))))
+                )
+            ))
+    & NextInputs = Folded(
+        BindingSources
+        & NextInputs = (Text("1") then "2" then "3")
+        & (BindingSource & NextInputs -> NextInputs = NextInputs then "{2 + Length(NextInputs)}.1")
+      )
+    & NextStep = "binding read"
+  )
+    when Length(BindingSources) != 0
 
 BindingSources & CommandLine & PageTexts & PlaceKind -> BoundBinding
-  BoundBinding = Movement(
-    Baton = "binding put"
-    & JobTexts = Folded(
-        BindingSources
-        & JobTexts = List(Text)()
-        & (BindingSource & JobTexts -> JobTexts
-            = JobTexts
-                then Text(
-                       PutJob(
-                         FolderPath = "{BindingFolder(BindingSource)}"
-                         & PartRef = "{5 + Length(BindingSources) + Length(JobTexts)}.4"
-                       )
+  BoundBinding = RefusedBinding(BindingFault = PageFault & CommandLine) when PageFault != ""
+  BoundBinding = Turn(
+    Jobs = Folded(
+      BindingSources
+      & Jobs = List(Text)()
+      & (BindingSource & Jobs -> Jobs
+          = Jobs
+              then Text(
+                     PutJob(
+                       FolderPath = "{BindingFolder(BindingSource)}"
+                       & PartRef = "{5 + Length(BindingSources) + Length(Jobs)}.4"
                      )
-          )
-      )
-    & ShownRefs = (Text("1")
+                   )
+        )
+    )
+    & NextInputs = (Text("1")
          then "2"
          then "3"
          then PageRefs(BindingSources)
          then Folded(
                 BindingSources
-                & ShownRefs = List(Text)()
-                & (BindingSource & ShownRefs -> ShownRefs
-                    = ShownRefs then "{5 + 2 * Length(BindingSources) + Length(ShownRefs)}"
+                & NextInputs = List(Text)()
+                & (BindingSource & NextInputs -> NextInputs
+                    = NextInputs then "{5 + 2 * Length(BindingSources) + Length(NextInputs)}"
                   )
               ))
+    & NextStep = "binding put"
   )
     when PageFault = ""
-  BoundBinding = RefusedBinding(BindingFault = PageFault & CommandLine) when PageFault != ""
   PageFault = PageFault(BoundPages = BoundPages(BindingSources & PageTexts) & CommandLine)
 
 BindingSources & CommandLine & ReadFaults -> ReadBinding
-  ReadBinding = Movement(
-    Baton = "binding bound"
-    & JobTexts = Folded(
-        BindingSources
-        & JobTexts = List(Text)()
-        & (BindingSource & JobTexts -> JobTexts
-            = JobTexts
-                then Text(
-                       Sheaf(
-                         SheafTexts = (Text("+bindings") then "@#4" then "#{5 + Length(JobTexts)}.2")
-                       )
-                     )
-          )
-      )
-    & ShownRefs = (Text("1") then "2" then "3" then PageRefs(BindingSources))
+  ReadBinding = RefusedBinding(BindingFault = ReadFault & CommandLine) when ReadFault != ""
+  ReadBinding = Turn(
+    Jobs = Folded(
+      BindingSources
+      & Jobs = List(Text)()
+      & (BindingSource & Jobs -> Jobs
+          = Jobs
+              then Text(
+                     Packed(Pieces = (Text("+bindings") then "@#4" then "#{5 + Length(Jobs)}.2"))
+                   )
+        )
+    )
+    & NextInputs = (Text("1") then "2" then "3" then PageRefs(BindingSources))
+    & NextStep = "binding bound"
   )
     when ReadFault = ""
-  ReadBinding = RefusedBinding(BindingFault = ReadFault & CommandLine) when ReadFault != ""
   ReadFault = PageFault(
     BoundPages = BoundPages(
       BindingSources
@@ -190,24 +184,22 @@ BindingSources -> PageRefs
 
 BindingStep = Text
 
-BindingStep & Sheets -> BindingMovement
-  BindingMovement = BegunBinding(CommandLine) when BindingStep = "begun"
-  BindingMovement = BoundBinding(
+BindingStep & Sheets -> BindingTurn
+  BindingSources = BindingSources(CommandLine & ImportSheets)
+  BindingTurn = BoundBinding(
     BindingSources
     & CommandLine
     & PageTexts = Skipped(Sheets & 3)
     & PlaceKind(PlaceLook)
   )
     when BindingStep = "bound"
-  BindingMovement = Movement(Baton = "binding begun" & JobTexts = List(Text)() & ShownRefs = List(Text("1")))
-    when BindingStep = "opened"
-  BindingMovement = ReadBinding(BindingSources & CommandLine & ReadFaults = Skipped(Sheets & 3))
+  BindingTurn = ReadBinding(BindingSources & CommandLine & ReadFaults = Skipped(Sheets & 3))
     when BindingStep = "read"
-  BindingMovement = RefusedBinding(BindingFault = ImportFault & CommandLine)
-    when BindingStep = "sought" & ImportFault != ""
-  BindingMovement = SoughtBinding(BindingSources & CommandLine & DeferredNotes & PlaceKind(PlaceLook))
+  BindingTurn = ReadingBinding(BindingSources & CommandLine & DeferredNotes & PlaceKind(PlaceLook))
     when BindingStep = "sought" & ImportFault = ""
-  BindingMovement = ToldBinding(
+  BindingTurn = RefusedBinding(BindingFault = ImportFault & CommandLine)
+    when BindingStep = "sought" & ImportFault != ""
+  BindingTurn = ReportedBinding(
     BindingSources
     & BoundPages = BoundPages(BindingSources & PageTexts = Skipped(Sheets & 3))
     & ChangedPaths = Folded(
@@ -222,14 +214,17 @@ BindingStep & Sheets -> BindingMovement
     & PlaceKind(PlaceLook)
   )
     when BindingStep != ("begun" | "bound" | "opened" | "read" | "sought")
-  BindingSources = BindingSources(CommandLine & ImportSheets)
+  BindingTurn = StartedBinding(CommandLine) when BindingStep = "begun"
+  BindingTurn = Turn(Jobs = List(Text)() & NextInputs = List(Text("1")) & NextStep = "binding begun")
+    when BindingStep = "opened"
   CommandLine = CommandLine(CommandWords = Sheets(Text = Sheet(Nth = 1 & Sheets)))
   DeferredNotes = DeferredNotes(CommandLine & ImportSheets)
   ImportFault = ImportFault(CommandLine & ImportSheets)
   ImportSheets = Sheets(Text = Sheet(Nth = 2 & Sheets))
   PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 3 & Sheets)))
 
-BoundBinding = Movement
+BindingTurn = Turn
+BoundBinding = Turn
 BoundFault = Text
 BoundPage = BindingSource & BoundFault & BoundPaths & BoundSkips
 
@@ -238,15 +233,14 @@ BoundPage & CommandLine -> PageComplaint
     = (BoundFault(BoundPage) = ""
          & Length(BoundPaths(BoundPage)) = 0
          & Length(BoundSkips(BoundPage)) = 0)
-  PageComplaint = ""
-    when BidVerb(CommandLine) = "bindgen" & BoundFault(BoundPage) = "" & IsEmptyPage
+  PageComplaint = "" when BoundFault(BoundPage) = "" & IsEmptyPage & Verb(CommandLine) = "bindgen"
   PageComplaint = "" when BoundFault(BoundPage) = "" & IsEmptyPage = False
   PageComplaint = "`{BindingInput(BindingSource(BoundPage))}` produced no interfaces"
-    when BidVerb(CommandLine) != "bindgen" & BoundFault(BoundPage) = "" & IsEmptyPage
+    when BoundFault(BoundPage) = "" & IsEmptyPage & Verb(CommandLine) != "bindgen"
   PageComplaint = "bindgen failed for `{BindingInput(BindingSource(BoundPage))}`: {BoundFault(BoundPage)}"
-    when BidVerb(CommandLine) != "bindgen" & BoundFault(BoundPage) != ""
+    when BoundFault(BoundPage) != "" & Verb(CommandLine) != "bindgen"
   PageComplaint = Text(BoundFault(BoundPage))
-    when BidVerb(CommandLine) = "bindgen" & BoundFault(BoundPage) != ""
+    when BoundFault(BoundPage) != "" & Verb(CommandLine) = "bindgen"
 
 BoundPages = List(BoundPage)
 
@@ -267,14 +261,14 @@ CommandLine & ImportSheets -> BindingSources
     ImportSources(ImportSheets)
     & EndsWith(Text(BindingInput(BindingSource)) & ".wasm") = False
   )
-    when BidVerb(CommandLine) != "bindgen"
+    when Verb(CommandLine) != "bindgen"
   BindingSources = List(
     BindingSource(
-      BindingFolder = Text(BidPlace(CommandLine))
-      & BindingInput = Text(BidTarget(CommandLine))
+      BindingFolder = Text(Place(CommandLine))
+      & BindingInput = Text(Target(CommandLine))
     )
   )
-    when BidVerb(CommandLine) = "bindgen"
+    when Verb(CommandLine) = "bindgen"
 
 CommandLine & ImportSheets -> DeferredNotes
   DeferredNotes = List(
@@ -283,44 +277,44 @@ CommandLine & ImportSheets -> DeferredNotes
         = "import `{BindingInput(BindingSource)}`: bundled wasm components are not yet supported by `canon install`"
       )
   )
-    when BidVerb(CommandLine) != "bindgen"
-  DeferredNotes = List(Text)() when BidVerb(CommandLine) = "bindgen"
+    when Verb(CommandLine) != "bindgen"
+  DeferredNotes = List(Text)() when Verb(CommandLine) = "bindgen"
 
 CommandLine & ImportSheets -> ImportFault
-  ImportFault = "" when BidVerb(CommandLine) = "bindgen"
-  ImportFault = Text(Sheet(Nth = 1 & Sheets = ImportSheets)) when BidVerb(CommandLine) != "bindgen"
+  ImportFault = "" when Verb(CommandLine) = "bindgen"
+  ImportFault = Text(Sheet(Nth = 1 & Sheets = ImportSheets)) when Verb(CommandLine) != "bindgen"
 
-CommandLine & PlaceKind -> UnboundMovement
-  UnboundMovement = EndingMovement(
+CommandLine & PlaceKind -> NothingBoundTurn
+  NothingBoundTurn = EndingTurn(
     EndCode = 0
-    & HostJobs = SpokenJobs(
+    & HostJobs = MessageJobs(
         HostCall = "say"
-        & SpokenWords = "no WIT sources under `{BidTarget(CommandLine)}/wit/` - nothing to install"
+        & MessageText = "no WIT sources under `{Target(CommandLine)}/wit/` - nothing to install"
       )
   )
-    when BidVerb(CommandLine) != "bindgen" & PlaceKind != ("" | "file")
-  UnboundMovement = EndingMovement(
+    when PlaceKind != ("" | "file") & Verb(CommandLine) != "bindgen"
+  NothingBoundTurn = EndingTurn(
     EndCode = 0
-    & HostJobs = SpokenJobs(
+    & HostJobs = MessageJobs(
         HostCall = "warn"
-        & SpokenWords = "warning: no interfaces found in `{BidTarget(CommandLine)}`"
+        & MessageText = "warning: no interfaces found in `{Target(CommandLine)}`"
       )
   )
-    when BidVerb(CommandLine) = "bindgen"
-  UnboundMovement = FaultMovement(
-    TargetFault = "error: no `wit/` directory at `{BidTarget(CommandLine)}` — external imports are declared by putting WIT sources under `wit/`"
+    when Verb(CommandLine) = "bindgen"
+  NothingBoundTurn = FaultTurn(
+    TargetFault = "error: no `wit/` directory at `{Target(CommandLine)}` — external imports are declared by putting WIT sources under `wit/`"
   )
-    when BidVerb(CommandLine) != "bindgen" & PlaceKind = ("" | "file")
+    when PlaceKind = ("" | "file") & Verb(CommandLine) != "bindgen"
 
-CommandLine -> BegunBinding
-  BegunBinding = Movement(
-    Baton = "binding sought"
-    & JobTexts = (HostJob(HostCall = "imports" & HostWords = List(Text(BidTarget(CommandLine))))
-         then HostJob(
-                HostCall = "look"
-                & HostWords = List(Text(JoinedPath(FolderPath = "{BidTarget(CommandLine)}" & PathName = "wit")))
-              ))
-    & ShownRefs = (Text("1") then "2" then "3")
+CommandLine -> StartedBinding
+  StartedBinding = Turn(
+    Jobs = (HostJob(HostCall = "imports" & HostWords = List(Text(Target(CommandLine))))
+       then HostJob(
+              HostCall = "look"
+              & HostWords = List(Text(JoinedPath(FolderPath = "{Target(CommandLine)}" & PathName = "wit")))
+            ))
+    & NextInputs = (Text("1") then "2" then "3")
+    & NextStep = "binding sought"
   )
 
 DeferredNotes = List(Text)
@@ -347,17 +341,18 @@ NoteTexts & NoteTitle -> NotedLines
 
 NoteTitle = Text
 NotedLines = Text
+NothingBoundTurn = Turn
 PageComplaint = Text
 PageFault = Text
 PageRefs = List(Text)
 PageSlot = Int
 PageTexts = List(Text)
-ReadBinding = Movement
+ReadBinding = Turn
 ReadFault = PageFault
 ReadFaults = List(Text)
-RefusedBinding = Movement
+ReadingBinding = Turn
+RefusedBinding = Turn
+ReportedBinding = Turn
 SkippedLines = NotedLines
-SoughtBinding = Movement
-ToldBinding = Movement
-UnboundMovement = Movement
+StartedBinding = Turn
 WrittenLines = NotedLines

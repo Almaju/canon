@@ -953,6 +953,24 @@ fn a_bare_name_imported_from_two_folders_is_refused() {
 }
 
 #[test]
+fn a_name_of_two_folders_is_refused_in_the_file_that_says_it() {
+    let main = "Said from told\n\nId = Text\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Said(Id = \"ada\")}\"\n";
+    let said = "Greeting & Id from user\nId & Label from order\n\nSaid = Text\n\nText -> Said\n  Said = \"{Greeting(Id = Text)}, {Label(order.Id = 7)}\"\n";
+    let root = package(
+        "located",
+        &[
+            TWO_FOLDERS[0],
+            TWO_FOLDERS[1],
+            ("main.can", main),
+            ("told/said.can", said),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(stderr.contains("told/said.can:"), "stderr:\n{stderr}");
+}
+
+#[test]
 fn a_type_is_its_folders_whatever_it_is_made_of() {
     let main = r#"Greeting from user
 Order from order
@@ -1177,4 +1195,31 @@ Text -> Size
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     assert_eq!(printed(&root), "a3\n");
+}
+
+/// A file that asks `Realm != Command` speaks of the other cases without
+/// writing them: they are those of `Realm`, whatever another folder names so.
+#[test]
+fn a_case_that_a_file_does_not_write_is_that_of_its_choice() {
+    let files = [
+        (
+            "main.can",
+            "Handler from route\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Label(Realm(0))} {Size(Handler(Name = \"a\" & Size = 2))}\"\n",
+        ),
+        ("route/handler.can", "Handler = Name & Size\nName = Text\nSize = Int\n"),
+        (
+            "said/label.can",
+            "Realm -> Label\n  Label = \"command\" when Realm = Command\n  \
+             Label = \"other\" when Realm != Command\n\nLabel = Text\n",
+        ),
+        (
+            "world/realm.can",
+            "Int -> Realm\n  Realm = Command when Int > 0\n  Realm = Handler when Int < 0\n  \
+             Realm = Ordinary when Int = 0\n\nRealm = Command | Handler | Ordinary\n",
+        ),
+    ];
+    let root = package("unwritten_case", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "other 2\n");
 }

@@ -1,4 +1,4 @@
-BeforeText & Sheaf & SheafTexts from score
+BeforeText & Packed & Pieces from score
 Nth & Sheet & Sheets from canonc
 
 AskedWits = Text
@@ -9,7 +9,7 @@ AskedWits & WitCard -> IsAsked
 AskedWits & WitCards -> WitPicks
   NamedCards = Filtered(WitCards & IsAsked(AskedWits & WitCard))
   WitPicks = "" when Length(NamedCards) = 0
-  WitPicks = "{Sheaf(SheafTexts = List(NamedCards & (WitCard -> Text = Text(CardText(WitCard)))))}{
+  WitPicks = "{Packed(Pieces = List(NamedCards & (WitCard -> Text = Text(CardText(WitCard)))))}{
     WitPicks(
       AskedWits = Folded(
         NamedCards

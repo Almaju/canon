@@ -1,4 +1,4 @@
-AfterText & Baton & BeforeText & CountLines & JobTexts & Movement & RankLine & RowRank & RowRanks & Sheaf & SheafTexts & ShownRefs from score
+AfterText & BeforeText & CountLines & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from score
 HostCall & HostJob & HostWords from command
 IsKebab & IsWrittenIn & KnownSigns & SignCursor from shelf
 Nth & Sheet & Sheets from canonc
@@ -6,13 +6,13 @@ PlainNumber from editor
 
 BlockKeys = List(Text)
 
-BlockKeys & HeadRows & VerdictLines -> Blames
+BlockKeys & FileRows & VerdictLines -> Blames
   Blames = SettledBlames(
     Blames = List(
       Filtered(VerdictLines & Contains(Text & " "))
       & (Text -> Blame
           = Blame(
-              HeadRows
+              FileRows
               & KeyRow = Text(
                   Sheet(
                     Nth = PlainNumber(Text = BeforeText(Separator = " " & Text))
@@ -29,77 +29,71 @@ BlockRank = Int
 DerivedNth = Text
 EntryMarks = OwnMarks
 
-EntryNth & GoalName & LaidFiles & LastSlot & TrialCount & TrialRefusal -> JudgingMovement
-  JudgingMovement = Movement(
-    Baton = "program ruled {LastSlot + 1}"
-    & JobTexts = List(
-        Sheaf(
-          SheafTexts = ("*verdict"
-             then "@#8.6"
-             then "@#8.5"
-             then "{TrialRefusal}"
-             then "@({
-                    Sheaf(
-                      SheafTexts = ("{LibraryPiece(GoalName)}" then "@#6.4" then "@#6.5" then "#11")
-                    )
-                  }"
-             then "@#8.9"
-             then "@#8.10")
-        )
+EntryNth & GoalName & LaidFiles & LastSlot & TestCount & TestRefusal -> JudgingTurn
+  JudgingTurn = Turn(
+    Jobs = List(
+      Packed(
+        Pieces = ("*verdict"
+           then "@#8.6"
+           then "@#8.5"
+           then "{TestRefusal}"
+           then "@({
+                  Packed(Pieces = ("{LibraryPiece(GoalName)}" then "@#6.4" then "@#6.5" then "#11"))
+                }"
+           then "@#8.9"
+           then "@#8.10")
       )
-    & ShownRefs = (Text("1")
+    )
+    & NextInputs = (Text("1")
          then "5.2"
          then "8.2"
          then "{LastSlot + 1}"
          then "8.3"
          then "8.6.5"
          then "4.10"
-         then TrialRefs(BlockCount = TrialCount & EntryNth & GoalName)
+         then TestRefs(BlockCount = TestCount & EntryNth & GoalName)
          then List(LaidFiles & (LaidFile -> Text = "{LaidSlot(LaidFile)}.{LaidNth(LaidFile)}.3")))
+    & NextStep = "program ruled {LastSlot + 1}"
   )
 
 FaultyFiles = LaidFiles
 
-FaultyFiles & LastSlot & ProgramLine -> MendingMovement
-  MendingMovement = Movement(
-    Baton = ""
-    & JobTexts = (Sheaf(
-           SheafTexts = ("!put"
-              then "@="
-              then "@({
-                     Sheaf(
-                       SheafTexts = Folded(
-                         FaultyFiles
-                         & SheafTexts = List(Text)()
-                         & (LaidFile & SheafTexts -> SheafTexts
-                             = SheafTexts
-                                 then "@={HeadPath(HeadRow(LaidFile))}"
-                                 then "@#{LaidSlot(LaidFile)}.{LaidNth(LaidFile)}.1"
-                           )
-                       )
+FaultyFiles & LastSlot & ProgramLine -> FixTurn
+  FixTurn = Turn(
+    Jobs = (Packed(
+         Pieces = ("!put"
+            then "@="
+            then "@({
+                   Packed(
+                     Pieces = Folded(
+                       FaultyFiles
+                       & Pieces = List(Text)()
+                       & (LaidFile & Pieces -> Pieces
+                           = Pieces
+                               then "@={FilePath(FileRow(LaidFile))}"
+                               then "@#{LaidSlot(LaidFile)}.{LaidNth(LaidFile)}.1"
+                         )
                      )
-                   }")
-         )
-         then List(
-                FaultyFiles
-                & (LaidFile -> Text
-                    = Text(
-                        HostJob(
-                          HostCall = "say"
-                          & HostWords = List("fixed: {HeadPath(HeadRow(LaidFile))}")
-                        )
+                   )
+                 }")
+       )
+       then List(
+              FaultyFiles
+              & (LaidFile -> Text
+                  = Text(
+                      HostJob(
+                        HostCall = "say"
+                        & HostWords = List("fixed: {FilePath(FileRow(LaidFile))}")
                       )
-                  )
-              )
-         then Text(ProgramJob(GoalName = "check" & GoalPath(ProgramLine))))
-    & ShownRefs = List("#{LastSlot + Length(FaultyFiles) + 2}")
+                    )
+                )
+            )
+       then Text(ProgramJob(GoalName = "check" & GoalPath(ProgramLine))))
+    & NextInputs = List("#{LastSlot + Length(FaultyFiles) + 2}")
+    & NextStep = ""
   )
 
-GoalName -> LibraryPiece
-  LibraryPiece = "@#4.9" when GoalName != "part"
-  LibraryPiece = "@=library" when GoalName = "part"
-
-HeadRows & KeyRow & VerdictRow -> Blame
+FileRows & KeyRow & VerdictRow -> Blame
   Blame = Blame(
     BlameKey = BlameKey(BlamePlace = Text(VerdictPlace) & RowRank = BlockRank)
     & BlamePath
@@ -108,9 +102,9 @@ HeadRows & KeyRow & VerdictRow -> Blame
     & BlameWords = Text(AfterText(Separator = " " & Text = VerdictRest))
   )
   BlamePath = "" when KeyRow = ""
-  BlamePath = "{RankPath(HeadRows & RowRank = KeyRank)} (derived {DerivedNth})"
+  BlamePath = "{RankPath(FileRows & RowRank = KeyRank)} (derived {DerivedNth})"
     when DerivedNth != "" & KeyRow != ""
-  BlamePath = "{RankPath(HeadRows & RowRank = KeyRank)}" when DerivedNth = "" & KeyRow != ""
+  BlamePath = "{RankPath(FileRows & RowRank = KeyRank)}" when DerivedNth = "" & KeyRow != ""
   BlameSource = "#5.3.{3 * KeyRank}" when DerivedNth = "" & KeyRow != ""
   BlameSource = "=" when DerivedNth != "" | KeyRow = ""
   BlockRank = KeyRank + 1000000 when DerivedNth != ""
@@ -120,11 +114,17 @@ HeadRows & KeyRow & VerdictRow -> Blame
   VerdictPlace = BeforeText(Separator = " " & Text = VerdictRest)
   VerdictRest = AfterText(Separator = " " & Text(VerdictRow))
 
+FixTurn = Turn
+
+GoalName -> LibraryPiece
+  LibraryPiece = "@#4.9" when GoalName != "part"
+  LibraryPiece = "@=library" when GoalName = "part"
+
 IsMaking = Bool
 IsPackageWord = Bool
 IsPlainWord = Bool
 IsRefused = Bool
-JudgingMovement = Movement
+JudgingTurn = Turn
 KeyRank = Int
 KeyRow = Text
 LaidBlame = Blame
@@ -133,7 +133,7 @@ LaidBlames = Blames
 LaidBlames & LaidFiles -> FaultyFiles
   FaultyFiles = Filtered(
     LaidFiles
-    & Length(Filtered(LaidBlames & BlamePath(Blame) = HeadPath(HeadRow(LaidFile)))) != 0
+    & Length(Filtered(LaidBlames & BlamePath(Blame) = FilePath(FileRow(LaidFile)))) != 0
   )
 
 LaidFault = Text
@@ -141,7 +141,7 @@ LaidFault = Text
 LaidFault & LaidFile -> LaidBlame
   LaidBlame = Blame(
     BlameKey = ""
-    & BlamePath = Text(HeadPath(HeadRow(LaidFile)))
+    & BlamePath = Text(FilePath(FileRow(LaidFile)))
     & BlamePlace = Text(BeforeText(Separator = " " & Text(LaidFault)))
     & BlameSource = "#5.3.{3 * RowRank(LaidFile)}"
     & BlameWords = Text(AfterText(Separator = " " & Text(LaidFault)))
@@ -165,28 +165,27 @@ LaidFaults & LaidFiles -> LaidBlames
     & BlameWords(Blame) != ""
   )
 
-LaidMovement = Movement
+LaidTurn = Turn
 
-LastSlot & ProgramLine & Sheets -> LaidMovement
+LastSlot & ProgramLine & Sheets -> LaidTurn
   FaultyFiles = FaultyFiles(LaidBlames(LaidFaults = Skipped(Sheets & 8) & LaidFiles) & LaidFiles)
   LaidFiles = StageFiles(ProgramLine & RankText = Text(Sheet(Nth = 3 & Sheets)) & Sheets)
-  LaidMovement = JudgingMovement(
+  LaidTurn = FixTurn(FaultyFiles & LastSlot & ProgramLine)
+    when GoalName(ProgramLine) = "fix" & Length(FaultyFiles) != 0
+  LaidTurn = JudgingTurn(
     EntryNth(
-      HeadRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+      FileRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
       & RowRanks = RowRanks(RankLine = Sheet(Nth = 3 & Sheets))
     )
     & GoalName(ProgramLine)
     & LaidFiles
     & LastSlot
-    & TrialCount = Length(Lines(Sheet(Nth = 6 & Sheets)))
-    & TrialRefusal(ProgramLine & Sheets)
+    & TestCount = Length(Lines(Sheet(Nth = 6 & Sheets)))
+    & TestRefusal(ProgramLine & Sheets)
   )
     when GoalName(ProgramLine) != "fix" | Length(FaultyFiles) = 0
-  LaidMovement = MendingMovement(FaultyFiles & LastSlot & ProgramLine)
-    when GoalName(ProgramLine) = "fix" & Length(FaultyFiles) != 0
 
 LibraryPiece = Text
-MendingMovement = Movement
 PackageWord = Text
 
 PackageWord -> IsPackageWord
@@ -197,14 +196,31 @@ PackageWord -> IsPackageWord
               ) = 0)
          | PackageWord = "")
 
+PassedTurn = Turn
+
 ProgramLine & RankText & Sheets -> StageFiles
   StageFiles = GoalFiles(
     GoalName(ProgramLine)
-    & HeadRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    & FileRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
     & RowRanks = RowRanks(RankLine = "{RankText}")
   )
 
-ProgramLine & Sheets & VerdictSlot -> RuledMovement
+ProgramLine & Sheets & VerdictSlot -> PassedTurn
+  IsMaking = (GoalName(ProgramLine) = ("compile" | "tests" | "trial"))
+  PackageWord = Text(Sheet(Nth = 7 & Sheets))
+  PassedTurn = EmittingTurn(VerdictSlot & PackageWord & ProgramLine & Sheets)
+    when IsMaking & IsPackageWord(PackageWord)
+  PassedTurn = ErrorTurn(
+    GoalName(ProgramLine)
+    & StopWords = "`{PackageWord}` is no WIT package name: a library's folder is named in kebab-case"
+  )
+    when IsMaking & IsPackageWord(PackageWord) = False
+  PassedTurn = PlainTurn(NextInputs = List(Text("=")))
+    when GoalName(ProgramLine) != ("check" | "fix") & IsMaking = False
+  PassedTurn = PlainTurn(NextInputs = List(Text("=+")))
+    when GoalName(ProgramLine) = ("check" | "fix") & IsMaking = False
+
+ProgramLine & Sheets & VerdictSlot -> RuledTurn
   Blames
     = LaidBlames(
           LaidFaults = Skipped(Sheets & 11)
@@ -212,36 +228,21 @@ ProgramLine & Sheets & VerdictSlot -> RuledMovement
         )
         then Blames(
                BlockKeys = Lines(Sheet(Nth = 3 & Sheets))
-               & HeadRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+               & FileRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
                & VerdictLines = Lines(Sheet(Nth = 4 & Sheets))
              )
-  RuledMovement = SoundMovement(ProgramLine & Sheets & VerdictSlot) when Length(Blames) = 0
-  RuledMovement = SpottingMovement(IsCounted = True & SpotJob(Blames) & SpotSlot = VerdictSlot + 1)
+  RuledTurn = PassedTurn(ProgramLine & Sheets & VerdictSlot) when Length(Blames) = 0
+  RuledTurn = SpottingTurn(IsCounted = True & SpotJob(Blames) & SpotSlot = VerdictSlot + 1)
     when Length(Blames) != 0
 
-ProgramLine & Sheets & VerdictSlot -> SoundMovement
-  IsMaking = (GoalName(ProgramLine) = ("compile" | "tests" | "trial"))
-  PackageWord = Text(Sheet(Nth = 7 & Sheets))
-  SoundMovement = EmittingMovement(VerdictSlot & PackageWord & ProgramLine & Sheets)
-    when IsMaking & IsPackageWord(PackageWord)
-  SoundMovement = ErredMovement(
-    GoalName(ProgramLine)
-    & StopWords = "`{PackageWord}` is no WIT package name: a library's folder is named in kebab-case"
-  )
-    when IsMaking & IsPackageWord(PackageWord) = False
-  SoundMovement = PlainMovement(ShownRefs = List(Text("=")))
-    when GoalName(ProgramLine) != ("check" | "fix") & IsMaking = False
-  SoundMovement = PlainMovement(ShownRefs = List(Text("=+")))
-    when GoalName(ProgramLine) = ("check" | "fix") & IsMaking = False
-
-ProgramLine & Sheets -> TrialRefusal
+ProgramLine & Sheets -> TestRefusal
   EntryMarks = OwnMarks(ItemMark = "e" & RosterText = Text(Sheet(Nth = 5 & Sheets)))
   IsRefused
     = (Contains(Sheet(Nth = 4 & Sheets) & "r")
          & IsTesting(GoalName(ProgramLine))
          & Length(EntryMarks) != 0)
-  TrialRefusal = "@#8.8" when IsRefused = False
-  TrialRefusal = "@={Length(Filtered(Lines(Sheet(Nth = 6 & Sheets)) & Text != ""))} {
+  TestRefusal = "@#8.8" when IsRefused = False
+  TestRefusal = "@={Length(Filtered(Lines(Sheet(Nth = 6 & Sheets)) & Text != ""))} {
     OriginRank(
       BlockLines = Lines(Sheet(Nth = 7 & Sheets))
       & CountLines = Lines(Sheet(Nth = 6 & Sheets))
@@ -251,9 +252,10 @@ ProgramLine & Sheets -> TrialRefusal
     when IsRefused
 
 RankText = Text
-RuledMovement = Movement
-SoundMovement = Movement
+RuledTurn = Turn
 StageFiles = LaidFiles
+TestCount = BlockCount
+TestRefusal = Text
 
 Text -> IsPlainWord
   IsPlainWord
@@ -264,8 +266,6 @@ Text -> IsPlainWord
          ) = False
          & Text != "")
 
-TrialCount = BlockCount
-TrialRefusal = Text
 VerdictLines = List(Text)
 VerdictPlace = Text
 VerdictRest = Text

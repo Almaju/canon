@@ -45,19 +45,21 @@ ReachedRanks & ShelfRow -> LinkedRanks
     & Contains(List = ReachedRanks & RowRank) = False
   )
 
-RowBerth = Text
-
-RowBerth & ShelfRows -> ShelfRow | Nothing
-  ShelfRow = First(Filtered(ShelfRows & RowBerth(ShelfRow) = RowBerth))
-
-RowBerth -> RowFolder
-  RowFolder = "{RowOrigin}:{
-    Module(Lodging(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowBerth))))
-  }"
-  RowOrigin = BeforeText(Separator = ":" & Text(RowBerth))
-
 RowFolder = Text
 RowLinks = Text
+RowLocation = Text
+
+RowLocation & ShelfRows -> ShelfRow | Nothing
+  ShelfRow = First(Filtered(ShelfRows & RowLocation(ShelfRow) = RowLocation))
+
+RowLocation -> RowFolder
+  RowFolder = "{RowOrigin}:{
+    Module(
+      Lodging(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowLocation)))
+    )
+  }"
+  RowOrigin = BeforeText(Separator = ":" & Text(RowLocation))
+
 RowNames = List(Text)
 RowOrigin = Text
 RowPlace = Text
@@ -66,9 +68,9 @@ RowRank = Int
 RowRank & Sheets -> ShelfRow
   ShelfRow = ShelfRow(
     IsBundled = (Sheet(Nth = 5 & Sheets) != "")
-    & RowBerth = Text(Sheet(Nth = 1 & Sheets))
-    & RowFolder = RowFolder(RowBerth = Text(Sheet(Nth = 1 & Sheets)))
+    & RowFolder = RowFolder(RowLocation = Text(Sheet(Nth = 1 & Sheets)))
     & RowLinks = Text(Sheet(Nth = 3 & Sheets))
+    & RowLocation = Text(Sheet(Nth = 1 & Sheets))
     & RowNames = Split(Separator = " " & Text = Sheet(Nth = 4 & Sheets))
     & RowRank
     & RowSize = PlainNumber(Text = Sheet(Nth = 2 & Sheets))
@@ -102,12 +104,12 @@ Sheets -> ShelfRows
       )
   )
 
-ShelfRow = IsBundled & RowBerth & RowFolder & RowLinks & RowNames & RowRank & RowSize & RowUrn
+ShelfRow = IsBundled & RowFolder & RowLinks & RowLocation & RowNames & RowRank & RowSize & RowUrn
 
 ShelfRow -> RowOrigin
-  RowOrigin = BeforeText(Separator = ":" & Text(RowBerth(ShelfRow)))
+  RowOrigin = BeforeText(Separator = ":" & Text(RowLocation(ShelfRow)))
 
 ShelfRow -> RowPlace
-  RowPlace = AfterText(Separator = ":" & Text(RowBerth(ShelfRow)))
+  RowPlace = AfterText(Separator = ":" & Text(RowLocation(ShelfRow)))
 
 ShelfRows = List(ShelfRow)

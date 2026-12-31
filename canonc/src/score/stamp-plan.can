@@ -1,7 +1,6 @@
 Joint & Mark & Texts & Unique from written
 
 BareOwner = Text
-BerthRank = Int
 BlockFlags = Text
 BlockKey = Text
 BlockPiece = Text
@@ -11,11 +10,11 @@ BlockSites = List(BlockSite)
 BlockSites & OwnedRanks & SolvedSheets -> RefusalLine
   RefusalLine = "" when First(OwnedRanks) = Nothing
   RefusalLine = "{SitePlace(BlockSites & SiteRank = RowRank)} {
-    BeforeText(Separator = ":" & Text(RankPlea(RowRank & SolvedSheets)))
-  } {AfterText(Separator = ":" & Text(RankPlea(RowRank & SolvedSheets)))}"
-    when First(OwnedRanks) = RowRank & RankPlea(RowRank & SolvedSheets) != ""
+    BeforeText(Separator = ":" & Text(RankRefusal(RowRank & SolvedSheets)))
+  } {AfterText(Separator = ":" & Text(RankRefusal(RowRank & SolvedSheets)))}"
+    when First(OwnedRanks) = RowRank & RankRefusal(RowRank & SolvedSheets) != ""
   RefusalLine = RefusalLine(BlockSites & OwnedRanks = Skipped(OwnedRanks & 1) & SolvedSheets)
-    when First(OwnedRanks) = RowRank & RankPlea(RowRank & SolvedSheets) = ""
+    when First(OwnedRanks) = RowRank & RankRefusal(RowRank & SolvedSheets) = ""
 
 BlockSites & SiteRank -> SitePlace
   SitePlace = 0 when First(BlockSites) = Nothing
@@ -24,102 +23,104 @@ BlockSites & SiteRank -> SitePlace
     when First(BlockSites) = BlockSite & SiteRank(BlockSite) != SiteRank
 
 BlockSites -> BlocksPiece
-  BlocksPiece = "@({Sheaf(SheafTexts = List(BlockSites & (BlockSite -> Text = BlockPiece(BlockSite))))}"
+  BlocksPiece = "@({Packed(Pieces = List(BlockSites & (BlockSite -> Text = BlockPiece(BlockSite))))}"
 
 BlocksPiece = Text
 BundledFlag = Text
-CargoSlot = Int
+DerivedLocations = List(Text)
 
-CargoSlot & DerivedBerths & DerivedNth & ShelfRows -> BlockSites
+DerivedLocations & DerivedNth & LoadingSlot & ShelfRows -> BlockSites
   BlockSites
-    = List(DerivedSite(CargoSlot & DerivedNth & RowBerth = Text & ShelfRows))
+    = List(DerivedSite(LoadingSlot & DerivedNth & RowLocation = Text & ShelfRows))
         then BlockSites(
-               CargoSlot
-               & DerivedBerths = Skipped(DerivedBerths & 1)
+               LoadingSlot
+               & DerivedLocations = Skipped(DerivedLocations & 1)
                & DerivedNth = DerivedNth + 1
                & ShelfRows
              )
-    when First(DerivedBerths) = Text
-  BlockSites = List(BlockSite)() when First(DerivedBerths) = Nothing
+    when First(DerivedLocations) = Text
+  BlockSites = List(BlockSite)() when First(DerivedLocations) = Nothing
 
-CargoSlot & DerivedNth & RowBerth & ShelfRows -> DerivedSite
+DerivedLocations & StampContext -> StampPlan
+  BlockSites
+    = BlockSites(RowRanks = OtherRanks(StampContext) & StampContext)
+        then BlockSites(
+               LoadingSlot(StampContext)
+               & DerivedLocations
+               & DerivedNth = 1
+               & ShelfRows(LoadContext(StampContext))
+             )
+        then BlockSites(
+               RowRanks = StartRanks(LoadSettings(LoadContext(StampContext)))
+               & StampContext
+             )
+  StampPlan = StampPlan(
+    BlockSites
+    & FoundSpellings(
+        LoadedNth = 0
+        & LoadedRanks(StampContext)
+        & ShelfRows(LoadContext(StampContext))
+        & SolvedSheets(StampContext)
+      )
+    & RefusalLine(BlockSites & OwnedRanks(StampContext) & SolvedSheets(StampContext))
+    & StampContext
+  )
+
+DerivedNth = Int
+
+DerivedNth & LoadingSlot & RowLocation & ShelfRows -> DerivedSite
   DerivedSite = BlockSite(
-    BlockKey = "{BerthRank(RowBerth & ShelfRows)} {DerivedNth}"
+    BlockKey = "{LocationRank(RowLocation & ShelfRows)} {DerivedNth}"
     & BlockPiece = "@({
-        Sheaf(
-          SheafTexts = ("@={RowBerth}" then "@=--" then "@=" then "@=" then "@#{CargoSlot}.6.{DerivedNth}")
+        Packed(
+          Pieces = ("@={RowLocation}" then "@=--" then "@=" then "@=" then "@#{LoadingSlot}.6.{DerivedNth}")
         )
       }"
     & SiteRank = 0
   )
 
-DerivedBerths = List(Text)
-
-DerivedBerths & StampScene -> StampPlan
-  BlockSites
-    = BlockSites(RowRanks = OtherRanks(StampScene) & StampScene)
-        then BlockSites(
-               CargoSlot(StampScene)
-               & DerivedBerths
-               & DerivedNth = 1
-               & ShelfRows(LoadScene(StampScene))
-             )
-        then BlockSites(RowRanks = StartRanks(LoadSettings(LoadScene(StampScene))) & StampScene)
-  StampPlan = StampPlan(
-    BlockSites
-    & FoundSpellings(
-        LoadedNth = 0
-        & LoadedRanks(StampScene)
-        & ShelfRows(LoadScene(StampScene))
-        & SolvedSheets(StampScene)
-      )
-    & RefusalLine(BlockSites & OwnedRanks(StampScene) & SolvedSheets(StampScene))
-    & StampScene
-  )
-
-DerivedNth = Int
 DerivedSite = BlockSite
 EndingPiece = Text
 FoundNames = List(Text)
 FoundSpellings = Text
 LinesPiece = Text
 
-LoadScene & SiteRank -> TracePiece
+LoadContext & SiteRank -> TracePiece
   TracePiece = "({
-    Sheaf(
-      SheafTexts = ("{OwnerPiece(ReadOrigin(RowRank = SiteRank & ShelfRows(LoadScene)))}"
+    Packed(
+      Pieces = ("{OwnerPiece(ReadOrigin(RowRank = SiteRank & ShelfRows(LoadContext)))}"
          then "@={
-                SeenBerth(
-                  ReadOrigin(RowRank = SiteRank & ShelfRows(LoadScene))
+                SeenLocation(
+                  ReadOrigin(RowRank = SiteRank & ShelfRows(LoadContext))
                   & RowRank = SiteRank
-                  & ShelfRows(LoadScene)
+                  & ShelfRows(LoadContext)
                 )
               }"
-         then "@#{RankPage(RowRank = SiteRank & ToldRows(LoadState(LoadScene)))}.2")
+         then "@#{RankPage(RowRank = SiteRank & ReadRows(LoadState(LoadContext)))}.2")
     )
   }"
-    when IsKnown(RowRank = SiteRank & ToldRows(LoadState(LoadScene)))
-  TracePiece = "({Sheaf(SheafTexts = ("@=" then "@=" then "@="))}"
-    when IsKnown(RowRank = SiteRank & ToldRows(LoadState(LoadScene))) = False
+    when IsKnown(RowRank = SiteRank & ReadRows(LoadState(LoadContext)))
+  TracePiece = "({Packed(Pieces = ("@=" then "@=" then "@="))}"
+    when IsKnown(RowRank = SiteRank & ReadRows(LoadState(LoadContext))) = False
 
-LoadScene -> MemoPiece
+LoadContext -> MemoPiece
   MemoPiece = "@({
-    Sheaf(
-      SheafTexts = Folded(
-        MemoRows(LoadScene)
-        & SheafTexts = List(Text)()
-        & (SheafTexts & ToldRow -> SheafTexts
-            = SheafTexts then "@={ToldRank(ToldRow)}" then "@#{PageRef(ToldRow)}"
+    Packed(
+      Pieces = Folded(
+        MemoRows(LoadContext)
+        & Pieces = List(Text)()
+        & (Pieces & ReadRow -> Pieces
+            = Pieces then "@={ReadRank(ReadRow)}" then "@#{PageRef(ReadRow)}"
           )
       )
     )
   }"
 
-LoadScene -> MemoRows
+LoadContext -> MemoRows
   MemoRows = Filtered(
-    ToldRows(LoadState(LoadScene))
-    & (ReadOrigin(RowRank = ToldRank(ToldRow) & ShelfRows(LoadScene)) = ""
-         & StartsWith(PageRef(ToldRow) & "7.") = False)
+    ReadRows(LoadState(LoadContext))
+    & (ReadOrigin(RowRank = ReadRank(ReadRow) & ShelfRows(LoadContext)) = ""
+         & StartsWith(PageRef(ReadRow) & "7.") = False)
   )
 
 LoadedNth = Int
@@ -131,7 +132,7 @@ LoadedNth & LoadedRanks & ShelfRows & SolvedSheets -> FoundSpellings
       FoundNames(RowRank & SolvedSheets)
       & FoundSpellings = ""
       & (FoundSpellings & Text -> FoundSpellings
-          = "{FoundSpellings}\n{RankBerth(RowRank & ShelfRows)} {Text} found-{LoadedNth}.{Text}"
+          = "{FoundSpellings}\n{RankLocation(RowRank & ShelfRows)} {Text} found-{LoadedNth}.{Text}"
         )
     )
   }{
@@ -145,42 +146,58 @@ LoadedNth & LoadedRanks & ShelfRows & SolvedSheets -> FoundSpellings
     when First(LoadedRanks) = RowRank
 
 LoadedRanks = RowRanks
+LoadingSlot = Int
+LocationRank = Int
 MemoPiece = Text
-MemoRows = ToldRows
+MemoRows = ReadRows
 OtherRanks = RowRanks
 OwnedPiece = Text
 OwnedRanks = RowRanks
 
-OwnedRanks & ToldRows -> OwnedPiece
+OwnedRanks & ReadRows -> OwnedPiece
   OwnedPiece = "@({
-    Sheaf(
-      SheafTexts = Folded(
+    Packed(
+      Pieces = Folded(
         OwnedRanks
-        & SheafTexts = List(Text)()
-        & (RowRank & SheafTexts -> SheafTexts
-            = SheafTexts
+        & Pieces = List(Text)()
+        & (Pieces & RowRank -> Pieces
+            = Pieces
                 then "@={RowRank}"
-                then "@#{RankPage(RowRank & ToldRows)}.5"
-                then "@#{RankPage(RowRank & ToldRows)}.3"
+                then "@#{RankPage(RowRank & ReadRows)}.5"
+                then "@#{RankPage(RowRank & ReadRows)}.3"
           )
       )
     )
   }"
 
 OwnersPiece = Text
-RankBerth = Text
+RankLocation = Text
 RankPage = Text
-RankPlea = Text
+RankRefusal = Text
 
 ReadOrigin -> BareOwner
   BareOwner = "#2" when ReadOrigin = ""
   BareOwner = "={ReadOrigin}" when ReadOrigin != ""
 
+ReadRows & RowRank -> LinesPiece
+  LinesPiece = "#{SolvedRef(ReadRow)}.2"
+    when ReadRow(RowRank & ReadRows) = ReadRow & SolvedRef(ReadRow) != ("" | "-")
+  LinesPiece = "=" when ReadRow(RowRank & ReadRows) = Nothing
+  LinesPiece = "=" when ReadRow(RowRank & ReadRows) = ReadRow & SolvedRef(ReadRow) = ("" | "-")
+
+ReadRows & RowRank -> RankPage
+  RankPage = "0" when ReadRow(RowRank & ReadRows) = Nothing
+  RankPage = Text(PageRef(ReadRow)) when ReadRow(RowRank & ReadRows) = ReadRow
+
+ReadRows & ShelfRow & ShelfRows -> RowProgram
+  RowProgram = "#4.{2 * BundledNth(ShelfRow & ShelfRows)}" when IsBundled(ShelfRow)
+  RowProgram = Text(ProgramPiece(RowRank(ShelfRow) & ReadRows)) when IsBundled(ShelfRow) = False
+
 RefusalLine = Text
 
-RowBerth & ShelfRows -> BerthRank
-  BerthRank = 0 when ShelfRow(RowBerth & ShelfRows) = Nothing
-  BerthRank = RowRank(ShelfRow) when ShelfRow(RowBerth & ShelfRows) = ShelfRow
+RowLocation & ShelfRows -> LocationRank
+  LocationRank = 0 when ShelfRow(RowLocation & ShelfRows) = Nothing
+  LocationRank = RowRank(ShelfRow) when ShelfRow(RowLocation & ShelfRows) = ShelfRow
 
 RowProgram = Text
 
@@ -188,13 +205,13 @@ RowRank & ShelfRow & StartRanks -> BlockFlags
   BlockFlags = "{BundledFlag(ShelfRow)}-" when Contains(List = StartRanks & RowRank) = False
   BlockFlags = "{BundledFlag(ShelfRow)}w" when Contains(List = StartRanks & RowRank)
 
-RowRank & ShelfRows -> RankBerth
-  RankBerth = "" when At(ShelfRows & RowRank) = Nothing
-  RankBerth = Text(RowBerth(ShelfRow)) when At(ShelfRows & RowRank) = ShelfRow
+RowRank & ShelfRows -> RankLocation
+  RankLocation = "" when At(ShelfRows & RowRank) = Nothing
+  RankLocation = Text(RowLocation(ShelfRow)) when At(ShelfRows & RowRank) = ShelfRow
 
 RowRank & SolvedSheets -> FoundNames
   FoundNames = Folded(
-    Filtered(SolvedSheets & ToldRank(SolvedLine) = RowRank)
+    Filtered(SolvedSheets & ReadRank(SolvedLine) = RowRank)
     & FoundNames = List(Text)()
     & (FoundNames & SolvedLine -> FoundNames
         = FoundNames
@@ -208,53 +225,45 @@ RowRank & SolvedSheets -> FoundNames
       )
   )
 
-RowRank & SolvedSheets -> RankPlea
-  RankPlea = Folded(
-    Filtered(SolvedSheets & ToldRank(SolvedLine) = RowRank)
-    & RankPlea = ""
-    & (RankPlea & SolvedLine -> RankPlea = "{RankPlea}{SolvedPlea(SolvedLine)}")
+RowRank & SolvedSheets -> RankRefusal
+  RankRefusal = Folded(
+    Filtered(SolvedSheets & ReadRank(SolvedLine) = RowRank)
+    & RankRefusal = ""
+    & (RankRefusal & SolvedLine -> RankRefusal = "{RankRefusal}{SolvedRefusal(SolvedLine)}")
   )
 
-RowRank & StampScene -> BlockPiece
-  BlockPiece = "" when At(ShelfRows(LoadScene(StampScene)) & RowRank) = Nothing
+RowRank & StampContext -> BlockPiece
+  BlockPiece = "" when At(ShelfRows(LoadContext(StampContext)) & RowRank) = Nothing
   BlockPiece = "@({
-    Sheaf(
-      SheafTexts = ("@={RowBerth(ShelfRow)}"
-         then "@={BlockFlags(RowRank & ShelfRow & StartRanks(LoadSettings(LoadScene(StampScene))))}"
+    Packed(
+      Pieces = ("@={RowLocation(ShelfRow)}"
+         then "@={
+                BlockFlags(RowRank & ShelfRow & StartRanks(LoadSettings(LoadContext(StampContext))))
+              }"
          then "@={RowUrn(ShelfRow)}"
-         then "@{LinesPiece(RowRank & ToldRows(LoadState(LoadScene(StampScene))))}"
+         then "@{LinesPiece(RowRank & ReadRows(LoadState(LoadContext(StampContext))))}"
          then "@{
                 RowProgram(
                   ShelfRow
-                  & ShelfRows(LoadScene(StampScene))
-                  & ToldRows(LoadState(LoadScene(StampScene)))
+                  & ShelfRows(LoadContext(StampContext))
+                  & ReadRows(LoadState(LoadContext(StampContext)))
                 )
               }")
     )
   }"
-    when At(ShelfRows(LoadScene(StampScene)) & RowRank) = ShelfRow
+    when At(ShelfRows(LoadContext(StampContext)) & RowRank) = ShelfRow
 
-RowRank & ToldRows -> LinesPiece
-  LinesPiece = "#{SolvedRef(ToldRow)}.2"
-    when SolvedRef(ToldRow) != ("" | "-") & ToldRow(RowRank & ToldRows) = ToldRow
-  LinesPiece = "=" when SolvedRef(ToldRow) = ("" | "-") & ToldRow(RowRank & ToldRows) = ToldRow
-  LinesPiece = "=" when ToldRow(RowRank & ToldRows) = Nothing
-
-RowRank & ToldRows -> RankPage
-  RankPage = "0" when ToldRow(RowRank & ToldRows) = Nothing
-  RankPage = Text(PageRef(ToldRow)) when ToldRow(RowRank & ToldRows) = ToldRow
-
-RowRanks & StampScene -> BlockSites
+RowRanks & StampContext -> BlockSites
   BlockSites = List(
     RowRanks
     & (RowRank -> BlockSite
-        = BlockSite(BlockKey = "{RowRank}" & BlockPiece(RowRank & StampScene) & SiteRank = RowRank)
+        = BlockSite(
+            BlockKey = "{RowRank}"
+            & BlockPiece(RowRank & StampContext)
+            & SiteRank = RowRank
+          )
       )
   )
-
-ShelfRow & ShelfRows & ToldRows -> RowProgram
-  RowProgram = "#4.{2 * BundledNth(ShelfRow & ShelfRows)}" when IsBundled(ShelfRow)
-  RowProgram = Text(ProgramPiece(RowRank(ShelfRow) & ToldRows)) when IsBundled(ShelfRow) = False
 
 ShelfRow -> BundledFlag
   BundledFlag = "-" when IsBundled(ShelfRow) = False
@@ -262,46 +271,62 @@ ShelfRow -> BundledFlag
 
 SitePlace = Int
 SiteRank = Int
-SolvedLine = SolvedLines & SolvedPlea & ToldRank
+SolvedLine = ReadRank & SolvedLines & SolvedRefusal
 SolvedLines = Text
-SolvedPlea = Text
+SolvedRefusal = Text
 SolvedSheets = List(SolvedLine)
+StampContext = LoadContext & LoadedRanks & LoadingSlot & SolvedSheets
+
+StampContext -> OtherRanks
+  OtherRanks = Filtered(
+    LoadedRanks(StampContext)
+    & Contains(List = StartRanks(LoadSettings(LoadContext(StampContext))) & RowRank) = False
+  )
+
+StampContext -> OwnedRanks
+  OwnedRanks
+    = StartRanks(LoadSettings(LoadContext(StampContext)))
+        then Filtered(
+               OtherRanks(StampContext)
+               & IsKnown(RowRank & ReadRows(LoadState(LoadContext(StampContext))))
+             )
+
 StampJob = Text
-StampPlan = BlockSites & FoundSpellings & RefusalLine & StampScene
+StampPlan = BlockSites & FoundSpellings & RefusalLine & StampContext
 
 StampPlan -> EndingPiece
   EndingPiece = "({
-    Sheaf(
-      SheafTexts = ("@=loaded"
+    Packed(
+      Pieces = ("@=loaded"
          then "@={
                 Joint(
                   Mark = "\n"
                   & Texts = List(BlockSites(StampPlan) & (BlockSite -> Text = BlockKey(BlockSite)))
                 )
               }"
-         then "@={RankLine(RowRanks = OwnedRanks(StampScene(StampPlan)))}"
-         then "@#{CargoSlot(StampScene(StampPlan))}.3"
+         then "@={RankLine(RowRanks = OwnedRanks(StampContext(StampPlan)))}"
+         then "@#{LoadingSlot(StampContext(StampPlan))}.3"
          then BlocksPiece(BlockSites(StampPlan))
-         then "@#{SlotCount(LoadState(LoadScene(StampScene(StampPlan)))) + 1}"
+         then "@#{SlotCount(LoadState(LoadContext(StampContext(StampPlan)))) + 1}"
          then OwnedPiece(
-                OwnedRanks(StampScene(StampPlan))
-                & ToldRows(LoadState(LoadScene(StampScene(StampPlan))))
+                OwnedRanks(StampContext(StampPlan))
+                & ReadRows(LoadState(LoadContext(StampContext(StampPlan))))
               )
          then "@={RefusalLine(StampPlan)}"
          then TracesPiece(StampPlan)
          then TraceSources(StampPlan)
-         then MemoPiece(LoadScene(StampScene(StampPlan))))
+         then MemoPiece(LoadContext(StampContext(StampPlan))))
     )
   }"
 
 StampPlan -> StampJob
-  StampJob = Sheaf(
-    SheafTexts = ("stamped"
+  StampJob = Packed(
+    Pieces = ("stamped"
        then BlocksPiece(BlockSites(StampPlan))
-       then "@#{CargoSlot(StampScene(StampPlan))}.2"
+       then "@#{LoadingSlot(StampContext(StampPlan))}.2"
        then "@({
-              Sheaf(
-                SheafTexts = ("#{CargoSlot(StampScene(StampPlan))}.4" then "={FoundSpellings(StampPlan)}")
+              Packed(
+                Pieces = ("#{LoadingSlot(StampContext(StampPlan))}.4" then "={FoundSpellings(StampPlan)}")
               )
             }")
   )
@@ -313,24 +338,30 @@ StampPlan -> TraceOrigins
         BlockSites(StampPlan)
         & IsKnown(
             RowRank = SiteRank(BlockSite)
-            & ToldRows(LoadState(LoadScene(StampScene(StampPlan))))
+            & ReadRows(LoadState(LoadContext(StampContext(StampPlan))))
           )
       )
       & (BlockSite -> Text
-          = ReadOrigin(RowRank = SiteRank(BlockSite) & ShelfRows(LoadScene(StampScene(StampPlan))))
+          = ReadOrigin(
+              RowRank = SiteRank(BlockSite)
+              & ShelfRows(LoadContext(StampContext(StampPlan)))
+            )
         )
     )
   )
 
 StampPlan -> TraceSources
   TraceSources = "@({
-    Sheaf(
-      SheafTexts = (OwnersPiece(TraceOrigins(StampPlan))
+    Packed(
+      Pieces = (OwnersPiece(TraceOrigins(StampPlan))
          then List(
                 TraceOrigins(StampPlan)
                 & (Text -> Text
                     = "@{
-                        SourcePiece(ReadOrigin = Text & ShelfRows(LoadScene(StampScene(StampPlan))))
+                        SourcePiece(
+                          ReadOrigin = Text
+                          & ShelfRows(LoadContext(StampContext(StampPlan)))
+                        )
                       }"
                   )
               ))
@@ -339,43 +370,25 @@ StampPlan -> TraceSources
 
 StampPlan -> TracesPiece
   TracesPiece = "@({
-    Sheaf(
-      SheafTexts = List(
+    Packed(
+      Pieces = List(
         BlockSites(StampPlan)
         & (BlockSite -> Text
-            = "@{TracePiece(LoadScene(StampScene(StampPlan)) & SiteRank(BlockSite))}"
+            = "@{TracePiece(LoadContext(StampContext(StampPlan)) & SiteRank(BlockSite))}"
           )
       )
     )
   }"
 
-StampScene = CargoSlot & LoadScene & LoadedRanks & SolvedSheets
-
-StampScene -> OtherRanks
-  OtherRanks = Filtered(
-    LoadedRanks(StampScene)
-    & Contains(List = StartRanks(LoadSettings(LoadScene(StampScene))) & RowRank) = False
-  )
-
-StampScene -> OwnedRanks
-  OwnedRanks
-    = StartRanks(LoadSettings(LoadScene(StampScene)))
-        then Filtered(
-               OtherRanks(StampScene)
-               & IsKnown(RowRank & ToldRows(LoadState(LoadScene(StampScene))))
-             )
-
 TraceOrigins = List(Text)
 
 TraceOrigins -> OwnersPiece
   OwnersPiece = "@({
-    Sheaf(
-      SheafTexts = Folded(
+    Packed(
+      Pieces = Folded(
         TraceOrigins
-        & SheafTexts = List(Text)()
-        & (SheafTexts & Text -> SheafTexts
-            = SheafTexts then BareOwner(ReadOrigin = Text) then "=\n"
-          )
+        & Pieces = List(Text)()
+        & (Pieces & Text -> Pieces = Pieces then BareOwner(ReadOrigin = Text) then "=\n")
       )
     )
   }"

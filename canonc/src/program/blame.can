@@ -1,4 +1,4 @@
-BeforeText & RowRank & Sheaf & SheafTexts from score
+BeforeText & Packed & Pieces & RowRank from score
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -6,8 +6,8 @@ Blame = BlameKey & BlamePath & BlamePlace & BlameSource & BlameWords
 
 Blame -> SpotPiece
   SpotPiece = "@({
-    Sheaf(
-      SheafTexts = ("@={BlamePath(Blame)}"
+    Packed(
+      Pieces = ("@={BlamePath(Blame)}"
          then "@{BlameSource(Blame)}"
          then "@={BlamePlace(Blame)} {BlameWords(Blame)}")
     )
@@ -54,8 +54,8 @@ Blames -> SettledBlames
   )
 
 Blames -> SpotJob
-  SpotJob = Sheaf(
-    SheafTexts = ("spotted" then "@=" then List(Blames & (Blame -> Text = Text(SpotPiece(Blame)))))
+  SpotJob = Packed(
+    Pieces = ("spotted" then "@=" then List(Blames & (Blame -> Text = Text(SpotPiece(Blame)))))
   )
 
 HeadKey = Text

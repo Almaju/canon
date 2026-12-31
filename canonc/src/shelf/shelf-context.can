@@ -4,15 +4,15 @@ OwnerName from editor
 BoundFiles = ShelvedFiles
 BoundPlaces = ListedPlaces
 
-BoundPlaces & ShelfScene & ViewPlaces -> BoundFiles
+BoundPlaces & ShelfContext & ViewPlaces -> BoundFiles
   BoundFiles
     = List(
           BoundPlaces
-          & (Text -> ShelvedFile = ShelvedFile(BoundFolder(ShelfScene) & ListedPlace = Text))
+          & (Text -> ShelvedFile = ShelvedFile(BoundFolder(ShelfContext) & ListedPlace = Text))
         )
         then List(
                ViewPlaces
-               & (Text -> ShelvedFile = ShelvedFile(ListedPlace = Text & ViewFolder(ShelfScene)))
+               & (Text -> ShelvedFile = ShelvedFile(ListedPlace = Text & ViewFolder(ShelfContext)))
              )
 
 EntryFiles = ShelvedFiles
@@ -32,22 +32,25 @@ OwnFile = ShelvedFile
 OwnFiles = ShelvedFiles
 OwnPlaces = ListedPlaces
 
-OwnPlaces & ShelfScene -> OwnFiles
+OwnPlaces & ShelfContext -> OwnFiles
   OwnFiles
     = Filtered(
-          EntryFiles(ShelfScene)
+          EntryFiles(ShelfContext)
           & Contains(OwnPlaces & Text(ShelvedPlace(ShelvedFile))) = False
         )
         then List(
                Filtered(OwnPlaces & IsOwnPlace(ListedPlace = Text))
                & (Text -> ShelvedFile
-                   = OwnFile(EntryFiles(ShelfScene) & HomeFolder(ShelfScene) & ListedPlace = Text)
+                   = OwnFile(
+                       EntryFiles(ShelfContext)
+                       & HomeFolder(ShelfContext)
+                       & ListedPlace = Text
+                     )
                  )
              )
 
-Sheets -> ShelfScene
-  ShelfFacts = Sheets(Text = Sheet(Nth = 1 & Sheets))
-  ShelfScene = ShelfScene(
+Sheets -> ShelfContext
+  ShelfContext = ShelfContext(
     BoundFolder = Text(Sheet(Nth = 5 & Sheets = ShelfFacts))
     & EntryNames = Skipped(ShelfFacts & 6)
     & HomeFolder = Text(Sheet(Nth = 3 & Sheets = ShelfFacts))
@@ -56,22 +59,23 @@ Sheets -> ShelfScene
     & OwnerName = "{Sheet(Nth = 2 & Sheets = ShelfFacts)}"
     & ViewFolder = Text(Sheet(Nth = 6 & Sheets = ShelfFacts))
   )
+  ShelfFacts = Sheets(Text = Sheet(Nth = 1 & Sheets))
 
-ShelfFacts = Sheets
-ShelfScene = BoundFolder & EntryNames & HomeFolder & HomePlace & IsLoose & OwnerName & ViewFolder
+ShelfContext = BoundFolder & EntryNames & HomeFolder & HomePlace & IsLoose & OwnerName & ViewFolder
 
-ShelfScene -> EntryFiles
+ShelfContext -> EntryFiles
   EntryFiles = Folded(
-    EntryNames(ShelfScene)
+    EntryNames(ShelfContext)
     & EntryFiles = List(ShelvedFile)()
     & (EntryFiles & Text -> EntryFiles
         = EntryFiles
             then ShelvedFile(
-                   HomeFolder(ShelfScene)
-                   & ListedPlace = "{HomePlace(ShelfScene)}{Text}"
+                   HomeFolder(ShelfContext)
+                   & ListedPlace = "{HomePlace(ShelfContext)}{Text}"
                    & ShelvedText = "2.{Length(EntryFiles) + 1}"
                  )
       )
   )
 
+ShelfFacts = Sheets
 ViewPlaces = ListedPlaces

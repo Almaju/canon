@@ -1,0 +1,7 @@
+Sleeved from canonc
+
+Packed = Text
+Pieces = List(Text)
+
+Pieces -> Packed
+  Packed = Folded(Pieces & Packed = "" & (Packed & Text -> Packed = "{Packed}{Sleeved(Text)}"))

@@ -1,0 +1,235 @@
+GoalName & GoalPath & ProgramJob from program
+Jobs & NextInputs & NextStep & Turn from score
+Nth & Sheet & Sheets from canonc
+
+BuildTarget & CommandLine -> VerbFault
+  VerbFault = ""
+    when ((Length(Arguments(CommandLine)) = 0 | TargetKind(BuildTarget) != "pair")
+         & TargetKind(BuildTarget) != "library"
+         & Verb(CommandLine) = "run")
+      | (TargetKind(BuildTarget) != "pair" & Verb(CommandLine) = "publish")
+      | Verb(CommandLine) != ("publish" | "run")
+  VerbFault = "error: `{TargetLabel(BuildTarget)}` is a library: it has no entry to run. `canon build` makes it a component exporting its constructors"
+    when TargetKind(BuildTarget) = "library" & Verb(CommandLine) = "run"
+  VerbFault = "error: a fullstack package builds two components; publish is one component per reference — build and push each entry separately"
+    when TargetKind(BuildTarget) = "pair" & Verb(CommandLine) = "publish"
+  VerbFault = "error: unexpected argument `{FirstWord(CommandWords = Arguments(CommandLine))}`: a fullstack app takes no program arguments"
+    when Length(Arguments(CommandLine)) != 0
+      & TargetKind(BuildTarget) = "pair"
+      & Verb(CommandLine) = "run"
+
+BuildTargets = List(BuildTarget)
+
+BuildTargets & CommandLine & JointLabel & PickedTargets -> StartFault
+  PickedFault = PickedFault(BuildTargets & CommandLine & PickedTargets)
+  StartFault = "error: `-p {Member(CommandLine)}` is only valid with a workspace target"
+    when JointLabel = "" & Length(BuildTargets) != 0 & Member(CommandLine) != ""
+  StartFault = "error: `canon run` on workspace `{JointLabel}` is ambiguous: pick a member\nhint: try one of:{
+    RunHints(BuildTargets)
+  }"
+    when JointLabel != ""
+      & Length(BuildTargets) != 0
+      & Member(CommandLine) = ""
+      & Verb(CommandLine) = "run"
+  StartFault = "error: `{Target(CommandLine)}` is not a Canon package (no `src/` tree of `.can` files) and none of its subdirectories is one\nhint: a package is a directory with `.can` files under `src/`; pass a `.can` file directly to compile in single-file mode"
+    when Length(BuildTargets) = 0
+  StartFault = "error: no member `{Member(CommandLine)}` in workspace `{JointLabel}`"
+    when JointLabel != ""
+      & Length(BuildTargets) != 0
+      & Length(PickedTargets) = 0
+      & Member(CommandLine) != ""
+  StartFault = "error: publish one package at a time — pass its directory, or `-p <name>`"
+    when JointLabel != ""
+      & Length(BuildTargets) != 0
+      & Member(CommandLine) = ""
+      & Verb(CommandLine) = "publish"
+  StartFault = PickedFault
+    when (((JointLabel = "" | Verb(CommandLine) != ("publish" | "run")) & Member(CommandLine) = "")
+         | (JointLabel != "" & Length(PickedTargets) != 0 & Member(CommandLine) != ""))
+      & Length(BuildTargets) != 0
+
+BuildTargets & CommandLine & JointLabel & TourSlots -> StartTurn
+  PickedTargets = Filtered(
+    BuildTargets
+    & (Member(CommandLine) = "" | TargetName(BuildTarget) = Member(CommandLine))
+  )
+  StartFault = StartFault(BuildTargets & CommandLine & JointLabel & PickedTargets)
+  StartTurn = FaultTurn(TargetFault = StartFault) when StartFault != ""
+  StartTurn = TourTurn(
+    CommandLine
+    & CommandTour(
+        FailedCount = 0
+        & JointLabel = TourLabel(CommandLine & JointLabel)
+        & MemberCount = Length(PickedTargets)
+        & StepNth = 0
+        & TourSlots
+        & TourTargets = PickedTargets
+      )
+    & Answers = List(Text)()
+  )
+    when StartFault = ""
+
+BuildTargets & CommandLine & PickedTargets -> PickedFault
+  PickedFault = Folded(
+    BuildTargets
+    & PickedFault = Folded(
+        PickedTargets
+        & PickedFault = ""
+        & (BuildTarget & PickedFault -> PickedFault
+            = FirstFault(PickedFault & SecondFault = VerbFault(BuildTarget & CommandLine))
+          )
+      )
+    & (BuildTarget & PickedFault -> PickedFault
+        = FirstFault(PickedFault & SecondFault = TargetFault(BuildTarget))
+      )
+  )
+
+BuildTargets -> RunHints
+  RunHints = Folded(
+    BuildTargets
+    & RunHints = ""
+    & (BuildTarget & RunHints -> RunHints = "{RunHints}\n  canon run {TargetLabel(BuildTarget)}")
+  )
+
+CommandLine & JointLabel -> TourLabel
+  TourLabel = "" when Member(CommandLine) != ""
+  TourLabel = JointLabel when Member(CommandLine) = ""
+
+CommandLine & MarkTexts & PlaceLook -> PickedTurn
+  PickedTurn = EndingTurn(EndCode = 1 & HostJobs = List(HostJob)())
+    when Contains(List = MarkTexts & "")
+  PickedTurn = StartTurn(
+    BuildTargets = List(
+      MarkTexts
+      & (Text -> BuildTarget
+          = PackageTarget(
+              SourceMarks = Lines(Text)
+              & TargetLabel = "{Target(CommandLine)}"
+              & TargetName = "{PlaceTitle(PlaceLook)}"
+            )
+        )
+    )
+    & CommandLine
+    & JointLabel = ""
+    & TourSlots = 3
+  )
+    when Contains(List = MarkTexts & "") = False & PlaceKind(PlaceLook) = "package"
+  PickedTurn = StartTurn(
+    BuildTargets = MemberTargets(MarkTexts & PlaceFolders(PlaceLook))
+    & CommandLine
+    & JointLabel = "{Target(CommandLine)}"
+    & TourSlots = 2 + Length(MarkTexts)
+  )
+    when Contains(List = MarkTexts & "") = False & PlaceKind(PlaceLook) != "package"
+
+CommandLine & PlaceLook -> PlacedTurn
+  PlacedTurn = FaultTurn(TargetFault = "error: `{Target(CommandLine)}` is neither a file nor a directory")
+    when PlaceKind(PlaceLook) = ""
+  PlacedTurn = StartTurn(
+    BuildTargets = List(BuildTarget(FileTarget(PathName = Target(CommandLine)) & TargetKind = "folder"))
+    & CommandLine
+    & JointLabel = ""
+    & TourSlots = 2
+  )
+    when PlaceKind(PlaceLook) != ("" | "file") & Verb(CommandLine) = "test"
+  PlacedTurn = StartTurn(
+    BuildTargets = List(FileTarget(PathName = Target(CommandLine)))
+    & CommandLine
+    & JointLabel = ""
+    & TourSlots = 2
+  )
+    when PlaceKind(PlaceLook) = "file"
+  PlacedTurn = Turn(
+    Jobs = List(
+      PlaceFolders(PlaceLook)
+      & (Text -> Text
+          = ProgramJob(
+              GoalName = "worlds"
+              & GoalPath = JoinedPath(FolderPath = Text & PathName = "src")
+            )
+        )
+    )
+    & NextInputs = Folded(
+        PlaceFolders(PlaceLook)
+        & NextInputs = (Text("1") then "2")
+        & (NextInputs & Text -> NextInputs = NextInputs then "{Length(NextInputs) + 1}")
+      )
+    & NextStep = "command marked"
+  )
+    when PlaceKind(PlaceLook) != ("" | "file") & Verb(CommandLine) != "test"
+
+CommandStep = Text
+
+CommandStep & Sheets -> CommandTurn
+  CommandLine = CommandLine(CommandWords = Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  CommandTurn = AnswerTurn(CommandLine) when CommandStep = "told"
+  CommandTurn = PickedTurn(CommandLine & MarkTexts = Skipped(Sheets & 2) & PlaceLook)
+    when CommandStep = "marked"
+  CommandTurn = PlacedTurn(CommandLine & PlaceLook) when CommandStep = "looked"
+  CommandTurn = ReportTurn(ToolReport = Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    when CommandStep = "tooled"
+  CommandTurn = TaggedTurn(
+    LatestTag(FetchedPage = Text(Sheet(Nth = 3 & Sheets)))
+    & ToolchainLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+  )
+    when CommandStep = "tagged"
+  CommandTurn = ToolchainTurn(CommandLine & ToolchainLook(Sheets(Text = Sheet(Nth = 2 & Sheets))))
+    when CommandStep = "toolchain"
+  CommandTurn = TourTurn(CommandLine & CommandTour(Sheets(Text(CommandStep))) & Answers = Skipped(Sheets & 1))
+    when CommandStep != ("looked" | "marked" | "opened" | "tagged" | "told" | "toolchain" | "tooled")
+  CommandTurn = Turn(Jobs = List(Text)() & NextInputs = List(Text("1")) & NextStep = "command told")
+    when CommandStep = "opened"
+  PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+
+CommandTurn = Turn
+FirstFault = Text
+FoundTargets = BuildTargets
+MarkTexts = List(Text)
+
+MarkTexts & PlaceFolders -> MemberTargets
+  FoundTargets = Folded(
+    MarkTexts
+    & FoundTargets = List(BuildTarget)()
+    & (FoundTargets & Text -> FoundTargets
+        = FoundTargets
+            then MemberTarget(
+                   PathName = Sheet(Nth = Length(FoundTargets) + 1 & Sheets = PlaceFolders)
+                   & SourceMarks = Lines(Text)
+                 )
+      )
+  )
+  MemberTargets = Filtered(FoundTargets & TargetKind(BuildTarget) != "library")
+
+MemberTarget = BuildTarget
+MemberTargets = BuildTargets
+
+PathName & SourceMarks -> MemberTarget
+  MemberTarget = PackageTarget(SourceMarks & TargetLabel = "{PathName}" & TargetName = "{PathEnd(PathName)}")
+
+PickedFault = Text
+
+PickedFault & SecondFault -> FirstFault
+  FirstFault = PickedFault when PickedFault != ""
+  FirstFault = SecondFault when PickedFault = ""
+
+PickedTargets = BuildTargets
+PickedTurn = Turn
+PlaceFolders = List(Text)
+PlaceKind = Text
+PlaceLook = PlaceFolders & PlaceKind & PlaceTitle
+PlaceTitle = Text
+PlacedTurn = Turn
+RunHints = Text
+SecondFault = Text
+
+Sheets -> PlaceLook
+  PlaceLook = PlaceLook(
+    PlaceFolders = Skipped(Sheets & 2)
+    & PlaceKind = Text(Sheet(Nth = 1 & Sheets))
+    & PlaceTitle = Text(Sheet(Nth = 2 & Sheets))
+  )
+
+StartFault = Text
+StartTurn = Turn
+TourLabel = Text
+VerbFault = Text
