@@ -1,0 +1,86 @@
+Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & Plain & Returned & Step & Steps from canonc
+
+FlatTypes & Layout & Name & Nth & Offset -> StoredParameters
+  ParameterArms = Folded(
+    Slots(Layout)
+    & ParameterArms = List(Arm)()
+    & (ParameterArms & Slot -> ParameterArms
+        = ParameterArms
+            then Arm(
+                   Body = (StoredParameters(Offset & FlatTypes & Name & Nth = Nth + 1 & Slot)
+                      then UnitExpr())
+                   & Patterns = List(TagPattern(Nth = Length(ParameterArms) + 1 & Slots(Layout)))
+                   & Returned = Plain("Unit")
+                 )
+      )
+  )
+  StoredParameters
+    = Stored(
+          Expr = ParameterValue(FlatTypes & ValueType = "7e" & Name & Nth)
+          & Offset
+          & Kind = TagKind(Slots(Layout))
+        )
+        then Expr(
+               Expr = ParameterValue(FlatTypes & ValueType = "7e" & Name & Nth)
+               & Steps = List(Step(Match = ParameterArms))
+             )
+    when Kind(Layout) = "choice"
+  StoredParameters
+    = Stored(
+          Expr = ParameterValue(FlatTypes & ValueType = "7f" & Name & Nth)
+          & Offset
+          & Kind = "string"
+        )
+        then Stored(
+               Expr = ParameterValue(FlatTypes & Nth = Nth + 1 & Name & ValueType = "7f")
+               & Kind = "string"
+               & Offset = Offset + 4
+             )
+    when Kind(Layout) = ("list" | "string")
+  StoredParameters = List(
+    Stored(
+      Kind(Layout)
+      & Offset
+      & Expr = ParameterValue(FlatTypes & ValueType = ValueType(Kind(Layout)) & Name & Nth)
+    )
+  )
+    when Kind(Layout) != ("choice" | "list" | "record" | "string")
+  StoredParameters = StoredParameters(Offset & FlatTypes & Name & Nth & Slots(Layout))
+    when Kind(Layout) = "record"
+
+FlatTypes & Name & Nth & Offset & Slot -> StoredParameters
+  StoredParameters = Folded(
+    Layouts(Slot)
+    & StoredParameters = List(Expr)()
+    & (Layout & StoredParameters -> StoredParameters
+        = StoredParameters
+            then StoredParameters(Offset = Offset + Offset(Slot) & FlatTypes & Name & Nth & Layout)
+      )
+  )
+
+FlatTypes & Name & Nth & Offset & Slots -> StoredParameters
+  StoredParameters = Folded(
+    Taken(Slots & 1)
+    & StoredParameters = List(Expr)()
+    & (Slot & StoredParameters -> StoredParameters
+        = StoredParameters(Offset & FlatTypes & Name & Nth & Slot)
+            then StoredParameters(
+                   Offset
+                   & FlatTypes
+                   & Name
+                   & Nth = Nth + FlatCount(FlatTypes = FlatTypes(Layouts(Slot)))
+                   & Slots = Skipped(Slots & 1)
+                 )
+      )
+  )
+
+FlatTypes & Name & Nth & ValueType -> ParameterValue
+  ParameterValue = Converted(
+    Expr = Reference(Named = "{Name}/{Nth}")
+    & FlatTypes = FlatType(FlatTypes & Nth)
+    & ValueType
+  )
+
+ParameterArms = Arms
+ParameterValue = Expr
+StoredParameters = Body

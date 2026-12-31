@@ -3,7 +3,7 @@ Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & 
 Arguments from canonc
 EasedPassage & IsFree & Nested & State from decision
 IsPlaced & Service & Versed from addresses
-Tabled & Told from tables
+Lowered & LoweredNode from tables
 
 Afar = Scope
 Announced = Statements
@@ -56,7 +56,9 @@ Declared & Rostrum -> Declaimed
 
 Declared & Rostrum -> Footnotes
   Footnotes = List(
-    Avowals(Node = Told(Glossary(Rostrum) & Node & Scope(State(IsFree = True & IsLoose = True))))
+    Avowals(
+      Node = LoweredNode(Glossary(Rostrum) & Node & Scope(State(IsFree = True & IsLoose = True)))
+    )
     & (Avowal -> Statement
         = Statement(
             Equation(
@@ -161,8 +163,8 @@ Item & Rostrum -> Uttering
   Afar = Scope(State(IsFree = True & IsLoose = True)) when Item = Example
   Attested = Attested(
     Example = Example(
-      Left = Told(Glossary(Rostrum) & Node = Left(Example) & Scope = Afar)
-      & Right = Told(Glossary(Rostrum) & Node = Right(Example) & Scope = Afar)
+      Left = LoweredNode(Glossary(Rostrum) & Node = Left(Example) & Scope = Afar)
+      & Right = LoweredNode(Glossary(Rostrum) & Node = Right(Example) & Scope = Afar)
     )
     & Glossary(Rostrum)
   )
@@ -170,7 +172,7 @@ Item & Rostrum -> Uttering
   Mandate = Quest(Passage = Ruling) when Item = Passage
   Ruling = EasedPassage(
     Glossary(Rostrum)
-    & Passage = Tabled(Glossary(Rostrum) & Passage & Scope(State(Passage)))
+    & Passage = Lowered(Glossary(Rostrum) & Passage & Scope(State(Passage)))
   )
     when Item = Passage
   Uttering = Uttering(

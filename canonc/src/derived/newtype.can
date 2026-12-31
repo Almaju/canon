@@ -20,7 +20,6 @@ Items -> Newtypes
       )
   )
 
-Namesakes = Newtypes
 Newtype = Typedef
 Newtypes = List(Typedef)
 
@@ -34,5 +33,7 @@ Newtypes & Title -> IsWrapper
   IsWrapper = False when Newtype(Newtypes & Title) = Nothing
 
 Newtypes & Title -> Newtype | Nothing
-  Namesakes = Filtered(Newtypes & Stem(Named(Type(Typedef))) = Title)
-  Newtype = At(Namesakes & Length(Namesakes))
+  Newtype = At(SameName & Length(SameName))
+  SameName = Filtered(Newtypes & Stem(Named(Type(Typedef))) = Title)
+
+SameName = Newtypes

@@ -1,0 +1,134 @@
+Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Inner & Inputs & Law & Laws & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Rebuilt & Right & Sequence & Swap & Together & Whole & Word & World from written
+Binding & Bindings & Chain & Foremost & Glossary & Head & Inferred & IsListed & Kind & Kinds & Known & Member & Owner & Pass & Passes & Quizzed & Scope & Title from kinds
+
+Argument = Node
+
+Asked & Glossary & Kinds & Scope -> FoundRow
+  FoundRow = Asked
+    when TableOwner(Bindings(Scope) & Glossary & Kinds & Row = Text(Word(Asked))) = Nothing
+  FoundRow = Asked(Nodes = (Argument(Asked) then Word(Owner(TableOwner))) & Word = "Found0{Title(TableOwner)}")
+    when TableOwner(Bindings(Scope) & Glossary & Kinds & Row = Text(Word(Asked))) = TableOwner
+
+Asked & Glossary & Scope -> Selected
+  Kind = Inferred(Glossary & Node = Argument(Asked) & Scope)
+  Selected = Asked when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
+  Selected = Asked when Length(Nodes(Asked)) != 1
+  Selected = Asked(Nodes = (Node then Node(CaseTest)) & Word = "Filtered")
+    when CaseTest(Glossary & Kind & Title = Title(Word(Asked))) = CaseTest
+      & First(Nodes(Asked)) = Node
+      & Length(Nodes(Asked)) = 1
+  Selected = FoundRow(Asked & Glossary & Kinds = Chain(Glossary & Kind) & Scope)
+    when CaseTest(Glossary & Kind & Title = Title(Word(Asked))) = Nothing
+      & First(Nodes(Asked)) = Node
+      & Length(Nodes(Asked)) = 1
+
+Asked -> Argument
+  Argument = Node when First(Nodes(Asked)) = Node
+  Argument = Word("Nothing") when First(Nodes(Asked)) = Nothing
+
+Bindings & Glossary & Kinds & Row -> TableOwner | Nothing
+  TableOwner = TableOwner(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
+    when First(Bindings) = Binding
+      & IsRowOf(Kinds & Table & Row) = False
+      & Table(Glossary & Title = Title(Head(Kind(Binding)))) = Table
+  TableOwner = TableOwner(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
+    when First(Bindings) = Binding & Table(Glossary & Title = Title(Head(Kind(Binding)))) = Nothing
+  TableOwner = TableOwner(Owner = Title(Binding) & Title(Table))
+    when First(Bindings) = Binding
+      & IsRowOf(Kinds & Table & Row)
+      & Table(Glossary & Title = Title(Head(Kind(Binding)))) = Table
+
+CaseTest = Node
+CaseTests = Passes
+
+Change & Glossary & Scope -> Updated
+  Kinds = Chain(Glossary & Kind = Inferred(Glossary & Node = Left(Change) & Scope))
+  Updated = Asked(
+    Nodes = (Asked(Nodes = List(Right(Change)) & Word = Word(Key(Table)))
+       then Right(Change)
+       then Left(Change))
+    & Word = "Put0{Title(Table)}"
+  )
+    when Operator(Change) = "with" & Table(Glossary & Kinds) = Table
+  Updated = Asked(
+    Nodes = (Asked(Nodes = List(Right(Change)) & Word = Word(Key(Table))) then Left(Change))
+    & Word = "Cut0{Title(Table)}"
+  )
+    when Operator(Change) != "with" & Table(Glossary & Kinds) = Table
+  Updated = Change when Table(Glossary & Kinds) = Nothing
+
+FoundRow = Node
+
+Glossary & Kind & Passage -> IsOne
+  IsOne = Contains(
+    Chain(Glossary & Kind = Member(Glossary & Kind))
+    & Contained = Kind(Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
+  )
+
+Glossary & Kind & Title -> CaseTest | Nothing
+  CaseTest = CaseTest(Passage(Pass) & Title)
+    when First(CaseTests) = Pass
+      & IsListed(Glossary & Kind)
+      & IsOne(Glossary & Kind & Passage(Pass))
+      & Length(CaseTests) = 1
+  CaseTests = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
+  Nothing
+    when First(CaseTests) = Pass
+      & IsListed(Glossary & Kind)
+      & IsOne(Glossary & Kind & Passage(Pass)) = False
+      & Length(CaseTests) = 1
+  Nothing when IsListed(Glossary & Kind) = False | Length(CaseTests) != 1
+
+Glossary & Node & Scope -> LoweredNode
+  LoweredNode = Restated(
+    Glossary
+    & Node = Rebuilt(
+        Node = Posed(Glossary & Node & Scope)
+        & Swaps = Swaps(Glossary & Nodes = Inner(Node = Posed(Glossary & Node & Scope)) & Scope)
+      )
+    & Scope
+  )
+
+Glossary & Node & Scope -> Posed
+  Posed = Node when Node != Asked
+  Posed = Quizzed(Asked & Glossary & Scope) when Node = Asked
+
+Glossary & Node & Scope -> Restated
+  Restated = Node when Node != (Asked | Change | Passage)
+  Restated = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = Stated(Glossary & Law))))
+    when Node = Passage
+  Restated = Selected(Asked & Glossary & Scope) when Node = Asked
+  Restated = Updated(Change & Glossary & Scope) when Node = Change
+
+Glossary & Nodes & Scope -> Swaps
+  Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = LoweredNode(Glossary & Node & Scope))))
+
+IsOne = Bool
+IsRowOf = Bool
+
+Kinds & Row & Table -> IsRowOf
+  IsRowOf = (Length(Filtered(Kinds & Head(Kind) = Key(Table))) != 0 & Row(Table) = Row)
+
+LoweredNode = Node
+
+Passage & Title -> CaseTest
+  CaseTest = Passage(
+    Answers = List(Word("Bool"))
+    & Bounds = List()
+    & Inputs = Inputs(Passage)
+    & Laws = List(
+        Law(
+          Acts = False
+          & Condition = Nothing
+          & Fact = Word("Bool")
+          & Meaning = Asked(Nodes = Inputs(Passage) & Word = "Is0{Title}")
+        )
+      )
+    & World = List()
+  )
+
+Posed = Node
+Restated = Node
+Selected = Node
+TableOwner = Owner & Title
+Updated = Node

@@ -9,7 +9,7 @@ use wit_parser::{Handle, Resolve, Type, TypeDefKind, TypeId, TypeOwner};
 
 mod common;
 
-const MAIN: &str = r#"Arm & Arms & Held & Library & Lore & Shape from interfaces
+const MAIN: &str = r#"Arm & Arms & Held & Library & Shape & Shapes from interfaces
 
 Arms -> Strung
   Strung = "" when First(Arms) = Nothing
@@ -22,13 +22,6 @@ Held -> Told
   Told = "_" when Held = Nothing
   Told = "{Family(Shape)}({Strung(Arms(Shape))})" when Held = Shape
 
-Lore -> Dumped
-  Dumped = Folded(
-    Keys(Map = Lore)
-    & Dumped = ""
-    & (Dumped & Text -> Dumped = "{Dumped}{Text} = {Told(Held = Value(Key = Text & Map = Lore))}\n")
-  )
-
 Paths = List(Text)
 
 Paths -> Texts | IoError ! Disk
@@ -39,7 +32,16 @@ Paths -> Texts | IoError ! Disk
 Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output
     = old Output
-        then Dumped(Lore = Library(Lore = Map(Text & Shape)() & Texts = Texts(Paths = Args())))
+        then Dumped(Shapes = Library(Shapes = Map(Text & Shape)() & Texts = Texts(Paths = Args())))
+
+Shapes -> Dumped
+  Dumped = Folded(
+    Keys(Map = Shapes)
+    & Dumped = ""
+    & (Dumped & Text -> Dumped
+        = "{Dumped}{Text} = {Told(Held = Value(Key = Text & Map = Shapes))}\n"
+      )
+  )
 
 Strung = Text
 Texts = List(Text)

@@ -1,7 +1,7 @@
 Arrow & Item & Nth & Sheet & Sheets & Signature & Type & Typedef & Variants from canonc
 Berth & Homestead & IsMetering from loaded
 Linked & Made & Mark & Spelling & Texts & Title from checked
-RespelledItem & Spellbook from derived
+RenamedItem & Renames from derived
 
 Arrow & ItemMark -> EntryMark
   EntryMark = "e" when IsEntering(Arrow) & ItemMark = "o"
@@ -20,26 +20,26 @@ Arrow -> IsEntering
          | Spelling(Type(Arrow)) = ("Run" | "Unit"))
 
 Berth & BookTable & Homestead -> SharedBooks
-  Imported = Spellbook(BookTable & Text = Berth)
+  Imported = Renames(BookTable & Text = Berth)
   SharedBooks = Inserted(
     Key = Berth
     & Map = BookTable
     & Value = Folded(
         Keys(Imported)
-        & Spellbook = Spellbook(BookTable & Text = "*{Homestead}")
-        & (Spellbook & Text -> Spellbook
-            Spellbook = Inserted(Key = Text & Map = Spellbook & Value)
+        & Renames = Renames(BookTable & Text = "*{Homestead}")
+        & (Renames & Text -> Renames
+            Renames = Inserted(Key = Text & Map = Renames & Value)
               when Value(Key = Text & Map = Imported) = Value
-            Spellbook = Spellbook when Value(Key = Text & Map = Imported) = Nothing
+            Renames = Renames when Value(Key = Text & Map = Imported) = Nothing
           )
       )
   )
 
-BookTable = Map(Text & Spellbook)
+BookTable = Map(Text & Renames)
 
-BookTable & Text -> Spellbook
-  Spellbook = Map(Text & Text)() when Value(Key = Text & Map = BookTable) = Nothing
-  Spellbook = Value when Value(Key = Text & Map = BookTable) = Value
+BookTable & Text -> Renames
+  Renames = Map(Text & Text)() when Value(Key = Text & Map = BookTable) = Nothing
+  Renames = Value when Value(Key = Text & Map = BookTable) = Value
 
 CarriedOnce = KeptPassages & Registrants
 EntryMark = Text
@@ -97,7 +97,7 @@ MooredBlocks & Sheets -> Registrants
         Registrant = Registrant when Int(SchemaPlace(Registrant)) = MalformedInt
         Registrant = SpelledRegistrant(
           Registrant
-          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = ItemBerths))
+          & Renames(BookTable & Text = Sheet(Nth = Int & Sheets = ItemBerths))
         )
           when Int(SchemaPlace(Registrant)) = Int
       )
@@ -107,9 +107,9 @@ NumberedItems = List(Registrant)
 PassageKey = Text
 RefusalTable = Map(Text & Bool)
 
-Registrant & Spellbook -> SpelledRegistrant
-  SpelledItem = Item(Registrant) when Length(Keys(Spellbook)) = 0
-  SpelledItem = RespelledItem(Item(Registrant) & Spellbook) when Length(Keys(Spellbook)) != 0
+Registrant & Renames -> SpelledRegistrant
+  SpelledItem = Item(Registrant) when Length(Keys(Renames)) = 0
+  SpelledItem = RenamedItem(Item(Registrant) & Renames) when Length(Keys(Renames)) != 0
   SpelledRegistrant = Registrant(Registrant & Item = SpelledItem & ItemMark = EntryMark(Arrow & ItemMark(Registrant)))
     when SpelledItem = Arrow
   SpelledRegistrant = Registrant(Registrant & Item = SpelledItem)
@@ -174,14 +174,14 @@ SharedBooks = BookTable
 Sheets -> BookTable
   BookTable = Folded(
     Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets)) & Text != "")
-    & BookTable = Map(Text & Spellbook)()
+    & BookTable = Map(Text & Renames)()
     & (BookTable & Text -> BookTable
         = Inserted(
             Key = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
             & Map = BookTable
             & Value = Inserted(
                 Key = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
-                & Map = Spellbook(
+                & Map = Renames(
                     BookTable
                     & Text = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
                   )

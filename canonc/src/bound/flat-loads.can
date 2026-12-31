@@ -1,0 +1,96 @@
+Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & Plain & Returned & Step & Steps from canonc
+
+CaseTypes & Layout & Nth & Offset -> FlatLoads
+  FlatLoads
+    = Expr(
+          Expr = LoadedTag(Offset & Layout)
+          & Steps = List(Step(Match = LoadArms(Offset & CaseTypes & Nth & Layout)))
+        )
+        then FlatLoads(Offset & CaseTypes & Nth = Nth + 1 & Layout)
+    when Nth <= FlatCount(FlatTypes = CaseTypes)
+  FlatLoads = List(Expr)() when Nth > FlatCount(FlatTypes = CaseTypes)
+
+CaseTypes & Layout & Nth & Offset -> LoadArms
+  LoadArms = Folded(
+    Slots(Layout)
+    & LoadArms = List(Arm)()
+    & (LoadArms & Slot -> LoadArms
+        = LoadArms
+            then Arm(
+                   Body = List(
+                     Folded(
+                       Taken(Skipped(FlatLoads(Offset & Slot) & Nth - 1) & 1)
+                       & ZeroValue(ValueType)
+                       & (Expr & ZeroValue -> ZeroValue
+                           = Converted(
+                               Expr
+                               & FlatTypes = FlatType(FlatTypes(Layouts(Slot)) & Nth)
+                               & ValueType
+                             )
+                         )
+                     )
+                   )
+                   & Patterns = List(TagPattern(Nth = Length(LoadArms) + 1 & Slots(Layout)))
+                   & Returned = Plain(Text = Holder(ValueType))
+                 )
+      )
+  )
+  ValueType = FlatType(FlatTypes = CaseTypes & Nth)
+
+FlatLoads = List(Expr)
+
+Layout & Offset -> FlatLoads
+  FlatLoads
+    = WasmCall(Expr = LoadedTag(Offset & Layout) & HexCode = "a7" & Named = "Bool")
+        then FlatLoads(Offset & CaseTypes(Slots(Layout)) & Nth = 1 & Layout)
+    when Kind(Layout) = "choice"
+  FlatLoads
+    = WasmCall(Expr = Pointer() & HexCode = "a72802{OffsetCode(Offset)}" & Named = "Bool")
+        then WasmCall(
+               Expr = Pointer()
+               & HexCode = "a72802{OffsetCode(Offset + 4)}"
+               & Named = "Bool"
+             )
+    when Kind(Layout) = ("list" | "string")
+  FlatLoads = Folded(
+    Slots(Layout)
+    & FlatLoads = List(Expr)()
+    & (FlatLoads & Slot -> FlatLoads = FlatLoads then FlatLoads(Offset & Slot))
+  )
+    when Kind(Layout) = "record"
+  FlatLoads = List(
+    WasmCall(
+      Expr = Pointer()
+      & HexCode = "a7{LoadCode(Kind(Layout))}{OffsetCode(Offset)}"
+      & Named = Holder(ValueType(Kind(Layout)))
+    )
+  )
+    when Kind(Layout) != ("choice" | "list" | "record" | "string")
+
+Layout & Offset -> LoadedTag
+  LoadedTag = WasmCall(
+    Expr = Pointer()
+    & HexCode = "a7{LoadCode(Kind = TagKind(Slots(Layout)))}{OffsetCode(Offset)}"
+    & Named = "Int"
+  )
+
+LoadArms = Arms
+LoadedTag = Expr
+
+Offset & Slot -> FlatLoads
+  FlatLoads = Folded(
+    Layouts(Slot)
+    & FlatLoads = List(Expr)()
+    & (FlatLoads & Layout -> FlatLoads
+        = FlatLoads then FlatLoads(Offset = Offset + Offset(Slot) & Layout)
+      )
+  )
+
+ValueType -> ZeroValue
+  ZeroValue = WasmCall(Expr = UnitExpr() & HexCode = "4100" & Named = "Bool") when ValueType = "7f"
+  ZeroValue = WasmCall(Expr = UnitExpr() & HexCode = "4200" & Named = "Int")
+    when ValueType != ("7c" | "7f")
+  ZeroValue = WasmCall(Expr = UnitExpr() & HexCode = "440000000000000000" & Named = "Float")
+    when ValueType = "7c"
+
+ZeroValue = Expr

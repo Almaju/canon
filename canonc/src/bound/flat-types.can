@@ -1,0 +1,78 @@
+Expr & Named & Nth from canonc
+
+CaseTypes = FlatTypes
+ConversionCode = HexCode
+Converted = Expr
+
+Expr & FlatTypes & ValueType -> Converted
+  Converted = WasmCall(
+    Expr
+    & HexCode = ConversionCode(Text = "{FlatTypes}{ValueType}")
+    & Named = Holder(ValueType)
+  )
+
+FlatCount = Int
+FlatType = ValueType
+FlatTypes = ValueTypes
+
+FlatTypes & Nth -> FlatType
+  FlatType = Substring(FlatTypes & From = Nth * 2 - 1 & To = Nth * 2)
+
+FlatTypes & OtherTypes -> JoinedType
+  JoinedType = "7e"
+    when Substring(FlatTypes & From = 1 & To = 2) != Substring(OtherTypes & From = 1 & To = 2)
+  JoinedType = Substring(OtherTypes & From = 1 & To = 2)
+    when Substring(FlatTypes & From = 1 & To = 2) = Substring(OtherTypes & From = 1 & To = 2)
+
+FlatTypes & OtherTypes -> JoinedTypes
+  JoinedTypes = "{JoinedType(FlatTypes & OtherTypes)}{
+    JoinedTypes(
+      FlatTypes = Substring(FlatTypes & From = 3 & To = Length(FlatTypes))
+      & OtherTypes = Substring(OtherTypes & From = 3 & To = Length(OtherTypes))
+    )
+  }"
+    when Length(FlatTypes) != 0 & Length(OtherTypes) != 0
+  JoinedTypes = FlatTypes when Length(OtherTypes) = 0
+  JoinedTypes = OtherTypes when Length(FlatTypes) = 0 & Length(OtherTypes) != 0
+
+FlatTypes -> FlatCount
+  FlatCount = Quotient(Length(FlatTypes) & 2)
+
+Holder = Text
+JoinedType = ValueType
+JoinedTypes = FlatTypes
+
+Layout -> FlatTypes
+  FlatTypes = "7f{CaseTypes(Slots(Layout))}" when Kind(Layout) = "choice"
+  FlatTypes = FlatTypes(Layouts = SlotLayouts(Slots(Layout))) when Kind(Layout) = "record"
+  FlatTypes = ValueType(Kind(Layout)) when Kind(Layout) != ("choice" | "record")
+
+Layouts -> FlatTypes
+  FlatTypes = Folded(
+    Layouts
+    & FlatTypes = ""
+    & (FlatTypes & Layout -> FlatTypes = "{FlatTypes}{FlatTypes(Layout)}")
+  )
+
+OtherTypes = Text
+
+Slots -> CaseTypes
+  CaseTypes = Folded(
+    Slots
+    & CaseTypes = ""
+    & (CaseTypes & Slot -> CaseTypes
+        = JoinedTypes(FlatTypes = CaseTypes & OtherTypes = FlatTypes(Layouts(Slot)))
+      )
+  )
+
+Text -> ConversionCode
+  ConversionCode = "" when Text != ("7c7e" | "7e7c" | "7e7f" | "7f7e")
+  ConversionCode = "a7" when Text = "7e7f"
+  ConversionCode = "ad" when Text = "7f7e"
+  ConversionCode = "bd" when Text = "7c7e"
+  ConversionCode = "bf" when Text = "7e7c"
+
+ValueType -> Holder
+  Holder = "Bool" when ValueType = "7f"
+  Holder = "Float" when ValueType = "7c"
+  Holder = "Int" when ValueType != ("7c" | "7f")

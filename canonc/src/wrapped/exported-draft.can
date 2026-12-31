@@ -65,7 +65,7 @@ ExportHome & MainIndex & WorldView & WrappedDraft -> ExportedDraft
         & (Text & TypeSheet -> TypeSheet
             = SeatedSheet(
                 SeatKey = Text
-                & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+                & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Shapes(WorldView) & SceneHome = "")
                 & TypeSheet
               )
           )
@@ -114,8 +114,8 @@ ExportPort & MainIndex & WorldView & WrappedDraft -> LiftedPort
 
 ExportPort & TypeSheet & WorldView -> PortSheet
   PortSheet = FuncSheet(
-    SeatShape(Lore(WorldView) & SeatKey = Text(ExportKey(ExportPort)))
-    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    SeatShape(Shapes(WorldView) & SeatKey = Text(ExportKey(ExportPort)))
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Shapes(WorldView) & SceneHome = "")
     & TypeSheet
   )
 

@@ -2,76 +2,60 @@ Arm & Arms & Arrow & Body & Expr & Hole & Inputs & Item & Items & Parameters & P
 Cored & Mould & Parted & Plain & Poured & Told & Worded from core
 Title from kinds
 
-Alternative = Title
+CanDisplay = Bool
+CanShowCase = Bool
+CanShowField = Bool
+CaseContent = Pieces
+CaseName = Title
 
-Alternative & Census & Title -> Shown
-  Shown = Hollow(Expr = Worded(Alternative))
-    when IsRefusal(Alternative & Title) & Rendering(Census & Title = Alternative) = ("bare" | "quoted")
-  Shown = Varied(Census & Title = Alternative)
-    when IsRefusal(Alternative & Title) = False
-      | Rendering(Census & Title = Alternative) != ("bare" | "quoted")
+CaseName & Declarations & Title -> ShownCase
+  ShownCase = CaseContent(Declarations & Title = CaseName)
+    when DisplayKind(Declarations & Title = CaseName) != ("bare" | "quoted")
+      | IsNumberedCase(CaseName & Title) = False
+  ShownCase = HolePieces(Expr = Worded(CaseName))
+    when DisplayKind(Declarations & Title = CaseName) = ("bare" | "quoted")
+      & IsNumberedCase(CaseName & Title)
 
-Alternative & Title -> IsRefusal
-  IsRefusal = False
-    when Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
+CaseName & Title -> IsNumberedCase
+  IsNumberedCase = False
+    when Int(Text = Substring(CaseName & From = Length(Title) + 1 & To = Length(CaseName)))
         = MalformedInt
-      & Substring(Alternative & From = 1 & To = Length(Title)) = Title
-  IsRefusal = False when Substring(Alternative & From = 1 & To = Length(Title)) != Title
-  IsRefusal = True
-    when Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative))) = Int
-      & Substring(Alternative & From = 1 & To = Length(Title)) = Title
+      & Substring(CaseName & From = 1 & To = Length(Title)) = Title
+  IsNumberedCase = False when Substring(CaseName & From = 1 & To = Length(Title)) != Title
+  IsNumberedCase = True
+    when Int(Text = Substring(CaseName & From = Length(Title) + 1 & To = Length(CaseName))) = Int
+      & Substring(CaseName & From = 1 & To = Length(Title)) = Title
 
-Assembled = Pieces
-Between = Pieces
+Declarations & Expr & Title -> LabelledValue
+  Label = Piece(Words = "{SourceName(Title)} = ")
+  LabelledValue = Label then HolePieces(Expr)
+    when DisplayKind(Declarations & Title) = "bare" & Title != ("Float" | "Int" | "String")
+  LabelledValue = Label then QuotedPieces(Expr)
+    when DisplayKind(Declarations & Title) = "quoted" & Title != ("Float" | "Int" | "String")
+  LabelledValue = ShownValue(Declarations & Expr & Title)
+    when DisplayKind(Declarations & Title) != ("bare" | "quoted") | Title = ("Float" | "Int" | "String")
 
-Census & Displayed & Links & Pending -> Links
-  Links = Links when First(Pending) = Nothing
-  Links = Links(
-    Census
-    & Displayed
-    & Links = (Links then Link(Title & Titles = Wanted))
-    & Pending = (Skipped(Pending & 1) then Wanted)
-  )
-    when Contains(Contained = Title & Displayed) = False
-      & Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = False
-      & First(Pending) = Title
-      & IsDisplayed(Census & Title)
-  Links = Links(Census & Displayed & Links & Pending = Skipped(Pending & 1))
-    when (Contains(Contained = Title & Displayed)
-         | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link))))
-         | IsDisplayed(Census & Title) = False)
-      & First(Pending) = Title
-  Wanted = List() when First(Pending) = Nothing
-  Wanted = Wanted(Census & Title) when First(Pending) = Title
+Declarations & Expr & Title -> ShownValue
+  ShownValue = HolePieces(Expr)
+    when DisplayKind(Declarations & Title) = "bare" & Title = ("Float" | "Int")
+  ShownValue = HolePieces(Expr) when DisplayKind(Declarations & Title) != ("bare" | "quoted")
+  ShownValue = InParentheses(Pieces = HolePieces(Expr) & Title)
+    when DisplayKind(Declarations & Title) = "bare" & Title != ("Float" | "Int")
+  ShownValue = InParentheses(Pieces = QuotedPieces(Expr) & Title)
+    when DisplayKind(Declarations & Title) = "quoted" & Title != "String"
+  ShownValue = QuotedPieces(Expr)
+    when DisplayKind(Declarations & Title) = "quoted" & Title = "String"
 
-Census & Expr & Title -> Exhibited
-  Exhibited = Hollow(Expr) when Rendering(Census & Title) != ("bare" | "quoted")
-  Exhibited = Hollow(Expr) when Rendering(Census & Title) = "bare" & Title = ("Float" | "Int")
-  Exhibited = Quoting(Expr) when Rendering(Census & Title) = "quoted" & Title = "String"
-  Exhibited = Uttering(Pieces = Hollow(Expr) & Title)
-    when Rendering(Census & Title) = "bare" & Title != ("Float" | "Int")
-  Exhibited = Uttering(Pieces = Quoting(Expr) & Title)
-    when Rendering(Census & Title) = "quoted" & Title != "String"
-
-Census & Expr & Title -> Labelled
-  Label = Piece(Words = "{Source(Title)} = ")
-  Labelled = Exhibited(Census & Expr & Title)
-    when Rendering(Census & Title) != ("bare" | "quoted") | Title = ("Float" | "Int" | "String")
-  Labelled = Label then Hollow(Expr)
-    when Rendering(Census & Title) = "bare" & Title != ("Float" | "Int" | "String")
-  Labelled = Label then Quoting(Expr)
-    when Rendering(Census & Title) = "quoted" & Title != ("Float" | "Int" | "String")
-
-Census & Fields & Title -> Assembled
-  Assembled = Uttering(
+Declarations & Fields & Title -> ShownFields
+  ShownFields = InParentheses(
     Pieces = Folded(
       Fields
-      & Phrasing = List(Piece)()
-      & (Phrasing & Type -> Phrasing
-          = Phrasing
-              then Between(Phrasing)
-              then Labelled(
-                     Census
+      & FieldPieces = List(Piece)()
+      & (FieldPieces & Type -> FieldPieces
+          = FieldPieces
+              then Joiner(FieldPieces)
+              then LabelledValue(
+                     Declarations
                      & Expr = Parted(Expr = Worded(Title) & Title = Named(Type))
                      & Title = Named(Type)
                    )
@@ -80,30 +64,68 @@ Census & Fields & Title -> Assembled
     & Title
   )
 
-Census & Fields -> Whole
-  Whole = List(
-    Filtered(Fields & Rendering(Census & Title = Named(Type)) = "whole")
+Declarations & Fields -> NestedTypes
+  NestedTypes = List(
+    Filtered(Fields & DisplayKind(Declarations & Title = Named(Type)) = "whole")
     & (Type -> Title = Named(Type))
   )
 
-Census & Title -> Display
+Declarations & Known & Links & Pending -> Links
+  Links = Links when First(Pending) = Nothing
+  Links = Links(
+    Declarations
+    & Known
+    & Links = (Links then Link(Title & Titles = NeededTypes))
+    & Pending = (Skipped(Pending & 1) then NeededTypes)
+  )
+    when CanDisplay(Declarations & Title)
+      & Contains(Contained = Title & Known) = False
+      & Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = False
+      & First(Pending) = Title
+  Links = Links(Declarations & Known & Links & Pending = Skipped(Pending & 1))
+    when (CanDisplay(Declarations & Title) = False
+         | Contains(Contained = Title & Known)
+         | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))))
+      & First(Pending) = Title
+  NeededTypes = List() when First(Pending) = Nothing
+  NeededTypes = NeededTypes(Declarations & Title) when First(Pending) = Title
+
+Declarations & Title -> CanDisplay
+  CanDisplay = (Length(Filtered(Cases & CanShowCase(Declarations & Type) = False)) = 0)
+    when Definition(Declarations & Title) = Cases
+  CanDisplay = (Length(Filtered(Fields & CanShowField(Declarations & Type) = False)) = 0)
+    when Definition(Declarations & Title) = Fields
+  CanDisplay = False when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
+
+Declarations & Title -> CaseContent
+  CaseContent = List(Piece(Words = SourceName(Title))) when IsBare(Declarations & Title)
+  CaseContent = ShownFields(Declarations & Fields & Title)
+    when Definition(Declarations & Title) = Fields & IsBare(Declarations & Title) = False
+  CaseContent = ShownValue(Declarations & Expr = Worded(Title) & Title)
+    when Definition(Declarations & Title) = (Alias | Cases | Nothing | Opaque)
+      & IsBare(Declarations & Title) = False
+
+Declarations & Title -> Display
   Display = Arrow(
-    Body = List(Displaying(Census & Title))
+    Body = List(DisplayBody(Declarations & Title))
     & Inputs = List(Plain(Title & Types = List()))
     & Parameters = List()
     & Type = Plain(Title = "String" & Types = List())
   )
 
-Census & Title -> Displaying
-  Displaying = Poured(Mould = "Text" & Pieces = Assembled(Census & Fields & Title))
-    when Makeup(Census & Title) = Fields
-  Displaying = Told(
+Declarations & Title -> DisplayBody
+  DisplayBody = Poured(Mould = "Text" & Pieces = ShownFields(Declarations & Fields & Title))
+    when Definition(Declarations & Title) = Fields
+  DisplayBody = Told(
     Arms = List(
       Cases
       & (Type -> Arm
           = Arm(
               Body = List(
-                Poured(Mould = "Text" & Pieces = Shown(Alternative = Named(Type) & Census & Title))
+                Poured(
+                  Mould = "Text"
+                  & Pieces = ShownCase(CaseName = Named(Type) & Declarations & Title)
+                )
               )
               & Patterns = List(Pattern(Variant = Type))
               & Returned = Nothing
@@ -112,164 +134,148 @@ Census & Title -> Displaying
     )
     & Expr = Worded(Title)
   )
-    when Makeup(Census & Title) = Cases
-  Displaying = Worded(Title) when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+    when Definition(Declarations & Title) = Cases
+  DisplayBody = Worded(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
-Census & Title -> IsDisplayed
-  IsDisplayed = (Length(Filtered(Cases & IsVaried(Census & Type) = False)) = 0)
-    when Makeup(Census & Title) = Cases
-  IsDisplayed = (Length(Filtered(Fields & IsHeld(Census & Type) = False)) = 0)
-    when Makeup(Census & Title) = Fields
-  IsDisplayed = False when Makeup(Census & Title) = (Alias | Nothing | Opaque)
-
-Census & Title -> Rendering
-  Rendering = "bare" when Basis(Census & Title) = ("Float" | "Int")
-  Rendering = "none"
-    when (Basis(Census & Title) != Title | Makeup(Census & Title) = (Alias | Nothing | Opaque))
-      & Basis(Census & Title) != ("Float" | "Int" | "String")
+Declarations & Title -> DisplayKind
+  DisplayKind = "bare" when BaseName(Declarations & Title) = ("Float" | "Int")
+  DisplayKind = "none"
+    when (BaseName(Declarations & Title) != Title
+         | Definition(Declarations & Title) = (Alias | Nothing | Opaque))
+      & BaseName(Declarations & Title) != ("Float" | "Int" | "String")
       & Title != "Bool"
-  Rendering = "quoted" when Basis(Census & Title) = "String"
-  Rendering = "whole"
-    when ((Basis(Census & Title) = Title & Makeup(Census & Title) = (Cases | Fields)) | Title = "Bool")
-      & Basis(Census & Title) != ("Float" | "Int" | "String")
+  DisplayKind = "quoted" when BaseName(Declarations & Title) = "String"
+  DisplayKind = "whole"
+    when ((BaseName(Declarations & Title) = Title
+            & Definition(Declarations & Title) = (Cases | Fields))
+         | Title = "Bool")
+      & BaseName(Declarations & Title) != ("Float" | "Int" | "String")
 
-Census & Title -> Varied
-  Varied = Assembled(Census & Fields & Title)
-    when IsBare(Census & Title) = False & Makeup(Census & Title) = Fields
-  Varied = Exhibited(Census & Expr = Worded(Title) & Title)
-    when IsBare(Census & Title) = False & Makeup(Census & Title) = (Alias | Cases | Nothing | Opaque)
-  Varied = List(Piece(Words = Source(Title))) when IsBare(Census & Title)
-
-Census & Title -> Wanted
-  Wanted = Folded(
+Declarations & Title -> NeededTypes
+  NeededTypes = Folded(
     Cases
-    & Wanted = List(Title)()
-    & (Type & Wanted -> Wanted
-        Wanted = Wanted then Whole(Census & Fields = List(Type))
-          when Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
-        Wanted = Wanted then Whole(Census & Fields)
-          when Makeup(Census & Title = Named(Type)) = Fields
+    & NeededTypes = List(Title)()
+    & (NeededTypes & Type -> NeededTypes
+        NeededTypes = NeededTypes then NestedTypes(Declarations & Fields = List(Type))
+          when Definition(Declarations & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
+        NeededTypes = NeededTypes then NestedTypes(Declarations & Fields)
+          when Definition(Declarations & Title = Named(Type)) = Fields
       )
   )
-    when Makeup(Census & Title) = Cases
-  Wanted = List() when Makeup(Census & Title) = (Alias | Nothing | Opaque)
-  Wanted = Whole(Census & Fields) when Makeup(Census & Title) = Fields
+    when Definition(Declarations & Title) = Cases
+  NeededTypes = List() when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
+  NeededTypes = NestedTypes(Declarations & Fields) when Definition(Declarations & Title) = Fields
 
-Census & Type -> IsHeld
-  IsHeld
-    = (Exponent(Type) = 1
-         & Length(Types(Type)) = 0
-         & Rendering(Census & Title = Named(Type)) != "none")
+Declarations & Type -> CanShowCase
+  CanShowCase = CanDisplay(Declarations & Title = Named(Type))
+    when Definition(Declarations & Title = Named(Type)) = Fields
+      & IsBare(Declarations & Title = Named(Type)) = False
+      & Length(Types(Type)) = 0
+  CanShowCase = CanShowField(Declarations & Type)
+    when Definition(Declarations & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
+      & IsBare(Declarations & Title = Named(Type)) = False
+      & Length(Types(Type)) = 0
+  CanShowCase = False when Length(Types(Type)) != 0
+  CanShowCase = True when IsBare(Declarations & Title = Named(Type)) & Length(Types(Type)) = 0
 
-Census & Type -> IsVaried
-  IsVaried = False when Length(Types(Type)) != 0
-  IsVaried = IsDisplayed(Census & Title = Named(Type))
-    when IsBare(Census & Title = Named(Type)) = False
-      & Length(Types(Type)) = 0
-      & Makeup(Census & Title = Named(Type)) = Fields
-  IsVaried = IsHeld(Census & Type)
-    when IsBare(Census & Title = Named(Type)) = False
-      & Length(Types(Type)) = 0
-      & Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
-  IsVaried = True when IsBare(Census & Title = Named(Type)) & Length(Types(Type)) = 0
+Declarations & Type -> CanShowField
+  CanShowField
+    = (DisplayKind(Declarations & Title = Named(Type)) != "none"
+         & Exponent(Type) = 1
+         & Length(Types(Type)) = 0)
 
 Display = Arrow
-Displaying = Expr
-Displays = Dowries
+DisplayBody = Expr
+DisplayKind = Text
+DisplayedInputs = List(Title)
+Displays = Derivations
 Errands = List(Title)
-Errors = List(Title)
-Exhibited = Pieces
+ErrorTypes = List(Title)
 
-Expr -> Hollow
-  Hollow = List(Piece(Hole = Expr))
+Expr -> HolePieces
+  HolePieces = List(Piece(Hole = Expr))
 
-Expr -> Quoting
-  Quoting = Piece(Words = "\"") then Piece(Hole = Expr) then Piece(Words = "\"")
+Expr -> QuotedPieces
+  QuotedPieces = Piece(Words = "\"") then Piece(Hole = Expr) then Piece(Words = "\"")
 
-Hollow = Pieces
-IsDisplayed = Bool
-IsHeld = Bool
-IsRefusal = Bool
-IsVaried = Bool
+FieldPieces = Pieces
 
-Item -> Speakers
-  Speakers = List()
+FieldPieces -> Joiner
+  Joiner = List() when Length(FieldPieces) = 0
+  Joiner = List(Piece(Words = " & ")) when Length(FieldPieces) != 0
+
+HolePieces = Pieces
+InParentheses = Pieces
+IsNumberedCase = Bool
+
+Item -> DisplayedInputs
+  DisplayedInputs = List()
     when (Length(Inputs(Arrow)) != 1
          | Length(Parameters(Arrow)) != 0
          | Stem(Named(Type(Arrow))) != "String")
       & Item = Arrow
-  Speakers = List() when Item = (Signature | Typedef)
-  Speakers = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
+  DisplayedInputs = List() when Item = (Signature | Typedef)
+  DisplayedInputs = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
     when Item = Arrow
       & Length(Inputs(Arrow)) = 1
       & Length(Parameters(Arrow)) = 0
       & Stem(Named(Type(Arrow))) = "String"
 
 Items & Written -> Displays
-  Census = Census(Items)
-  Displayed = Displayed(Items)
+  Declarations = Declarations(Items)
   Displays = List(
     Sorted(
       List(
-        Kept(Displayed & Links(Census & Displayed & Links = List() & Pending = Errors(Written)))
+        Kept(Known & Links(Declarations & Known & Links = List() & Pending = ErrorTypes(Written)))
         & (Link -> Title = Title(Link))
       )
     )
-    & (Title -> Dowry = Dowry(Items = List(Item(Display(Census & Title))) & Title))
+    & (Title -> Derivation = Derivation(Items = List(Item(Display(Declarations & Title))) & Title))
   )
+  Known = Known(Items)
 
-Items -> Displayed
-  Displayed = Folded(
-    Items
-    & Displayed = List("Bool")
-    & (Displayed & Item -> Displayed = Displayed then Speakers(Item))
-  )
+Items -> Known
+  Known = Folded(Items & Known = List("Bool") & (Item & Known -> Known = Known then DisplayedInputs(Item)))
 
+Joiner = Pieces
 Label = Piece
-Labelled = Pieces
+LabelledValue = Pieces
+NeededTypes = List(Title)
+NestedTypes = List(Title)
 Pending = List(Title)
-Phrasing = Pieces
 
-Phrasing -> Between
-  Between = List() when Length(Phrasing) = 0
-  Between = List(Piece(Words = " & ")) when Length(Phrasing) != 0
+Pieces & Title -> InParentheses
+  InParentheses = Piece(Words = "{SourceName(Title)}(") then Pieces then Piece(Words = ")")
 
-Pieces & Title -> Uttering
-  Uttering = Piece(Words = "{Source(Title)}(") then Pieces then Piece(Words = ")")
+QuotedPieces = Pieces
+ShownCase = Pieces
+ShownFields = Pieces
+ShownValue = Pieces
+SourceName = Title
 
-Quoting = Pieces
-Rendering = Text
-Shown = Pieces
-Source = Title
-Speakers = List(Title)
+Title -> SourceName
+  SourceName = "Order" when ShortName(Title) = "Ord"
+  SourceName = Cored(Title = ShortName(Title)) when ShortName(Title) != "Ord"
 
-Title -> Source
-  Source = "Order" when Local(Title) = "Ord"
-  Source = Cored(Title = Local(Title)) when Local(Title) != "Ord"
-
-Uttering = Pieces
-Varied = Pieces
-Wanted = List(Title)
-Whole = List(Title)
 Written = Items
 
-Written -> Errors
-  Errors = Folded(
+Written -> ErrorTypes
+  ErrorTypes = Folded(
     Items = Written
-    & Errors = List(Title)()
-    & (Errors & Item -> Errors
-        Errors = Errors
+    & ErrorTypes = List(Title)()
+    & (ErrorTypes & Item -> ErrorTypes
+        ErrorTypes = ErrorTypes
           when At(Types(Type(Arrow)) & 2) = Type
             & Item = Arrow
             & Length(Types(Type)) != 0
             & Stem(Named(Type(Arrow))) = "Result"
-        Errors = Errors then Named(Type)
+        ErrorTypes = ErrorTypes then Named(Type)
           when At(Types(Type(Arrow)) & 2) = Type
             & Item = Arrow
             & Length(Types(Type)) = 0
             & Stem(Named(Type(Arrow))) = "Result"
-        Errors = Errors when At(Types(Type(Arrow)) & 2) = Nothing & Item = Arrow
-        Errors = Errors when Item = (Signature | Typedef)
-        Errors = Errors when Item = Arrow & Stem(Named(Type(Arrow))) != "Result"
+        ErrorTypes = ErrorTypes when At(Types(Type(Arrow)) & 2) = Nothing & Item = Arrow
+        ErrorTypes = ErrorTypes when Item = (Signature | Typedef)
+        ErrorTypes = ErrorTypes when Item = Arrow & Stem(Named(Type(Arrow))) != "Result"
       )
   )

@@ -1,0 +1,6 @@
+Arm & Body & Expr & Pattern & Patterns & Returned & Type & Variant from canonc
+
+Expr & Type -> SingleArm
+  SingleArm = Arm(Body = List(Expr) & Patterns = List(Pattern(Variant = Type)) & Returned = Nothing)
+
+SingleArm = Arm

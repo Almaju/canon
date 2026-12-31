@@ -28,7 +28,7 @@ HomeKeys & HomeName & WrappedDraft -> SeatedDraft
   )
 
 HomeName & TypeSheet & WorldView -> HomeSheet
-  HomeScene = TypeScene(ForeignSeats = TypeSeats(TypeSheet) & Lore(WorldView) & SceneHome = HomeName)
+  HomeScene = TypeScene(ForeignSeats = TypeSeats(TypeSheet) & Shapes(WorldView) & SceneHome = HomeName)
   HomeSheet = Folded(
     HomeLeaves(HomeName & WorldView)
     & TypeSheet = KeysSheet
@@ -50,7 +50,7 @@ HomeName & TypeSheet & WorldView -> InstanceSheet
     HexBody = "42{LebHex(Int = SheetSize(HomeSheet) + Length(HomeLeaves(HomeName & WorldView)))}{
       SheetHex(HomeSheet)
     }"
-    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Shapes(WorldView) & SceneHome = "")
     & TypeSheet
   )
 
@@ -102,7 +102,7 @@ LeafName = Text
 
 LeafName & TypeScene & TypeSheet -> LeafSheet
   LeafFunc = FuncSheet(
-    SeatShape(Lore(TypeScene) & SeatKey = "{SceneHome(TypeScene)}#{LeafName}")
+    SeatShape(Shapes(TypeScene) & SeatKey = "{SceneHome(TypeScene)}#{LeafName}")
     & TypeScene
     & TypeSheet
   )

@@ -1,0 +1,174 @@
+Arguments & Arms & Arrow & Body & Expr & Inputs & Item & Items & Named & Parameters & Signature & Stem & Type & Typedef & Types from canonc
+Input from derived
+Piped & Plain & Told & Worded & Yielded from core
+Snake from written
+Title from kinds
+
+Arrow & Declarations & ModelName -> GivesFirstModel
+  GivesFirstModel
+    = (LeadsToModel(Declarations & DepthLeft = 24 & ModelName & Title = Named(Type(Arrow)))
+         & Length(Filtered(Inputs(Arrow) & Named(Type) != "Unit")) = 0
+         & Length(Types(Type(Arrow))) = 0)
+
+Arrow & ModelName -> MessageTypes
+  MessageTypes = List()
+    when Length(Inputs(Arrow)) != 2 | Length(Others) != 1 | Named(Type(Arrow)) != Text(ModelName)
+  MessageTypes = List(Others & (Type -> Title = Stem(Named(Type))))
+    when Length(Inputs(Arrow)) = 2 & Length(Others) = 1 & Named(Type(Arrow)) = Text(ModelName)
+  Others = Filtered(Inputs(Arrow) & Named(Type) != Text(ModelName))
+
+Arrow -> ModelName | Nothing
+  ModelName = Stem(Named(Input))
+    when Input(Arrow) = Input
+      & Named(Type(Arrow)) = "Html"
+      & Stem(Named(Input)) != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
+  Nothing
+    when Input(Arrow) = Input
+      & Named(Type(Arrow)) = "Html"
+      & Stem(Named(Input)) = ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
+  Nothing when Input(Arrow) = Input & Named(Type(Arrow)) != "Html"
+
+Audience = AnyMessage | HostMessage | OwnMessage
+
+Audience & Declarations & Items & ModelName -> MessageTypes
+  HeardMessages = Filtered(
+    MessageTypes = Folded(
+      Items
+      & MessageTypes = List(Title)()
+      & (Item & MessageTypes -> MessageTypes
+          MessageTypes = MessageTypes then MessageTypes(Arrow & ModelName) when Item = Arrow
+          MessageTypes = MessageTypes when Item = (Signature | Typedef)
+        )
+    )
+    & CanBeMessage(Audience & Declarations & Title)
+  )
+  MessageTypes = HeardMessages when Length(HeardMessages) = 1 & Length(Openings) = 1
+  MessageTypes = List() when Length(HeardMessages) != 1 | Length(Openings) != 1
+  Openings = Filtered(
+    Items
+    & (Item -> Bool
+        Bool = False when Item = (Signature | Typedef)
+        Bool = GivesFirstModel(Arrow & Declarations & ModelName) when Item = Arrow
+      )
+  )
+
+Audience & Declarations & Items -> Pages
+  Pages = Folded(
+    Items
+    & Pages = List(Page)()
+    & (Item & Pages -> Pages
+        Pages
+          = Pages
+              then List(
+                     MessageTypes(Audience & Declarations & Items & ModelName)
+                     & (Title -> Page = Page(ModelName & Title))
+                   )
+          when Item = Arrow & ModelName(Arrow) = ModelName
+        Pages = Pages when Item = (Signature | Typedef)
+        Pages = Pages when Item = Arrow & ModelName(Arrow) = Nothing
+      )
+  )
+
+Audience & Declarations & Title -> CanBeMessage
+  CanBeMessage = (Title != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"))
+    when Audience = AnyMessage
+  CanBeMessage = (Title = ("Json" | "Msg")) when Audience = HostMessage
+  CanBeMessage = False
+    when Audience = OwnMessage & Definition(Declarations & Title) = (Alias | Nothing | Opaque)
+  CanBeMessage = True
+    when Audience = OwnMessage & Definition(Declarations & Title) = (Cases | Fields)
+
+CanBeMessage = Bool
+
+Declarations & DepthLeft & ModelName & Title -> LeadsToModel
+  LeadsToModel = False
+    when Definition(Declarations & Title) = (Cases | Fields | Nothing | Opaque)
+      & DepthLeft != 0
+      & Text(Title) != Text(ModelName)
+  LeadsToModel = False
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & Length(Types(Alias)) != 0
+      & Text(Title) != Text(ModelName)
+  LeadsToModel = False when DepthLeft = 0 & Text(Title) != Text(ModelName)
+  LeadsToModel = LeadsToModel(Declarations & DepthLeft = DepthLeft - 1 & ModelName & Title = Named(Alias))
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & Length(Types(Alias)) = 0
+      & Text(Title) != Text(ModelName)
+  LeadsToModel = True when Text(Title) = Text(ModelName)
+
+Declarations & Items -> IsHostPage
+  IsHostPage = (Length(Pages(Audience = HostMessage & Declarations & Items)) = 1)
+
+Declarations & Items -> IsPageSource
+  IsPageSource = (Length(Pages(Audience = AnyMessage & Declarations & Items)) = 1)
+
+Declarations & Page -> UpdateArrow
+  UpdateArrow = Arrow(
+    Body = List(UpdateBody)
+    & Inputs = (Plain(Title = Text(ModelName(Page)) & Types = List())
+         then Plain(Title = "Json" & Types = List()))
+    & Parameters = List()
+    & Type = Plain(Title = Text(ModelName(Page)) & Types = List())
+  )
+  UpdateBody = MessageReading(Page & Expr = Worded(Title = "Json"))
+    when Definition(Declarations & Title(Page)) != Fields
+  UpdateBody = Told(
+    Arms = (SingleArm(
+         Expr = Worded(Title = Text(ModelName(Page)))
+         & Type = Wrapped(InnerName = "MalformedJson" & Title = "Err")
+       )
+       then SingleArm(
+              Expr = MessageReading(Page & Expr = Worded(Title = "Field"))
+              & Type = Wrapped(InnerName = "Field" & Title = "Ok")
+            ))
+    & Expr = Piped(
+        Arguments = List(TextLiteral(Text = Snake(Named = ShortName(Title(Page)))))
+        & Expr = Worded(Title = "Json")
+        & Title = "Field"
+      )
+  )
+    when Definition(Declarations & Title(Page)) = Fields
+
+Expr & Page -> MessageReading
+  MessageReading = Told(
+    Arms = (SingleArm(
+         Expr = Worded(Title = Text(ModelName(Page)))
+         & Type = Wrapped(InnerName = "MalformedJson" & Title = "Err")
+       )
+       then SingleArm(
+              Expr = Piped(
+                Arguments = List(Worded(Title(Page)))
+                & Expr = Worded(Title = Text(ModelName(Page)))
+                & Title(Page)
+              )
+              & Type = Wrapped(InnerName = Title(Page) & Title = "Ok")
+            ))
+    & Expr = Yielded(Expr & Title(Page))
+  )
+
+GivesFirstModel = Bool
+HeardMessages = MessageTypes
+IsHostPage = Bool
+IsPageSource = Bool
+
+Items -> WebUpdate | Nothing
+  Declarations = Declarations(Items)
+  Nothing when First(Pages) = Nothing | IsHostPage(Declarations & Items) | Length(Pages) != 1
+  Pages = Pages(Audience = OwnMessage & Declarations & Items)
+  WebUpdate = Derivation(
+    Items = List(Item(Arrow = UpdateArrow(Declarations & Page)))
+    & Title = Text(ModelName(Page))
+  )
+    when First(Pages) = Page & IsHostPage(Declarations & Items) = False & Length(Pages) = 1
+
+LeadsToModel = Bool
+MessageReading = Expr
+MessageTypes = List(Title)
+ModelName = Title
+Page = ModelName & Title
+Pages = List(Page)
+UpdateArrow = Arrow
+UpdateBody = Expr
+WebUpdate = Derivation

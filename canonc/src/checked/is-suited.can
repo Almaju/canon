@@ -1,38 +1,41 @@
-Arm & Arms & Family & Form & Held & Label & Loads & Lore & Shape & Solid from interfaces
+Arm & Arms & Family & Form & Held & Label & Payloads & Resolved & Shape & Shapes from interfaces
 Capital & Exponent & Named & Plain & Type & Types from canonc
 Cored from core
 
 Allotted = Types
 
-Arm & Lore & Registry & Titles -> IsCalled
+Arm & Registry & Shapes & Titles -> IsCalled
   IsCalled = (Length(
-     Filtered(Loads(Arm) & IsSuited(Form = Shape & Lore & Registry & Type = Plain(Text)) = False)
+     Filtered(
+       Payloads(Arm)
+       & IsSuited(Form = Shape & Shapes & Registry & Type = Plain(Text)) = False
+     )
    ) = 0)
     when First(Calling(Label(Arm) & Titles)) = Text
   IsCalled = False when First(Calling(Label(Arm) & Titles)) = Nothing
 
-Arm & Lore & Registry & Type -> IsLoaded
+Arm & Registry & Shapes & Type -> IsLoaded
   IsLoaded = (Bottom(Registry & Title(Type)) = "Unit" & Exponent(Type) = 1)
-    when First(Loads(Arm)) = Nothing
-  IsLoaded = IsSuited(Form = Shape & Lore & Registry & Type) when First(Loads(Arm)) = Shape
+    when First(Payloads(Arm)) = Nothing
+  IsLoaded = IsSuited(Form = Shape & Shapes & Registry & Type) when First(Payloads(Arm)) = Shape
 
-Arms & Lore & Registry & Titles -> IsManned
-  IsManned = (Length(Filtered(Arms & IsCalled(Arm & Lore & Registry & Titles) = False)) = 0)
+Arms & Registry & Shapes & Titles -> IsManned
+  IsManned = (Length(Filtered(Arms & IsCalled(Arm & Shapes & Registry & Titles) = False)) = 0)
 
-Arms & Lore & Registry & Types -> IsFilled
+Arms & Registry & Shapes & Types -> IsFilled
   IsFilled
-    = IsLoaded(Arm & Lore & Registry & Type)
-        & IsFilled(Arms = Skipped(Arms & 1) & Lore & Registry & Types = Skipped(Types & 1))
+    = IsLoaded(Arm & Shapes & Registry & Type)
+        & IsFilled(Arms = Skipped(Arms & 1) & Shapes & Registry & Types = Skipped(Types & 1))
     when First(Arms) = Arm & First(Types) = Type
   IsFilled = False when First(Arms) = Arm & First(Types) = Nothing
   IsFilled = True when First(Arms) = Nothing
 
-Arms & Lore & Registry & Types -> IsSeated
+Arms & Registry & Shapes & Types -> IsSeated
   IsSeated = (Length(Arms) = Length(Types) & Length(Picks) = Length(Types))
   Picks = Picks(
     Chart = List(
       Arms
-      & (Arm -> Ticks = List(Types & (Type -> Bool = IsLoaded(Arm & Lore & Registry & Type))))
+      & (Arm -> Ticks = List(Types & (Type -> Bool = IsLoaded(Arm & Shapes & Registry & Type))))
     )
   )
 
@@ -40,32 +43,32 @@ Arms -> Padded
   Padded = Arms when Length(Arms) != 0
   Padded = List(Arm(Held = Nothing & Label = "")) when Length(Arms) = 0
 
-Bedrock & Lore & Registry & Solid & Type -> IsSuited
+Bedrock & Registry & Resolved & Shapes & Type -> IsSuited
   IsSuited
-    = ((Length(Arms(Solid)) < 2 & Title(Type = Bedrock) = "Option")
+    = ((Length(Arms(Resolved)) < 2 & Title(Type = Bedrock) = "Option")
            | Title(Type = Bedrock) = "Result")
-        & IsFilled(Arms = Padded(Arms(Solid)) & Lore & Registry & Types(Type = Bedrock))
-    when Family(Solid) = "result"
+        & IsFilled(Arms = Padded(Arms(Resolved)) & Shapes & Registry & Types(Type = Bedrock))
+    when Family(Resolved) = "result"
   IsSuited
-    = (IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock))
-         & Length(Arms(Solid)) = 1
+    = (IsFilled(Arms(Resolved) & Shapes & Registry & Types(Type = Bedrock))
+         & Length(Arms(Resolved)) = 1
          & Title(Type = Bedrock) = "List")
-    when Family(Solid) = "list"
+    when Family(Resolved) = "list"
   IsSuited
-    = (IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock))
+    = (IsFilled(Arms(Resolved) & Shapes & Registry & Types(Type = Bedrock))
          & Title(Type = Bedrock) = "Option")
-    when Family(Solid) = "option"
+    when Family(Resolved) = "option"
   IsSuited = (Bottom(Registry & Title(Type)) = "Bool" & Length(Types(Type)) = 0)
-    when Family(Solid) = "bool"
+    when Family(Resolved) = "bool"
   IsSuited = (Bottom(Registry & Title(Type)) = "Float" & Length(Types(Type)) = 0)
-    when Family(Solid) = ("f32" | "f64")
+    when Family(Resolved) = ("f32" | "f64")
   IsSuited = (Bottom(Registry & Title(Type)) = "Handle")
-    when Family(Solid) = ("borrow" | "resource")
+    when Family(Resolved) = ("borrow" | "resource")
   IsSuited = (Bottom(Registry & Title(Type)) = ("Byte" | "Int") & Length(Types(Type)) = 0)
-    when Family(Solid) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
-  IsSuited = (Root(Registry & Title(Type)) = "String") when Family(Solid) = "string"
+    when Family(Resolved) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
+  IsSuited = (Root(Registry & Title(Type)) = "String") when Family(Resolved) = "string"
   IsSuited = False
-    when Family(Solid)
+    when Family(Resolved)
       != ("bool"
             | "borrow"
             | "enum"
@@ -87,29 +90,29 @@ Bedrock & Lore & Registry & Solid & Type -> IsSuited
             | "u64"
             | "u8"
             | "variant")
-  IsSuited = IsFilled(Arms(Solid) & Lore & Registry & Types = List(Type))
-    when Family(Solid) = "record" & IsGrouped(Bedrock & Registry) = False & Length(Arms(Solid)) = 1
+  IsSuited = IsFilled(Arms(Resolved) & Shapes & Registry & Types = List(Type))
+    when Family(Resolved) = "record" & IsGrouped(Bedrock & Registry) = False & Length(Arms(Resolved)) = 1
   IsSuited = IsManned(
-    Arms(Solid)
-    & Lore
+    Arms(Resolved)
+    & Shapes
     & Registry
     & Titles = Members(Registry & Title = Bottom(Registry & Title(Type)))
   )
-    when Family(Solid) = ("enum" | "variant")
+    when Family(Resolved) = ("enum" | "variant")
   IsSuited = IsManned(
-    Arms(Solid)
-    & Lore
+    Arms(Resolved)
+    & Shapes
     & Registry
     & Titles(Types = Holdings(Registry & Title = Bottom(Registry & Title(Type))))
   )
-    when (IsGrouped(Bedrock & Registry) | Length(Arms(Solid)) != 1) & Family(Solid) = "record"
+    when (IsGrouped(Bedrock & Registry) | Length(Arms(Resolved)) != 1) & Family(Resolved) = "record"
   IsSuited = IsSeated(
-    Arms(Solid)
-    & Lore
+    Arms(Resolved)
+    & Shapes
     & Registry
     & Types = Allotted(Registry & Title = Bottom(Registry & Title(Type)))
   )
-    when Family(Solid) = "tuple"
+    when Family(Resolved) = "tuple"
 
 Bedrock & Registry -> IsGrouped
   IsGrouped
@@ -118,9 +121,9 @@ Bedrock & Registry -> IsGrouped
 Calling = List(Text)
 Dotless = Text
 
-Form & Lore & Registry & Type -> IsSuited
+Form & Registry & Shapes & Type -> IsSuited
   IsSuited = False when Exponent(Type) != 1
-  IsSuited = IsSuited(Bedrock(Registry & Type) & Lore & Registry & Solid(Form & Lore) & Type)
+  IsSuited = IsSuited(Bedrock(Registry & Type) & Shapes & Registry & Resolved(Form & Shapes) & Type)
     when Exponent(Type) = 1
 
 IsCalled = Bool

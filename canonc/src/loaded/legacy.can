@@ -1,30 +1,34 @@
 Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Sleeved & Stem & Typedef from canonc
-Codecs & Displays & Dowries & Dowry & Equalities & Refresh & Respelled & Spellbook & Written from derived
+Codecs & Derivation & Derivations & Displays & Equalities & RenamedItems & Renames & WebUpdate & Written from derived
 Joint & Mark & Texts from written
 SettledText & Statement & Statements from core
 Title from kinds
 
 Backbook = Map(Text & Text)
 
-Backbook & Dowries -> Unspelled
+Backbook & Derivations -> Unspelled
   Unspelled = List(
-    Dowries
-    & (Dowry -> Dowry = Dowry(Dowry & Items = Respelled(Items(Dowry) & Spellbook = Backbook)))
+    Derivations
+    & (Derivation -> Derivation
+        = Derivation(Derivation & Items = RenamedItems(Items(Derivation) & Renames = Backbook))
+      )
   )
 
 Berths & Cargo & Depot & Legacy & Spellings -> Succession
   Succession = ""
     when IsAwaited(Berths & Cargo) | Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled"
   Succession = "{Sleeved(Text = "updated")}{Sleeved(Text = Joint(Mark = "\n" & Texts = Notional(Depot)))}{
-    Sleeved(Text = Entail(Endowing(Dowries = List(Refresh) & Rolodex(Volumes = Loaded(Cargo)))))
+    Sleeved(
+      Text = Entail(Endowing(Derivations = List(WebUpdate) & Rolodex(Volumes = Loaded(Cargo))))
+    )
   }{Sleeved(Text = "")}"
     when IsAwaited(Berths & Cargo) = False
-      & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Refresh
       & Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
+      & WebUpdate(Items = Stowage(Volumes = Loaded(Cargo))) = WebUpdate
   Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
     when IsAwaited(Berths & Cargo) = False
-      & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Nothing
       & Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
+      & WebUpdate(Items = Stowage(Volumes = Loaded(Cargo))) = Nothing
   Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
     when IsAwaited(Berths & Cargo) = False & Sheet(Nth = 1 & Sheets(Text = Legacy)) != ("" | "settled")
 
@@ -33,9 +37,12 @@ Berths & Cargo -> IsAwaited
 
 Cargo & Depot & Legacy & Spellings -> Inheritance
   Backbook = Backbook(Spellings)
-  Codecs = Unspelled(Backbook & Dowries = Filtered(Codecs(Items & Written) & Length(Items(Dowry)) != 0))
-  Displays = Unspelled(Backbook & Dowries = Displays(Items & Written))
-  Equalities = Unspelled(Backbook & Dowries = Equalities(Items & Written))
+  Codecs = Unspelled(
+    Backbook
+    & Derivations = Filtered(Codecs(Items & Written) & Length(Items(Derivation)) != 0)
+  )
+  Displays = Unspelled(Backbook & Derivations = Displays(Items & Written))
+  Equalities = Unspelled(Backbook & Derivations = Equalities(Items & Written))
   Inheritance = "" when Length(Codecs) = 0 & Length(Displays) = 0 & Length(Equalities) = 0
   Inheritance = "{Sleeved(Text = "settled")}{
     Sleeved(
@@ -49,7 +56,7 @@ Cargo & Depot & Legacy & Spellings -> Inheritance
   }{
     Sleeved(
       Text = "{Sheet(Nth = 3 & Sheets(Text = Legacy))}{
-        Entail(Endowing(Dowries = (Equalities then Displays then Codecs) & Rolodex))
+        Entail(Endowing(Derivations = (Equalities then Displays then Codecs) & Rolodex))
       }"
     )
   }{
@@ -58,8 +65,8 @@ Cargo & Depot & Legacy & Spellings -> Inheritance
         Mark = ""
         & Texts = List(
             Codecs
-            & (Dowry -> Text
-                = "{Sleeved(Text = Postbox(Rolodex & Title(Dowry)))}{
+            & (Derivation -> Text
+                = "{Sleeved(Text = Postbox(Rolodex & Title(Derivation)))}{
                     Sleeved(Text = "t6:InJson;f1:7:Encoded;1:7:Reverse;;;")
                   }"
               )
@@ -78,7 +85,7 @@ Cargo & Spellings -> Seasoned
     Loaded(Cargo)
     & (Volume -> Volume
         = Retrofitted(
-            Program = Respelled(Items = Program(Volume) & Spellbook(Spellbooks & Volume))
+            Program = RenamedItems(Items = Program(Volume) & Renames(Spellbooks & Volume))
             & Volume
           )
       )
@@ -93,7 +100,11 @@ Codecs & Depot -> Needful
     when Contains(Contained = "Required" & Roster) & Length(Codecs) != 0
   Roster = List(
     Summoned(
-      Program = Folded(Codecs & Items = List(Item)() & (Dowry & Items -> Items = Items then Items(Dowry)))
+      Program = Folded(
+        Codecs
+        & Items = List(Item)()
+        & (Derivation & Items -> Items = Items then Items(Derivation))
+      )
     )
     & (Title -> Text = Title)
   )
@@ -139,22 +150,27 @@ Depot -> Notional
         then "canon:reverse.can"
         then List(Folk(Depot & Title = "Encoded") & (Volume -> Berth = Berth(Volume)))
 
-Dowries & Rolodex -> Endowing
-  Endowing = List(Dowries & (Dowry -> Dowry = Dowry(Dowry & Title = Text(Postbox(Rolodex & Title(Dowry))))))
+Derivations & Rolodex -> Endowing
+  Endowing = List(
+    Derivations
+    & (Derivation -> Derivation
+        = Derivation(Derivation & Title = Text(Postbox(Rolodex & Title(Derivation))))
+      )
+  )
 
 Dressing = Berths
 Endowed = Volumes
-Endowing = Dowries
+Endowing = Derivations
 
 Endowing -> Entail
   Entail = Joint(
     Mark = ""
     & Texts = List(
-        Dowries = Endowing
-        & (Dowry -> Text
-            = "{Sleeved(Text = Title(Dowry))}{
+        Derivations = Endowing
+        & (Derivation -> Text
+            = "{Sleeved(Text = Title(Derivation))}{
                 Sleeved(
-                  Text = "{SettledText(Statements = List(Items(Dowry) & (Item -> Statement = Item)))};"
+                  Text = "{SettledText(Statements = List(Items(Derivation) & (Item -> Statement = Item)))};"
                 )
               }"
           )
@@ -163,7 +179,7 @@ Endowing -> Entail
 
 Entail = Text
 Folk = Volumes
-Hitherto = Spellbook
+Hitherto = Renames
 Inheritance = Text
 IsAwaited = Bool
 Legacy = Text
@@ -198,20 +214,20 @@ Rolodex & Title -> Postbox
   Postbox = Value when Value(Key = Text(Title) & Map = Rolodex) = Value
 
 Seasoned = Volumes
-Spellbooks = Map(Text & Spellbook)
+Spellbooks = Map(Text & Renames)
 
 Spellbooks & Text -> Hitherto
   Hitherto = Map(Text & Text)() when Value(Key = Text & Map = Spellbooks) = Nothing
   Hitherto = Value when Value(Key = Text & Map = Spellbooks) = Value
 
-Spellbooks & Volume -> Spellbook
-  Spellbook = Folded(
+Spellbooks & Volume -> Renames
+  Renames = Folded(
     Keys(Hitherto(Spellbooks & Text = Berth(Volume)))
-    & Spellbook = Hitherto(Spellbooks & Text = "*{Homestead(Lodging(Volume))}")
-    & (Spellbook & Text -> Spellbook
-        Spellbook = Inserted(Key = Text & Map = Spellbook & Value)
+    & Renames = Hitherto(Spellbooks & Text = "*{Homestead(Lodging(Volume))}")
+    & (Renames & Text -> Renames
+        Renames = Inserted(Key = Text & Map = Renames & Value)
           when Value(Key = Text & Map = Hitherto(Spellbooks & Text = Berth(Volume))) = Value
-        Spellbook = Spellbook
+        Renames = Renames
           when Value(Key = Text & Map = Hitherto(Spellbooks & Text = Berth(Volume))) = Nothing
       )
   )
@@ -228,7 +244,7 @@ Spellings -> Backbook
 Spellings -> Spellbooks
   Spellbooks = Folded(
     Spellings
-    & Spellbooks = Map(Text & Spellbook)()
+    & Spellbooks = Map(Text & Renames)()
     & (Spellbooks & Spelling -> Spellbooks
         = Inserted(
             Key = Text(Berth(Spelling))
@@ -244,7 +260,7 @@ Spellings -> Spellbooks
 
 Stowage = Items
 Succession = Text
-Unspelled = Dowries
+Unspelled = Derivations
 
 Volumes -> Rolodex
   Rolodex = Folded(

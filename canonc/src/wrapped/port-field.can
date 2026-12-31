@@ -1,4 +1,4 @@
-Family & Form & Loads & Lore & Shape & Solid from interfaces
+Family & Form & Payloads & Resolved & Shape & Shapes from interfaces
 PlainNumber from editor
 
 BareField = PortField
@@ -6,18 +6,6 @@ FlowDigits = Text
 FlowHex = Text
 FlowNth = Int
 FlowShapes = List(Shape)
-
-Lore & Shape -> FlowShapes
-  FlowSelf = List(Shape) when Family(Shape = Solid(Form = Shape & Lore)) = ("future" | "stream")
-  FlowSelf = List(Shape)() when Family(Shape = Solid(Form = Shape & Lore)) != ("future" | "stream")
-  FlowShapes
-    = Folded(
-          Loads(Arms(Shape = Solid(Form = Shape & Lore)))
-          & FlowShapes = List(Shape)()
-          & (FlowShapes & Shape -> FlowShapes = FlowShapes then FlowShapes(Lore & Shape))
-        )
-        then FlowSelf
-
 PortField = Text
 
 PortField -> BareField
@@ -82,3 +70,16 @@ PortTag -> FlowHex
 
 PortTag -> FlowNth
   FlowNth = PlainNumber(Text = FlowDigits(PortTag)) + 1
+
+Shape & Shapes -> FlowShapes
+  FlowSelf = List(Shape)
+    when Family(Shape = Resolved(Form = Shape & Shapes)) = ("future" | "stream")
+  FlowSelf = List(Shape)()
+    when Family(Shape = Resolved(Form = Shape & Shapes)) != ("future" | "stream")
+  FlowShapes
+    = Folded(
+          Payloads(Arms(Shape = Resolved(Form = Shape & Shapes)))
+          & FlowShapes = List(Shape)()
+          & (FlowShapes & Shape -> FlowShapes = FlowShapes then FlowShapes(Shapes & Shape))
+        )
+        then FlowSelf

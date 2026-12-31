@@ -1,0 +1,168 @@
+Arm & Arrow & Body & Call & Capital & Datum & Decimal & Expr & Field & Hole & Item & Items & Markup & Match & Method & Named & Number & Operand & Pattern & Piece & Pieces & Quoted & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
+Title from kinds
+
+Arm -> TypeNames
+  PatternTypes = Folded(
+    Patterns(Arm)
+    & Types = List(Type)()
+    & (Pattern & Types -> Types
+        Types = Types then Variant when Pattern = Variant
+        Types = Types when Pattern = (Number | Quoted)
+      )
+  )
+  TypeNames = TypeNames(Types = (PatternTypes then Type)) when Returned(Arm) = Type
+  TypeNames = TypeNames(Types = PatternTypes) when Returned(Arm) = Nothing
+
+BeforeLastStep = Expr
+Bodies = List(Body)
+
+Body -> Subexpressions
+  Subexpressions = Folded(
+    Body
+    & Subexpressions = List(Expr)()
+    & (Expr & Subexpressions -> Subexpressions = Subexpressions then Subexpressions(Expr))
+  )
+
+CalledName = Title
+Capitalized = Title
+
+Expr & StepRank & Subexpressions -> Subexpressions
+  Subexpressions = Subexpressions when At(Steps(Expr) & StepRank) = Nothing
+  Subexpressions = Subexpressions(
+    StepRank = StepRank + 1
+    & Expr
+    & Subexpressions = Folded(
+        StepParts = Subexpressions(Step)
+        & Subexpressions = (Subexpressions then Expr(Expr & Steps = Taken(Steps(Expr) & StepRank)))
+        & (Expr & Subexpressions -> Subexpressions = Subexpressions then Expr)
+      )
+  )
+    when At(Steps(Expr) & StepRank) = Step
+
+Expr -> BeforeLastStep
+  BeforeLastStep = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+Expr -> CalledName
+  CalledName = "" when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  CalledName = CalledName(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  CalledName = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+
+Expr -> MentionedTypes
+  MentionedTypes = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != (Arrow | Call | Word)
+  MentionedTypes = List(Title(Word))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
+  MentionedTypes = MentionedTypes(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  MentionedTypes = TypeNames(Types = (Inputs(Arrow) then Type(Arrow)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Arrow
+  MentionedTypes = TypeNames(Types = List(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+
+Expr -> Subexpressions
+  Subexpressions = Subexpressions(
+    StepRank = 1
+    & Expr
+    & Subexpressions = (Expr(Expr & Steps = List()) then Subexpressions(Operand(Expr)))
+  )
+
+Expr -> TypeNames
+  TypeNames = Folded(
+    Subexpressions(Expr)
+    & TypeNames = List(Title)()
+    & (Expr & TypeNames -> TypeNames = TypeNames then MentionedTypes(Expr))
+  )
+
+Expr -> ValueName
+  ValueName = CalledName(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Word
+  ValueName = CalledName(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Match | Method)
+  ValueName = Field
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Int(Text = Field) = MalformedInt & Step = Field
+  ValueName = ValueName(Expr = BeforeLastStep(Expr))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Int(Text = Field) = Int & Step = Field
+  ValueName = ValueName(Expr = BeforeLastStep(Expr))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Try
+  ValueName = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
+
+MentionedTypes = TypeNames
+
+Named -> Capitalized
+  Capitalized = Capital(Named) when Contains(Named & ".") = False
+  Capitalized = Named when Contains(Named & ".")
+
+Operand -> Subexpressions
+  Subexpressions = List() when Operand != (Arrow | Call | Datum | Markup | Template)
+  Subexpressions = Subexpressions(Body = Arguments(Call)) when Operand = Call
+  Subexpressions = Subexpressions(Body(Arrow)) when Operand = Arrow
+  Subexpressions = Subexpressions(Pieces = Datum) when Operand = Datum
+  Subexpressions = Subexpressions(Pieces = Markup) when Operand = Markup
+  Subexpressions = Subexpressions(Pieces = Template) when Operand = Template
+
+PatternTypes = Types
+
+Pieces -> Subexpressions
+  Subexpressions = Folded(
+    Pieces
+    & Subexpressions = List(Expr)()
+    & (Piece & Subexpressions -> Subexpressions
+        Subexpressions = Subexpressions then Subexpressions(Expr = Hole) when Piece = Hole
+        Subexpressions = Subexpressions when Piece = Words
+      )
+  )
+
+Step -> CalledName
+  CalledName = "" when Step = (Field | Match | Try)
+  CalledName = Capitalized(Named = Stem(Named(Type(Call)))) when Step = Call
+  CalledName = Capitalized(Named(Method)) when Step = Method
+
+Step -> MentionedTypes
+  MentionedTypes = CalledName(Step) then TypeNames(Types(Type(Call))) when Step = Call
+  MentionedTypes = Folded(
+    Match
+    & TypeNames = List(Title)()
+    & (Arm & TypeNames -> TypeNames = TypeNames then TypeNames(Arm))
+  )
+    when Step = Match
+  MentionedTypes = List() when Step = Try
+  MentionedTypes = List(Capitalized(Named(Method))) when Step = Method
+  MentionedTypes = List(Title(Field)) when Step = Field
+
+Step -> Subexpressions
+  Subexpressions = Folded(
+    Match
+    & Subexpressions = List(Expr)()
+    & (Arm & Subexpressions -> Subexpressions = Subexpressions then Subexpressions(Body(Arm)))
+  )
+    when Step = Match
+  Subexpressions = List() when Step = (Field | Try)
+  Subexpressions = Subexpressions(Body = Arguments(Call)) when Step = Call
+  Subexpressions = Subexpressions(Body = Arguments(Method)) when Step = Method
+
+StepParts = Subexpressions
+StepRank = Int
+Subexpressions = List(Expr)
+TypeNames = List(Title)
+
+Types -> TypeNames
+  TypeNames = Folded(
+    Types
+    & TypeNames = List(Title)()
+    & (Type & TypeNames -> TypeNames
+        = TypeNames then Title(Stem(Named(Type))) then TypeNames(Types(Type))
+      )
+  )
+
+ValueName = Title
+Written = Items
+
+Written -> Bodies
+  Bodies = Folded(
+    Items = Written
+    & Bodies = List(Body)()
+    & (Bodies & Item -> Bodies
+        Bodies = Bodies then List(Body(Arrow)) when Item = Arrow
+        Bodies = Bodies when Item = (Signature | Typedef)
+      )
+  )

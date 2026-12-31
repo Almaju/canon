@@ -1,0 +1,10 @@
+Plain from core
+Title from kinds
+Type & Types from canonc
+
+InnerName = Title
+
+InnerName & Title -> Wrapped
+  Wrapped = Plain(Title & Types = List(Plain(Title = InnerName & Types = List())))
+
+Wrapped = Type

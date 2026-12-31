@@ -67,7 +67,7 @@ ImportHome & PortField & WorldView & WrappedDraft -> LoweredPort
   LoweredPort = CoreDraft(HexBody = RootHex(PortField) & WrappedDraft) when ImportHome = "$root"
   LoweredPort = FlowPort(
     FlowShapes = FlowShapes(
-      Lore(WorldView)
+      Shapes(WorldView)
       & Shape = Shape(WitShape & Arms = (Skipped(Arms(WitShape) & 1) then Taken(Arms(WitShape) & 1)))
     )
     & PortField
@@ -77,15 +77,15 @@ ImportHome & PortField & WorldView & WrappedDraft -> LoweredPort
     when ImportHome != "$root" & PortTag(PortField) != ("" | "resource-drop" | "task-return")
   LoweredPort = ReturnPort(
     PortShape = SeatShape(
-      Lore(WorldView)
+      Shapes(WorldView)
       & SeatKey = "{Substring(Text(ImportHome) & From = 9 & To = Length(ImportHome))}#{PortLeaf(PortField)}"
     )
     & TypeScene
     & WrappedDraft
   )
     when ImportHome != "$root" & PortTag(PortField) = "task-return"
-  TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
-  WitShape = SeatShape(Lore(WorldView) & SeatKey = "{ImportHome}#{PortLeaf(PortField)}")
+  TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Shapes(WorldView) & SceneHome = "")
+  WitShape = SeatShape(Shapes(WorldView) & SeatKey = "{ImportHome}#{PortLeaf(PortField)}")
 
 ImportHome & PortField & WrappedDraft -> CallPort
   AliasDraft = LaidDraft(

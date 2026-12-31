@@ -1,5 +1,5 @@
 Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Piece & Pieces & Quoted & Stem & Step & Template & Word & Words from canonc
-Bodies & Excerpts & Making & Written from derived
+Bodies & CalledName & Subexpressions & Written from derived
 
 Call -> Rations
   Maker = Stem(Named(Type(Call)))
@@ -53,7 +53,7 @@ Program -> Rations
     & Rations = List(Text)()
     & (Body & Rations -> Rations
         = Folded(
-            Excerpts(Body)
+            Subexpressions(Body)
             & Rations
             & (Expr & Rations -> Rations = Rations then Rations(Expr))
           )
@@ -63,11 +63,11 @@ Program -> Rations
 Rations = List(Text)
 
 Step -> Rations
-  Rations = List("Json") when Making(Step) = "Json"
-  Rations = List("String") when Making(Step) = ("Eprint" | "Print")
+  Rations = List("Json") when CalledName(Step) = "Json"
+  Rations = List("String") when CalledName(Step) = ("Eprint" | "Print")
   Rations = List()
-    when Length(Arguments(Call)) != 0 & Making(Step) = ("Int" | "String") & Step = Call
-  Rations = List() when Making(Step) != ("Eprint" | "Int" | "Json" | "Print" | "String")
-  Rations = List() when Making(Step) = ("Int" | "String") & Step != Call
-  Rations = List(Making(Step))
-    when Length(Arguments(Call)) = 0 & Making(Step) = ("Int" | "String") & Step = Call
+    when CalledName(Step) = ("Int" | "String") & Length(Arguments(Call)) != 0 & Step = Call
+  Rations = List() when CalledName(Step) != ("Eprint" | "Int" | "Json" | "Print" | "String")
+  Rations = List() when CalledName(Step) = ("Int" | "String") & Step != Call
+  Rations = List(CalledName(Step))
+    when CalledName(Step) = ("Int" | "String") & Length(Arguments(Call)) = 0 & Step = Call

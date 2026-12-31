@@ -1,0 +1,43 @@
+Arms & Cursor & Held & Home & Label & Lexemes -> FunctionReading | Unread
+  FunctionReading = Reading(
+    Cursor = Cursor(Reading)
+    & Shape = FunctionShape(Arms = Arms(Grouped) & Held = Shape(Reading) & Label)
+  )
+    when Lexeme(Cursor = Cursor(Grouped) & Lexemes) = "->"
+  FunctionReading = Reading(Cursor = Cursor(Grouped) & Shape = FunctionShape(Arms = Arms(Grouped) & Held & Label))
+    when Lexeme(Cursor = Cursor(Grouped) & Lexemes) != "->"
+  Grouped = Grouped(
+    Arms
+    & Cursor = AfterWord(Cursor & Lexemes & Wanted = "(")
+    & Ending = ")"
+    & Home
+    & Lexemes
+    & Family = "func"
+  )
+  Reading = Reading(Cursor = Cursor(Grouped) + 1 & Home & Lexemes)
+
+Arms & Cursor & Home & Lexemes -> FunctionReading | Unread
+  FunctionReading = FunctionReading(
+    Arms
+    & Cursor = AfterWord(Cursor & Lexemes & Wanted = "func")
+    & Held = Nothing
+    & Home
+    & Label = ""
+    & Lexemes
+  )
+    when Lexeme(Cursor & Lexemes) != "async"
+  FunctionReading = FunctionReading(
+    Arms
+    & Cursor = AfterWord(Cursor = Cursor + 1 & Lexemes & Wanted = "func")
+    & Held = Nothing
+    & Home
+    & Label = "async"
+    & Lexemes
+  )
+    when Lexeme(Cursor & Lexemes) = "async"
+
+Arms & Held & Label -> FunctionShape
+  FunctionShape = Shape(Arms = (Arm(Held & Label) then Arms) & Family = "func")
+
+FunctionReading = Reading
+FunctionShape = Shape

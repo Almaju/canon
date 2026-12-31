@@ -2,324 +2,354 @@ Actuals & Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Factors & Fo
 Built & Parted & Piped & Plain & Told & Worded & Yielded from core
 Title from kinds
 
-Answered = List(Title)
-Awaitables = Types
-Awaited = List(Title)
-Awaiting = List(Title)
+AllComparables = List(Title)
 
-Awaiting & Census & Newtypes & Types -> Awaited | Nothing
-  Awaited = Awaited(Awaiting = (Awaiting then Likeness) & Census & Newtypes & Types = Skipped(Types & 1))
-    when First(Types) = Type & Likeness(Census & Newtypes & Seen = List() & Type) = Likeness
-  Awaited = Awaiting when First(Types) = Nothing
+Body & Returned & Type -> MatchArm
+  MatchArm = Arm(Body & Patterns = List(Pattern(Variant = Type)) & Returned)
 
-Body & Returned & Type -> Matched
-  Matched = Arm(Body & Patterns = List(Pattern(Variant = Type)) & Returned)
-
-Body -> Weighed
-  Weighed = Folded(
-    Excerpts(Body)
-    & Weighed = List(Title)()
-    & (Expr & Weighed -> Weighed
-        Weighed = Weighed then Spoken(Expr = Preceding(Expr))
-          when Length(Steps(Expr)) != 0 & Making(Expr) = "Eq"
-        Weighed = Weighed when Length(Steps(Expr)) = 0 | Making(Expr) != "Eq"
+Body -> EqualityCalls
+  EqualityCalls = Folded(
+    Subexpressions(Body)
+    & EqualityCalls = List(Title)()
+    & (EqualityCalls & Expr -> EqualityCalls
+        EqualityCalls = EqualityCalls then ValueName(Expr = BeforeLastStep(Expr))
+          when CalledName(Expr) = "Eq" & Length(Steps(Expr)) != 0
+        EqualityCalls = EqualityCalls when CalledName(Expr) != "Eq" | Length(Steps(Expr)) = 0
       )
   )
 
-Case = Title
+CallsComparing = Bool
+CanCompare = Bool
+CanTellField = Bool
+CaseName = Title
 
-Case & Cases & Census & Title -> Paired
-  Other = Sided(Mark = "2" & Title)
-  Paired = Piped(
+CaseName & Cases & Declarations & Title -> SameCase
+  OtherSide = OneSide(Side = "2" & Title)
+  SameCase = Piped(
     Arguments = List(
       Told(
         Arms = List(
           Cases
           & (Type -> Arm
-              = Matched(
-                  Body = List(Kin(Case & Title = Named(Type)))
-                  & Returned = Plain(Title = "Option" & Types = List(Plain(Title = Case & Types = List())))
+              = MatchArm(
+                  Body = List(CaseOption(CaseName & Title = Named(Type)))
+                  & Returned = Plain(Title = "Option" & Types = List(Plain(Title = CaseName & Types = List())))
                   & Type
                 )
             )
         )
-        & Expr = Other
+        & Expr = OtherSide
       )
     )
-    & Expr = Yielded(Expr = Worded(Title = Case) & Title = "Some")
+    & Expr = Yielded(Expr = Worded(Title = CaseName) & Title = "Some")
     & Title = "Eq"
   )
-    when IsVoid(Census & Title = Case) = False
-  Paired = Told(
+    when IsUnit(Declarations & Title = CaseName) = False
+  SameCase = Told(
     Arms = List(
       Cases
       & (Type -> Arm
-          = Matched(
-              Body = List(Built(Arguments = List() & Title = Verdict(Case & Title = Named(Type))))
+          = MatchArm(
+              Body = List(Built(Arguments = List() & Title = Verdict(CaseName & Title = Named(Type))))
               & Returned = Nothing
               & Type
             )
         )
     )
-    & Expr = Other
+    & Expr = OtherSide
   )
-    when IsVoid(Census & Title = Case)
+    when IsUnit(Declarations & Title = CaseName)
 
-Case & Title -> Kin
-  Kin = Built(Arguments = List() & Title = "None") when Case != Title
-  Kin = Yielded(Expr = Worded(Title) & Title = "Some") when Case = Title
+CaseName & Title -> CaseOption
+  CaseOption = Built(Arguments = List() & Title = "None") when CaseName != Title
+  CaseOption = Yielded(Expr = Worded(Title) & Title = "Some") when CaseName = Title
 
-Case & Title -> Verdict
-  Verdict = "False" when Case != Title
-  Verdict = "True" when Case = Title
+CaseName & Title -> Verdict
+  Verdict = "False" when CaseName != Title
+  Verdict = "True" when CaseName = Title
 
-Census & Compared & Newtypes -> Likenesses
-  Likenesses = Folded(
+CaseOption = Expr
+Comparables = List(Title)
+Compared = List(Title)
+
+Compared & Declarations & Newtypes -> AllComparables
+  AllComparables = Folded(
     Compared
-    & Likenesses = List(Title)()
-    & (Likenesses & Title -> Likenesses
-        = Likenesses
+    & AllComparables = List(Title)()
+    & (AllComparables & Title -> AllComparables
+        = AllComparables
             then Filtered(
-                   Titles = Resembled(Census & Newtypes & Title)
-                   & Contains(Contained = Title & Likenesses) = False
+                   Titles = FoundComparables(Declarations & Newtypes & Title)
+                   & Contains(Contained = Title & AllComparables) = False
                  )
       )
   )
 
-Census & Displayed & Links & Newtypes & Pending -> Likened
-  Likened = Likened(
-    Census
-    & Displayed
-    & Links = (Links then Link(Title & Titles = Awaiting))
-    & Newtypes
-    & Pending = (Skipped(Pending & 1) then Awaiting)
-  )
-    when Awaiting(Census & Newtypes & Title) = Awaiting
-      & Contains(Contained = Title & (Displayed then List(Links & (Link -> Title = Title(Link)))))
-          = False
-      & First(Pending) = Title
-  Likened = Likened(Census & Displayed & Links & Newtypes & Pending = Skipped(Pending & 1))
-    when (Awaiting(Census & Newtypes & Title) = Nothing
-         | Contains(
-             Contained = Title
-             & (Displayed then List(Links & (Link -> Title = Title(Link))))
-           ))
-      & First(Pending) = Title
-  Likened = Links when First(Pending) = Nothing
+Compared & Item -> RefusedType
+  RefusedType = List()
+    when (At(Types(Type(Arrow)) & 2) = Nothing
+         | Contains(Contained = Answer(Type(Arrow)) & Compared) = False
+         | Stem(Named(Type(Arrow))) != "Result")
+      & Item = Arrow
+  RefusedType = List() when Item = (Signature | Typedef)
+  RefusedType = List(Stem(Named(Type)))
+    when At(Types(Type(Arrow)) & 2) = Type
+      & Contains(Contained = Answer(Type(Arrow)) & Compared)
+      & Item = Arrow
+      & Stem(Named(Type(Arrow))) = "Result"
 
-Census & Items & Newtypes & Written -> Compared
-  Answered
-    = Unasked then Enquired(Comparing = Comparing(Newtypes & Queries = Queries(Items)) & Written)
-  Compared = Answered then Repelled(Compared = Answered & Items)
-  Unasked = Folded(
+Compared & Items -> RefusedTypes
+  RefusedTypes = Folded(
+    Items
+    & RefusedTypes = List(Title)()
+    & (Item & RefusedTypes -> RefusedTypes = RefusedTypes then RefusedType(Compared & Item))
+  )
+
+ComparedArguments = List(Title)
+ComparedParts = Types
+ComparesLetters = Bool
+ComparingPassages = List(Title)
+
+ComparingPassages & Links -> ComparingPassages
+  ComparingPassages = ComparingPassages when Length(Reached) = 0
+  ComparingPassages = ComparingPassages(
+    ComparingPassages = (ComparingPassages then List(Reached & (Link -> Title = Title(Link))))
+    & Links = Filtered(Links & CallsComparing(ComparingPassages & Titles(Link)) = False)
+  )
+    when Length(Reached) != 0
+  Reached = Filtered(Links & CallsComparing(ComparingPassages & Titles(Link)))
+
+ComparingPassages & Titles -> CallsComparing
+  CallsComparing = (Length(Filtered(Titles & Contains(Contained = Title & ComparingPassages))) != 0)
+
+ComparingPassages & Written -> ComparedArguments
+  ComparedArguments = Folded(
     Bodies(Written)
-    & Unasked = List(Title)()
-    & (Body & Unasked -> Unasked = Unasked then Weighed(Body))
+    & ComparedArguments = List(Title)()
+    & (Body & ComparedArguments -> ComparedArguments
+        = Folded(
+            Subexpressions(Body)
+            & ComparedArguments
+            & (ComparedArguments & Expr -> ComparedArguments
+                ComparedArguments = ComparedArguments
+                  when Contains(Contained = CalledName(Expr) & ComparingPassages) = False
+                ComparedArguments = ComparedArguments then TypeNames(Expr)
+                  when Contains(Contained = CalledName(Expr) & ComparingPassages)
+              )
+          )
+      )
   )
 
-Census & Newtypes & Seen & Title -> Likeness | Nothing
-  Likeness = Likeness(Census & Newtypes & Seen = (Seen then Title) & Type = Alias)
+Declarations & EqualitiesNeeded & Newtypes & Types -> PartsNeeded | Nothing
+  PartsNeeded = EqualitiesNeeded when First(Types) = Nothing
+  PartsNeeded = PartsNeeded(
+    EqualitiesNeeded = (EqualitiesNeeded then Comparables)
+    & Declarations
+    & Newtypes
+    & Types = Skipped(Types & 1)
+  )
+    when Comparables(Declarations & Newtypes & Seen = List() & Type) = Comparables & First(Types) = Type
+
+Declarations & Items & Newtypes & Written -> Compared
+  Compared = DirectTypes then RefusedTypes(Compared = DirectTypes & Items)
+  DirectTypes
+    = OperatorTypes
+        then ComparedArguments(
+               ComparingPassages = ComparingPassages(Newtypes & Queries = Queries(Items))
+               & Written
+             )
+  OperatorTypes = Folded(
+    Bodies(Written)
+    & OperatorTypes = List(Title)()
+    & (Body & OperatorTypes -> OperatorTypes = OperatorTypes then EqualityCalls(Body))
+  )
+
+Declarations & Known & Links & Newtypes & Pending -> EqualityLinks
+  EqualityLinks = EqualityLinks(
+    Declarations
+    & Known
+    & Links = (Links then Link(Title & Titles = EqualitiesNeeded))
+    & Newtypes
+    & Pending = (Skipped(Pending & 1) then EqualitiesNeeded)
+  )
+    when Contains(Contained = Title & (Known then List(Links & (Link -> Title = Title(Link))))) = False
+      & EqualitiesNeeded(Declarations & Newtypes & Title) = EqualitiesNeeded
+      & First(Pending) = Title
+  EqualityLinks = EqualityLinks(Declarations & Known & Links & Newtypes & Pending = Skipped(Pending & 1))
+    when (Contains(Contained = Title & (Known then List(Links & (Link -> Title = Title(Link)))))
+         | EqualitiesNeeded(Declarations & Newtypes & Title) = Nothing)
+      & First(Pending) = Title
+  EqualityLinks = Links when First(Pending) = Nothing
+
+Declarations & Newtypes & Seen & Title -> Comparables | Nothing
+  Comparables = Comparables(Declarations & Newtypes & Seen = (Seen then Title) & Type = Alias)
     when Contains(Contained = Title & Seen) = False
-      & IsGrounded(Title) = False
-      & Makeup(Census & Title) = Alias
-  Likeness = List() when IsGrounded(Title)
-  Likeness = List(Title)
+      & Definition(Declarations & Title) = Alias
+      & IsComparable(Title) = False
+  Comparables = List() when IsComparable(Title)
+  Comparables = List(Title)
     when Contains(Contained = Title & Seen) = False
-      & IsGrounded(Title) = False
-      & Makeup(Census & Title) = (Cases | Fields)
+      & Definition(Declarations & Title) = (Cases | Fields)
+      & IsComparable(Title) = False
   Nothing
     when Contains(Contained = Title & Seen) = False
-      & IsGrounded(Title) = False
-      & Makeup(Census & Title) = Opaque
-  Nothing when Contains(Contained = Title & Seen) & IsGrounded(Title) = False
+      & Definition(Declarations & Title) = Opaque
+      & IsComparable(Title) = False
+  Nothing when Contains(Contained = Title & Seen) & IsComparable(Title) = False
 
-Census & Newtypes & Seen & Type -> Likeness | Nothing
-  Likeness = Likeness(
-    Census
+Declarations & Newtypes & Seen & Type -> Comparables | Nothing
+  Comparables = Comparables(
+    Declarations
     & Newtypes
     & Seen
-    & Type = Worn(Newtype(Newtypes & Title = Stem(Named(Type))) & Types(Type))
+    & Type = Instantiated(Newtype(Newtypes & Title = Stem(Named(Type))) & Types(Type))
   )
     when Exponent(Type) = 1 & Length(Types(Type)) != 0 & Stem(Named(Type)) != ("List" | "Option")
-  Likeness = Likeness(Census & Newtypes & Seen & Title = Named(Type))
+  Comparables = Comparables(Declarations & Newtypes & Seen & Title = Named(Type))
     when Exponent(Type) = 1 & Length(Types(Type)) = 0
-  Likeness = Likeness(Census & Newtypes & Seen & Type = Held)
+  Comparables = Comparables(Declarations & Newtypes & Seen & Type = Inner)
     when Exponent(Type) = 1
-      & First(Types(Type)) = Held
+      & First(Types(Type)) = Inner
       & Length(Types(Type)) = 1
       & Stem(Named(Type)) = ("List" | "Option")
   Nothing
     when Exponent(Type) = 1 & Length(Types(Type)) > 1 & Stem(Named(Type)) = ("List" | "Option")
   Nothing when Exponent(Type) != 1
 
-Census & Newtypes & Title -> Awaiting | Nothing
-  Awaiting = Awaited(Awaiting = List() & Census & Newtypes & Types = Awaitables(Census & Title))
-    when IsTold(Census & Newtypes & Title)
-  Nothing when IsTold(Census & Newtypes & Title) = False
+Declarations & Newtypes & Title -> CanCompare
+  CanCompare = (Length(Filtered(Cases & Length(Types(Type)) != 0)) = 0)
+    when Definition(Declarations & Title) = Cases
+  CanCompare = (Length(Filtered(Fields & CanTellField(Fields & Newtypes & Type) = False)) = 0)
+    when Definition(Declarations & Title) = Fields
+  CanCompare = False when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
-Census & Newtypes & Title -> Equality
+Declarations & Newtypes & Title -> EqualitiesNeeded | Nothing
+  EqualitiesNeeded = PartsNeeded(
+    EqualitiesNeeded = List()
+    & Declarations
+    & Newtypes
+    & Types = ComparedParts(Declarations & Title)
+  )
+    when CanCompare(Declarations & Newtypes & Title)
+  Nothing when CanCompare(Declarations & Newtypes & Title) = False
+
+Declarations & Newtypes & Title -> Equality
   Equality = Arrow(
-    Body = List(Equating(Census & Title))
+    Body = List(EqualityBody(Declarations & Title))
     & Inputs = List(Type(Exponent = 2 & Named = Title & Types = List()))
     & Parameters = List()
     & Type = Plain(Title = "Eq" & Types = List())
   )
 
-Census & Newtypes & Title -> IsTold
-  IsTold = (Length(Filtered(Cases & Length(Types(Type)) != 0)) = 0)
-    when Makeup(Census & Title) = Cases
-  IsTold = (Length(Filtered(Fields & IsApart(Fields & Newtypes & Type) = False)) = 0)
-    when Makeup(Census & Title) = Fields
-  IsTold = False when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+Declarations & Newtypes & Title -> FoundComparables
+  FoundComparables = Comparables
+    when Comparables(Declarations & Newtypes & Seen = List() & Title) = Comparables
+  FoundComparables = List()
+    when Comparables(Declarations & Newtypes & Seen = List() & Title) = Nothing
 
-Census & Newtypes & Title -> Resembled
-  Resembled = Likeness when Likeness(Census & Newtypes & Seen = List() & Title) = Likeness
-  Resembled = List() when Likeness(Census & Newtypes & Seen = List() & Title) = Nothing
+Declarations & Title -> ComparedParts
+  ComparedParts = Fields when Definition(Declarations & Title) = Fields
+  ComparedParts = Filtered(Cases & (IsUnit(Declarations & Title = Named(Type)) = False | Length(Types(Type)) != 0))
+    when Definition(Declarations & Title) = Cases
+  ComparedParts = List() when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
-Census & Title -> Awaitables
-  Awaitables = Fields when Makeup(Census & Title) = Fields
-  Awaitables = Filtered(Cases & (IsVoid(Census & Title = Named(Type)) = False | Length(Types(Type)) != 0))
-    when Makeup(Census & Title) = Cases
-  Awaitables = List() when Makeup(Census & Title) = (Alias | Nothing | Opaque)
-
-Census & Title -> Equating
-  Equating = Equated(Title & Types = Fields) when Makeup(Census & Title) = Fields
-  Equating = Told(
+Declarations & Title -> EqualityBody
+  EqualityBody = FieldsEquality(Title & Types = Fields)
+    when Definition(Declarations & Title) = Fields
+  EqualityBody = Told(
     Arms = List(
       Cases
       & (Type -> Arm
-          = Matched(
-              Body = List(Paired(Cases & Census & Title & Case = Named(Type)))
+          = MatchArm(
+              Body = List(SameCase(Cases & Declarations & Title & CaseName = Named(Type)))
               & Returned = Nothing
               & Type
             )
         )
     )
-    & Expr = Sided(Mark = "1" & Title)
+    & Expr = OneSide(Side = "1" & Title)
   )
-    when Makeup(Census & Title) = Cases
-  Equating = Worded(Title) when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+    when Definition(Declarations & Title) = Cases
+  EqualityBody = Worded(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
-Census & Title -> IsVoid
-  IsVoid = (Stem(Named(Alias)) = "Unit")
-    when Makeup(Census & Title = Stem(Named(Alias))) = Nothing & Makeup(Census & Title) = Alias
-  IsVoid = False when Makeup(Census & Title) = (Cases | Fields | Opaque)
-  IsVoid = IsVoid(Census & Title = Stem(Named(Alias)))
-    when Makeup(Census & Title = Stem(Named(Alias))) = (Alias | Cases | Fields | Opaque)
-      & Makeup(Census & Title) = Alias
-  IsVoid = True when Makeup(Census & Title) = Nothing
+Declarations & Title -> IsUnit
+  IsUnit = (Stem(Named(Alias)) = "Unit")
+    when Definition(Declarations & Title = Stem(Named(Alias))) = Nothing
+      & Definition(Declarations & Title) = Alias
+  IsUnit = False when Definition(Declarations & Title) = (Cases | Fields | Opaque)
+  IsUnit = IsUnit(Declarations & Title = Stem(Named(Alias)))
+    when Definition(Declarations & Title = Stem(Named(Alias))) = (Alias | Cases | Fields | Opaque)
+      & Definition(Declarations & Title) = Alias
+  IsUnit = True when Definition(Declarations & Title) = Nothing
 
-Compared = List(Title)
-
-Compared & Item -> Repelling
-  Repelling = List()
-    when (At(Types(Type(Arrow)) & 2) = Nothing
-         | Contains(Contained = Answering(Type(Arrow)) & Compared) = False
-         | Stem(Named(Type(Arrow))) != "Result")
-      & Item = Arrow
-  Repelling = List() when Item = (Signature | Typedef)
-  Repelling = List(Stem(Named(Type)))
-    when At(Types(Type(Arrow)) & 2) = Type
-      & Contains(Contained = Answering(Type(Arrow)) & Compared)
-      & Item = Arrow
-      & Stem(Named(Type(Arrow))) = "Result"
-
-Compared & Items -> Repelled
-  Repelled = Folded(
-    Items
-    & Repelled = List(Title)()
-    & (Item & Repelled -> Repelled = Repelled then Repelling(Compared & Item))
-  )
-
-Comparing = List(Title)
-
-Comparing & Links -> Comparing
-  Comparing = Comparing when Length(Roused) = 0
-  Comparing = Comparing(
-    Comparing = (Comparing then List(Roused & (Link -> Title = Title(Link))))
-    & Links = Filtered(Links & IsRousing(Comparing & Titles(Link)) = False)
-  )
-    when Length(Roused) != 0
-  Roused = Filtered(Links & IsRousing(Comparing & Titles(Link)))
-
-Comparing & Titles -> IsRousing
-  IsRousing = (Length(Filtered(Titles & Contains(Contained = Title & Comparing))) != 0)
-
-Comparing & Written -> Enquired
-  Enquired = Folded(
-    Bodies(Written)
-    & Enquired = List(Title)()
-    & (Body & Enquired -> Enquired
-        = Folded(
-            Excerpts(Body)
-            & Enquired
-            & (Enquired & Expr -> Enquired
-                Enquired = Enquired then Vocables(Expr)
-                  when Contains(Contained = Making(Expr) & Comparing)
-                Enquired = Enquired when Contains(Contained = Making(Expr) & Comparing) = False
-              )
-          )
-      )
-  )
-
-Coupled = Expr
-Enquired = List(Title)
-Equalities = Dowries
+DirectTypes = List(Title)
+Equalities = Derivations
+EqualitiesNeeded = List(Title)
 Equality = Arrow
-Equated = Expr
-Equating = Expr
+EqualityBody = Expr
+EqualityCalls = List(Title)
+EqualityLinks = Links
+FieldEquality = Expr
 
-Fields & Newtypes & Type -> IsApart
-  IsApart = False
+Fields & Newtypes & Type -> CanTellField
+  CanTellField = False
     when Length(Types(Type)) != 0 & Newtype(Newtypes & Title = Stem(Named(Type))) = Nothing
-  IsApart = IsLone(Fields & Title = Stem(Named(Type)))
+  CanTellField = IsOnlyOne(Fields & Title = Stem(Named(Type)))
     when Length(Types(Type)) != 0 & Newtype(Newtypes & Title = Stem(Named(Type))) = Newtype
-  IsApart = True when Length(Types(Type)) = 0
+  CanTellField = True when Length(Types(Type)) = 0
 
-Fields & Title -> IsLone
-  IsLone = (Length(Filtered(Fields & Stem(Named(Type)) = Title)) = 1)
+Fields & Title -> IsOnlyOne
+  IsOnlyOne = (Length(Filtered(Fields & Stem(Named(Type)) = Title)) = 1)
 
-IsApart = Bool
-IsGrounded = Bool
-IsLone = Bool
-IsRousing = Bool
-IsTold = Bool
-IsVoid = Bool
-IsWeighing = Bool
+FieldsEquality = Expr
+FoundComparables = List(Title)
+Instantiated = Type
+IsComparable = Bool
+IsOnlyOne = Bool
+IsUnit = Bool
 
-Item -> Settling
-  Settling = List(
+Item -> KnownEquality
+  KnownEquality = List(
     Filtered(Inputs(Arrow) & (Exponent(Type) != 1 & Length(Types(Type)) = 0))
     & (Type -> Title = Named(Type))
   )
     when Item = Arrow & Length(Inputs(Arrow)) = 1 & Stem(Named(Type(Arrow))) = "Eq"
-  Settling = List()
+  KnownEquality = List()
     when (Length(Inputs(Arrow)) != 1 | Stem(Named(Type(Arrow))) != "Eq") & Item = Arrow
-  Settling = List() when Item = (Signature | Typedef)
+  KnownEquality = List() when Item = (Signature | Typedef)
 
 Items & Written -> Equalities
-  Census = Census(Items)
-  Compared = Compared(Census & Items & Newtypes & Written)
-  Displayed = Settled(Items)
+  Compared = Compared(Declarations & Items & Newtypes & Written)
+  Declarations = Declarations(Items)
   Equalities = List(
     Sorted(
       List(
         Kept(
-          Displayed
-          & Links = Likened(
-              Census
-              & Displayed
+          Known
+          & Links = EqualityLinks(
+              Declarations
+              & Known
               & Links = List()
               & Newtypes
-              & Pending = Likenesses(Census & Compared & Newtypes)
+              & Pending = AllComparables(Declarations & Compared & Newtypes)
             )
         )
         & (Link -> Title = Title(Link))
       )
     )
-    & (Title -> Dowry = Dowry(Items = List(Item(Equality(Census & Newtypes & Title))) & Title))
+    & (Title -> Derivation
+        = Derivation(Items = List(Item(Equality(Declarations & Newtypes & Title))) & Title)
+      )
   )
+  Known = KnownEqualities(Items)
   Newtypes = Newtypes(Items)
+
+Items -> KnownEqualities
+  KnownEqualities = Folded(
+    Items
+    & KnownEqualities = List(Title)()
+    & (Item & KnownEqualities -> KnownEqualities = KnownEqualities then KnownEquality(Item))
+  )
 
 Items -> Queries
   Queries = Folded(
@@ -332,56 +362,42 @@ Items -> Queries
       )
   )
 
-Items -> Settled
-  Settled = Folded(
-    Items
-    & Settled = List(Title)()
-    & (Item & Settled -> Settled = Settled then Settling(Item))
-  )
+KnownEqualities = Titles
+KnownEquality = List(Title)
+MatchArm = Arm
 
-Kin = Expr
-Likened = Links
-Likeness = List(Title)
-Likenesses = List(Title)
-Mark = Text
-
-Mark & Title -> Sided
-  Sided = Parted(Expr = Worded(Title) & Title = Mark)
-
-Matched = Arm
-
-Newtype & Types -> Worn
-  Worn = Type
+Newtype & Types -> Instantiated
+  Instantiated = Type
     when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
         = Type
       & Shape(Newtype) = Factors
-  Worn = Type(Newtype)
+  Instantiated = Type(Newtype)
     when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
         = Nothing
       & Shape(Newtype) = Factors
-  Worn = Type(Newtype) when Shape(Newtype) = Variants
+  Instantiated = Type(Newtype) when Shape(Newtype) = Variants
 
-Newtypes & Queries -> Comparing
-  Comparing = Comparing(
-    Comparing = List(
-      Filtered(Queries & IsWeighing(Newtypes & Query))
-      & (Query -> Title = Answering(Type(Query)))
+Newtypes & Queries -> ComparingPassages
+  ComparingPassages = ComparingPassages(
+    ComparingPassages = List(
+      Filtered(Queries & ComparesLetters(Newtypes & Query))
+      & (Query -> Title = Answer(Type(Query)))
     )
     & Links = List(
-        Filtered(Queries & IsWeighing(Newtypes & Query) = False)
+        Filtered(Queries & ComparesLetters(Newtypes & Query) = False)
         & (Query -> Link
             = Link(
-                Title = Answering(Type(Query))
-                & Titles = List(Excerpts(Body(Query)) & (Expr -> Title = Making(Expr)))
+                Title = Answer(Type(Query))
+                & Titles = List(Subexpressions(Body(Query)) & (Expr -> Title = CalledName(Expr)))
               )
           )
       )
   )
 
-Newtypes & Query -> IsWeighing
-  IsWeighing = (Length(
+Newtypes & Query -> ComparesLetters
+  ComparesLetters = (Length(
      Filtered(
-       Weighed(Body(Query))
+       EqualityCalls(Body(Query))
        & (Contains(
               Contained = Title
               & List(Newtypes & (Typedef -> Title = Stem(Named(Type(Typedef)))))
@@ -393,49 +409,49 @@ Newtypes & Query -> IsWeighing
      )
    ) != 0)
 
-Other = Expr
-Paired = Expr
+OneSide = Expr
+OperatorTypes = List(Title)
+OtherSide = Expr
+PartsNeeded = List(Title)
 Pending = List(Title)
 Queries = List(Query)
 Query = Arrow
-Repelled = List(Title)
-Repelling = List(Title)
-Resembled = List(Title)
-Roused = Links
+Reached = Links
+RefusedType = List(Title)
+RefusedTypes = List(Title)
+SameCase = Expr
 Seen = List(Title)
-Settled = Titles
-Settling = List(Title)
-Sided = Expr
+Side = Text
 
-Title & Type -> Coupled
-  Coupled = Piped(
-    Arguments = List(Parted(Expr = Sided(Mark = "2" & Title) & Title = Stem(Named(Type))))
-    & Expr = Parted(Expr = Sided(Mark = "1" & Title) & Title = Stem(Named(Type)))
+Side & Title -> OneSide
+  OneSide = Parted(Expr = Worded(Title) & Title = Side)
+
+Title & Type -> FieldEquality
+  FieldEquality = Piped(
+    Arguments = List(Parted(Expr = OneSide(Side = "2" & Title) & Title = Stem(Named(Type))))
+    & Expr = Parted(Expr = OneSide(Side = "1" & Title) & Title = Stem(Named(Type)))
     & Title = "Eq"
   )
 
-Title & Types -> Equated
-  Equated = Coupled(Title & Type) when First(Types) = Type & Length(Types) = 1
-  Equated = Told(
-    Arms = (Matched(
+Title & Types -> FieldsEquality
+  FieldsEquality = FieldEquality(Title & Type) when First(Types) = Type & Length(Types) = 1
+  FieldsEquality = Told(
+    Arms = (MatchArm(
          Body = List(Built(Arguments = List() & Title = "False"))
          & Returned = Nothing
          & Type = Plain(Title = "False" & Types = List())
        )
-       then Matched(
-              Body = List(Equated(Types = Skipped(Types & 1) & Title))
+       then MatchArm(
+              Body = List(FieldsEquality(Types = Skipped(Types & 1) & Title))
               & Returned = Nothing
               & Type = Plain(Title = "True" & Types = List())
             ))
-    & Expr = Coupled(Title & Type)
+    & Expr = FieldEquality(Title & Type)
   )
     when First(Types) = Type & Length(Types) != 1
-  Equated = Worded(Title) when First(Types) = Nothing
+  FieldsEquality = Worded(Title) when First(Types) = Nothing
 
-Title -> IsGrounded
-  IsGrounded = (Title = ("Bool" | "Float" | "Int" | "String" | "Unit"))
+Title -> IsComparable
+  IsComparable = (Title = ("Bool" | "Float" | "Int" | "String" | "Unit"))
 
-Unasked = List(Title)
 Verdict = Title
-Weighed = List(Title)
-Worn = Type

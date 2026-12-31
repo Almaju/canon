@@ -1,4 +1,4 @@
-Arm & Family & Label & Library & Lore & Shape & StrayNames & Unread from interfaces
+Arm & Family & Label & Library & Shape & Shapes & StrayNames & Unread from interfaces
 Cursor & FormWord & FormWords & IsNameWord & SourceName from core
 Dotless & Pascal & Title from checked
 Draft & Frontispiece & Joint & Mark & Relaid & Source & Texts & Unique from written
@@ -6,7 +6,7 @@ Nth & Sheet & Sheets & Sleeved from canonc
 
 BindingDraft = BindingItems & FiledTypes & IsHosted & SkippedNotes & TakenTitles
 
-BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
+BindingDraft & BindingHome & Shape & Shapes & StapleNames & WitKey -> TypedDraft
   ItemName = Pascal(Label = Dotless(Title = Text(WitKey)))
   TypedDraft = BindingDraft when IsAbroadAlias(BindingHome & Shape)
   TypedDraft = BindingDraft(
@@ -37,26 +37,26 @@ BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
     when IsAbroadAlias(BindingHome & Shape) = False
       & TypeItems(ItemName & Shape & StapleNames) = Unbindable
 
-BindingDraft & BindingHome & Lore & Shape & WitKey -> BoundDraft
+BindingDraft & BindingHome & Shape & Shapes & WitKey -> BoundDraft
   BoundDraft = BindingDraft(
     BindingDraft
     & BindingItems = (BindingItems(BindingDraft) then FunctionItems)
     & IsHosted = (IsFreeLeaf(KeyLeaf) | IsHosted(BindingDraft))
     & TakenTitles = (TakenTitles(BindingDraft) then Text(LeafTitle(KeyLeaf)))
   )
-    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = FunctionItems
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Shapes & Shape) = FunctionItems
       & IsClashing = False
   BoundDraft = BindingDraft(
     BindingDraft
     & SkippedNotes = (SkippedNotes(BindingDraft)
          then "{BindingHome}: fn {KeyLeaf} (`{LeafTitle(KeyLeaf)}` already names another declaration)")
   )
-    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = FunctionItems & IsClashing
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Shapes & Shape) = FunctionItems & IsClashing
   BoundDraft = BindingDraft(
     BindingDraft
     & SkippedNotes = (SkippedNotes(BindingDraft) then "{BindingHome}: fn {KeyLeaf} ({Unbindable})")
   )
-    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = Unbindable
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Shapes & Shape) = Unbindable
   IsClashing
     = (Contains(TakenTitles(BindingDraft) & Text(LeafTitle(KeyLeaf))) & IsBuilder(KeyLeaf) = False)
   KeyLeaf = Substring(Text(WitKey) & From = Length(BindingHome) + 2 & To = Length(WitKey))
@@ -186,7 +186,12 @@ BindingFiles -> WrittenBindings
 
 BindingHome = Text
 
-BindingHome & Lore & StapleNames -> FirstFiles
+BindingHome & Shape -> IsAbroadAlias
+  IsAbroadAlias
+    = (Contains(Text(Family(Shape)) & "/")
+         & StartsWith(Text(Family(Shape)) & "{BindingHome}.") = False)
+
+BindingHome & Shapes & StapleNames -> FirstFiles
   FirstFiles
     = List(
           BindingFile(
@@ -201,12 +206,12 @@ BindingHome & Lore & StapleNames -> FirstFiles
     Filtered(HomeKeys & Contains(Text & "#"))
     & BindingDraft = TypeDraft
     & (BindingDraft & Text -> BindingDraft
-        BindingDraft = BindingDraft when Value(Key = Text & Map = Lore) = Nothing
-        BindingDraft = BoundDraft(BindingDraft & BindingHome & Lore & Shape & WitKey = Text)
-          when Value(Key = Text & Map = Lore) = Shape
+        BindingDraft = BindingDraft when Value(Key = Text & Map = Shapes) = Nothing
+        BindingDraft = BoundDraft(BindingDraft & BindingHome & Shapes & Shape & WitKey = Text)
+          when Value(Key = Text & Map = Shapes) = Shape
       )
   )
-  HomeKeys = Filtered(LoreKeys(Lore) & KeyHome(WitKey = Text) = Text(BindingHome))
+  HomeKeys = Filtered(LoreKeys(Shapes) & KeyHome(WitKey = Text) = Text(BindingHome))
   TypeDraft = Folded(
     Filtered(HomeKeys & Contains(Text & "#") = False)
     & BindingDraft = BindingDraft(
@@ -217,16 +222,11 @@ BindingHome & Lore & StapleNames -> FirstFiles
         & TakenTitles = List(Text)()
       )
     & (BindingDraft & Text -> BindingDraft
-        BindingDraft = BindingDraft when Value(Key = Text & Map = Lore) = Nothing
-        BindingDraft = TypedDraft(BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey = Text)
-          when Value(Key = Text & Map = Lore) = Shape
+        BindingDraft = BindingDraft when Value(Key = Text & Map = Shapes) = Nothing
+        BindingDraft = TypedDraft(BindingDraft & BindingHome & Shapes & Shape & StapleNames & WitKey = Text)
+          when Value(Key = Text & Map = Shapes) = Shape
       )
   )
-
-BindingHome & Shape -> IsAbroadAlias
-  IsAbroadAlias
-    = (Contains(Text(Family(Shape)) & "/")
-         & StartsWith(Text(Family(Shape)) & "{BindingHome}.") = False)
 
 BindingHome -> HomePath
   EditionText = "" when Contains(Text(BindingHome) & "@") = False
@@ -322,22 +322,6 @@ ItemWords = List(Text)
 JoinedImport = Text
 KeyHome = Text
 LaidBinding = Text
-
-Lore & StapleNames -> BindingFiles
-  BindingFiles = Folded(
-    BindingHomes(Lore)
-    & BindingFiles = List(BindingFile)()
-    & (BindingFiles & Text -> BindingFiles
-        = BindingFiles then FirstFiles(BindingHome = Text & Lore & StapleNames)
-      )
-  )
-
-Lore -> BindingHomes
-  BindingHomes = Unique(Texts = List(LoreKeys(Lore) & (Text -> Text = KeyHome(WitKey = Text))))
-
-Lore -> LoreKeys
-  LoreKeys = List(Keys(Lore) & (Text -> Text = Text))
-
 LoreKeys = List(Text)
 MentionedNames = List(Text)
 OwnTitles = List(Text)
@@ -348,15 +332,30 @@ Shape -> CaseTitles
     when Family(Shape) = ("enum" | "variant")
   CaseTitles = List(Text)() when Family(Shape) != ("enum" | "variant")
 
+Shapes & StapleNames -> BindingFiles
+  BindingFiles = Folded(
+    BindingHomes(Shapes)
+    & BindingFiles = List(BindingFile)()
+    & (BindingFiles & Text -> BindingFiles
+        = BindingFiles then FirstFiles(BindingHome = Text & Shapes & StapleNames)
+      )
+  )
+
+Shapes -> BindingHomes
+  BindingHomes = Unique(Texts = List(LoreKeys(Shapes) & (Text -> Text = KeyHome(WitKey = Text))))
+
+Shapes -> LoreKeys
+  LoreKeys = List(Keys(Shapes) & (Text -> Text = Text))
+
 Sheets -> WrittenBindings
   WrittenBindings = Sleeved(Text = "nothing declares `{Text}`")
-    when First(StrayNames(Lore = Library)) = Text
-      & Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
+    when First(StrayNames(Shapes = Library)) = Text
+      & Library(Shapes = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
   WrittenBindings = Sleeved(Text = "{Unread}")
-    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
-  WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
-    when First(StrayNames(Lore = Library)) = Nothing
-      & Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
+    when Library(Shapes = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
+  WrittenBindings = WrittenBindings(BindingFiles(Shapes = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
+    when First(StrayNames(Shapes = Library)) = Nothing
+      & Library(Shapes = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
 
 SkippedNotes = List(Text)
 TakenTitles = List(Text)

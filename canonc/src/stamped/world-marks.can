@@ -1,5 +1,5 @@
 Arrow & Item & Items & Parsed & Sheets & Source & Typedef from canonc
-Census & IsHostPage & IsPageSource from derived
+Declarations & IsHostPage & IsPageSource from derived
 Made & Title from checked
 
 Arrow -> WorldMark
@@ -43,14 +43,14 @@ MooredItems & Registrants -> WorldMarks
   EnteringArrows = List(Filtered(Registrants & ItemMark(Registrant) = "e") & (Registrant -> Item = Item(Registrant)))
   PlainItems = List(MooredItems & (MooredItem -> Item = Item(MooredItem)))
   WorldMarks = "{WorldMarks(Items = EnteringArrows)}p"
-    when IsHostPage(Census(Items = PlainItems) & Items = PlainItems)
+    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems)
   WorldMarks = WorldMarks(Items = EnteringArrows)
-    when IsHostPage(Census(Items = PlainItems) & Items = PlainItems) = False
+    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems) = False
 
 OwnTitles = List(Text)
 
 Sheets -> SourceWorlds
-  SharedCensus = Census(
+  SharedCensus = Declarations(
     Items = Folded(
       Sheets
       & Items = List(Item)()
@@ -63,9 +63,9 @@ Sheets -> SourceWorlds
     & (SourceWorlds & Text -> SourceWorlds
         FileItems = Items(Parsed(Source = Text))
         SourceWorlds = "{SourceWorlds}{WorldMarks(Items = StartingItems(Items = FileItems))}\n"
-          when IsPageSource(Census = SharedCensus & Items = FileItems) = False
+          when IsPageSource(Declarations = SharedCensus & Items = FileItems) = False
         SourceWorlds = "{SourceWorlds}{WorldMarks(Items = StartingItems(Items = FileItems))}p\n"
-          when IsPageSource(Census = SharedCensus & Items = FileItems)
+          when IsPageSource(Declarations = SharedCensus & Items = FileItems)
       )
   )
 

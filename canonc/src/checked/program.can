@@ -1,5 +1,5 @@
 Items from canonc
-Lore from interfaces
+Shapes from interfaces
 
 Abroad = Items
 Ailments = Faults
@@ -67,10 +67,10 @@ Program
       & Imported
       & IsLibrary
       & Lexicon
-      & Lore
       & Moorings
       & Operations
       & Own
+      & Shapes
       & Shelf
 
 Program & Registry & Twins -> Faults

@@ -1,0 +1,58 @@
+Binding & Bindings & Glossary & Inferred & IsPrimitive & IsStated & Kind & Known & Scope & Simple & Title from kinds
+Head & IsName & Law & Laws & Node & Nodes & Passage & Phrases & Rule from written
+
+Glossary & Law & Passage & Scope -> Widened
+  Widened = Scope when IsDefinition(Law & Passage) = False & Meaning(Law) = Node
+  Widened = Scope when Meaning(Law) = Nothing
+  Widened = Scope(
+    Scope
+    & Bindings = (Binding(
+           Kind = NamedKind(
+             Glossary
+             & Node = LoweredNode(Glossary & Node & Scope)
+             & Scope
+             & Title = Title(Head(Node = Fact(Law)))
+           )
+           & Title = Title(Head(Node = Fact(Law)))
+         )
+         then Bindings(Scope))
+  )
+    when IsDefinition(Law & Passage) & Meaning(Law) = Node
+
+Glossary & Node & Scope & Title -> NamedKind
+  NamedKind = Inferred(Glossary & Node & Scope) when IsType(Glossary & Title) = False
+  NamedKind = Simple(Title) when IsType(Glossary & Title)
+
+Glossary & Passage & Scope -> Lowered
+  Lowered = Passage(
+    Passage
+    & Laws = List(
+        Laws(Passage)
+        & (Law -> Law
+            = Rule(
+                Law = Stated(Glossary & Law)
+                & Swaps = Swaps(Glossary & Nodes = Phrases(Law = Stated(Glossary & Law)) & Scope = Widened)
+              )
+          )
+      )
+  )
+  Widened = Folded(
+    Laws(Passage)
+    & Widened = Scope
+    & (Law & Widened -> Widened = Widened(Glossary & Law & Passage & Scope = Widened))
+  )
+
+Glossary & Title -> IsType
+  IsType = IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
+
+IsDefinition = Bool
+IsType = Bool
+
+Law & Passage -> IsDefinition
+  IsDefinition
+    = (IsName(Node = Fact(Law))
+         & Length(Filtered(Answers(Passage) & Head(Node) = Head(Node = Fact(Law)))) = 0)
+
+Lowered = Passage
+NamedKind = Kind
+Widened = Scope

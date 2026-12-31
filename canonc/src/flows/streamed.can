@@ -1,12 +1,12 @@
 Arguments & Arm & Arrow & Body & Call & Carrier & Dammed & Damming & Expr & Factors & Fragment & Inputs & Invocations & Item & Items & Match & Mentioned & Named & Numbered & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Rebodied & Returned & Rewrite & Rewritten & Shape & Signature & Site & Sites & Stem & Step & Steps & Type & Typedef & Types & Variant & Variants & Word from canonc
-Cast & Import & Imports & IsLate & Manifest & Spoken from bound
+Cast & Import & Imports & IsLate & Reference & TypeCode from bound
 
 Arrow -> LastInput
   LastInput = Folded(Inputs(Arrow) & LastInput = "" & (LastInput & Type -> LastInput = Named(Type)))
 
 Arrow -> StreamedBody
   StreamedBody
-    = Printing(Expr = Spoken(Named = "Stream<String>") & Named = "Flow@Shown")
+    = Printing(Expr = Reference(Named = "Stream<String>") & Named = "Flow@Shown")
         then Called(Arguments = List(Expr)() & Named = "Ok")
     when Fragment(Arrow) = "write-via-stream"
   StreamedBody = Body(Arrow)
@@ -15,7 +15,7 @@ Arrow -> StreamedBody
   StreamedBody = List(
     Cast(
       Expr = Printing(
-        Expr = Cast(Expr = Spoken(Named = LastInput(Arrow)) & Named = "Flow@Path")
+        Expr = Cast(Expr = Reference(Named = LastInput(Arrow)) & Named = "Flow@Path")
         & Named = "Flow@Source"
       )
       & Named(Type(Arrow))
@@ -25,7 +25,7 @@ Arrow -> StreamedBody
   StreamedBody = List(
     Cast(
       Expr = Printing(
-        Expr = Printing(Expr = Spoken(Named = "Stdin") & Named = "Flow@Source")
+        Expr = Printing(Expr = Reference(Named = "Stdin") & Named = "Flow@Source")
         & Named = "Ok"
       )
       & Named(Type(Arrow))
@@ -57,16 +57,16 @@ Fragments -> ResponseItems
 Fragments -> StdinImports
   Address = "wasi:cli/stdin@0.3.3#"
   StdinImports
-    = Import(Address = "{Address}read-via-stream" & IsLate = False & Manifest = "60017f00")
+    = Import(Address = "{Address}read-via-stream" & IsLate = False & TypeCode = "60017f00")
         then Import(
                Address = "{Address}[stream-read-0]read-via-stream"
                & IsLate = True
-               & Manifest = "60037f7f7f017f"
+               & TypeCode = "60037f7f7f017f"
              )
         then Import(
                Address = "{Address}[stream-drop-readable-0]read-via-stream"
                & IsLate = False
-               & Manifest = "60017f00"
+               & TypeCode = "60017f00"
              )
     when Contains(Contained = "read-via-stream" & Fragments)
   StdinImports = List(Import)() when Contains(Contained = "read-via-stream" & Fragments) = False
@@ -190,7 +190,10 @@ Origins -> StreamItems
                              & (Text -> Arm
                                  = Arm(
                                      Body = List(
-                                       Printing(Expr = Spoken(Named = Text) & Named = "Flow@Step")
+                                       Printing(
+                                         Expr = Reference(Named = Text)
+                                         & Named = "Flow@Step"
+                                       )
                                      )
                                      & Patterns = List(Pattern(Variant = Plain(Text)))
                                      & Returned = Generic(Named = "Flow@Step" & Word = "Option")

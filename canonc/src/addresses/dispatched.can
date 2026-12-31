@@ -1,6 +1,6 @@
 Asked & Called & Fault & Given & Items & Node & Nodes & Outcome & Quoted & Swaps & Whole & Word from written
 Asking & Bindings & Chain & Divisors & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Notes & Scope & Spelled from kinds
-Told from tables
+LoweredNode from tables
 
 Bindings & Errand & Items & Outcome -> Dispatched | Fault
   Dispatched = Dispatched(Items & Node = Couched(Errand & Mime = "" & Node = Quoted(List()) & Status(Outcome)))
@@ -72,8 +72,8 @@ Errand & Glossary & Items & Node & Scope & Status -> Outgoing | Fault
     Errand
     & Glossary
     & Items
-    & Kind = Asking(Inferred(Glossary & Node = Told(Glossary & Node & Scope) & Scope))
-    & Node = Told(Glossary & Node & Scope)
+    & Kind = Asking(Inferred(Glossary & Node = LoweredNode(Glossary & Node & Scope) & Scope))
+    & Node = LoweredNode(Glossary & Node & Scope)
     & Status
   )
 

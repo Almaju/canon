@@ -1,10 +1,10 @@
-Arm & Arms & Family & Form & Held & IsPassable & Label & Lore & Shape from interfaces
+Arm & Arms & Family & Form & Held & IsPassable & Label & Shape & Shapes from interfaces
 Dotless & Pascal & Title from checked
 Texts & Unique from written
 
-Arm & Lore -> IsPassed
+Arm & Shapes -> IsPassed
   IsPassed = False when Held(Arm) = Nothing
-  IsPassed = IsPassable(Form = Shape & Lore) when Held(Arm) = Shape
+  IsPassed = IsPassable(Form = Shape & Shapes) when Held(Arm) = Shape
 
 FunctionItems = BindingItems
 GivenItems = BindingItems
@@ -24,7 +24,7 @@ HeldShape -> TupleText | Unbindable
 
 HostTitle = Text
 
-HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
+HostTitle & KeyLeaf & Shape & Shapes -> FunctionItems | Unbindable
   FunctionItems
     = ReturnItems(ItemName = LeafTitle & KeyLeaf & NthHeld(Arms(Shape) & 1))
         then BindingItem(
@@ -45,7 +45,7 @@ HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
   Unbindable = "async (v1 skips async)" when IsDeferred(Shape)
   Unbindable = "parameter `{Label(Arm)}` (no Canon value passes as it)"
     when First(UnpassedArms) = Arm & IsDeferred(Shape) = False
-  UnpassedArms = Filtered(ParameterArms & IsPassed(Arm & Lore) = False)
+  UnpassedArms = Filtered(ParameterArms & IsPassed(Arm & Shapes) = False)
 
 HostTitle & KeyLeaf -> WorldText
   WorldText = " ! {HostTitle}" when IsFreeLeaf(KeyLeaf)

@@ -1,0 +1,114 @@
+Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
+Arrow & Cursor & IsForeign & Item & Items & Mark & Nth & Raw & Sign & Signature & Typedef & Urn from canonc
+Library & Shape & Shapes & Texts & Unread from interfaces
+Streamed from flows
+
+Adapter & BoundProgram -> WithBinding
+  WithBinding = BoundProgram(
+    Imports = (Imports(BoundProgram) then Import(Adapter))
+    & Items = (Items(BoundProgram) then Item(Arrow(Adapter)))
+  )
+
+Address -> PlainAddress
+  PlainAddress = Address when StartsWith(Address & "[") = False
+  PlainAddress = Substring(
+    Address
+    & From = Mark(Cursor = 1 & Raw = Address & Sign = 93) + 1
+    & To = Length(Address)
+  )
+    when StartsWith(Address & "[")
+
+BoundProgram = Imports & Items
+
+BoundProgram & Export -> WithBinding
+  WithBinding = BoundProgram(
+    Imports = (Imports(BoundProgram) then ReturnImports(Export))
+    & Items = (Items(BoundProgram) then ExportItems(Export))
+  )
+
+BoundProgram & Item & Registry & Shapes -> WithItem
+  WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
+    when IsForeign(Arrow)
+      & Item = Arrow
+      & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Nothing
+  WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
+    when IsForeign(Arrow) = False & Item = Arrow
+  WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
+    when Item = (Signature | Typedef)
+  WithItem = WithBinding(
+    Adapter(
+      Address = Text(Urn(Arrow))
+      & Arrow
+      & Shapes
+      & Nth = Length(Imports(BoundProgram))
+      & Registry
+      & Shape
+    )
+    & BoundProgram
+  )
+    when IsForeign(Arrow)
+      & Item = Arrow
+      & StartsWith(Address = Text(Urn(Arrow)) & "[") = False
+      & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Shape
+  WithItem = WithBinding(
+    BoundProgram
+    & Export(
+        Address = Text(Urn(Arrow))
+        & Arrow
+        & Shapes
+        & Nth = Length(Imports(BoundProgram))
+        & Registry
+        & Shape
+      )
+  )
+    when IsForeign(Arrow)
+      & Item = Arrow
+      & StartsWith(Address = Text(Urn(Arrow)) & "[")
+      & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Shape
+
+HasBindings = Bool
+Imports = List(Import)
+
+Items -> HasBindings
+  HasBindings = (Length(
+     Filtered(
+       Items
+       & (Item -> Bool
+           Bool = False when Item = (Signature | Typedef)
+           Bool = IsForeign(Arrow) when Item = Arrow
+         )
+     )
+   ) != 0)
+
+PlainAddress = Text
+
+Registry & Shapes & Streamed -> BoundProgram
+  BoundProgram = Folded(
+    Items(Streamed)
+    & BoundProgram = BoundProgram(Imports(Streamed) & Items = RuntimeItems())
+    & (BoundProgram & Item -> BoundProgram = WithItem(BoundProgram & Item & Shapes & Registry))
+  )
+
+Streamed & Texts -> BoundProgram | Unread
+  BoundProgram = BoundProgram(Imports(Streamed) & Items(Streamed))
+    when HasBindings(Items(Streamed)) = False
+  BoundProgram = BoundProgram(Streamed & Shapes & Registry) when HasBindings(Items(Streamed))
+  Registry = Registry(
+    Program(
+      Abroad = List(Item)()
+      & Capabilities = List(Text)()
+      & Equations = List(Item)()
+      & Imported = List(Item)()
+      & IsLibrary = True
+      & Lexicon = List(Text)()
+      & Shapes
+      & Moorings = List(Mooring)()
+      & Operations = List(Text)()
+      & Own = Items(Streamed)
+      & Shelf = List(Text)()
+    )
+  )
+  Shapes = Library(Shapes = Map(Text & Shape)() & Texts)
+
+WithBinding = BoundProgram
+WithItem = BoundProgram

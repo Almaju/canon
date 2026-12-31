@@ -1,23 +1,24 @@
+BoundProgram from bound
 ExportItems & LibraryDraft & LibraryText & PackageName from shipping
-Harbour from bound
 ModulesAnswer from wrapped
 Streamed from flows
 Texts & Unread from interfaces
 
-Emitted = Text
-
-Harbour & LibraryText -> Emitted
-  Emitted = Failure when Wasm(Imports(Harbour) & Items = Wired) = Failure
+BoundProgram & LibraryText -> Emitted
+  Emitted = Failure when Wasm(Imports(BoundProgram) & Items = Wired) = Failure
   Emitted = Hexed(Code = Wasm)
     when Contains(Contained = 13 & Taken(Wasm & 5)) = False
-      & Wasm(Imports(Harbour) & Items = Wired) = Wasm
+      & Wasm(Imports(BoundProgram) & Items = Wired) = Wasm
   Emitted = ModulesAnswer(Code = Wasm & LibraryText)
-    when Contains(Contained = 13 & Taken(Wasm & 5)) & Wasm(Imports(Harbour) & Items = Wired) = Wasm
-  Wired = Wired(Items = Hoisted(Items = Spread(Items(Harbour))))
+    when Contains(Contained = 13 & Taken(Wasm & 5)) & Wasm(Imports(BoundProgram) & Items = Wired) = Wasm
+  Wired = Wired(Items = Hoisted(Items = Spread(Items(BoundProgram))))
+
+Emitted = Text
 
 Items & LibraryText & Texts -> Emitted
-  Emitted = "{Unread}" when Harbour(Streamed(Items) & Texts) = Unread
-  Emitted = Emitted(Harbour & LibraryText) when Harbour(Streamed(Items) & Texts) = Harbour
+  Emitted = "{Unread}" when BoundProgram(Streamed(Items) & Texts) = Unread
+  Emitted = Emitted(BoundProgram & LibraryText)
+    when BoundProgram(Streamed(Items) & Texts) = BoundProgram
 
 Source -> Emitted
   Emitted = "0061736d0d000100" when Length(ExportItems) = 0 & PackageName != ""

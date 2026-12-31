@@ -1,6 +1,6 @@
 Answering & Components & Glossary & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Hole & Law & Markup & Measure & Message & Moment & Node & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Table & Together & Whole & Word & Words & World from written
-IsType & Ledger from tables
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Hole & Law & Markup & Measure & Message & Moment & Node & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Together & Whole & Word & Words & World from written
+IsType & Table from tables
 
 Entered = Text
 
@@ -34,9 +34,9 @@ Glossary & Title -> Places
   )
 
 Glossary & Title -> Shelved
-  Shelved = Ledger when Ledger(Glossary & Title) = Ledger
-  Shelved = Ledger(Glossary & Kinds = Components(Glossary & Kind = Simple(Title)))
-    when Ledger(Glossary & Title) = Nothing
+  Shelved = Table when Table(Glossary & Title) = Table
+  Shelved = Table(Glossary & Kinds = Components(Glossary & Kind = Simple(Title)))
+    when Table(Glossary & Title) = Nothing
 
 Glossary & World -> Spots | Fault
   Spots = Settled(Glossary & Spots = List() & World)
@@ -70,7 +70,7 @@ Passage -> Unplaced
 
 Places = Passes
 Settled = List(Spot)
-Shelved = Ledger | Nothing
+Shelved = Nothing | Table
 Spot = Path & Shelved & Title
 Spots = List(Spot)
 Unplaced = Fault

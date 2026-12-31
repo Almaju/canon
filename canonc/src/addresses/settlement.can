@@ -1,6 +1,6 @@
 Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Head & Inputs & Item & Items & Joint & Law & Laws & Mark & Meaning & Node & Nodes & Outcomes & Passage & Purport & Swaps & Texts & Word & World from written
 Asking & Binding & Bindings & Divisors & Glossary & Inferred & IsLoose & Kind & Notes & Scope & Simple & Spelled & Standing & Title from kinds
-IsType & Told from tables
+IsType & LoweredNode from tables
 Mentions from decision
 Rebuffs from core
 
@@ -141,7 +141,9 @@ Glossary & Law & Scope -> Coining | Fault
   Coining = Composed(
     Prose = "{Head(Node = Fact(Law))} = {
       Spelled(
-        Kind = Asking(Inferred(Glossary & Node = Told(Glossary & Node = Purport(Law) & Scope) & Scope))
+        Kind = Asking(
+          Inferred(Glossary & Node = LoweredNode(Glossary & Node = Purport(Law) & Scope) & Scope)
+        )
       )
     }\n"
     & Swaps = List()

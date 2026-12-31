@@ -1,0 +1,156 @@
+Component & Decoding from component
+Entries from interfaces
+Nibbles & Unhexed from canonc
+
+Aliases = Map(Text & Text)
+
+Aliases & Cursor & Lexemes & Package & Shapes -> PackageBody | Unread
+  Annotation = Annotation(Cursor & Lexemes)
+  PackageBody = PackageBody(
+    Cursor = Cursor(TopLevelItem)
+    & Lexemes
+    & Shapes = Shapes(TopLevelItem)
+    & Aliases
+    & Package
+  )
+    when IsKept(Annotation) & Lexeme(Cursor & Lexemes) != ("" | "}}")
+  PackageBody = PackageBody(Cursor = Cursor(TopLevelItem) & Lexemes & Shapes & Aliases & Package)
+    when IsKept(Annotation) = False & Lexeme(Cursor & Lexemes) != ("" | "}}")
+  PackageBody = Progress(Cursor & Shapes) when Lexeme(Cursor & Lexemes) = ("" | "}}")
+  TopLevelItem = TopLevelItem(Cursor = Cursor(Annotation) & Lexemes & Shapes & Aliases & Package)
+
+Aliases & Cursor & Lexemes & Package & Shapes -> SkippedUse | Unread
+  Mark = Lexeme(Cursor = Cursor(Reference) & Lexemes)
+  Reference = Reference(Cursor & Lexemes & Aliases & Package)
+  SkippedUse = Progress(Cursor = AfterWord(Cursor = Cursor(Reference) & Lexemes & Wanted = ";") & Shapes)
+    when Mark != "as"
+  SkippedUse = Progress(Cursor = AfterWord(Cursor = Cursor(Reference) + 2 & Lexemes & Wanted = ";") & Shapes)
+    when Mark = "as"
+
+Aliases & Cursor & Lexemes & Package & Shapes -> TopLevelItem | Unread
+  Inside = AfterWord(Cursor = Cursor + 2 & Lexemes & Wanted = "{{")
+  Interface = Interface(Home = Home(Package & Term) & Lexemes & Aliases & Package)
+  Term = Term(Lexeme = Lexeme(Cursor = Cursor + 1 & Lexemes))
+  TopLevelItem = Entries(Cursor = Inside & Shapes & Interface)
+    when Lexeme(Cursor & Lexemes) = "interface"
+  TopLevelItem = Nested(Cursor = Cursor + 1 & Lexemes & Shapes & Aliases)
+    when Lexeme(Cursor & Lexemes) = "package"
+  TopLevelItem = Progress(Cursor = BlockEnd(Cursor = Inside & Depth = 1 & Lexemes) & Shapes)
+    when Lexeme(Cursor & Lexemes) = "world"
+  TopLevelItem = SkippedUse(Cursor = Cursor + 1 & Lexemes & Shapes & Aliases & Package)
+    when Lexeme(Cursor & Lexemes) = "use"
+  Unread = "expected `world`, `interface` or `use`, found `{Lexeme(Cursor & Lexemes)}`"
+    when Lexeme(Cursor & Lexemes) != ("interface" | "package" | "use" | "world")
+
+Aliases & Cursor & Lexemes & Package -> FoundAliases | Unread
+  FoundAliases = Aliases when Lexeme(Cursor & Lexemes) = ""
+  FoundAliases = FoundAliases(
+    Aliases = WithAlias(Cursor = Cursor + 1 & Lexemes & Aliases & Package)
+    & Lexemes
+    & Cursor = Cursor + 1
+    & Package
+  )
+    when Lexeme(Cursor & Lexemes) = "use"
+  FoundAliases = FoundAliases(Cursor = Cursor + 1 & Lexemes & Aliases & Package)
+    when Lexeme(Cursor & Lexemes) != ("" | "use")
+
+Aliases & Cursor & Lexemes & Package -> WithAlias | Unread
+  Mark = Lexeme(Cursor = Cursor(Reference) & Lexemes)
+  Reference = Reference(Cursor & Lexemes & Aliases & Package)
+  Term = Term(Lexeme = Lexeme(Cursor = Cursor(Reference) + 1 & Lexemes))
+  WithAlias = Aliases when Mark != (";" | "as")
+  WithAlias = Inserted(Key = Term & Map = Aliases & Value = Home(Reference)) when Mark = "as"
+  WithAlias = Inserted(Key = Term(Reference) & Map = Aliases & Value = Home(Reference))
+    when Mark = ";"
+
+Aliases & Cursor & Lexemes & Shapes -> Nested | Unread
+  Header = Header(Cursor & Lexemes)
+  Nested = Progress(
+    Cursor = AfterWord(Cursor = Cursor(PackageBody) & Lexemes & Wanted = "}}")
+    & Shapes = Shapes(PackageBody)
+  )
+  PackageBody = PackageBody(
+    Cursor = AfterWord(Cursor = Cursor(Header) & Lexemes & Wanted = "{{")
+    & Lexemes
+    & Shapes
+    & Aliases
+    & Package = Package(Header)
+  )
+
+BlockEnd = Cursor
+Cursor = Int
+
+Cursor & Depth & Lexemes -> BlockEnd | Unread
+  BlockEnd = BlockEnd(Cursor = Cursor + 1 & Depth & Lexemes)
+    when Lexeme(Cursor & Lexemes) != ("" | "{{" | "}}")
+  BlockEnd = BlockEnd(Cursor = Cursor + 1 & Depth = Depth + 1 & Lexemes)
+    when Lexeme(Cursor & Lexemes) = "{{"
+  BlockEnd = BlockEnd(Cursor = Cursor + 1 & Depth = Depth - 1 & Lexemes)
+    when Depth > 1 & Lexeme(Cursor & Lexemes) = "}}"
+  BlockEnd = Cursor + 1 when Depth <= 1 & Lexeme(Cursor & Lexemes) = "}}"
+  Unread = "expected `}}`, found the end" when Lexeme(Cursor & Lexemes) = ""
+
+Depth = Int
+FileHeader = Header
+FoundAliases = Aliases
+Inside = Cursor
+
+Lexemes -> FileHeader | Unread
+  FileHeader = Header
+    when Lexeme(Cursor = 1 & Lexemes) = "package" & Lexeme(Cursor = Cursor(Header) & Lexemes) = ";"
+  FileHeader = Header(Cursor = 0 & Package = Package(PackagePath = "" & Version = ""))
+    when Lexeme(Cursor = 1 & Lexemes) != "package"
+  FileHeader = Header(Cursor = 0 & Package = Package(PackagePath = "" & Version = ""))
+    when Lexeme(Cursor = 1 & Lexemes) = "package" & Lexeme(Cursor = Cursor(Header) & Lexemes) != ";"
+  Header = Header(Cursor = 2 & Lexemes)
+
+Library = Shapes
+MainPackage = Package
+Mark = Text
+Nested = Progress
+Own = Package
+
+Package & Shapes & Text -> WithFile | Unread
+  FileHeader = FileHeader(Lexemes)
+  Lexemes = Lexemes(Text)
+  Own = Package when Cursor(FileHeader) = 0
+  Own = Package(FileHeader) when Cursor(FileHeader) != 0
+  PackageBody = PackageBody(
+    Aliases = FoundAliases(Aliases = Map(Text & Text)() & Lexemes & Cursor = 1 & Package = Own)
+    & Lexemes
+    & Shapes
+    & Cursor = Cursor(FileHeader) + 1
+    & Package = Own
+  )
+  Unread = "expected the end, found `}}`"
+    when Lexeme(Cursor = Cursor(PackageBody) & Lexemes) != "" & StartsWith(Text & "0061736d") = False
+  WithFile = Shapes(Decoding(Shapes & Component = Unhexed(Nibbles = Text)))
+    when StartsWith(Text & "0061736d")
+  WithFile = Shapes(PackageBody)
+    when Lexeme(Cursor = Cursor(PackageBody) & Lexemes) = "" & StartsWith(Text & "0061736d") = False
+
+Package & Shapes & Texts -> Library | Unread
+  Library = Library(Shapes = WithFile(Shapes & Package & Text) & Package & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text
+  Library = Shapes when First(Texts) = Nothing
+
+PackageBody = Progress
+Progress = Cursor & Shapes
+Shapes = Map(Text & Shape)
+
+Shapes & Texts -> Library | Unread
+  Library = Library(Shapes & Package = MainPackage(Texts) & Texts)
+
+SkippedUse = Progress
+Texts = List(Text)
+
+Texts -> MainPackage | Unread
+  MainPackage = MainPackage(Texts = Skipped(Texts & 1))
+    when Cursor(FileHeader(Lexemes = Lexemes(Text))) = 0 & First(Texts) = Text
+  MainPackage = Package(FileHeader(Lexemes = Lexemes(Text)))
+    when Cursor(FileHeader(Lexemes = Lexemes(Text))) != 0 & First(Texts) = Text
+  MainPackage = Package(PackagePath = "" & Version = "") when First(Texts) = Nothing
+
+TopLevelItem = Progress
+WithAlias = Aliases
+WithFile = Shapes
