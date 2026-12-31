@@ -1,5 +1,5 @@
 Items from canonc
-NumberTasks from solved.numeral
+NumberTasks from solved.numbers
 
 DigitFolds & NumberProgress & Rulebook -> WithDigitFold | Refusal
   SolvedFold = SolvedFold(DigitFold & NumberTasks(NumberProgress) & Rulebook)

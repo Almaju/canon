@@ -1,4 +1,4 @@
-Packed & Pieces from score
+Packed & Pieces from turns
 
 GoalName & GoalPath -> ProgramJob
   ProgramJob = Packed(Pieces = ("*program" then "@({Packed(Pieces = ("@={GoalName}" then "@={GoalPath}"))}"))

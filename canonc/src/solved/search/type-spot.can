@@ -1,7 +1,7 @@
 Index from solved
 Texts from written
 Type & Types from canonc
-TypeToken & WordPlace from solved.orchard
+TypeToken & WordPlace from solved.collections
 
 Type & Types -> TypeSpot
   TypeSpot = WordPlace(Text = TypeToken(Type) & Texts = List(Types & (Type -> Text = TypeToken(Type))))

@@ -1,7 +1,7 @@
 Arguments & Arm & Arrow & Body & Call & Emitted & Exponent & Expr & Factors & Inputs & Item & Items & Match & Named & NeededItems & Nth & Number & Operand & Parameter & Parameters & Parsed & Pattern & Patterns & PlainType & Quoted & Returned & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Variant & Word from canonc
 Capabilities & Imported & Made & OwnItems & Spelling & Texts & Title & TrialArrows from checked
 CapabilityNames & IsOwnRow & RosterRow & RosterRows & RowItems from canonc.roster
-LibraryText from shipping
+LibraryText from library
 
 Arguments & Pattern & Title -> RunArm
   RunArm = Arm(

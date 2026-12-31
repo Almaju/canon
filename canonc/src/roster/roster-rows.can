@@ -1,5 +1,5 @@
 Arrow & Body & Expr & IsWired & Item & Items & Named & Nth & Operand & Operation & Parsed & Sheet & Sheets & Signature & Source & Step & Steps & Typedef & Word from canonc
-ItemMark & ItemTitle & SchemaPlace from canonc.stamped
+ItemMark & ItemTitle & SchemaPlace from canonc.copies
 Letters & Title from checked
 
 Arrow & BindingPath -> Arrow

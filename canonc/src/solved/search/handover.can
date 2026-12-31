@@ -1,6 +1,6 @@
 Arguments & Arrow & Expr & Item & Stem & Type & Typedef & Types from canonc
 Built & PartExpr & WordExpr from core
-FieldTypes & FullType & IsAtomic & IsOpenType & RootToken & TypeFacts & TypeToken from solved.orchard
+FieldTypes & FullType & IsAtomic & IsOpenType & RootToken & TypeFacts & TypeToken from solved.collections
 Index & Indexes & Lexicon from solved
 JoinedText & Mark & Texts from written
 Title from kinds

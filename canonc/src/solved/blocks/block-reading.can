@@ -1,0 +1,375 @@
+Arguments & Expr & Hole & Items & Number & Operand & Piece & Pieces & Quoted & Stem & Steps & Template & Types & Words from canonc
+AsEach & DigitBase & DigitRange & DigitRanges & FixedByte & FixedSketch & HoleExpr & NamedHole & NamedHoles & NumberWriter & SketchPart & SketchText & WeightedSum & WeightedTerm & WeightedTerms from solved.shapes
+Block & JoinedPieces from solved.blocks
+ByteRange & ByteRanges & EachExpectedBytes & ExpectedBytes & Highest & Lowest & OtherRange & RangeUnion & Scrawled from solved.grammar
+CallKind & FirstTerm & FirstType & HelperPassage & HelperType & Index & Indexes & NumberKind & NumberOf & Refusal & Rulebook & Task & Tasks & Term & Terms & Titles & TypeNamed & WithNumber & Wrapped from solved
+NumberTask & ReadingLaw from solved.digits
+Packed & Piped & WordExpr from core
+Title from kinds
+
+AllHolesRead = BlockReading
+
+Block & BlockReading & HolesLeft & Pieces & Rulebook & Task & Title -> AllHolesRead | Refusal
+  AllHolesRead = AllHolesRead(
+    BlockReading = BlockReading(
+      BlockReading
+      & EachExpectedBytes = (EachExpectedBytes(BlockReading)
+           then List(
+                  FixedSketch(Text = Words)
+                  & (SketchPart -> ExpectedBytes = FixedBytes(SketchPart))
+                ))
+    )
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Block
+    & Task
+    & Title
+    & HolesLeft
+  )
+    when First(Pieces) = Piece & Piece = Words
+  AllHolesRead = AllHolesRead(
+    BlockReading = BlockReading(HoleReading)
+    & HolesLeft = HolesLeft(HoleReading)
+    & Rulebook
+    & Block
+    & Task
+    & Title
+    & Pieces = Skipped(Pieces & 1)
+  )
+    when First(Pieces) = Piece & Piece = Hole
+  AllHolesRead = BlockReading when First(Pieces) = Nothing & Length(HolesLeft) = 0
+  HoleReading = HoleReading(BlockReading & Rulebook & Task & Title & HolesLeft & Expr = Hole)
+    when First(Pieces) = Piece & Piece = Hole
+  Refusal = "{Label(Task)}: {SketchText(Sketch(Block))} is not written in full"
+    when First(Pieces) = Nothing & Length(HolesLeft) != 0
+
+Block & Rulebook & Task & Title -> BlockReading | Refusal
+  AllHolesRead = AllHolesRead(
+    BlockReading = BlockReading(EachExpectedBytes = List() & Items = List() & PartReads = List())
+    & HolesLeft = NamedHoles(Sketch(Block))
+    & Rulebook
+    & Block
+    & Task
+    & Title
+    & Pieces = ExprPieces(Expr(Block))
+  )
+  BlockReading = BlockReading(
+    AllHolesRead
+    & Items = (Items(BlockReading = AllHolesRead)
+         then HelperType(Title & Type = TypeNamed(Title = "String"))
+         then HelperPassage(
+                Expr = JoinedReads(PartReads(AllHolesRead))
+                & Type = TypeNamed(Title)
+                & Types = (TypeNamed(Title = "{Title(Task)}At") then TypeNamed(Title = "String"))
+              ))
+  )
+
+BlockReading = EachExpectedBytes & Items & PartReads
+
+BlockReading & DigitCount & HolesLeft & NumberTask & Rulebook & Task & Term & Title & WidthWriter
+    -> HoleReading | Refusal
+  ByteSteps = ByteSteps(Term = InnerTerm)
+  HoleReading = HoleReading(
+    BlockReading = BlockReading(
+      EachExpectedBytes = (EachExpectedBytes(BlockReading)
+         then List(
+                Indexes(Index = DigitCount)
+                & (Index -> ExpectedBytes = DigitBytes(DigitRanges(NumberWriter)))
+              ))
+      & Items = (Items(BlockReading) then HoleItems(NumberTask & ByteSteps & Title = HoleTitle))
+      & PartReads = (PartReads(BlockReading)
+           then AsEach(
+                  Expr = Piped(
+                    Arguments = (Wrapped(
+                         Expr = PlaceAfter(Index = Length(EachExpectedBytes(BlockReading)) & Task)
+                         & Title = "From"
+                       )
+                       then Wrapped(
+                              Expr = PlaceAfter(
+                                Index = Length(EachExpectedBytes(BlockReading)) + DigitCount - 1
+                                & Task
+                              )
+                              & Title = "To"
+                            ))
+                    & Expr = WordExpr(Title = "String")
+                    & Title = "Substring"
+                  )
+                  & Titles = (List("{HoleTitle}Digits") then "{HoleTitle}Number" then HoleTitle)
+                ))
+    )
+    & HolesLeft = Skipped(HolesLeft & Length(ByteSteps))
+  )
+    when Capacity(DigitCount & DigitBase(NumberWriter) & RunningProduct = 1) > LargestValue(ByteSteps)
+      & IsByteSplit(Term = InnerTerm & HolesLeft)
+  HoleTitle = "{Title}Text{Length(PartReads(BlockReading)) + 1}"
+  InnerTerm = InnerTerm(Term & Task = WidthWriter)
+  NumberWriter = NumberWriter(Label(WidthWriter) & Rulebook & Task = NumberTask)
+  Refusal = "{Label(Task)}: nothing reads back what a hole says"
+    when IsByteSplit(Term = InnerTerm & HolesLeft) = False
+  Refusal = "{Label(Task)}: {DigitCount} digits do not hold what a hole says"
+    when Capacity(DigitCount & DigitBase(NumberWriter) & RunningProduct = 1) <= LargestValue(ByteSteps)
+      & IsByteSplit(Term = InnerTerm & HolesLeft)
+
+BlockReading & Expr & HolesLeft & Rulebook & Task & Title -> HoleReading | Refusal
+  DigitCount = DigitCount(Term)
+  HoleReading = HoleReading(
+    DigitCount
+    & Term
+    & BlockReading
+    & Rulebook
+    & WidthWriter
+    & NumberTask = Task(ReadingLaw)
+    & Task
+    & Title
+    & HolesLeft
+  )
+    when DigitCount >= 0
+      & First(WidthWriters(Term & Rulebook)) = WidthWriter
+      & ReadingLaw(Rulebook & Task = WidthWriter) = ReadingLaw
+  Refusal = "{Label(Task)}: nothing reads back what a hole says"
+    when DigitCount < 0 | First(WidthWriters(Term & Rulebook)) = Nothing
+  Refusal = "{Label(Task)}: nothing reads back what a hole says"
+    when DigitCount >= 0
+      & First(WidthWriters(Term & Rulebook)) = WidthWriter
+      & ReadingLaw(Rulebook & Task = WidthWriter) = Nothing
+  Term = Term(Expr)
+
+BlockReadings = List(BlockReading)
+ByteSteps = WeightedTerms
+
+ByteSteps & HolesLeft & Index -> FitsByteAt
+  FitsByteAt
+    = (ExpectedStep(Index & ByteSteps) = Weight(WeightedTerm)
+         & Packed(Expr = HoleExpr(NamedHole)) = Packed(Expr(Term(WeightedTerm)))
+         & Weight(WeightedTerm) >= 1)
+    when At(ByteSteps & Index) = WeightedTerm & At(HolesLeft & Index) = NamedHole
+  FitsByteAt = False
+    when (At(ByteSteps & Index) = WeightedTerm & At(HolesLeft & Index) = Nothing)
+      | At(ByteSteps & Index) = Nothing
+
+ByteSteps & Index -> ExpectedStep
+  ExpectedStep = 0 when At(ByteSteps & Index) = Nothing
+  ExpectedStep = NextStep(Index = Index + 1 & ByteSteps)
+    when At(ByteSteps & Index) = WeightedTerm & Index != Length(ByteSteps)
+  ExpectedStep = Weight(WeightedTerm)
+    when At(ByteSteps & Index) = WeightedTerm & Index = Length(ByteSteps)
+
+ByteSteps & Index -> NextStep
+  NextStep = 0 when At(ByteSteps & Index) = Nothing
+  NextStep = Weight(WeightedTerm) * 256 when At(ByteSteps & Index) = WeightedTerm
+
+ByteSteps & NumberTask & Title -> HoleItems
+  HoleItems
+    = HelperType(Title & Type = TypeNamed(Title = "String"))
+        then HelperType(
+               Title = "{Title}Digits"
+               & Type = FirstType(Types = InputTypes(Task = NumberTask))
+             )
+        then HelperType(Title = "{Title}Number" & Type = TypeNamed(Title = "Int"))
+        then HelperPassage(
+               Expr = WithNumber(
+                 Expr = Wrapped(Expr = WordExpr(Title = "{Title}Digits") & Title(Task = NumberTask))
+                 & Number = 0
+                 & Title = "Sum"
+               )
+               & Type = TypeNamed(Title = "{Title}Number")
+               & Types = List(TypeNamed(Title = "{Title}Digits"))
+             )
+        then HelperPassage(
+               Expr = JoinedPieces(
+                 Pieces = List(
+                   ByteSteps
+                   & (WeightedTerm -> Piece
+                       = Piece(
+                           Hole = AsEach(
+                             Expr = WithNumber(
+                               Expr = WithNumber(
+                                 Expr = WordExpr(Title = "{Title}Number")
+                                 & Number = Weight(WeightedTerm)
+                                 & Title = "Quotient"
+                               )
+                               & Number = 256
+                               & Title = "Remainder"
+                             )
+                             & Titles = (List("Byte") then "String")
+                           )
+                         )
+                     )
+                 )
+               )
+               & Type = TypeNamed(Title)
+               & Types = List(TypeNamed(Title = "{Title}Number"))
+             )
+
+ByteSteps & WeightedTerm -> SortedSteps
+  SortedSteps
+    = Filtered(ByteSteps & Weight(WeightedTerm) >= StepSize)
+        then WeightedTerm
+        then Filtered(ByteSteps & Weight(WeightedTerm) < StepSize)
+  StepSize = Weight(WeightedTerm)
+
+ByteSteps -> LargestValue
+  LargestValue = Folded(
+    ByteSteps
+    & LargestValue = 0
+    & (LargestValue & WeightedTerm -> LargestValue
+        LargestValue = -1
+          when (LargestValue >= 0
+               & Weight(WeightedTerm) > Quotient(9223372036854775807 - LargestValue & 255))
+            | LargestValue < 0
+        LargestValue = LargestValue + Weight(WeightedTerm) * 255
+          when LargestValue >= 0
+            & Weight(WeightedTerm) <= Quotient(9223372036854775807 - LargestValue & 255)
+      )
+  )
+
+Capacity = Int
+
+DigitBase & DigitCount & RunningProduct -> Capacity
+  Capacity = -1
+    when DigitBase != 0 & DigitCount != 0 & RunningProduct > Quotient(9223372036854775807 & DigitBase)
+  Capacity = 0 when DigitBase = 0 & DigitCount != 0
+  Capacity = Capacity(DigitCount = DigitCount - 1 & DigitBase & RunningProduct = RunningProduct * DigitBase)
+    when DigitBase != 0 & DigitCount != 0 & RunningProduct <= Quotient(9223372036854775807 & DigitBase)
+  Capacity = RunningProduct when DigitCount = 0
+
+DigitBytes = ExpectedBytes
+DigitCount = Int
+
+DigitRanges -> DigitBytes
+  DigitBytes = Folded(
+    DigitRanges
+    & DigitBytes = List(ByteRange)()
+    & (DigitBytes & DigitRange -> DigitBytes
+        = RangeUnion(
+            ByteRanges = DigitBytes
+            & OtherRange = ByteRange(
+                Highest = LastValue(DigitRange) + ByteOffset(DigitRange)
+                & Lowest = FirstValue(DigitRange) + ByteOffset(DigitRange)
+              )
+          )
+      )
+  )
+
+ExpectedStep = Int
+
+Expr -> ExprPieces
+  ExprPieces = List(Piece(Hole = Expr))
+    when Length(Steps(Expr)) != 0 | Operand(Expr) != (Quoted | Template)
+  ExprPieces = List(Piece(Words = Quoted)) when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+  ExprPieces = Template when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+
+ExprPieces = Pieces
+FitsByteAt = Bool
+FixedBytes = ExpectedBytes
+HoleItems = Items
+HoleReading = BlockReading & HolesLeft
+HoleTitle = Title
+HolesLeft = NamedHoles
+
+HolesLeft & Term -> IsByteSplit
+  ByteSteps = ByteSteps(Term)
+  IsByteSplit
+    = ((Length(ByteSteps) = 0 | StartValue(WeightedSum) = 0)
+         & LargestValue(ByteSteps) >= 0
+         & Length(
+             Filtered(
+               Indexes(Index = Length(ByteSteps))
+               & FitsByteAt(Index & ByteSteps & HolesLeft) = False
+             )
+           ) = 0)
+    when WeightedSum(Term) = WeightedSum
+  IsByteSplit = False when WeightedSum(Term) = Nothing
+
+Index & Task -> PlaceAfter
+  PlaceAfter = WithNumber(Expr = WordExpr(Title = "{Title(Task)}At") & Number = Index & Title = "Sum")
+
+InnerTerm = Term
+IsByteSplit = Bool
+IsWrapped = Bool
+JoinedReads = Expr
+JoinedSoFar = Expr
+LargestValue = Int
+NextStep = Int
+PartReads = Arguments
+
+PartReads -> JoinedReads
+  JoinedReads = Expr(
+    Operand(
+      Template = List(
+        Piece(
+          Hole = Folded(
+            Skipped(PartReads & 1)
+            & JoinedSoFar = Expr
+            & (Expr & JoinedSoFar -> JoinedSoFar
+                = Piped(Arguments = List(Expr) & Expr = JoinedSoFar & Title = "Joined")
+              )
+          )
+        )
+      )
+    )
+    & Steps = List()
+  )
+    when First(PartReads) = Expr
+  JoinedReads = Scrawled(Text = "") when First(PartReads) = Nothing
+
+PlaceAfter = Expr
+
+Rulebook & Term -> WidthWriters
+  WidthWriters = Filtered(
+    Tasks(Rulebook)
+    & (Length(InputTypes(Task)) = 2
+         & Length(Terms(Term)) = 2
+         & ReadingLaw(Rulebook & Task) != Nothing
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
+  )
+
+RunningProduct = Int
+
+SketchPart -> FixedBytes
+  FixedBytes = List() when SketchPart != FixedByte
+  FixedBytes = List(ByteRange(Highest = FixedByte & Lowest = FixedByte)) when SketchPart = FixedByte
+
+SortedSteps = ByteSteps
+StepSize = Int
+
+Task & Term -> InnerTerm
+  InnerTerm = FirstTerm(Terms(Term = FirstTerm(Terms(Term))))
+    when IsWrapped(Term = FirstTerm(Terms(Term)) & Task)
+  InnerTerm = FirstTerm(Terms(Term)) when IsWrapped(Term = FirstTerm(Terms(Term)) & Task) = False
+
+Task & Term -> IsWrapped
+  IsWrapped
+    = (Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Stem(Named(Type = FirstType(Types = InputTypes(Task))))))
+
+Term -> ByteSteps
+  ByteSteps = Folded(
+    WeightedTerms(WeightedSum)
+    & ByteSteps = List(WeightedTerm)()
+    & (ByteSteps & WeightedTerm -> ByteSteps = SortedSteps(WeightedTerm & ByteSteps))
+  )
+    when WeightedSum(Term) = WeightedSum
+  ByteSteps = List() when WeightedSum(Term) = Nothing
+
+Term -> DigitCount
+  DigitCount = -1 when Length(Terms(Term)) != 2
+  DigitCount = WidthArgument(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1)))
+    when Length(Terms(Term)) = 2
+
+Term -> WidthArgument
+  WidthArgument = -1
+    when ((Length(Terms(Term)) != 1 | TermKind(Term = FirstTerm(Terms(Term))) != NumberKind)
+         & TermKind(Term) = CallKind)
+      | (TermKind(Term) != CallKind & TermKind(Term) != NumberKind)
+  WidthArgument = NumberOf(Term = FirstTerm(Terms(Term)))
+    when Length(Terms(Term)) = 1
+      & TermKind(Term = FirstTerm(Terms(Term))) = NumberKind
+      & TermKind(Term) = CallKind
+  WidthArgument = NumberOf(Term) when TermKind(Term) = NumberKind
+
+WidthArgument = Int
+WidthWriter = Task
+WidthWriters = Tasks

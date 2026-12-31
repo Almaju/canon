@@ -1,6 +1,6 @@
 Arrow & Cursor & ExprAt & HeaderAt & Item & ItemAt & Kind & Signature & Source from canonc
 Equation & LeftExpr & RightExpr & Statement & Statements from core
-ItemTitle from canonc.stamped
+ItemTitle from canonc.copies
 
 Cursor & Item & Source -> ItemWithParameters
   HeaderAt = HeaderAt(Cursor = Cursor + 1 & Source)

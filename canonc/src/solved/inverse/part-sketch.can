@@ -1,0 +1,81 @@
+CallKind & FirstTerm & IsNamed & PartKind & Refusal & RootTitle & Rulebook & Task & Term & TypeNamed from solved
+FixedSketch & ReadForm & Sketch & SketchPart from solved.shapes
+Hole & Piece & Pieces & Words from canonc
+KeptCall & PatternPart from solved.grammar
+Title from kinds
+
+FullPartSketch = PartSketch
+HasParts = Bool
+
+HasParts & PartSketch & Pieces & Rulebook & Task -> FullPartSketch | Refusal
+  FullPartSketch = FullPartSketch(
+    PartSketch = PartSketch(
+      Sketch = (Sketch(PartSketch)
+         then SketchPart(ReadForm = List(PatternPart(KeptCall = "{Title(Task)}{PartTitle}Read"))))
+      & WrittenParts = (WrittenParts(PartSketch)
+           then WrittenPart(
+                  RootTitle = RootTitle(Rulebook & Type = TypeNamed(Title = PartTitle))
+                  & Title = PartTitle
+                ))
+    )
+    & HasParts
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+  )
+    when First(Pieces) = Piece
+      & IsTaken(PartTitle & WrittenParts(PartSketch)) = False
+      & PartTitle != ""
+      & Piece = Hole
+  FullPartSketch = FullPartSketch(
+    PartSketch = PartSketch(PartSketch & Sketch = (Sketch(PartSketch) then FixedSketch(Text = Words)))
+    & HasParts
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+  )
+    when First(Pieces) = Piece & Piece = Words
+  FullPartSketch = PartSketch when First(Pieces) = Nothing
+  PartTitle = PartTitle(
+    RootTitle = RootTitle(Rulebook & Type = TypeNamed(Title(Task)))
+    & HasParts
+    & Term = Term(Expr = Hole)
+    & Task
+  )
+    when First(Pieces) = Piece & Piece = Hole
+  Refusal = "{Label(Task)}: nothing reads back what a hole says"
+    when First(Pieces) = Piece & PartTitle = "" & Piece = Hole
+  Refusal = "{Label(Task)}: {PartTitle} is written twice"
+    when First(Pieces) = Piece
+      & IsTaken(PartTitle & WrittenParts(PartSketch))
+      & PartTitle != ""
+      & Piece = Hole
+
+HasParts & RootTitle & Task & Term -> PartTitle
+  PartTitle = ""
+    when ((IsNamed(Term = FirstTerm(Terms(Term)) & Title(Task)) = False
+            | Length(Terms(Term)) != 1
+            | TermKind(Term) != CallKind
+            | Text(Title(Term)) != Text(RootTitle))
+         & HasParts = False)
+      | ((IsNamed(Term = FirstTerm(Terms(Term)) & Title(Task)) = False
+              | TermKind(Term) != PartKind)
+           & HasParts)
+  PartTitle = Text(Title(Task))
+    when HasParts = False
+      & IsNamed(Term = FirstTerm(Terms(Term)) & Title(Task))
+      & Length(Terms(Term)) = 1
+      & TermKind(Term) = CallKind
+      & Text(Title(Term)) = Text(RootTitle)
+  PartTitle = Text(Title(Term))
+    when HasParts & IsNamed(Term = FirstTerm(Terms(Term)) & Title(Task)) & TermKind(Term) = PartKind
+
+IsTaken = Bool
+PartSketch = Sketch & WrittenParts
+PartTitle = Text
+
+PartTitle & WrittenParts -> IsTaken
+  IsTaken = (Length(Filtered(WrittenParts & Text(Title(WrittenPart)) = Text(PartTitle))) != 0)
+
+WrittenPart = RootTitle & Title
+WrittenParts = List(WrittenPart)

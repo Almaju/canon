@@ -1,0 +1,311 @@
+AfterText & BeforeText & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from turns
+Nth & Sheet & Sheets from canonc
+OwnerName & PlainNumber from editor
+
+BoundFiles & Sheets & ShelfContext & ShelfState -> ReadShelfTurn
+  NearFiles = NearFiles(
+    FreshFiles = WantedFiles(ShelfState)
+    & HomeFolder(ShelfContext)
+    & Sheets
+    & ShelvedFiles(ShelfState)
+  )
+  ReadShelfTurn = SearchingShelf(ShelfState = ShelfState(ShelfState & IsWhole = True & WantedFiles = BoundFiles))
+    when Length(NearFiles) = 0
+  ReadShelfTurn = SearchingShelf(ShelfState = ShelfState(ShelfState & WantedFiles = NearFiles))
+    when Length(NearFiles) != 0
+
+EntryLine = Text
+EntryMark = Text
+
+EntryMark & ShelvedFiles -> EntryRank
+  EntryRank = 0 when First(ShelvedFiles) = Nothing
+  EntryRank = 1
+    when EntryMark(ShelvedText(ShelvedFile)) = EntryMark & First(ShelvedFiles) = ShelvedFile
+  EntryRank = EntryRank(EntryMark & ShelvedFiles = Skipped(ShelvedFiles & 1)) + 1
+    when EntryMark(ShelvedText(ShelvedFile)) != EntryMark & First(ShelvedFiles) = ShelvedFile
+
+EntryNames & ShelvedFiles -> EntryLine
+  EntryLine = RankLine(
+    RowRanks = Folded(
+      EntryNames
+      & RowRanks = List(RowRank)()
+      & (RowRanks & Text -> RowRanks
+          = RowRanks then EntryRank(EntryMark = "{Length(RowRanks) + 1}" & ShelvedFiles)
+        )
+    )
+  )
+
+EntryRank = Int
+FaultyShelf = Turn
+
+FileRanks & OwnerName & Sheets & ShelvedFiles -> RowPieces
+  RowPieces
+    = "@({
+          Packed(
+            Pieces = ("@={ShelvedOrigin(ShelvedFile)}:{ShelvedPlace(ShelvedFile)}"
+               then "@~{ShelvedText(ShelvedFile)}"
+               then "@={
+                      FileLinks(
+                        FileRanks
+                        & OwnerName
+                        & Sheets(Text = Sheet(Nth = 1 & Sheets))
+                        & ShelvedFile
+                      )
+                    }"
+               then "@#{ShelvedLead(ShelvedFile)}.2"
+               then "@="
+               then "@={ShelvedUrn(ShelvedFile)}")
+          )
+        }"
+        then RowPieces(
+               FileRanks
+               & OwnerName
+               & Sheets = Skipped(Sheets & 1)
+               & ShelvedFiles = Skipped(ShelvedFiles & 1)
+             )
+    when First(ShelvedFiles) = ShelvedFile
+  RowPieces = List(Text)() when First(ShelvedFiles) = Nothing
+
+FreshFiles -> LeadQuestions
+  LeadQuestions
+    = List(
+          Packed(
+            Pieces = (Text("+leads")
+               then List(
+                      Taken(FreshFiles & 64)
+                      & (ShelvedFile -> Text = "@#{ShelvedText(ShelvedFile)}")
+                    ))
+          )
+        )
+        then LeadQuestions(FreshFiles = Skipped(FreshFiles & 64))
+    when Length(FreshFiles) != 0
+  LeadQuestions = List(Text)() when Length(FreshFiles) = 0
+
+FreshState = ShelfState
+HeadPieces = List(Text)
+IsWhole = Bool
+
+IsWhole -> WaveSign
+  WaveSign = "" when IsWhole = False
+  WaveSign = "w" when IsWhole
+
+Jobs & ShelfState -> LinkingShelf
+  LinkingShelf = Turn(
+    NextInputs = (Text("1")
+       then List(ShelvedFiles(ShelfState) & (ShelvedFile -> Text = Text(ShelvedLead(ShelvedFile)))))
+    & Jobs
+    & NextStep = StateStep(ShelfState & StepName = "linked")
+  )
+
+LeadQuestions = Jobs
+LedFiles = ShelvedFiles
+LinkedShelf = Turn
+LinkingShelf = Turn
+ReadShelf = Turn
+ReadShelfTurn = Turn
+RowPieces = List(Text)
+SearchingShelf = Turn
+
+Sheets & ShelfContext & ShelvedFiles -> LinkedShelf
+  FileRanks = FileRanks(ShelvedFiles)
+  LinkedShelf = Turn(
+    Jobs = List(Text)()
+    & NextInputs = List(
+        "({
+          Packed(
+            Pieces = ("@=shelf"
+               then "@({Packed(Pieces = HeadPieces(ShelvedFiles))}"
+               then "@({Packed(Pieces = SourcePieces(ShelvedFiles))}"
+               then "@({
+                      Packed(
+                        Pieces = RowPieces(FileRanks & OwnerName(ShelfContext) & Sheets & ShelvedFiles)
+                      )
+                    }"
+               then "@={EntryLine(EntryNames(ShelfContext) & ShelvedFiles)}")
+          )
+        }"
+      )
+    & NextStep = ""
+  )
+
+Sheets & ShelfStep -> ShelfTurn
+  BoundFiles = BoundFiles(
+    BoundPlaces = Sheets(Text = Sheet(Nth = 2 & Sheets))
+    & ShelfContext
+    & ViewPlaces = Sheets(Text = Sheet(Nth = 3 & Sheets))
+  )
+  ShelfContext = ShelfContext(Sheets)
+  ShelfState = ShelfState(Sheets(Text = AfterText(Separator = " " & Text(ShelfStep))))
+  ShelfTurn = FaultyShelf(ShelfFault = "the loader stopped on these files")
+    when StepName != ("heard" | "linked" | "opened" | "read" | "walked")
+  ShelfTurn = LinkedShelf(ShelfContext & Sheets = Skipped(Sheets & 1) & ShelvedFiles(ShelfState))
+    when StepName = "linked"
+  ShelfTurn = ReadShelf(ShelfHeads = Sheets(Text = Sheet(Nth = 2 & Sheets)) & ShelfContext & ShelfState)
+    when StepName = "read"
+  ShelfTurn = ReadShelfTurn(BoundFiles & ShelfContext & ShelfState & Sheets = Skipped(Sheets & 3))
+    when StepName = "heard"
+  ShelfTurn = SearchingShelf(
+    ShelfState = ShelfState(
+      IsWhole = False
+      & ShelvedFiles = List(ShelvedFile)()
+      & SlotNumber = 5
+      & WantedFiles = EntryFiles(ShelfContext)
+    )
+  )
+    when IsLoose(ShelfContext) & StepName = "walked"
+  ShelfTurn = SearchingShelf(
+    ShelfState = ShelfState(
+      IsWhole = True
+      & ShelvedFiles = List(ShelvedFile)()
+      & SlotNumber = 5
+      & WantedFiles = (OwnFiles(OwnPlaces = Sheets(Text = Sheet(Nth = 4 & Sheets)) & ShelfContext)
+           then BoundFiles)
+    )
+  )
+    when IsLoose(ShelfContext) = False & StepName = "walked"
+  ShelfTurn = Turn(
+    Jobs = List(Text)()
+    & NextInputs = ("1" then "4" then "5" then "3")
+    & NextStep = "shelf walked"
+  )
+    when StepName = "opened"
+  StepName = BeforeText(Separator = " " & Text(ShelfStep))
+
+Sheets -> ShelfState
+  ShelfState = ShelfState(
+    IsWhole = (Sheet(Nth = 1 & Sheets) != "")
+    & ShelvedFiles(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    & SlotNumber = PlainNumber(Text = Sheet(Nth = 3 & Sheets))
+    & WantedFiles = ShelvedFiles(Sheets(Text = Sheet(Nth = 4 & Sheets)))
+  )
+
+ShelfContext & ShelfHeads & ShelfState -> ReadShelf
+  FreshFiles = LedFiles(
+    ShelvedFiles = ReadFiles(
+      KnownFiles = ShelvedFiles(ShelfState)
+      & ShelfHeads
+      & SlotNumber(ShelfState)
+      & WantedFiles(ShelfState)
+    )
+    & SlotNumber(ShelfState)
+  )
+  FreshState = ShelfState(
+    ShelfState
+    & ShelvedFiles = (ShelvedFiles(ShelfState) then FreshFiles)
+    & SlotNumber = SlotNumber(ShelfState) + Length(LeadQuestions(FreshFiles))
+    & WantedFiles = FreshFiles
+  )
+  ReadShelf = FaultyShelf(ShelfFault) when ShelfFault != ""
+  ReadShelf = LinkingShelf(Jobs = LeadQuestions(FreshFiles) & ShelfState = FreshState)
+    when IsWhole(ShelfState) & ShelfFault = ""
+  ReadShelf = Turn(
+    Jobs = LeadQuestions(FreshFiles)
+    & NextInputs = ("1"
+         then "4"
+         then "5"
+         then List(FreshFiles & (ShelvedFile -> Text = Text(ShelvedLead(ShelvedFile)))))
+    & NextStep = StateStep(ShelfState = FreshState & StepName = "heard")
+  )
+    when IsWhole(ShelfState) = False & ShelfFault = ""
+  ShelfFault = ShelfFault(ShelfHeads & ShelfContext & WantedFiles(ShelfState))
+
+ShelfFault -> FaultyShelf
+  FaultyShelf = Turn(
+    Jobs = List(Text)()
+    & NextInputs = List("({Packed(Pieces = ("@=fault" then "@={ShelfFault}"))}")
+    & NextStep = ""
+  )
+
+ShelfState = IsWhole & ShelvedFiles & SlotNumber & WantedFiles
+
+ShelfState & StepName -> StateStep
+  StateStep = "shelf {StepName} {
+    Packed(
+      Pieces = (WaveSign(IsWhole(ShelfState))
+         then ShelvedSheets(ShelvedFiles(ShelfState))
+         then "{SlotNumber(ShelfState)}"
+         then ShelvedSheets(ShelvedFiles = WantedFiles(ShelfState)))
+    )
+  }"
+
+ShelfState -> SearchingShelf
+  SearchingShelf = LinkingShelf(Jobs = List(Text)() & ShelfState)
+    when Length(WantedFiles(ShelfState)) = 0
+  SearchingShelf = Turn(
+    Jobs = List(
+      Packed(
+        Pieces = (Text("!shelved")
+           then List(
+                  WantedFiles(ShelfState)
+                  & (ShelvedFile -> Text
+                      = "@({
+                          Packed(
+                            Pieces = ("@={ShelvedFolder(ShelvedFile)}" then "@={ShelvedPath(ShelvedFile)}")
+                          )
+                        }"
+                    )
+                ))
+      )
+    )
+    & NextInputs = ("1" then "{SlotNumber(ShelfState) + 1}.1")
+    & NextStep = StateStep(
+        ShelfState = ShelfState(ShelfState & SlotNumber = SlotNumber(ShelfState) + 1)
+        & StepName = "read"
+      )
+  )
+    when Length(WantedFiles(ShelfState)) != 0
+
+ShelfStep = Text
+ShelfTurn = Turn
+
+ShelvedFiles & SlotNumber -> LedFiles
+  LedFiles = Folded(
+    ShelvedFiles
+    & LedFiles = List(ShelvedFile)()
+    & (LedFiles & ShelvedFile -> LedFiles
+        = LedFiles
+            then ShelvedFile(
+                   ShelvedFile
+                   & ShelvedLead = "{SlotNumber + Quotient(Length(LedFiles) & 64) + 1}.{
+                       Length(LedFiles) - Quotient(Length(LedFiles) & 64) * 64 + 1
+                     }"
+                 )
+      )
+  )
+
+ShelvedFiles -> HeadPieces
+  HeadPieces = List(
+    ShelvedFiles
+    & (ShelvedFile -> Text
+        = "@({
+            Packed(
+              Pieces = ("@={ShelvedPath(ShelvedFile)}"
+                 then "@={ShelvedOrigin(ShelvedFile)}"
+                 then "@={ShelvedPlace(ShelvedFile)}"
+                 then "@~{ShelvedText(ShelvedFile)}"
+                 then "@={EntryMark(ShelvedText(ShelvedFile))}")
+            )
+          }"
+      )
+  )
+
+ShelvedFiles -> SourcePieces
+  SourcePieces = Folded(
+    ShelvedFiles
+    & SourcePieces = List(Text)()
+    & (ShelvedFile & SourcePieces -> SourcePieces
+        = SourcePieces
+            then "@={ShelvedOrigin(ShelvedFile)}"
+            then "@={ShelvedPlace(ShelvedFile)}"
+            then "@#{ShelvedText(ShelvedFile)}"
+      )
+  )
+
+ShelvedText -> EntryMark
+  EntryMark = "" when StartsWith(ShelvedText & "2.") = False
+  EntryMark = AfterText(Separator = "." & Text(ShelvedText)) when StartsWith(ShelvedText & "2.")
+
+SourcePieces = List(Text)
+StateStep = NextStep
+StepName = Text
+WaveSign = Text

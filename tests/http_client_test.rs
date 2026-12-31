@@ -172,7 +172,7 @@ Request -> Response ! Client
 
 /// The client closes a request's trailers and a response body's `res`
 /// future by writing `ok(…)` from a buffer of 40 bytes
-/// (`canonc/src/flows/runtime-items.can`): the host bounds-checks the whole
+/// (`canonc/src/streams/runtime-items.can`): the host bounds-checks the whole
 /// value, so a shorter buffer at the end of memory traps. Pins that size
 /// to the vendored WIT.
 #[test]

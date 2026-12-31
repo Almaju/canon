@@ -1,7 +1,7 @@
 Arguments & Arms & Expr & Number & Type & Types from canonc
-CallOnAll from solved.sketch
+CallOnAll from solved.shapes
 FirstIndex & FirstType & Index & Indexes & Matched & TypeArm & TypeNamed & WithNumber & Wrapped from solved
-MeaningKind & RootToken & TypeFacts & TypeToken & VariantSlots from solved.orchard
+MeaningKind & RootToken & TypeFacts & TypeToken & VariantSlots from solved.collections
 Piped & WordExpr from core
 Title from kinds
 

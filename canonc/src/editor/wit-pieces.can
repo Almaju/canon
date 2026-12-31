@@ -1,5 +1,5 @@
-AfterText & BeforeText from score
-BindingUrn & UrnParts from shelf
+AfterText & BeforeText from turns
+BindingUrn & UrnParts from lookup
 Nth & Sheet & Sheets from canonc
 PathFolder & PathName from command
 

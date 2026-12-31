@@ -1,6 +1,6 @@
 Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Texts from written
-MeasureBase & MeasureName & TypeFacts from solved.orchard
+MeasureBase & MeasureName & TypeFacts from solved.collections
 
 ChildBlocks = List(Text)
 ChildPlace = Index

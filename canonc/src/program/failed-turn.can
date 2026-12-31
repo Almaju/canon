@@ -1,5 +1,5 @@
 HostCall & HostJob & HostJobs & HostWords from command
-Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
+Jobs & NextInputs & NextStep & Packed & Pieces & Turn from turns
 Nth & Sheet & Sheets from canonc
 
 CountJobs = HostJobs

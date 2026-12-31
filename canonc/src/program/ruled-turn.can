@@ -1,6 +1,6 @@
-AfterText & BeforeText & CountLines & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from score
+AfterText & BeforeText & CountLines & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from turns
 HostCall & HostJob & HostWords from command
-IsKebab & IsWrittenIn & KnownSigns & SignCursor from shelf
+IsKebab & IsWrittenIn & KnownSigns & SignCursor from lookup
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 

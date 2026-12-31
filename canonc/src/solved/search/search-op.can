@@ -1,4 +1,4 @@
-EntryTypes & Goal & GroupWords & IsGroup & IsHolder & Meaning & MeaningKind & RootType & TaskGoal & TypeFacts & TypeNames & VariantSlots & WordPlace from solved.orchard
+EntryTypes & Goal & GroupWords & IsGroup & IsHolder & Meaning & MeaningKind & RootType & TaskGoal & TypeFacts & TypeNames & VariantSlots & WordPlace from solved.collections
 FirstIndex & FirstType & Index & Indexes & InputTypes & PackedTerm & PackedTerms & Task from solved
 Parameter & Stem & Type & Types from canonc
 Texts from written

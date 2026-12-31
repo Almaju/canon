@@ -1,7 +1,7 @@
 Arrow & Expr & Factors & Item & Parameter & Signature & Stem & Type & Typedef & Types & Variants from canonc
 Equation & Plain & Statement & Statements & Texts from core
 FirstTerm from solved
-HoleFault & NamesInSketch & Sketch & Sketches from solved.sketch
+HoleFault & NamesInSketch & Sketch & Sketches from solved.shapes
 Title from kinds
 
 AliasedType = Type

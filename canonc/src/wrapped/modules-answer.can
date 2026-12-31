@@ -1,6 +1,6 @@
 Code & HexText & SizedText from canonc
 JoinedText & Mark & Texts from written
-LibraryText from shipping
+LibraryText from library
 
 Code & LibraryText -> ModulesAnswer
   Exports = Filtered(ExportLines(Code) & StartsWith(Text & "[callback]") = False)

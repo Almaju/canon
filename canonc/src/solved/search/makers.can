@@ -1,4 +1,4 @@
-CarrierView & FieldTypes & FullType & GivenTypes & Goal & IsOpenType & MeaningKind & MeasureName & RootToken & RootType & TypeFacts & VariantSlots from solved.orchard
+CarrierView & FieldTypes & FullType & GivenTypes & Goal & IsOpenType & MeaningKind & MeasureName & RootToken & RootType & TypeFacts & VariantSlots from solved.collections
 FirstType & Index & Indexes & PackedTerm & PackedTerms from solved
 Number & Stem & Type & Types from canonc
 Title from kinds

@@ -1,4 +1,4 @@
-Packed & Pieces & RowRank & RowRanks from score
+Packed & Pieces & RowRank & RowRanks from turns
 
 FileLocation & NeededLines -> FileNeeds
   FileNeeds = Folded(

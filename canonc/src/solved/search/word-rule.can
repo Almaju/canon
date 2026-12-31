@@ -1,6 +1,6 @@
 FirstIndex & Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Texts from written
-MeaningKind from solved.orchard
+MeaningKind from solved.collections
 
 AnswerText = Text
 AtomSign = Text

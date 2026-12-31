@@ -1,6 +1,6 @@
 Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Row & Texts from written
-MeaningKind & MeasureBase & MeasureName from solved.orchard
+MeaningKind & MeasureBase & MeasureName from solved.collections
 
 ArgLines = List(HeightLine)
 

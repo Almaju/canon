@@ -1,7 +1,7 @@
 Arrow & Cursor & IsImported & Item & Items & Nth & ScannedText & SignByte & SignPlace & Signature & Typedef & Urn from canonc
 Binding & Bindings & Capabilities & Equations & Imported & IsLibrary & LibraryTitles & Operations & OwnItems & PackageLines & Program & Registry & TestItems from checked
 Library & Shape & Shapes & Texts & Unread from interfaces
-Streamed from flows
+Streamed from streams
 
 Adapter & BoundProgram -> WithBinding
   WithBinding = BoundProgram(

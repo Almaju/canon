@@ -1,4 +1,4 @@
-TaskGoal & TaskGoals & TypeFacts from solved.orchard
+TaskGoal & TaskGoals & TypeFacts from solved.collections
 
 HitNumber = Int
 IsHit = Bool

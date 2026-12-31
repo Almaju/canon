@@ -1,15 +1,15 @@
 Appeal & AppealAnswer from solved
 EditorAnswer from editor
-FaultSpan & FilesRequest & LaidFiles & LayoutRequest & LocatingRequest & Summaries & Survey & SurveyRequest from horizon
-FileLeads from shelf
-FileTitles & SourceWorlds & StampedProgram from canonc.stamped
+FaultSpan & FilesRequest & LaidFiles & LayoutRequest & LocatingRequest & Summaries & Survey & SurveyRequest from sources
+FileLeads from lookup
+FileTitles & SourceWorlds & StampedProgram from canonc.copies
 Guide & GuideRequest & SiteGuide from guide
-LibraryAnswer from shipping
+LibraryAnswer from library
 LoadAnswer & LoadRequest from loaded
 Rehearsed from rehearsed
 Ruling & RulingAnswer from checked
 SpottedFaults & WitPicks from program
-TurnText from score
+TurnText from turns
 Unread from written
 WrappedComponent from wrapped
 WrittenBindings from bindings

@@ -1,7 +1,7 @@
 Arguments & Expr & Number & Stem & Type & Types from canonc
 Built & NumberExpr & Piped & WordExpr from core
-CachePlace & GivenTypes & MeaningKind & SizeTerm & SizeTerms & TypeFacts & VariantSlots from solved.orchard
-CallOnAll from solved.sketch
+CachePlace & GivenTypes & MeaningKind & SizeTerm & SizeTerms & TypeFacts & VariantSlots from solved.collections
+CallOnAll from solved.shapes
 FirstType & Index & NoInputCall & Titles & Wrapped from solved
 Title from kinds
 

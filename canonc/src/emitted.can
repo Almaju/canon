@@ -1,7 +1,7 @@
 BoundProgram from bound
-ExportItems & LibraryDraft & LibraryText & PackageName from shipping
+ExportItems & LibraryDraft & LibraryText & PackageName from library
 ModulesAnswer from wrapped
-Streamed from flows
+Streamed from streams
 Texts & Unread from interfaces
 
 BoundProgram & LibraryText -> Emitted

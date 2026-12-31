@@ -1,0 +1,113 @@
+BindingUrn & UrnParts from lookup
+Home & Origin & Place from loaded
+JoinedText & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+FreshRanks = RowRanks
+FrontierRanks = RowRanks
+
+FrontierRanks & ReachedRanks & ShelfRows -> ReachedRanks
+  NextRanks = Folded(
+    FrontierRanks
+    & NextRanks = List(RowRank)()
+    & (NextRanks & RowRank -> NextRanks
+        NextRanks
+          = NextRanks then FreshRanks(NextRanks & RowRanks = LinkedRanks(ReachedRanks & ShelfRow))
+          when At(ShelfRows & RowRank) = ShelfRow
+        NextRanks = NextRanks when At(ShelfRows & RowRank) = Nothing
+      )
+  )
+  ReachedRanks = ReachedRanks when Length(NextRanks) = 0
+  ReachedRanks = ReachedRanks(FrontierRanks = NextRanks & ReachedRanks = (ReachedRanks then NextRanks) & ShelfRows)
+    when Length(NextRanks) != 0
+
+IsBundled = Bool
+LinkedRanks = RowRanks
+NextRanks = RowRanks
+
+NextRanks & RowRanks -> FreshRanks
+  FreshRanks = Filtered(RowRanks & Contains(List = NextRanks & RowRank) = False)
+
+RankLine = Text
+
+RankLine -> RowRanks
+  RowRanks = List(
+    Filtered(Split(Separator = " " & Text(RankLine)) & Text != "")
+    & (Text -> RowRank = PlainNumber(Text))
+  )
+
+ReachedRanks = RowRanks
+
+ReachedRanks & ShelfRow -> LinkedRanks
+  LinkedRanks = Filtered(
+    RowRanks(RankLine = RowLinks(ShelfRow))
+    & Contains(List = ReachedRanks & RowRank) = False
+  )
+
+RowFolder = Text
+RowLinks = Text
+RowLocation = Text
+
+RowLocation & ShelfRows -> ShelfRow | Nothing
+  ShelfRow = First(Filtered(ShelfRows & RowLocation(ShelfRow) = RowLocation))
+
+RowLocation -> RowFolder
+  RowFolder = "{RowOrigin}:{
+    Module(Home(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowLocation))))
+  }"
+  RowOrigin = BeforeText(Separator = ":" & Text(RowLocation))
+
+RowNames = List(Text)
+RowOrigin = Text
+RowPlace = Text
+RowRank = Int
+
+RowRank & Sheets -> ShelfRow
+  ShelfRow = ShelfRow(
+    IsBundled = (Sheet(Nth = 5 & Sheets) != "")
+    & RowFolder = RowFolder(RowLocation = Text(Sheet(Nth = 1 & Sheets)))
+    & RowLinks = Text(Sheet(Nth = 3 & Sheets))
+    & RowLocation = Text(Sheet(Nth = 1 & Sheets))
+    & RowNames = Split(Separator = " " & Text = Sheet(Nth = 4 & Sheets))
+    & RowRank
+    & RowSize = PlainNumber(Text = Sheet(Nth = 2 & Sheets))
+    & RowUrn = RowUrn(Sheets)
+  )
+
+RowRanks = List(RowRank)
+
+RowRanks & ShelfRows -> ReachedRanks
+  ReachedRanks = ReachedRanks(FrontierRanks = RowRanks & RowRanks & ShelfRows)
+
+RowRanks -> RankLine
+  RankLine = JoinedText(Mark = " " & Texts = List(RowRanks & (RowRank -> Text = "{RowRank}")))
+
+RowSize = Int
+RowUrn = Text
+
+Sheets -> RowUrn
+  RowUrn = BindingUrn(
+    UrnParts = Split(Separator = "/" & Text = AfterText(Separator = ":" & Text = Sheet(Nth = 1 & Sheets)))
+  )
+    when Sheet(Nth = 5 & Sheets) != ""
+  RowUrn = Text(Sheet(Nth = 6 & Sheets)) when Sheet(Nth = 5 & Sheets) = ""
+
+Sheets -> ShelfRows
+  ShelfRows = Folded(
+    Sheets
+    & ShelfRows = List(ShelfRow)()
+    & (ShelfRows & Text -> ShelfRows
+        = ShelfRows then ShelfRow(RowRank = Length(ShelfRows) + 1 & Sheets(Text))
+      )
+  )
+
+ShelfRow = IsBundled & RowFolder & RowLinks & RowLocation & RowNames & RowRank & RowSize & RowUrn
+
+ShelfRow -> RowOrigin
+  RowOrigin = BeforeText(Separator = ":" & Text(RowLocation(ShelfRow)))
+
+ShelfRow -> RowPlace
+  RowPlace = AfterText(Separator = ":" & Text(RowLocation(ShelfRow)))
+
+ShelfRows = List(ShelfRow)

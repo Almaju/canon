@@ -1,0 +1,277 @@
+AllTrue & CallOf & Conditional & Finding & FirstType & Index & Indexes & InputTypes & IsSameTerm & IsTrue & Law & Laws & NameTerm & OtherTerm & Otherwise & Rank & Ranks & Refusal & RootTitle & Rulebook & Task & TaskItem & Term & Terms & Then & WithNumber from solved
+Arguments & Expr & Hole & Items & Number & Operand & Piece & Stem & Steps & Template & Type & Types from canonc
+InputTitle & NumberWriter & ReadLaws from solved.shapes
+NumberRanges & TextForms & WidthTitle from solved.digits
+Title from kinds
+WordExpr from core
+
+Coverage = GuardedForms & NumberRanges
+
+Coverage & TextForm & Title -> WithForm
+  WithForm = Coverage
+    when Length(Filtered(NumberRanges(Coverage) & IsMeeting(TextForm & NumberRange))) = 0
+  WithForm = Coverage(
+    GuardedForms = (GuardedForms(Coverage)
+       then GuardedForm(
+              Arguments = RangeTests(TextForm & NumberRanges(Coverage) & Title)
+              & Expr(TextForm)
+            ))
+    & NumberRanges = RangesLeft(TextForm & NumberRanges(Coverage))
+  )
+    when Length(Filtered(NumberRanges(Coverage) & IsMeeting(TextForm & NumberRange))) != 0
+
+Coverage & TextForms & Title -> WithForms
+  WithForms = Coverage when First(TextForms) = Nothing
+  WithForms = WithForms(
+    Coverage = WithForm(TextForm & Title & Coverage)
+    & Title
+    & TextForms = Skipped(TextForms & 1)
+  )
+    when First(TextForms) = TextForm
+
+FormChoice = Expr
+FormItems = Items
+GuardedForm = Arguments & Expr
+GuardedForms = List(GuardedForm)
+
+GuardedForms -> FormChoice
+  FormChoice = Folded(
+    Reversed(Taken(GuardedForms & Length(GuardedForms) - 1))
+    & FormChoice = LastForm(GuardedForms)
+    & (FormChoice & GuardedForm -> FormChoice
+        = Conditional(
+            Expr = AllTrue(Arguments(GuardedForm))
+            & Otherwise = FormChoice
+            & Then = Expr(GuardedForm)
+          )
+      )
+  )
+
+GuardedForms -> LastForm
+  LastForm = Expr(GuardedForm) when At(GuardedForms & Length(GuardedForms)) = GuardedForm
+  LastForm = WordExpr(Title = "") when At(GuardedForms & Length(GuardedForms)) = Nothing
+
+Index & NumberRange & TextForms -> LikeForms
+  LikeForms = List() when At(TextForms & Index) = Nothing
+  LikeForms = SameLengthForms(TextForm & TextForms = Taken(TextForms & Index - 1) & NumberRange)
+    when At(TextForms & Index) = TextForm
+
+IsAmbiguous = Bool
+
+IsAmbiguous & NumberRanges & Task -> MissingReason
+  MissingReason = "" when First(NumberRanges) = Nothing & IsAmbiguous = False
+  MissingReason = "no text is read as a negative {InputTitle(Task)}"
+    when First(NumberRanges) = NumberRange
+      & IsAmbiguous = False
+      & Lowest(NumberRange) = 0 - 9223372036854775807 - 1
+  MissingReason = "no text is read as {Lowest(NumberRange)}"
+    when First(NumberRanges) = NumberRange
+      & IsAmbiguous = False
+      & Lowest(NumberRange) != 0 - 9223372036854775807 - 1
+  MissingReason = "two texts of one length are read alike" when IsAmbiguous
+
+IsMeeting = Bool
+IsWritingTask = Bool
+LastForm = Expr
+
+Laws & Task -> WidthRanks
+  WidthRanks = List(
+    Filtered(
+      Laws
+      & (IsTrue(Term = Answer(Law))
+           & IsSameTerm(
+               OtherTerm = CallOf(
+                 Terms = (WrittenLength(Task) then NameTerm(Title = WidthTitle(Task)))
+                 & Title = "Ge"
+               )
+               & Term = Claim(Law)
+             ))
+    )
+    & (Law -> Rank = Rank(Law))
+  )
+
+LikeForms = TextForms
+MissingReason = Text
+
+NumberRange & NumberTask & Rulebook & Task -> WritingItems | Refusal
+  Refusal = "{Label(Task)}: no text is read as a negative {InputTitle(Task)}"
+    when IsAnyLength(Rulebook & Task = NumberTask) & Lowest(NumberRange) < 0
+  WritingItems
+    = Items(WrittenNumber)
+        then TaskItem(
+               Expr = Expr(
+                 Operand(
+                   Template = List(
+                     Piece(
+                       Hole = WrittenCall(
+                         Arguments(WrittenNumber)
+                         & Expr = NegativeExpr(IsNegative = False & Task)
+                         & Task
+                       )
+                     )
+                   )
+                 )
+                 & Steps = List()
+               )
+               & Task
+             )
+    when IsAnyLength(Rulebook & Task = NumberTask) & Lowest(NumberRange) >= 0
+  WritingItems = FormItems(NumberRange & Task & WrittenLaws)
+    when IsAnyLength(Rulebook & Task = NumberTask) = False
+  WrittenLaws = AllLawsWritten(
+    FormRank = 1
+    & WidthTitle(Task)
+    & Rulebook
+    & ReadLaws = ReadLaws(Laws(Rulebook) & Task = NumberTask)
+    & Task
+    & WrittenLaws(Items = List() & TextForms = List())
+  )
+    when IsAnyLength(Rulebook & Task = NumberTask) = False
+  WrittenNumber = WrittenNumber(
+    NumberWriter(Label(Task) & Rulebook & Task = NumberTask)
+    & WidthTitle(Task)
+    & WidthTaken = 0
+    & Task
+  )
+    when IsAnyLength(Rulebook & Task = NumberTask)
+
+NumberRange & Task & WrittenLaws -> FormItems | Refusal
+  Coverage = WithForms(
+    TextForms(WrittenLaws)
+    & Coverage = Coverage(GuardedForms = List() & NumberRanges = List(NumberRange))
+    & Title = InputTitle(Task)
+  )
+  FormItems = Items(WrittenLaws) then TaskItem(Expr = FormChoice(GuardedForms(Coverage)) & Task)
+    when Trouble = ""
+  Refusal = "{Label(Task)}: {Trouble}" when Trouble != ""
+  Trouble = MissingReason(IsAmbiguous(TextForms(WrittenLaws) & NumberRange) & NumberRanges(Coverage) & Task)
+
+NumberRange & TextForm & TextForms -> SameLengthForms
+  FirstOfRanges = Maximum(Lowest(NumberRange) & Lowest(NumberRange(TextForm)))
+  LastOfRanges = Minimum(Highest(NumberRange) & Highest(NumberRange(TextForm)))
+  SameLength = TextLength(TextForm)
+  SameLengthForms = Filtered(
+    TextForms
+    & ((Maximum(Lowest(NumberRange(TextForm)) & FirstOfRanges) != 0
+            | Minimum(Highest(NumberRange(TextForm)) & LastOfRanges) != 0)
+         & Maximum(Lowest(NumberRange(TextForm)) & FirstOfRanges)
+             <= Minimum(Highest(NumberRange(TextForm)) & LastOfRanges)
+         & TextLength(TextForm) = SameLength)
+  )
+
+NumberRange & TextForm -> IsMeeting
+  IsMeeting
+    = (Lowest(NumberRange(TextForm)) <= Highest(NumberRange)
+         & Lowest(NumberRange) <= Highest(NumberRange(TextForm)))
+
+NumberRange & TextForm -> RangeAbove
+  RangeAbove = List(
+    NumberRange(
+      NumberRange
+      & Lowest = Maximum(Lowest(NumberRange) & Highest(NumberRange(TextForm)) + 1)
+      & Ranks = List()
+    )
+  )
+    when Highest(NumberRange) > Highest(NumberRange(TextForm))
+  RangeAbove = List() when Highest(NumberRange) <= Highest(NumberRange(TextForm))
+
+NumberRange & TextForm -> RangeBelow
+  RangeBelow = List(
+    NumberRange(
+      NumberRange
+      & Highest = Minimum(Highest(NumberRange) & Lowest(NumberRange(TextForm)) - 1)
+      & Ranks = List()
+    )
+  )
+    when Lowest(NumberRange) < Lowest(NumberRange(TextForm))
+  RangeBelow = List() when Lowest(NumberRange) >= Lowest(NumberRange(TextForm))
+
+NumberRange & TextForms -> IsAmbiguous
+  IsAmbiguous = (Length(
+     Filtered(
+       Indexes(Index = Length(TextForms))
+       & Length(LikeForms(Index & TextForms & NumberRange)) != 0
+     )
+   ) != 0)
+
+NumberRanges & TextForm & Title -> RangeTests
+  RangeTests
+    = List(
+          Filtered(Taken(NumberRanges & 1) & Lowest(NumberRange) < Lowest(NumberRange(TextForm)))
+          & (NumberRange -> Expr
+              = WithNumber(
+                  Expr = WordExpr(Title)
+                  & Number = Lowest(NumberRange(TextForm))
+                  & Title = "Ge"
+                )
+            )
+        )
+        then List(
+               Filtered(
+                 Skipped(NumberRanges & Length(NumberRanges) - 1)
+                 & Highest(NumberRange) > Highest(NumberRange(TextForm))
+               )
+               & (NumberRange -> Expr
+                   = WithNumber(
+                       Expr = WordExpr(Title)
+                       & Number = Highest(NumberRange(TextForm))
+                       & Title = "Le"
+                     )
+                 )
+             )
+
+NumberRanges & TextForm -> RangesLeft
+  RangesLeft = Folded(
+    NumberRanges
+    & RangesLeft = List(NumberRange)()
+    & (NumberRange & RangesLeft -> RangesLeft
+        = RangesLeft then RangeBelow(TextForm & NumberRange) then RangeAbove(TextForm & NumberRange)
+      )
+  )
+
+RangeAbove = NumberRanges
+RangeBelow = NumberRanges
+RangeTests = Arguments
+RangesLeft = NumberRanges
+
+ReadingLaw & Rulebook & Task -> WrittenBack | Refusal
+  NumberRange = NumberRange(Laws(Rulebook) & Title = InputTitle(Task))
+  Refusal = "{Label(Task)}: no law says what {WidthTitle(Task)} does"
+    when Length(WidthRanks) = 0 & Text(WidthTitle(Task)) != ""
+  WidthRanks = WidthRanks(Laws(Rulebook) & Task)
+  WrittenBack = Finding(
+    Items = WritingItems(Rulebook & NumberTask = Task(ReadingLaw) & NumberRange & Task)
+    & Ranks = (List(Rank(ReadingLaw)) then Taken(WidthRanks & 1) then Ranks(NumberRange))
+  )
+    when Length(WidthRanks) != 0 | Text(WidthTitle(Task)) = ""
+
+Rulebook & Task -> IsWritingTask
+  IsWritingTask
+    = ((Length(InputTypes(Task)) = 1 | Length(InputTypes(Task)) = 2)
+         & Length(Filtered(InputTypes(Task) & Text(RootTitle(Rulebook & Type)) != "Int")) = 0
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "String")
+
+Rulebook & Task -> WritingFinding | Refusal
+  WritingFinding = Finding(Items = List() & Ranks = List())
+    when IsWritingTask(Rulebook & Task) = False | ReadingLaw(Rulebook & Task) = Nothing
+  WritingFinding = WrittenBack(ReadingLaw & Rulebook & Task)
+    when IsWritingTask(Rulebook & Task) & ReadingLaw(Rulebook & Task) = ReadingLaw
+
+SameLengthForms = TextForms
+
+Task -> WidthTitle
+  WidthTitle = "" when Length(InputTypes(Task)) != 2
+  WidthTitle = Title(Stem(Named(Type = FirstType(Types = Skipped(InputTypes(Task) & 1)))))
+    when Length(InputTypes(Task)) = 2
+
+Task -> WrittenLength
+  WrittenLength = CallOf(Terms = List(WritingCall(Task)) & Title = "Length")
+
+WidthRanks = Ranks
+WithForm = Coverage
+WithForms = Coverage
+WritingFinding = Finding
+WritingItems = Items
+WrittenBack = Finding
+WrittenLength = Term
