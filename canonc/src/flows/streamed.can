@@ -1,0 +1,224 @@
+Arguments & Arm & Arrow & Body & Call & Carrier & Dammed & Damming & Expr & Factors & Fragment & Inputs & Invocations & Item & Items & Match & Mentioned & Named & Numbered & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Rebodied & Returned & Rewrite & Rewritten & Shape & Signature & Site & Sites & Stem & Step & Steps & Type & Typedef & Types & Variant & Variants & Word from canonc
+Cast & Import & Imports & IsLate & Manifest & Spoken from bound
+
+Arrow -> LastInput
+  LastInput = Folded(Inputs(Arrow) & LastInput = "" & (LastInput & Type -> LastInput = Named(Type)))
+
+Arrow -> StreamedBody
+  StreamedBody
+    = Printing(Expr = Spoken(Named = "Stream<String>") & Named = "Flow@Shown")
+        then Called(Arguments = List(Expr)() & Named = "Ok")
+    when Fragment(Arrow) = "write-via-stream"
+  StreamedBody = Body(Arrow)
+    when Fragment(Arrow)
+      != ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream")
+  StreamedBody = List(
+    Cast(
+      Expr = Printing(
+        Expr = Cast(Expr = Spoken(Named = LastInput(Arrow)) & Named = "Flow@Path")
+        & Named = "Flow@Source"
+      )
+      & Named(Type(Arrow))
+    )
+  )
+    when Fragment(Arrow) = "[method]descriptor.read-via-stream"
+  StreamedBody = List(
+    Cast(
+      Expr = Printing(
+        Expr = Printing(Expr = Spoken(Named = "Stdin") & Named = "Flow@Source")
+        & Named = "Ok"
+      )
+      & Named(Type(Arrow))
+    )
+  )
+    when Fragment(Arrow) = "read-via-stream"
+
+Fragment & Fragments & Named -> UsedOrigin
+  UsedOrigin = List(Taken(Filtered(Fragments & (Text = Fragment)) & 1) & (Text -> Text = Named))
+
+Fragments = List(Text)
+
+Fragments & Items & Sites -> LoweredItems
+  IsServer = Contains(Contained = "body" & Fragments)
+  LoweredItems = List(
+    Filtered(Items & Fragment(Item) != "Chunks")
+    & (Item -> Item
+        Item = Item when IsServer = False & IsStreaming(Item) = False & Item = Arrow
+        Item = Item when Item = (Signature | Typedef)
+        Item = Rewritten(Item(Arrow(Arrow & Body = StreamedBody(Arrow))) & Damming(Sites))
+          when (IsServer | IsStreaming(Item)) & Item = Arrow
+      )
+  )
+
+Fragments -> ResponseItems
+  ResponseItems = List(Item)() when Contains(Contained = "Chunks" & Fragments) = False
+  ResponseItems = ResponseItems() when Contains(Contained = "Chunks" & Fragments)
+
+Fragments -> StdinImports
+  Address = "wasi:cli/stdin@0.3.3#"
+  StdinImports
+    = Import(Address = "{Address}read-via-stream" & IsLate = False & Manifest = "60017f00")
+        then Import(
+               Address = "{Address}[stream-read-0]read-via-stream"
+               & IsLate = True
+               & Manifest = "60037f7f7f017f"
+             )
+        then Import(
+               Address = "{Address}[stream-drop-readable-0]read-via-stream"
+               & IsLate = False
+               & Manifest = "60017f00"
+             )
+    when Contains(Contained = "read-via-stream" & Fragments)
+  StdinImports = List(Import)() when Contains(Contained = "read-via-stream" & Fragments) = False
+
+Invocations -> StreamSites
+  StreamSites = Folded(
+    Invocations
+    & StreamSites = List(Site)()
+    & (Call & StreamSites -> StreamSites
+        StreamSites = StreamSites
+          when Dammed(Call) = Site & Numbered(Site & Sites = StreamSites) != 0
+        StreamSites = StreamSites then Site
+          when Dammed(Call) = Site & Numbered(Site & Sites = StreamSites) = 0
+        StreamSites = StreamSites when Dammed(Call) = Nothing
+      )
+  )
+
+IsAnswer = Bool
+IsServer = Bool
+IsStreaming = Bool
+IsStreamless = Bool
+
+Item -> Fragment
+  Fragment = "" when Item = Typedef
+  Fragment = "Chunks" when IsAnswer(Signature) & Item = Signature
+  Fragment = Fragment(Arrow) when Item = Arrow
+  Fragment = Named(Signature) when IsAnswer(Signature) = False & Item = Signature
+
+Item -> IsStreaming
+  IsStreaming
+    = (Fragment(Item)
+           = ("Chunks"
+                 | "[method]descriptor.read-via-stream"
+                 | "body"
+                 | "read-via-stream"
+                 | "write-via-stream")
+         | Length(
+             Filtered(
+               Invocations(Items = List(Item))
+               & Stem(Named(Type(Call))) = ("Eprint" | "Mapped" | "Stream" | "Unfolded")
+             )
+           ) != 0)
+
+Item -> MentionsStream
+  MentionsStream = (Length(Filtered(StatedTypes(Item) & Mentioned(Named = "Stream<String>" & Type))) != 0)
+
+Item -> StatedTypes
+  StatedTypes = Inputs(Arrow(Signature)) then Type(Arrow(Signature)) when Item = Signature
+  StatedTypes = Inputs(Arrow) then Type(Arrow) when Item = Arrow
+  StatedTypes = List(Type(Typedef)) when Item = Typedef & Shape(Typedef) = Variants
+  StatedTypes = Type(Typedef) then Factors when Item = Typedef & Shape(Typedef) = Factors
+
+Items & Sites -> Streamed
+  Fragments = Fragments(Items)
+  Origins
+    = "Flow@Listed"
+        then "Flow@Taken"
+        then UsedOrigin(Fragment = "read-via-stream" & Fragments & Named = "Flow@Stdin")
+        then UsedOrigin(
+               Fragment = "[method]descriptor.read-via-stream"
+               & Fragments
+               & Named = "Flow@File"
+             )
+        then UsedOrigin(Fragment = "body" & Fragments & Named = "Flow@Body")
+        then List(Sites & (Site -> Text = "Flow@{Numbered(Site & Sites)}Over"))
+  Streamed = Streamed(
+    Imports = StdinImports(Fragments)
+    & Items = (LoweredItems(Fragments & Items & Sites)
+         then StreamItems(Origins)
+         then Folded(
+                Sites
+                & OriginItems = List(Item)()
+                & (OriginItems & Site -> OriginItems
+                    = OriginItems
+                        then OriginItems(
+                               Carrier = "Flow@{Numbered(Site & Sites)}"
+                               & Items
+                               & Site = LoweredSite(Site & Sites)
+                             )
+                  )
+              )
+         then RuntimeItems()
+         then ResponseItems(Fragments))
+  )
+
+Items -> Fragments
+  Fragments = List(Items & (Item -> Text = Fragment(Item)))
+
+Items -> IsStreamless
+  IsStreamless = (Length(Filtered(Items & IsStreaming(Item))) = 0)
+
+Items -> Streamed
+  Streamed = Streamed(Imports = List(Import)() & Items = Filtered(Items & MentionsStream(Item) = False))
+    when IsStreamless(Items)
+  Streamed = Streamed(Items & Sites = StreamSites(Invocations(Items = Filtered(Items & IsStreaming(Item)))))
+    when IsStreamless(Items) = False
+
+LastInput = Text
+LoweredItems = Items
+LoweredSite = Site
+MentionsStream = Bool
+Origins = List(Text)
+
+Origins -> StreamItems
+  StreamItems
+    = Item(
+          Typedef(
+            Shape = Variants(List(Origins & (Text -> Type = Plain(Text))))
+            & Type = Generic(Named = "String" & Word = "Stream")
+          )
+        )
+        then Item(
+               Arrow(
+                 Body = List(
+                   Expr(
+                     Operand(Word = "Stream")
+                     & Steps = List(
+                         Step(
+                           Match = List(
+                             Origins
+                             & (Text -> Arm
+                                 = Arm(
+                                     Body = List(
+                                       Printing(Expr = Spoken(Named = Text) & Named = "Flow@Step")
+                                     )
+                                     & Patterns = List(Pattern(Variant = Plain(Text)))
+                                     & Returned = Generic(Named = "Flow@Step" & Word = "Option")
+                                   )
+                               )
+                           )
+                         )
+                       )
+                   )
+                 )
+                 & Inputs = List(Generic(Named = "String" & Word = "Stream"))
+                 & Parameters = List(Parameter)()
+                 & Type = Generic(Named = "Flow@Step" & Word = "Option")
+               )
+             )
+
+Signature -> IsAnswer
+  IsAnswer
+    = (Length(Filtered(Inputs(Arrow(Signature)) & Named(Type) = "Chunks")) != 0
+         & Named(Signature) = "Response")
+
+Site & Sites -> LoweredSite
+  LoweredSite = Site(Site & Arrow(Arrow(Site) & Body = Rebodied(Body(Arrow(Site)) & Damming(Sites))))
+
+StatedTypes = Types
+StdinImports = Imports
+StreamItems = Items
+StreamSites = Sites
+Streamed = Imports & Items
+StreamedBody = Body
+UsedOrigin = List(Text)

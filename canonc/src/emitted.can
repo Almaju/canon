@@ -1,7 +1,7 @@
 ExportItems & LibraryDraft & LibraryText & PackageName from shipping
-Flowing from flows
 Harbour from bound
 ModulesAnswer from wrapped
+Streamed from flows
 Texts & Unread from interfaces
 
 Emitted = Text
@@ -16,8 +16,8 @@ Harbour & LibraryText -> Emitted
   Wired = Wired(Items = Hoisted(Items = Spread(Items(Harbour))))
 
 Items & LibraryText & Texts -> Emitted
-  Emitted = "{Unread}" when Harbour(Flowing(Items) & Texts) = Unread
-  Emitted = Emitted(Harbour & LibraryText) when Harbour(Flowing(Items) & Texts) = Harbour
+  Emitted = "{Unread}" when Harbour(Streamed(Items) & Texts) = Unread
+  Emitted = Emitted(Harbour & LibraryText) when Harbour(Streamed(Items) & Texts) = Harbour
 
 Source -> Emitted
   Emitted = "0061736d0d000100" when Length(ExportItems) = 0 & PackageName != ""

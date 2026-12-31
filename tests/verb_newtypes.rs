@@ -518,9 +518,9 @@ const PINNED: &[&str] = &[
     "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
     // A stream becomes the choice of what its pieces come from: the same
     // program, and what is written for each step that changes or gives one.
-    "canonc/src/flows/flowing.can: Fragments & Items & Sites -> Strained",
-    "canonc/src/flows/weir.can: Basin & Carrier & Expr -> Refilled",
-    "canonc/src/flows/weir.can: Carrier & Items & Site -> Weir",
+    "canonc/src/flows/streamed.can: Fragments & Items & Sites -> LoweredItems",
+    "canonc/src/flows/origin-items.can: Carrier & Expr & Origin -> NextOrigin",
+    "canonc/src/flows/origin-items.can: Carrier & Items & Site -> OriginItems",
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies & Externs -> Relocated",

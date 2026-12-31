@@ -1,7 +1,7 @@
 Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
 Arrow & Cursor & IsForeign & Item & Items & Mark & Nth & Raw & Sign & Signature & Typedef & Urn from canonc
-Flowing from flows
 Library & Lore & Shape & Texts & Unread from interfaces
+Streamed from flows
 
 Adapter & Harbour -> Moored
   Moored = Harbour(
@@ -20,34 +20,6 @@ Address -> Charted
 
 Berthed = Harbour
 Charted = Text
-
-Flowing & Lore & Registry -> Harbour
-  Harbour = Folded(
-    Items(Flowing)
-    & Harbour = Harbour(Imports(Flowing) & Items = Fittings())
-    & (Harbour & Item -> Harbour = Berthed(Harbour & Item & Lore & Registry))
-  )
-
-Flowing & Texts -> Harbour | Unread
-  Harbour = Harbour(Flowing & Lore & Registry) when IsMoored(Items(Flowing))
-  Harbour = Harbour(Imports(Flowing) & Items(Flowing)) when IsMoored(Items(Flowing)) = False
-  Lore = Library(Lore = Map(Text & Shape)() & Texts)
-  Registry = Registry(
-    Program(
-      Abroad = List(Item)()
-      & Capabilities = List(Text)()
-      & Equations = List(Item)()
-      & Imported = List(Item)()
-      & IsLibrary = True
-      & Lexicon = List(Text)()
-      & Lore
-      & Moorings = List(Mooring)()
-      & Operations = List(Text)()
-      & Own = Items(Flowing)
-      & Shelf = List(Text)()
-    )
-  )
-
 Harbour = Imports & Items
 
 Harbour & Item & Lore & Registry -> Berthed
@@ -109,4 +81,31 @@ Items -> IsMoored
      )
    ) != 0)
 
+Lore & Registry & Streamed -> Harbour
+  Harbour = Folded(
+    Items(Streamed)
+    & Harbour = Harbour(Imports(Streamed) & Items = Fittings())
+    & (Harbour & Item -> Harbour = Berthed(Harbour & Item & Lore & Registry))
+  )
+
 Moored = Harbour
+
+Streamed & Texts -> Harbour | Unread
+  Harbour = Harbour(Imports(Streamed) & Items(Streamed)) when IsMoored(Items(Streamed)) = False
+  Harbour = Harbour(Streamed & Lore & Registry) when IsMoored(Items(Streamed))
+  Lore = Library(Lore = Map(Text & Shape)() & Texts)
+  Registry = Registry(
+    Program(
+      Abroad = List(Item)()
+      & Capabilities = List(Text)()
+      & Equations = List(Item)()
+      & Imported = List(Item)()
+      & IsLibrary = True
+      & Lexicon = List(Text)()
+      & Lore
+      & Moorings = List(Mooring)()
+      & Operations = List(Text)()
+      & Own = Items(Streamed)
+      & Shelf = List(Text)()
+    )
+  )

@@ -1,0 +1,182 @@
+Actuals & Arguments & Arm & Arrow & Body & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
+Cast & Spoken from bound
+
+Arrow -> FirstInput
+  FirstInput = Folded(
+    Taken(Inputs(Arrow) & 1)
+    & FirstInput = ""
+    & (FirstInput & Type -> FirstInput = Named(Type))
+  )
+
+Carrier & Expr & Origin -> NextOrigin
+  NextOrigin = Called(Arguments = (FieldOf(Named = Carrier & Word = Origin) then Expr) & Named = Origin)
+
+Carrier & Items & Site -> OriginItems
+  Inputs = Plain(Text = Carrier) then Generic(Named = "String" & Word = "Stream")
+    when IsMapped(Named(Site))
+  Inputs = Plain(Text = Carrier) then Taken(Inputs(Arrow(Site)) & 1)
+    when IsMapped(Named(Site)) = False
+  Origin = "{Carrier}Over"
+  OriginItems
+    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Origin)))
+        then StartItems(Origin & Inputs)
+        then NextPiece(
+               Origin
+               & Expr = Called(
+                   Arguments = (FieldOf(Named = Carrier & Word = Origin)
+                      then FieldOf(Named = StreamType & Word = Origin))
+                   & Named(Type(Arrow(Site)))
+                 )
+               & Named = StepType
+               & NextStep = Called(
+                   Arguments = (Printing(
+                        Expr = NextOrigin(
+                          Origin
+                          & Carrier
+                          & Expr = FieldOf(Named = StreamType & Word = Stem(Named = StepType))
+                        )
+                        & Named = "Stream<String>"
+                      )
+                      then Cast(
+                             Expr = FieldOf(
+                               Named = PieceType(StreamType & Items & Named = StepType)
+                               & Word = Stem(Named = StepType)
+                             )
+                             & Named = "String"
+                           ))
+                   & Named = "Flow@Step"
+                 )
+             )
+    when IsMapped(Named(Site)) = False
+  OriginItems
+    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Origin)))
+        then StartItems(Origin & Inputs)
+        then NextPiece(
+               Origin
+               & Expr = Printing(
+                   Expr = FieldOf(Named = "Stream<String>" & Word = Origin)
+                   & Named = "Flow@Step"
+                 )
+               & Named = "Flow@Step"
+               & NextStep = Called(
+                   Arguments = (Printing(
+                        Expr = NextOrigin(
+                          Origin
+                          & Carrier
+                          & Expr = FieldOf(Named = "Stream<String>" & Word = "Flow@Step")
+                        )
+                        & Named = "Stream<String>"
+                      )
+                      then Cast(
+                             Expr = Called(
+                               Arguments = (FieldOf(Named = Carrier & Word = Origin)
+                                  then Cast(
+                                         Expr = FieldOf(Named = "String" & Word = "Flow@Step")
+                                         & Named = FirstInput(Arrow(Site))
+                                       ))
+                               & Named(Type(Arrow(Site)))
+                             )
+                             & Named = "String"
+                           ))
+                   & Named = "Flow@Step"
+                 )
+             )
+    when IsMapped(Named(Site))
+  StepType = Succeeded(Actuals(Named(Type(Arrow(Site)))))
+  StreamType = "Stream<String>" when IsMapped(Named(Site))
+  StreamType = FirstInput(Arrow(Site)) when IsMapped(Named(Site)) = False
+
+Expr & Named & NextStep & Origin -> NextPiece
+  NextPiece = Item(
+    Arrow(
+      Body = List(
+        Expr(
+          Expr
+          & Steps = (Steps(Expr)
+               then Step(
+                      Match = (Arm(
+                           Body = List(Called(Arguments = List(Expr)() & Named = "None"))
+                           & Patterns = List(Pattern(Variant = Plain("None")))
+                           & Returned = Generic(Named = "Flow@Step" & Word = "Option")
+                         )
+                         then Arm(
+                                Body = List(Printing(Expr = NextStep & Named = "Some"))
+                                & Patterns = List(Pattern(Variant = Generic(Named & Word = "Some")))
+                                & Returned = Generic(Named = "Flow@Step" & Word = "Option")
+                              ))
+                    ))
+        )
+      )
+      & Inputs = List(Plain(Text = Origin))
+      & Parameters = List(Parameter)()
+      & Type = Generic(Named = "Flow@Step" & Word = "Option")
+    )
+  )
+
+FieldOf = Expr
+FirstInput = Text
+
+Inputs & Origin -> StartItems
+  StartItems
+    = Item(
+          Typedef(
+            Shape = Factors(List(Generic(Named = "String" & Word = "Stream")))
+            & Type = Plain(Text = "{Origin}flow")
+          )
+        )
+        then Item(
+               Arrow(
+                 Body = List(
+                   Printing(
+                     Expr = Called(
+                       Arguments = List(Inputs & (Type -> Expr = Spoken(Named(Type))))
+                       & Named = Origin
+                     )
+                     & Named = "Stream<String>"
+                   )
+                 )
+                 & Inputs
+                 & Parameters = List(Parameter)()
+                 & Type = Plain(Text = "{Origin}flow")
+               )
+             )
+
+IsMapped = Bool
+
+Items & Named & StreamType -> PieceType
+  PieceType = Folded(
+    Items
+    & PieceType = ""
+    & (Item & PieceType -> PieceType
+        PieceType = Folded(
+          Factors
+          & PieceType
+          & (PieceType & Type -> PieceType
+              PieceType = Named(Type) when Named(Type) != StreamType
+              PieceType = PieceType when Named(Type) = StreamType
+            )
+        )
+          when Item = Typedef & Named(Type(Typedef)) = Named & Shape(Typedef) = Factors
+        PieceType = PieceType
+          when (Named(Type(Typedef)) != Named | Shape(Typedef) = Variants) & Item = Typedef
+        PieceType = PieceType when Item = (Arrow | Signature)
+      )
+  )
+
+Named & Word -> FieldOf
+  FieldOf = Expr(Operand(Word) & Steps = List(Step(Field = Stem(Named))))
+
+Named -> IsMapped
+  IsMapped = (Named = "Mapped")
+
+NextOrigin = Expr
+NextPiece = Item
+NextStep = Expr
+Origin = Text
+OriginItems = Items
+PieceType = Text
+StartItems = Items
+StepType = Text
+StreamType = Text
