@@ -1,0 +1,14 @@
+Found = Int
+Ints = List(Int)
+
+Ints -> Shown
+  Shown = "none" when First(Ints) = Nothing
+  Shown = "odd" when First(Ints) = Found & First(Reversed(Ints)) = Nothing
+  Shown = "other {Found} {Int}"
+    when First(Ints) = Found & First(Reversed(Ints)) = Int & Int != Found
+  Shown = "same {Found}" when First(Ints) = Found & First(Reversed(Ints)) = Int & Int = Found
+
+Shown = Text
+
+Shown(Ints = (1 then 2)) = "other 1 2"
+Shown(Ints = (2 then 1 then 2)) = "same 2"

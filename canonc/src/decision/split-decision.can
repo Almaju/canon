@@ -166,7 +166,8 @@ LastTelling = Telling
 Node & Renames & Setting & State -> FreeRenames
   FreeRenames = Filtered(
     Renames
-    & (IsBound(State & Title) = False | Length(OtherOwners(Node & State & Title)) != 0)
+    & (IsBound(State & Title) = False
+         | Length(OtherOwners(Glossary(Setting) & Node & State & Title)) != 0)
   )
     when IsProperty(Setting) = False
   FreeRenames = Filtered(Renames & IsBound(State & Title) = False) when IsProperty(Setting)
