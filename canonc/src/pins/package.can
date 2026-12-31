@@ -22,7 +22,6 @@ EntrySource = Text
 Fault = Text
 IsNamed = Bool
 Name = Text
-Owner = Text
 Package = Name & Owner & Path & Place & Source & Version
 
 Package -> Fault
