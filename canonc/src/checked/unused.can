@@ -1,5 +1,7 @@
 Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Items & Markup & Match & Method & Named & Number & Operand & Parameter & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word & Words from canonc
 
+AllReached = ReachedTitles
+
 Arms -> Uses
   Uses = Folded(
     Arms
@@ -15,103 +17,104 @@ Arms -> Uses
 Arrow -> Uses
   Uses = Uses(Types = Inputs(Arrow)) then Uses(Type(Arrow)) then Uses(Body(Arrow))
 
-Berth = Place
-
 Body -> Uses
   Uses = Folded(Body & Uses = List(Text)() & (Expr & Uses -> Uses = Uses then Uses(Expr)))
 
-Bounds = Frontier
-Expanse = Map(Text & Bool)
+BoundTitles = TitlesToVisit
 
-Expanse & Frontier & Ropes -> Reaching
-  Reaching = Folded(Frontier & Expanse & (Expanse & Text -> Expanse = Swept(Expanse & Ropes & Title = Text)))
+CallMade -> Uses
+  Uses = Goal(CallMade) then "String" then Uses(Body = Arguments(CallMade))
+    when Goal(CallMade) = ("Eprint" | "Print")
+  Uses = Goal(CallMade) then Uses(Body = Arguments(CallMade))
+    when Goal(CallMade) != ("Eprint" | "Print")
 
-Expanse & Headers -> Unused
-  Holder = Holder(Item(Header))
-  IsIdle
-    = (Contains(Key = Holder & Map = Expanse) = False
-         & IsMade(Texts = Split(Separator = "0" & Text = Holder)) = False)
-  Unused
-    = List(
-          Fault(Message = "`{Holder}` is never used: use it or delete it" & Place = Berth(Header))
-        )
-        then Unused(
-               Expanse = Inserted(Key = Holder & Map = Expanse & Value = True)
-               & Headers = Skipped(Headers & 1)
-             )
-    when First(Headers) = Header & IsIdle
-  Unused = List(Fault)() when First(Headers) = Nothing
-  Unused = Unused(Expanse & Headers = Skipped(Headers & 1))
-    when First(Headers) = Header & IsIdle = False
-
-Expanse & Ropes & Title -> Swept
-  Swept = Expanse when Value(Key = Title & Map = Expanse) = Bool
-  Swept = Reaching(
-    Expanse = Inserted(Key = Title & Map = Expanse & Value = True)
-    & Frontier = (Stem(Named = Title) then Uses(Ropes & Title))
-    & Ropes
-  )
-    when Value(Key = Title & Map = Expanse) = Nothing
+EntryKeys = TitlesToVisit
 
 Expr -> Uses
   Uses = Folded(Steps(Expr) & Uses = Uses(Operand(Expr)) & (Step & Uses -> Uses = Uses then Uses(Step)))
 
-Frontier = List(Text)
+Header -> HeaderPlace
+  HeaderPlace = "{Place(Header)}.0" when Item(Header) = Arrow
+  HeaderPlace = Place(Header) when Item(Header) = (Signature | Typedef)
 
-Frontier & Holder & Ropes -> Tied
-  Tied = Inserted(Key = Holder & Map = Ropes & Value = Uses(Frontier))
-    when Value(Key = Holder & Map = Ropes) = Nothing
-  Tied = Inserted(Key = Holder & Map = Ropes & Value = Uses(Uses then Frontier))
-    when Value(Key = Holder & Map = Ropes) = Uses
+HeaderPlace = Place
 
-Header -> Berth
-  Berth = "{Place(Header)}.0" when Item(Header) = Arrow
-  Berth = Place(Header) when Item(Header) = (Signature | Typedef)
+Headers & ReachedTitles -> Unused
+  IsIdle
+    = (Contains(Key = ItemKey & Map = ReachedTitles) = False
+         & IsGenerated(Texts = Split(Separator = "0" & Text = ItemKey)) = False)
+  ItemKey = ItemKey(Item(Header))
+  Unused
+    = List(
+          Fault(
+            Message = "`{ItemKey}` is never used: use it or delete it"
+            & Place = HeaderPlace(Header)
+          )
+        )
+        then Unused(
+               Headers = Skipped(Headers & 1)
+               & ReachedTitles = Inserted(Key = ItemKey & Map = ReachedTitles & Value = True)
+             )
+    when First(Headers) = Header & IsIdle
+  Unused = List(Fault)() when First(Headers) = Nothing
+  Unused = Unused(ReachedTitles & Headers = Skipped(Headers & 1))
+    when First(Headers) = Header & IsIdle = False
 
-Holder = Text
+IsGenerated = Bool
 IsIdle = Bool
-IsMade = Bool
 
-Item & Ropes -> Reversing
-  Reversing = Folded(
+Item & UsesByItem -> WithBackLinks
+  WithBackLinks = Folded(
     Variants
-    & Reversing = Ropes
-    & (Reversing & Type -> Reversing
-        = Tied(Frontier = List(Title(Item)) & Holder = Title(Type) & Ropes = Reversing)
+    & WithBackLinks = UsesByItem
+    & (Type & WithBackLinks -> WithBackLinks
+        = WithUses(
+            ItemKey = Title(Type)
+            & TitlesToVisit = List(Title(Item))
+            & UsesByItem = WithBackLinks
+          )
       )
   )
     when Item = Typedef & Shape(Typedef) = Variants
-  Reversing = Ropes
+  WithBackLinks = UsesByItem
     when First(Inputs(Arrow)) = Type & Item = Arrow & Title(Type = Made(Arrow)) != "JsonKey"
-  Reversing = Ropes when First(Inputs(Arrow)) = Nothing & Item = Arrow
-  Reversing = Ropes when Item = Signature
-  Reversing = Ropes when Item = Typedef & Shape(Typedef) = Factors
-  Reversing = Tied(Frontier = List("JsonKey") & Holder = Title(Type) & Ropes)
+  WithBackLinks = UsesByItem when First(Inputs(Arrow)) = Nothing & Item = Arrow
+  WithBackLinks = UsesByItem when Item = Signature
+  WithBackLinks = UsesByItem when Item = Typedef & Shape(Typedef) = Factors
+  WithBackLinks = WithUses(ItemKey = Title(Type) & TitlesToVisit = List("JsonKey") & UsesByItem)
     when First(Inputs(Arrow)) = Type & Item = Arrow & Title(Type = Made(Arrow)) = "JsonKey"
 
-Item -> Bounds
-  Bounds = Folded(
+Item -> BoundTitles
+  BoundTitles = Folded(
     Parameters(Arrow)
-    & Bounds = List(Text)()
-    & (Bounds & Parameter -> Bounds
-        Bounds = Bounds then Uses(Type) when Bound(Parameter) = Type
-        Bounds = Bounds when Bound(Parameter) = Nothing
+    & BoundTitles = List(Text)()
+    & (BoundTitles & Parameter -> BoundTitles
+        BoundTitles = BoundTitles then Uses(Type) when Bound(Parameter) = Type
+        BoundTitles = BoundTitles when Bound(Parameter) = Nothing
       )
   )
     when Item = Arrow
-  Bounds = List(Text)() when Item = (Signature | Typedef)
+  BoundTitles = List(Text)() when Item = (Signature | Typedef)
 
-Item -> Holder
-  Holder = "Response" when Item = Arrow & Realm(Arrow) = Handler
-  Holder = "main" when Item = Arrow & Realm(Arrow) = Command
-  Holder = Title(Item) when Item = (Signature | Typedef)
-  Holder = Title(Item) when Item = Arrow & Realm(Arrow) = Ordinary
+Item -> ItemKey
+  ItemKey = "Response" when EntryKind(Arrow) = Handler & Item = Arrow
+  ItemKey = "main" when EntryKind(Arrow) = Command & Item = Arrow
+  ItemKey = Title(Item) when EntryKind(Arrow) = Ordinary & Item = Arrow
+  ItemKey = Title(Item) when Item = (Signature | Typedef)
 
 Item -> Uses
   Uses = Uses(Arrow(Signature)) when Item = Signature
   Uses = Uses(Arrow) when Item = Arrow
   Uses = Uses(Types = Factors) when Item = Typedef & Shape(Typedef) = Factors
   Uses = Uses(Types = Variants) when Item = Typedef & Shape(Typedef) = Variants
+
+ItemKey = Text
+
+ItemKey & TitlesToVisit & UsesByItem -> WithUses
+  WithUses = Inserted(Key = ItemKey & Map = UsesByItem & Value = Uses(TitlesToVisit))
+    when Value(Key = ItemKey & Map = UsesByItem) = Nothing
+  WithUses = Inserted(Key = ItemKey & Map = UsesByItem & Value = Uses(Uses then TitlesToVisit))
+    when Value(Key = ItemKey & Map = UsesByItem) = Uses
 
 Items -> Uses
   Uses = Folded(Items & Uses = List(Text)() & (Item & Uses -> Uses = Uses then Uses(Item)))
@@ -125,12 +128,6 @@ Operand -> Uses
   Uses = Uses(Pieces = Markup & Title = "Escaped") when Operand = Markup
   Uses = Uses(Pieces = Template & Title = "String") when Operand = Template
 
-Passing -> Uses
-  Uses = Goal(Passing) then "String" then Uses(Body = Arguments(Passing))
-    when Goal(Passing) = ("Eprint" | "Print")
-  Uses = Goal(Passing) then Uses(Body = Arguments(Passing))
-    when Goal(Passing) != ("Eprint" | "Print")
-
 Pieces & Title -> Uses
   Uses = Folded(
     Pieces
@@ -141,84 +138,97 @@ Pieces & Title -> Uses
       )
   )
 
-Program -> Rigging
-  Rigging = Folded(
-    Every(Program)
-    & Rigging = Map(Text & Uses)()
-    & (Item & Rigging -> Rigging
-        = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes = Rigging)
+Program -> EntryKeys
+  EntryKeys = Folded(
+    OwnItems(Program)
+    & EntryKeys = List(Text)()
+    & (EntryKeys & Item -> EntryKeys
+        EntryKeys = EntryKeys then ItemKey(Item) when EntryKind(Arrow) != Ordinary & Item = Arrow
+        EntryKeys = EntryKeys when EntryKind(Arrow) = Ordinary & Item = Arrow
+        EntryKeys = EntryKeys when Item = (Signature | Typedef)
       )
   )
 
-Program -> Ropes
-  Ropes = Folded(
-    Own(Program)
-    & Ropes = Folded(
-        Imported(Program)
-        & Ropes = Map(Text & Uses)()
-        & (Item & Ropes -> Ropes = Tied(Frontier = Bounds(Item) & Holder(Item) & Ropes))
-      )
-    & (Item & Ropes -> Ropes
-        = Reversing(Item & Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes))
-      )
-  )
-
-Program -> Seeds
-  Seeds = Folded(
-    Own(Program)
-    & Seeds = List(Text)()
-    & (Item & Seeds -> Seeds
-        Seeds = Seeds then Holder(Item) when Item = Arrow & Realm(Arrow) != Ordinary
-        Seeds = Seeds when Item = (Signature | Typedef)
-        Seeds = Seeds when Item = Arrow & Realm(Arrow) = Ordinary
-      )
-  )
-
-Program -> Taproots
-  Taproots
+Program -> StartKeys
+  StartKeys
     = List(
-          Tried(Capabilities(Program) & Own(Program))
+          TrialArrows(Capabilities(Program) & OwnItems(Program))
           & (Arrow -> Text = Title(Type = Made(Arrow)))
         )
         then Uses(Items = Filtered(Equations(Program) & IsLaw(Item) = False))
-    when Length(Seeds(Program)) = 0
-  Taproots = Seeds(Program) when Length(Seeds(Program)) != 0
+    when Length(EntryKeys(Program)) = 0
+  StartKeys = EntryKeys(Program) when Length(EntryKeys(Program)) != 0
 
 Program -> Unused
-  Unused = List(Fault)() when Length(Taproots(Program)) = 0
+  Unused = List(Fault)() when Length(StartKeys(Program)) = 0
   Unused = Unused(
-    Expanse = Reaching(
-      Expanse = Map(Text & Bool)()
-      & Frontier = (Taproots(Program) then Uses(Items = Equations(Program)))
-      & Ropes(Program)
-    )
-    & Headers = Skipped(Headers(Program) & Length(Imported(Program)))
+    Headers = Skipped(Headers(Program) & Length(Imported(Program)))
+    & ReachedTitles = AllReached(
+        ReachedTitles = Map(Text & Bool)()
+        & TitlesToVisit = (StartKeys(Program) then Uses(Items = Equations(Program)))
+        & UsesByItem(Program)
+      )
   )
-    when Length(Taproots(Program)) != 0
+    when Length(StartKeys(Program)) != 0
 
-Reaching = Expanse
-Reversing = Ropes
-Rigging = Ropes
-Ropes = Map(Text & Uses)
+Program -> UsesByItem
+  UsesByItem = Folded(
+    OwnItems(Program)
+    & UsesByItem = Folded(
+        Imported(Program)
+        & UsesByItem = Map(Text & Uses)()
+        & (Item & UsesByItem -> UsesByItem
+            = WithUses(TitlesToVisit = BoundTitles(Item) & ItemKey(Item) & UsesByItem)
+          )
+      )
+    & (Item & UsesByItem -> UsesByItem
+        = WithBackLinks(
+            Item
+            & UsesByItem = WithUses(TitlesToVisit = TitlesToVisit(Uses(Item)) & ItemKey(Item) & UsesByItem)
+          )
+      )
+  )
 
-Ropes & Title -> Uses
-  Uses = List(Text)() when Value(Key = Title & Map = Ropes) = Nothing
-  Uses = Uses when Value(Key = Title & Map = Ropes) = Uses
+Program -> UsesOf
+  UsesOf = Folded(
+    AllItems(Program)
+    & UsesOf = Map(Text & Uses)()
+    & (Item & UsesOf -> UsesOf
+        = WithUses(TitlesToVisit = TitlesToVisit(Uses(Item)) & ItemKey(Item) & UsesByItem = UsesOf)
+      )
+  )
 
-Seeds = Frontier
+ReachedTitles = Map(Text & Bool)
+
+ReachedTitles & Title & UsesByItem -> WithReached
+  WithReached = AllReached(
+    ReachedTitles = Inserted(Key = Title & Map = ReachedTitles & Value = True)
+    & TitlesToVisit = (Stem(Named = Title) then Uses(UsesByItem & Title))
+    & UsesByItem
+  )
+    when Value(Key = Title & Map = ReachedTitles) = Nothing
+  WithReached = ReachedTitles when Value(Key = Title & Map = ReachedTitles) = Bool
+
+ReachedTitles & TitlesToVisit & UsesByItem -> AllReached
+  AllReached = Folded(
+    TitlesToVisit
+    & ReachedTitles
+    & (ReachedTitles & Text -> ReachedTitles
+        = WithReached(ReachedTitles & UsesByItem & Title = Text)
+      )
+  )
+
+StartKeys = TitlesToVisit
 
 Step -> Uses
   Uses = List(Field) when Step = Field
-  Uses = List(Text)() when Passing(Step) = Nothing & Step = (Call | Method)
+  Uses = List(Text)() when CallMade(Step) = Nothing & Step = (Call | Method)
   Uses = List(Text)() when Step = Try
   Uses = Uses(Arms = Match) when Step = Match
-  Uses = Uses(Passing) when Passing(Step) = Passing & Step = (Call | Method)
+  Uses = Uses(CallMade) when CallMade(Step) = CallMade & Step = (Call | Method)
 
-Swept = Expanse
-Taproots = Frontier
-
-Texts -> IsMade
-  IsMade
+Texts -> IsGenerated
+  IsGenerated
     = (Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1))
            & Contains(
                "abcdefghijklmnopqrstuvwxyz"
@@ -226,11 +236,15 @@ Texts -> IsMade
              ) = True
            & First(Texts) != ""
            & Text != "")
-        | IsMade(Texts = Skipped(Texts & 1))
+        | IsGenerated(Texts = Skipped(Texts & 1))
     when At(Texts & 2) = Text
-  IsMade = False when At(Texts & 2) = Nothing
+  IsGenerated = False when At(Texts & 2) = Nothing
 
-Tied = Ropes
+Title & UsesByItem -> Uses
+  Uses = List(Text)() when Value(Key = Title & Map = UsesByItem) = Nothing
+  Uses = Uses when Value(Key = Title & Map = UsesByItem) = Uses
+
+TitlesToVisit = List(Text)
 
 Type -> Uses
   Uses = Title(Type) then Uses(Types(Type))
@@ -240,3 +254,8 @@ Types -> Uses
 
 Unused = Faults
 Uses = List(Text)
+UsesByItem = Map(Text & Uses)
+UsesOf = UsesByItem
+WithBackLinks = UsesByItem
+WithReached = ReachedTitles
+WithUses = UsesByItem

@@ -1,0 +1,203 @@
+Arrow & Item & Nth & Sheet & Sheets & Signature & Type & Typedef & Variants from canonc
+HomeId & IsUnitPassage & Location from loaded
+Linked & Made & Mark & Spelling & Texts & Title from checked
+RenamedItem & Renames from derived
+
+Arrow & ItemMark -> EntryMark
+  EntryMark = "e" when IsEntering(Arrow) & ItemMark = "o"
+  EntryMark = ItemMark when IsEntering(Arrow) = False | ItemMark != "o"
+
+Arrow & RefusalTable -> IsClimbing
+  IsClimbing
+    = (Length(Filtered(Inputs(Arrow) & Title(Type) = "Nameless")) != 0
+         | Value(Key = Spelling(Type(Arrow)) & Map = RefusalTable) != Nothing)
+
+Arrow -> IsEntering
+  IsEntering
+    = ((Length(Filtered(Inputs(Arrow) & Title(Type) = "Request")) != 0
+            & Title(Type = Made(Arrow)) = "Response"
+            & Title(Type(Arrow)) != "Option")
+         | Spelling(Type(Arrow)) = ("Run" | "Unit"))
+
+BindingBlocks & Sheets -> RegisteredItems
+  BookTable = Folded(
+    Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
+    & BookTable(Sheets)
+    & (BookTable & Text -> BookTable
+        = SharedBooks(
+            HomeId = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+            & BookTable
+            & Location = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+          )
+      )
+  )
+  IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(RegisteredItem)) = "JsonEntries")) != 0)
+  ItemPlaces = Folded(
+    BindingBlocks
+    & ItemPlaces = List(Text)()
+    & (BindingBlock & ItemPlaces -> ItemPlaces
+        = ItemPlaces
+            then List(
+                   BindingItems(BindingBlock)
+                   & (BindingItem -> Text = Text(Location(BindingBlock)))
+                 )
+      )
+  )
+  NumberedItems = Folded(
+    BindingItems(BindingBlocks)
+    & NumberedItems = List(RegisteredItem)()
+    & (BindingItem & NumberedItems -> NumberedItems
+        = NumberedItems
+            then RegisteredItem(
+                   Item(BindingItem)
+                   & ItemMark = Substring(From = 1 & Text = ItemLine(BindingItem) & To = 1)
+                   & SchemaPlace = Text(Length(NumberedItems) + 1)
+                 )
+      )
+  )
+  RegisteredItems = RegisteredItems(CarriedOnce(RegisteredItems = SpelledRegistrants))
+  SpelledRegistrants = List(
+    Filtered(NumberedItems & (IsMeasured | IsUnitPassage(Item(RegisteredItem)) = False))
+    & (RegisteredItem -> RegisteredItem
+        RegisteredItem = RegisteredItem when Int(SchemaPlace(RegisteredItem)) = MalformedInt
+        RegisteredItem = SpelledRegistered(
+          RegisteredItem
+          & Renames(BookTable & Text = Sheet(Nth = Int & Sheets = ItemPlaces))
+        )
+          when Int(SchemaPlace(RegisteredItem)) = Int
+      )
+  )
+
+BookTable = Map(Text & Renames)
+
+BookTable & HomeId & Location -> SharedBooks
+  Imported = Renames(BookTable & Text = Location)
+  SharedBooks = Inserted(
+    Key = Location
+    & Map = BookTable
+    & Value = Folded(
+        Keys(Imported)
+        & Renames = Renames(BookTable & Text = "*{HomeId}")
+        & (Renames & Text -> Renames
+            Renames = Inserted(Key = Text & Map = Renames & Value)
+              when Value(Key = Text & Map = Imported) = Value
+            Renames = Renames when Value(Key = Text & Map = Imported) = Nothing
+          )
+      )
+  )
+
+BookTable & Text -> Renames
+  Renames = Map(Text & Text)() when Value(Key = Text & Map = BookTable) = Nothing
+  Renames = Value when Value(Key = Text & Map = BookTable) = Value
+
+CarriedOnce = KeptPassages & RegisteredItems
+EntryMark = Text
+IsClimbing = Bool
+IsEntering = Bool
+
+Item & RefusalTable -> PassageKey
+  PassageKey = "" when IsClimbing(Arrow & RefusalTable) = False & Item = Arrow
+  PassageKey = "" when Item = (Signature | Typedef)
+  PassageKey = "{Linked(Mark = " " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))} -> {
+    Spelling(Type(Arrow))
+  }"
+    when IsClimbing(Arrow & RefusalTable) & Item = Arrow
+
+ItemPlaces = List(Text)
+KeptPassages = Map(Text & Bool)
+NumberedItems = List(RegisteredItem)
+PassageKey = Text
+RefusalTable = Map(Text & Bool)
+
+RegisteredItem & Renames -> SpelledRegistered
+  SpelledItem = Item(RegisteredItem) when Length(Keys(Renames)) = 0
+  SpelledItem = RenamedItem(Item(RegisteredItem) & Renames) when Length(Keys(Renames)) != 0
+  SpelledRegistered = RegisteredItem(
+    RegisteredItem
+    & Item = SpelledItem
+    & ItemMark = EntryMark(Arrow & ItemMark(RegisteredItem))
+  )
+    when SpelledItem = Arrow
+  SpelledRegistered = RegisteredItem(RegisteredItem & Item = SpelledItem)
+    when SpelledItem = (Signature | Typedef)
+
+RegisteredItems = List(RegisteredItem)
+
+RegisteredItems -> CarriedOnce
+  CarriedOnce = Folded(
+    RegisteredItems
+    & CarriedOnce(KeptPassages = Map(Text & Bool)() & RegisteredItems = List(RegisteredItem)())
+    & (CarriedOnce & RegisteredItem -> CarriedOnce
+        CarriedOnce = CarriedOnce
+          when PassageKey(Item(RegisteredItem) & RefusalTable) != ""
+            & Value(
+                Key = PassageKey(Item(RegisteredItem) & RefusalTable)
+                & Map = KeptPassages(CarriedOnce)
+              ) != Nothing
+        CarriedOnce = CarriedOnce(
+          CarriedOnce
+          & RegisteredItems = (RegisteredItems(CarriedOnce) then RegisteredItem)
+        )
+          when PassageKey(Item(RegisteredItem) & RefusalTable) = ""
+        CarriedOnce = CarriedOnce(
+          KeptPassages = Inserted(
+            Key = PassageKey(Item(RegisteredItem) & RefusalTable)
+            & Map = KeptPassages(CarriedOnce)
+            & Value = True
+          )
+          & RegisteredItems = (RegisteredItems(CarriedOnce) then RegisteredItem)
+        )
+          when PassageKey(Item(RegisteredItem) & RefusalTable) != ""
+            & Value(
+                Key = PassageKey(Item(RegisteredItem) & RefusalTable)
+                & Map = KeptPassages(CarriedOnce)
+              ) = Nothing
+      )
+  )
+  RefusalTable = RefusalTable(RegisteredItems)
+
+RegisteredItems -> RefusalTable
+  RefusalTable = Folded(
+    RegisteredItems
+    & RefusalTable = Map(Text & Bool)()
+    & (RefusalTable & RegisteredItem -> RefusalTable
+        RefusalTable = Inserted(Key = Title(Type(Typedef)) & Map = RefusalTable & Value = True)
+          when First(Variants) = Type
+            & Item(RegisteredItem) = Typedef
+            & Shape(Typedef) = Variants
+            & Title(Type) = "{Title(Type(Typedef))}1"
+        RefusalTable = RefusalTable
+          when First(Variants) = Nothing & Item(RegisteredItem) = Typedef & Shape(Typedef) = Variants
+        RefusalTable = RefusalTable
+          when First(Variants) = Type
+            & Item(RegisteredItem) = Typedef
+            & Shape(Typedef) = Variants
+            & Title(Type) != "{Title(Type(Typedef))}1"
+        RefusalTable = RefusalTable when Item(RegisteredItem) != Typedef
+        RefusalTable = RefusalTable when Item(RegisteredItem) = Typedef & Shape(Typedef) != Variants
+      )
+  )
+
+SharedBooks = BookTable
+
+Sheets -> BookTable
+  BookTable = Folded(
+    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets)) & Text != "")
+    & BookTable = Map(Text & Renames)()
+    & (BookTable & Text -> BookTable
+        = Inserted(
+            Key = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+            & Map = BookTable
+            & Value = Inserted(
+                Key = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+                & Map = Renames(
+                    BookTable
+                    & Text = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+                  )
+                & Value = Sheet(Nth = 3 & Sheets = Split(Separator = " " & Text))
+              )
+          )
+      )
+  )
+
+SpelledRegistered = RegisteredItem

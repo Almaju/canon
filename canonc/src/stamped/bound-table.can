@@ -3,13 +3,13 @@ Made & Title from checked
 
 BoundTable = Map(Text & Bool)
 
-Registrants -> BoundTable
+RegisteredItems -> BoundTable
   BoundTable = Folded(
-    Registrants
+    RegisteredItems
     & BoundTable = Map(Text & Bool)()
-    & (BoundTable & Registrant -> BoundTable
-        BoundTable = BoundTable when Item(Registrant) = (Signature | Typedef)
-        BoundTable = BoundTable when Item(Registrant) = Arrow & ItemMark(Registrant) = "l"
+    & (BoundTable & RegisteredItem -> BoundTable
+        BoundTable = BoundTable when Item(RegisteredItem) = (Signature | Typedef)
+        BoundTable = BoundTable when Item(RegisteredItem) = Arrow & ItemMark(RegisteredItem) = "l"
         BoundTable = Folded(
           Inputs(Arrow)
           & BoundTable
@@ -21,6 +21,6 @@ Registrants -> BoundTable
                 )
             )
         )
-          when Item(Registrant) = Arrow & ItemMark(Registrant) != "l"
+          when Item(RegisteredItem) = Arrow & ItemMark(RegisteredItem) != "l"
       )
   )

@@ -1,5 +1,5 @@
 Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
 BindingFault = Text
@@ -337,7 +337,7 @@ IsEmptyPage = Bool
 NoteTexts = List(Text)
 
 NoteTexts & NoteTitle -> NotedLines
-  NotedLines = Joint(Mark = "\n" & Texts = List(NoteTexts & (Text -> Text = "{NoteTitle}: {Text}")))
+  NotedLines = JoinedText(Mark = "\n" & Texts = List(NoteTexts & (Text -> Text = "{NoteTitle}: {Text}")))
 
 NoteTitle = Text
 NotedLines = Text

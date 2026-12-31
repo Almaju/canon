@@ -1,0 +1,147 @@
+Acts & Asked & Called & Condition & Fact & Fault & Given & Law & Laws & Meaning & Message & Node & Nodes & Word from written
+Arranged & Record & Table from tables
+Components & Kind & Kinds & Scope & Simple & Title from kinds
+
+ChangedNames & ChangedPlaces & PlaceChanges & View -> TableLaws | Fault
+  TableLaws = List() when First(ChangedPlaces) = Nothing
+  TableLaws = PlaceLaws(
+    ChangedNames
+    & StoredPlace
+    & PlaceChanges
+    & ChangedRows = ChangedRows(ChangedNames & StoredPlace)
+    & View
+  )
+    when First(ChangedPlaces) = StoredPlace
+
+ChangedNames & ChangedRows & PlaceChanges & StoredPlace & View -> PlaceLaws | Fault
+  Fault = Fault(
+    Message = "`{Title(StoredPlace)}` and what it holds both change here: say one of them"
+    & Node = Word(Title(StoredPlace))
+  )
+    when Length(ChangedRows) != 0 & Length(ChangedRows) != Length(ChangedNames)
+  PlaceLaws
+    = NewRowsLaws(Table & StoredPlace & PlaceChanges & ChangedRows & View)
+        then NewTableLaws(Table & StoredPlace & View)
+    when Length(ChangedRows) != 0
+      & Length(ChangedRows) = Length(ChangedNames)
+      & StoredTable(StoredPlace) = Table
+  PlaceLaws = List()
+    when Length(ChangedRows) != 0
+      & Length(ChangedRows) = Length(ChangedNames)
+      & StoredTable(StoredPlace) = Nothing
+  PlaceLaws = List() when Length(ChangedRows) = 0
+
+ChangedNames & StoredPlace -> ChangedRows
+  ChangedRows = Folded(
+    ChangedNames
+    & List(Title)()
+    & (List(Title) & Title -> List(Title)
+        List = List then Title when Title != Title(StoredPlace)
+        List = List when Title = Title(StoredPlace)
+      )
+  )
+
+ChangedRows = List(Title)
+
+ChangedRows & PlaceChanges & StoredPlace & Table & View -> NewRowsLaws | Fault
+  Fault = Fault(
+    Message = "a new `{Title}` is made in some cases, and others change beside it: say them apart"
+    & Node = Word(Title)
+  )
+    when First(ChangedRows) = Title
+      & IsConditional(PlaceChanges & Title & View)
+      & Length(ChangedRows) != 1
+  NewRowsLaws
+    = List(
+          LawConditions(
+            Laws = ChangeLaws(PlaceChanges = WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title)))
+          )
+          & (Node -> Law
+              = Law(
+                  Acts = False
+                  & Condition = Node
+                  & Fact = Word(NewRowsName(Table & StoredPlace))
+                  & Meaning = PutRow(Table & Node = Rows(Table & StoredPlace) & Title)
+                )
+            )
+        )
+        then UnchangedLaws(
+               Laws = ChangeLaws(
+                 PlaceChanges = WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title))
+               )
+               & Node = Rows(Table & StoredPlace)
+               & Title = Title(NewRowsName(Table & StoredPlace))
+             )
+    when First(ChangedRows) = Title
+      & IsConditional(PlaceChanges & Title & View)
+      & Length(ChangedRows) = 1
+  NewRowsLaws = List(
+    Law(
+      Acts = False
+      & Condition = Nothing
+      & Fact = Word(NewRowsName(Table & StoredPlace))
+      & Meaning = Folded(
+          ChangedRows
+          & Node(Rows(Table & StoredPlace))
+          & (Node & Title -> Node = PutRow(Table & Node & Title))
+        )
+    )
+  )
+    when First(ChangedRows) = Title & IsConditional(PlaceChanges & Title & View) = False
+  NewRowsLaws = List() when First(ChangedRows) = Nothing
+
+IsConditional = Bool
+NewRowsLaws = List(Law)
+NewRowsName = Text
+NewTableLaws = List(Law)
+
+Node & Table & Title -> PutRow
+  PutRow = Asked(
+    Nodes = (Asked(Nodes = List(Word("New0{Title}")) & Word = Key(Table))
+       then Word("New0{Title}")
+       then Node)
+    & Word = "Put0{Title(Table)}"
+  )
+
+PlaceChanges & Title & View -> IsConditional
+  IsConditional
+    = (Contains(Titles(View) & Contained = Title) = False
+         & HasOneCondition(PlaceChanges) = False
+         & Length(
+             LawConditions(
+               Laws = ChangeLaws(
+                 PlaceChanges = WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title))
+               )
+             )
+           ) = Length(WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title)))
+         & Length(WholeChanges(PlaceChanges = OwnChanges(PlaceChanges & Title))) != 0)
+
+PlaceLaws = List(Law)
+PutRow = Node
+
+StoredPlace & Table & View -> NewTableLaws
+  NewTableLaws = List(
+    Law(
+      Acts = False
+      & Condition = Nothing
+      & Fact = Word("New0{Title(StoredPlace)}")
+      & Meaning = Asked(
+          Nodes = Arranged(
+            Glossary(View)
+            & Kinds = Components(Glossary(View) & Kind = Simple(Title(StoredPlace)))
+            & Nodes = List(Called(Given = Word(NewRowsName(Table & StoredPlace)) & Word = Title(Table)))
+            & Record = Word(Title(StoredPlace))
+            & Scope = ViewScope(View)
+          )
+          & Word = Title(StoredPlace)
+        )
+    )
+  )
+    when Title(Table) != Title(StoredPlace)
+  NewTableLaws = List() when Title(Table) = Title(StoredPlace)
+
+StoredPlace & Table -> NewRowsName
+  NewRowsName = "New0Rows0{Title(Table)}" when Title(Table) != Title(StoredPlace)
+  NewRowsName = "New0{Title(Table)}" when Title(Table) = Title(StoredPlace)
+
+TableLaws = List(Law)

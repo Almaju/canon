@@ -1,15 +1,15 @@
 Arrow & Exponent & Item & Named & Type & Types from canonc
 Made & Spelling & Title from checked
 
-Arrow & Atlas & StampTypes -> MemberAlias | Nothing
+Arrow & StampTables & StampTypes -> MemberAlias | Nothing
   IsLikeCopy
     = (Length(
            Filtered(ItemLetters(Item = Arrow) & IsMentioned(Text & Type = Made(Arrow)) = False)
          ) != 0
          & Length(Inputs(Arrow)) > 1
-         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing)
+         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(StampTables)) != Nothing)
   IsPlainMade
-    = (IsGenericName(Atlas & Title(Type = Made(Arrow))) = False
+    = (IsGenericName(StampTables & Title(Type = Made(Arrow))) = False
          & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0
          & Length(Types(Made(Arrow))) = 0)
   MemberAlias = Spelling(

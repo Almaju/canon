@@ -175,7 +175,7 @@ fn every_gap_is_documented() {
     let doc = std::fs::read_to_string("docs/src/reference/codegen-gaps.md")
         .expect("codegen-gaps.md should exist");
     let documented: BTreeSet<&str> = doc.lines().filter_map(|l| l.strip_prefix("## ")).collect();
-    let rules = ["coils", "dammed", "moorings"].map(|name| {
+    let rules = ["bindings", "renewed-functions", "stream-faults"].map(|name| {
         std::fs::read_to_string(format!("canonc/src/checked/{name}.can")).expect("the rule reads")
     });
     let named: BTreeSet<&str> = (rules.iter())

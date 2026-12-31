@@ -1,5 +1,5 @@
 AddStep & AddTurn & BindingStep & BindingTurn & CommandStep & CommandTurn & DocStep & DocTurn from command
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PinTurn & Step from pins
 ProgramStep & ProgramTurn from program
@@ -95,7 +95,9 @@ Sheets -> TurnText
 
 Turn -> TurnText
   TurnText = Packed(
-    Pieces = (List(Text(NextStep(Turn))) then Joint(Mark = "\n" & Texts = NextInputs(Turn)) then Jobs(Turn))
+    Pieces = (List(Text(NextStep(Turn)))
+       then JoinedText(Mark = "\n" & Texts = NextInputs(Turn))
+       then Jobs(Turn))
   )
 
 TurnText = Text

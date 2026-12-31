@@ -1,16 +1,15 @@
 Actuals & Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & Typedef & Variants from canonc
 
 Arity = Int
-Cased = Cases
 Cases = Map(Text & Bool)
 
-Cases & Item -> Cased
-  Cased = Cases when Item = (Arrow | Signature)
-  Cased = Cases when Item = Typedef & Shape(Typedef) = Factors
-  Cased = Folded(
+Cases & Item -> WithCases
+  WithCases = Cases when Item = (Arrow | Signature)
+  WithCases = Cases when Item = Typedef & Shape(Typedef) = Factors
+  WithCases = Folded(
     Filtered(Variants & Length(Types(Type)) = 0)
-    & Cased = Cases
-    & (Cased & Type -> Cased = Inserted(Key = Named(Type) & Map = Cased & Value = True))
+    & WithCases = Cases
+    & (Type & WithCases -> WithCases = Inserted(Key = Named(Type) & Map = WithCases & Value = True))
   )
     when Item = Typedef & Shape(Typedef) = Variants
 
@@ -20,18 +19,17 @@ Cases & Title -> IsNamed
 
 Declarations = Map(Text & Item)
 
-Declarations & Item -> Declaring
-  Declaring = Declarations when IsTwin(Declarations & Item)
-  Declaring = Declarations when Item = Arrow
-  Declaring = Inserted(Key = Title(Item) & Map = Declarations & Value = Item)
+Declarations & Item -> WithDeclaration
+  WithDeclaration = Declarations when IsTwin(Declarations & Item)
+  WithDeclaration = Declarations when Item = Arrow
+  WithDeclaration = Inserted(Key = Title(Item) & Map = Declarations & Value = Item)
     when IsTwin(Declarations & Item) = False & Item = (Signature | Typedef)
 
-Declarations & Title -> IsFiled
-  IsFiled = False when Value(Key = Title & Map = Declarations) = Nothing
-  IsFiled = True when Value(Key = Title & Map = Declarations) = Item
+Declarations & Title -> IsDeclared
+  IsDeclared = False when Value(Key = Title & Map = Declarations) = Nothing
+  IsDeclared = True when Value(Key = Title & Map = Declarations) = Item
 
-Declaring = Declarations
-IsFiled = Bool
+IsDeclared = Bool
 IsNamed = Bool
 
 Item -> Letters
@@ -48,41 +46,43 @@ Item -> Title
 
 Letters = List(Text)
 Native = Int
-Operating = Map(Text & Text)
+OperationTitles = Map(Text & Text)
 
 Program -> Declarations
   Declarations = Folded(
-    Every(Program)
+    AllItems(Program)
     & Declarations = Map(Text & Item)()
-    & (Declarations & Item -> Declarations = Declaring(Declarations & Item))
+    & (Declarations & Item -> Declarations = WithDeclaration(Declarations & Item))
   )
 
 Program -> Registry
   Registry = Registry(
     Capabilities(Program)
     & Cases = Folded(
-        Every(Program)
+        AllItems(Program)
         & Cases = Inserted(
             Key = "Html"
             & Map = Inserted(Key = "Json" & Map = Map(Text & Bool)() & Value = True)
             & Value = True
           )
-        & (Cases & Item -> Cases = Cased(Cases & Item))
+        & (Cases & Item -> Cases = WithCases(Cases & Item))
       )
     & Choices(Program)
-    & Lexicon(Program)
-    & Shelf(Program)
+    & LibraryTitles(Program)
+    & PackageLines(Program)
     & Declarations(Program)
     & Lineages(Declarations(Program))
     & Makers(Program)
-    & Operating = Folded(
+    & OperationTitles = Folded(
         Operations(Program)
-        & Operating = Map(Text & Text)()
-        & (Operating & Text -> Operating = Inserted(Key = Text & Map = Operating & Value = Text))
+        & OperationTitles = Map(Text & Text)()
+        & (OperationTitles & Text -> OperationTitles
+            = Inserted(Key = Text & Map = OperationTitles & Value = Text)
+          )
       )
     & Outcomes()
-    & Takings(Program)
-    & Vocals()
+    & TakersByKey(Program)
+    & LibraryWordSet()
   )
 
 Registry
@@ -90,14 +90,14 @@ Registry
       & Cases
       & Choices
       & Declarations
-      & Lexicon
+      & LibraryTitles
+      & LibraryWordSet
       & Lineages
       & Makers
-      & Operating
+      & OperationTitles
       & Outcomes
-      & Shelf
-      & Takings
-      & Vocals
+      & PackageLines
+      & TakersByKey
 
 Registry & Title -> Arity | Nothing
   Arity = 0
@@ -146,3 +146,6 @@ Title -> Native | Nothing
             | "String"
             | "True"
             | "Unit")
+
+WithCases = Cases
+WithDeclaration = Declarations

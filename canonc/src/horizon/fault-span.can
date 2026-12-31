@@ -1,0 +1,217 @@
+Column & Cursor & Declared & Example & FlatText & HeaderText & Item & JoinedText & Lexeme & Margin & Mark & Node & Nodes & Passage & Source & Texts & Token from written
+FileIndex & SourceFile from loaded
+Kind from kinds
+Nested from decision
+Nth & PackedRows & Sheet & Sheets & Sleeved from canonc
+Packed & Provenance & Shaped & Statement & Trace & Traces & Uttering & Utterings from core
+
+BodyTokens = Tokens
+
+Cursor & Source & Tokens -> Tokens
+  Token = Token(Cursor & Margin = 0 & Source)
+  Tokens = Tokens when Lexeme(Token) = ""
+  Tokens = Tokens(Cursor = Stop(Token) & Tokens = (Tokens then Token) & Source)
+    when Lexeme(Token) != ""
+
+FaultSpan = Text
+FaultWords = Sheets
+
+FileIndex & Overview & Sheets -> FileSpans
+  FileSpans = ""
+    when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & FilesByLocation(FileIndex)) = Nothing
+  FileSpans = Folded(
+    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & Text != "")
+    & FileSpans = ""
+    & (FileSpans & Text -> FileSpans
+        FaultWords = Split(Separator = " " & Text)
+        FileSpans = "{FileSpans}{
+          FaultSpan(
+            SearchedPieces = FaultPieces(
+              ItemRows
+              & PlacePath = Sheet(Nth = 3 & Sheets = FaultWords)
+              & RowRank = Sheet(Nth = 2 & Sheets = FaultWords)
+            )
+            & StatementText = RankedText(PackedRows = WrittenRows & RowRank = Sheet(Nth = 1 & Sheets = FaultWords))
+            & Source(SourceFile)
+            & Utterings
+          )
+        }\n"
+      )
+  )
+    when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & FilesByLocation(FileIndex)) = SourceFile
+  ItemRows = PackedRows(Source = Sheet(Nth = 3 & Sheets))
+  Utterings = Utterings(FileProgram(FileGlossary(FileIndex & Overview & SourceFile) & Overview & SourceFile))
+  WrittenRows = PackedRows(Source = Sheet(Nth = 2 & Sheets))
+
+FileSpans = Text
+FirstSpan = Text
+FoundSpan = Text
+
+Int & Source & Tokens -> ItemLength
+  IsInner = (Column(Cursor = Start(Token) & Source) != 1 | Lexeme(Token) = (")" | "]" | "}}"))
+    when At(Tokens & Int) = Token
+  ItemLength = Int - 1 when At(Tokens & Int) = Nothing
+  ItemLength = Int - 1 when At(Tokens & Int) = Token & IsInner = False
+  ItemLength = ItemLength(Int = Int + 1 & Tokens & Source) when At(Tokens & Int) = Token & IsInner
+
+IsInner = Bool
+
+Item -> ItemStart
+  ItemStart = FlatText(Node = Left(Example)) when Item = Example
+  ItemStart = HeaderText(Passage) when Item = Passage
+  ItemStart = Named(Declared) when Item = Declared
+
+Item -> WrittenPieces
+  Nodes = Inputs(Passage) then Answers(Passage) then World(Passage) then Bounds(Passage)
+    when Item = Passage
+  Nodes = List() when Item = Example
+  Nodes = List(Node(Declared)) when Item = Declared
+  WrittenPieces = List(
+    Nested(Nodes)
+    & (Node -> WrittenPiece = WrittenPiece(Node & Text = Packed(Type = Shaped(Kind(Node)))))
+  )
+
+ItemLength = Int
+ItemRows = PackedRows
+ItemStart = Text
+
+ItemStart & ItemTokens & SearchedPieces & Uttering -> FaultSpan
+  BodySpan = FaultSpan(
+    SearchedPieces
+    & WrittenPieces(Traces(Rendition(Uttering)))
+    & ItemTokens = BodyTokens(ItemStart & Tokens = ItemTokens)
+  )
+  FaultSpan = BodySpan when BodySpan != ""
+  FaultSpan = FirstSpan(Tokens = ItemTokens) when BodySpan = "" & HeaderSpan = ""
+  FaultSpan = HeaderSpan when BodySpan = "" & HeaderSpan != ""
+  HeaderSpan = FaultSpan(
+    SearchedPieces
+    & WrittenPieces = (WrittenPieces(Item(Uttering)) then WrittenPieces(Traces(Rendition(Uttering))))
+    & ItemTokens
+  )
+
+ItemStart & Source & Tokens -> ItemTokens
+  ItemTokens = ItemTokens(ItemStart & Tokens = Skipped(Tokens & TokenIndex(Tokens & Text = ItemStart)) & Source)
+    when At(Tokens & TokenIndex(Tokens & Text = ItemStart)) = Token
+      & Column(Cursor = Start(Token) & Source) != 1
+  ItemTokens = Taken(Shortened & ItemLength(Int = 2 & Tokens = Shortened & Source))
+    when At(Tokens & TokenIndex(Tokens & Text = ItemStart)) = Token
+      & Column(Cursor = Start(Token) & Source) = 1
+  ItemTokens = Tokens when At(Tokens & TokenIndex(Tokens & Text = ItemStart)) = Nothing
+  Shortened = Skipped(Tokens & TokenIndex(Tokens & Text = ItemStart) - 1)
+
+ItemStart & Tokens -> BodyTokens
+  BodyTokens = Skipped(Tokens & Length(Tokens(Source = ItemStart)))
+
+ItemTokens = Tokens
+
+ItemTokens & SearchedPieces & WrittenPieces -> FaultSpan
+  FaultSpan = "" when First(SearchedPieces) = Nothing
+  FaultSpan = FaultSpan(SearchedPieces = Skipped(SearchedPieces & 1) & WrittenPieces & ItemTokens)
+    when First(SearchedPieces) = Text & FoundSpan(WrittenPieces & ItemTokens & Text) = ""
+  FaultSpan = FoundSpan(WrittenPieces & ItemTokens & Text)
+    when First(SearchedPieces) = Text & FoundSpan(WrittenPieces & ItemTokens & Text) != ""
+
+ItemTokens & Text & WrittenPieces -> FoundSpan
+  FoundSpan = Folded(
+    Filtered(WrittenPieces & Text(WrittenPiece) = Text)
+    & FoundSpan = ""
+    & (FoundSpan & WrittenPiece -> FoundSpan
+        FoundSpan = FoundSpan when FoundSpan != ""
+        FoundSpan = FoundSpan(Text = FlatText(Node(WrittenPiece)) & Tokens = ItemTokens)
+          when FoundSpan = ""
+      )
+  )
+
+JoinedTokens = Text
+LocatingRequest = Text
+
+LocatingRequest -> FaultSpan
+  FaultSpan = Folded(
+    Sheets(Text = Sheet(Nth = 1 & Sheets(Text = LocatingRequest)))
+    & FaultSpan = ""
+    & (FaultSpan & Text -> FaultSpan
+        = "{FaultSpan}{Sleeved(Text = FileSpans(FileIndex & Overview(FileIndex) & Sheets(Text)))}"
+      )
+  )
+  FileIndex = FileIndex(SurveyRequest = Sheet(Nth = 2 & Sheets(Text = LocatingRequest)))
+
+PackedRows & RowRank -> RankedText
+  RankedText = "" when RankedRow(PackedRows & RowRank) = Nothing
+  RankedText = RowText(RankedRow) when RankedRow(PackedRows & RowRank) = RankedRow
+
+RankedText = Text
+SearchedPieces = List(Text)
+
+SearchedPieces & Source & StatementText & Utterings -> FaultSpan
+  FaultSpan = "" when At(StatedItems & Length(StatedItems)) = Nothing
+  FaultSpan = FaultSpan(
+    ItemStart(Item(Uttering))
+    & SearchedPieces
+    & ItemTokens(ItemStart(Item(Uttering)) & Tokens(Source) & Source)
+    & Uttering
+  )
+    when At(StatedItems & Length(StatedItems)) = Uttering
+  StatedItems = Filtered(
+    Utterings
+    & Contains(
+        Contained = Text(StatementText)
+        & List(Statements(Rendition(Uttering)) & (Statement -> Text = Packed(Statement)))
+      )
+  )
+
+Source -> Tokens
+  Tokens = Tokens(Cursor = 1 & Tokens = List(Token)() & Source)
+
+SpanEnd = Int
+StatedItems = Utterings
+StatementText = Text
+
+Text & Tokens -> FoundSpan
+  FoundSpan = "" when At(Tokens & TokenIndex(Tokens & Text)) = Nothing
+  FoundSpan = "{Start(Token)}:{SpanEnd(Tokens = Skipped(Tokens & TokenIndex(Tokens & Text) - 1) & Text)}"
+    when At(Tokens & TokenIndex(Tokens & Text)) = Token
+
+Text & Tokens -> SpanEnd
+  SpanEnd = 0 when At(Tokens & Length(Tokens(Source = Text))) = Nothing
+  SpanEnd = Stop(Token) when At(Tokens & Length(Tokens(Source = Text))) = Token
+
+Text & Tokens -> TokenIndex
+  Needle = JoinedTokens(Tokens = Tokens(Source = Text))
+  TokenIndex = Length(
+    Split(
+      Separator = "\u0001"
+      & Text = Substring(
+          JoinedTokens(Tokens)
+          & From = 1
+          & To = SplitAt(Separator = Needle & Text = JoinedTokens(Tokens))
+        )
+    )
+  )
+    - 1
+
+TokenIndex = Int
+Tokens = List(Token)
+
+Tokens -> FirstSpan
+  FirstSpan = "" when First(Tokens) = Nothing
+  FirstSpan = "{Start(Token)}:{Stop(Token)}" when First(Tokens) = Token
+
+Tokens -> JoinedTokens
+  JoinedTokens = "\u0001{JoinedText(Mark = "\u0001" & Texts = List(Tokens & (Token -> Text = Lexeme(Token))))}\u0001"
+
+Traces -> WrittenPieces
+  WrittenPieces = Folded(
+    Traces
+    & WrittenPieces = List(WrittenPiece)()
+    & (Trace & WrittenPieces -> WrittenPieces
+        WrittenPieces
+          = WrittenPieces then WrittenPiece(Node(Provenance) & Text = Packed(Expr(Provenance)))
+          when Trace = Provenance
+        WrittenPieces = WrittenPieces when Trace != Provenance
+      )
+  )
+
+WrittenPiece = Node & Text
+WrittenPieces = List(WrittenPiece)
+WrittenRows = PackedRows

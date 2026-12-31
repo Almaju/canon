@@ -1,7 +1,7 @@
 Node from written
 
 Node -> Spoken
-  Spoken = Laid(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
+  Spoken = Layout(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
 
 Routed = Text
 
@@ -15,7 +15,7 @@ Spoken = Text
 Routed(Source = "Fetch(\"/\") -> 200") = ""
 
 Routed(Source = "Get(\"/a/{{Id}}\") -> 200\n\nGet(\"/a/{{Name}}\") -> 200")
-  = Joint(
+  = JoinedText(
       Mark = "\n"
       & Texts = ("`Get(\"/a/{{Name}}\")` is answered twice: (Get(\"/a/{{Name}}\") -> 200"
            then ") = True"

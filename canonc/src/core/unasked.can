@@ -1,5 +1,5 @@
 Chain & FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Simple & Title from kinds
-Declared & Fault & Flat & Message & Node & Passage from written
+Declared & Fault & FlatText & Message & Node & Passage from written
 Expr from canonc
 
 Among = Kinds
@@ -78,9 +78,14 @@ Known -> Ground
   Ground = Nothing when Stated(Known) = Nothing
 
 Literal & Node & Setting & Subject & Title -> Judging
-  Judging = List() when Satisfied = Met
-  Judging = List(Fault(Message = "`{Flat(Node = Literal)}` is no `{Title}`: `{Flat(Node = Subject)}`" & Node))
+  Judging = List(
+    Fault(
+      Message = "`{FlatText(Node = Literal)}` is no `{Title}`: `{FlatText(Node = Subject)}`"
+      & Node
+    )
+  )
     when Satisfied = Unmet
+  Judging = List() when Satisfied = Met
   Judging = Query(Node & Setting & Title) when Satisfied = Unclear
   Satisfied = Satisfied(Literal & Node = Subject & Title)
 

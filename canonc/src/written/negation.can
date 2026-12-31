@@ -1,0 +1,47 @@
+Node from written
+
+Comparison -> NegatedSides
+  NegatedSides = NegatedSides(
+    Folded(
+      Sides(Comparison)
+      & NegationDraft(NegatedSides = List() & Subject(Comparison))
+      & (NegationDraft & Side -> NegationDraft
+          = NegationDraft(
+              NegatedSides = (NegatedSides(NegationDraft) then FlippedSide(Side & Subject(NegationDraft)))
+              & Subject = Node(Side)
+            )
+        )
+    )
+  )
+
+FlippedSide = Node
+NegatedSides = List(Node)
+Negation = Node
+NegationDraft = NegatedSides & Subject
+Negations = List(Node)
+
+Node -> Negation
+  Negation = Choice(NegatedSides(Comparison))
+    when (First(Sides(Comparison)) = Nothing | Length(Sides(Comparison)) != 1) & Node = Comparison
+  Negation = Choice(Negations(Nodes = Together)) when Node = Together
+  Negation = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject = Node)
+    when Node != (Choice | Comparison | Together)
+  Negation = FlippedSide(Side & Subject(Comparison))
+    when First(Sides(Comparison)) = Side & Length(Sides(Comparison)) = 1 & Node = Comparison
+  Negation = Together(Negations(Nodes = Choice)) when Node = Choice
+
+Nodes -> Negations
+  Negations = List(Nodes & (Node -> Node = Negation(Node)))
+
+Operator -> OppositeSign
+  OppositeSign = "!=" when Operator = "="
+  OppositeSign = "<" when Operator = ">="
+  OppositeSign = "<=" when Operator = ">"
+  OppositeSign = "=" when Operator = "!="
+  OppositeSign = ">" when Operator = "<="
+  OppositeSign = ">=" when Operator != ("!=" | "<=" | "=" | ">" | ">=")
+
+OppositeSign = Text
+
+Side & Subject -> FlippedSide
+  FlippedSide = Comparison(Sides = List(Side(Side & Operator = OppositeSign(Operator(Side)))) & Subject)

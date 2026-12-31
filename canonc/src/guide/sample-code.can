@@ -1,0 +1,224 @@
+Asked & Called & ChildNodes & Datum & Decimal & Declared & FlatText & Given & Head & Indent & JoinedText & LaidNode & Mark & Markup & Measure & Node & Nodes & Passage & Piece & Quoted & Sequence & Texts & Tightness & Together & Unique & Whole & Word & Words from written
+
+AskedSample = Node
+BestSignature = InputCount & Signature
+
+BestSignature 1 & BestSignature 2 -> Order
+  Order = Order(InputCount(BestSignature 1) & InputCount(BestSignature 2))
+
+BuiltSample = Node
+
+Declarations & Node & Samples -> Samples
+  Samples = Samples
+    when (HasConcreteParts(Nodes(Asked)) = False
+         | HasParts(Declarations & Title = Text(Word(Asked))) = False)
+      & Node = Asked
+  Samples = Samples
+    when FlatText(Node = Given(Called)) = ("0" | "\"\"")
+      & IsConcrete(Node = Given(Called))
+      & Node = Called
+  Samples = Samples when IsConcrete(Node = Given(Called)) = False & Node = Called
+  Samples = Samples when Node != (Asked | Called)
+  Samples = Samples(Key = "={Word(Asked)}" & Node & Samples)
+    when HasConcreteParts(Nodes(Asked))
+      & HasParts(Declarations & Title = Text(Word(Asked)))
+      & Node = Asked
+  Samples = Samples(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
+    when FlatText(Node = Given(Called)) != ("0" | "\"\"")
+      & IsConcrete(Node = Given(Called))
+      & Node = Called
+
+Declarations & Roots -> Samples
+  Samples = Folded(
+    Roots
+    & Samples = Map(Text & Node)()
+    & (Node & Samples -> Samples
+        = Folded(
+            AllNodes(Node)
+            & Samples
+            & (Node & Samples -> Samples = Samples(Node & Samples & Declarations))
+          )
+      )
+  )
+
+Declarations & Title -> HasParts
+  HasParts = False when Value(Key = Text(Title) & Map = Declarations) = Nothing
+  HasParts = IsRecord(Node(Declared)) when Value(Key = Text(Title) & Map = Declarations) = Declared
+
+FirstCase = Text
+HasConcreteParts = Bool
+HasParts = Bool
+ImportedNames = List(Text)
+InputCount = Int
+IsConcrete = Bool
+IsRecord = Bool
+
+Key(Text) & Node & Samples -> Samples
+  Samples = Inserted(Key & Map = Samples & Value = Node) when Value(Key & Map = Samples) = Nothing
+  Samples = Samples when Value(Key & Map = Samples) != Nothing
+
+KnownSample = Node
+KnownType = Declared
+
+KnownType & Package -> Placeholder | Nothing
+  Nothing when FlatText(Node(KnownType)) != "List(Text)" & Node(KnownType) != Word
+  Placeholder = Asked(Nodes = List(Node(Quoted(List(Piece(Words = "…"))))) & Word = "List")
+    when FlatText(Node(KnownType)) = "List(Text)" & Node(KnownType) != Word
+  Placeholder = KnownSample(Package & Title = Text(Word)) when Node(KnownType) = Word
+
+Labels = List(Text)
+MadeSample = Node
+
+Node & Package -> SampleCode
+  ImportedNames = Sorted(
+    Unique(
+      Texts = Filtered(
+        (AllNames(Node) then Labels(Node))
+        & Value(Key = Text & Map = Names(Package)) != Nothing
+      )
+    )
+  )
+  SampleCode = "{JoinedText(Mark = " & " & Texts = ImportedNames)} from {Owner(Package)}\n\n{
+    LaidNode(Indent = 0 & Node & Tightness = 0)
+  }"
+    when Length(ImportedNames) != 0 & Owner(Package) != "canon"
+  SampleCode = LaidNode(Indent = 0 & Node & Tightness = 0)
+    when Length(ImportedNames) = 0 | Owner(Package) = "canon"
+
+Node -> IsConcrete
+  IsConcrete = (Length(ChildNodes(Node)) = 0) when Node = (Datum | Markup | Quoted)
+  IsConcrete = (Length(Filtered(ChildNodes(Node) & IsConcrete(Node) = False)) = 0)
+    when Node = (Called | Sequence)
+  IsConcrete = False
+    when Node != (Asked | Called | Datum | Decimal | Markup | Measure | Quoted | Sequence | Whole)
+  IsConcrete = HasConcreteParts(Nodes(Asked)) when Node = Asked
+  IsConcrete = True when Node = (Decimal | Measure | Whole)
+
+Node -> IsRecord
+  IsRecord = False when Node != Together
+  IsRecord = True when Node = Together
+
+Node -> Labels
+  Labels = List(
+    AllNodes(Node)
+    & (Node -> Text
+        Text = "" when Node != Called
+        Text = Text(Word(Called)) when Node = Called
+      )
+  )
+
+Nodes -> HasConcreteParts
+  HasConcreteParts = (Length(Filtered(Nodes & IsConcrete(Node) = False)) = 0 & Length(Nodes) != 0)
+
+Package & SeenNames & Signature -> AskedSample
+  AskedSample = Asked(
+    Nodes = List(
+      Filtered(Inputs(Passage(Signature)) & Head(Node) != "Nothing")
+      & (Node -> AskedSample
+          AskedSample = MadeSample(Package & Title = Text(Word) & SeenNames)
+            when Length(Head(Node)) > 1 & Node = Word
+          AskedSample = Node when Length(Head(Node)) <= 1 & Node = Word
+          AskedSample = Node when Node != Word
+        )
+    )
+    & Word = Text(AnswerName(Signature))
+  )
+
+Package & SeenNames & Title -> BuiltSample
+  BuiltSample = AskedSample(Signature(BestSignature) & Package & SeenNames = (SeenNames then Text(Title)))
+    when BestSignature(Package & Title) = BestSignature
+      & Value(Key = Text(Title) & Map = Samples(Package)) = Nothing
+  BuiltSample = PlainSample(Package & Title & SeenNames)
+    when BestSignature(Package & Title) = Nothing
+      | Value(Key = Text(Title) & Map = Samples(Package)) != Nothing
+
+Package & SeenNames & Title -> MadeSample
+  MadeSample = BuiltSample(Package & Title & SeenNames)
+    when Contains(SeenNames & Text(Title)) = False
+      & PrimitiveSample(Title) = Nothing
+      & Value(Key = "={Title}" & Map = Samples(Package)) = Nothing
+  MadeSample = Node
+    when Contains(SeenNames & Text(Title)) = False
+      & PrimitiveSample(Title) = Nothing
+      & Value(Key = "={Title}" & Map = Samples(Package)) = Node
+  MadeSample = PrimitiveSample
+    when Contains(SeenNames & Text(Title)) = False & PrimitiveSample(Title) = PrimitiveSample
+  MadeSample = Word(Text(Title)) when Contains(SeenNames & Text(Title))
+
+Package & SeenNames & Title -> PlainSample
+  PlainSample = Asked(
+    Nodes = List(
+      PartNodes(Package & Title)
+      & (Node -> MadeSample
+          = MadeSample(Package & SeenNames = (SeenNames then Text(Title)) & Title = Head(Node))
+        )
+    )
+    & Word = Text(Title)
+  )
+    when HasParts(Declarations(Package) & Title)
+  PlainSample = Called(Given = KnownSample & Word = Text(Title))
+    when HasParts(Declarations(Package) & Title) = False & KnownSample(Package & Title) = KnownSample
+  PlainSample = Word(FirstCase(Package & Title))
+    when HasParts(Declarations(Package) & Title) = False & KnownSample(Package & Title) = Nothing
+
+Package & Title -> BestSignature | Nothing
+  BestSignature = First(
+    Sorted(
+      List(
+        Filtered(
+          MainSignatures(Package)
+          & (AnswerName(Signature) = Text(Title)
+               & Contains(InputNames(Signature) & Text(Title)) = False
+               & JoinedText(Mark = "," & Texts = Refusals(Signature)) != "Nothing")
+        )
+        & (Signature -> BestSignature
+            = BestSignature(Signature & InputCount = Length(InputNames(Signature)))
+          )
+      )
+    )
+  )
+
+Package & Title -> FirstCase
+  FirstCase = Folded(
+    Reversed(Filtered(TypeCases(Package & Title) & KnownType(Package & Title = Text) = Nothing))
+    & Text(Title)
+    & (FirstCase & Text -> FirstCase = Text)
+  )
+
+Package & Title -> KnownSample | Nothing
+  KnownSample = Node when Value(Key = Text(Title) & Map = Samples(Package)) = Node
+  KnownSample = Node(Placeholder(KnownType(Package & Title) & Package))
+    when PrimitiveSample(Title) = Nothing & Value(Key = Text(Title) & Map = Samples(Package)) = Nothing
+  KnownSample = Node(PrimitiveSample)
+    when PrimitiveSample(Title) = PrimitiveSample
+      & Value(Key = Text(Title) & Map = Samples(Package)) = Nothing
+
+Package & Title -> KnownType | Nothing
+  KnownType = Declared when Value(Key = Text(Title) & Map = Declarations(Package)) = Declared
+  KnownType = Value(Key = Text(Title) & Map = LibraryDeclarations(Package))
+    when Value(Key = Text(Title) & Map = Declarations(Package)) = Nothing
+
+Package & Title -> PartNodes
+  PartNodes = ChildNodes(Node(KnownType)) when KnownType(Package & Title) = KnownType
+  PartNodes = List() when KnownType(Package & Title) = Nothing
+
+Package & Title -> TypeCases
+  TypeCases = CaseNames(Node(KnownType)) when KnownType(Package & Title) = KnownType
+  TypeCases = List() when KnownType(Package & Title) = Nothing
+
+PartNodes = List(Node)
+Placeholder = Node
+PlainSample = Node
+PrimitiveSample = Node
+SampleCode = Text
+Samples = Map(Text & Node)
+SeenNames = List(Text)
+Title = Text
+
+Title -> PrimitiveSample | Nothing
+  Nothing when Title != ("Bool" | "Int" | "Text")
+  PrimitiveSample = Quoted(List(Piece(Words = "…"))) when Title = "Text"
+  PrimitiveSample = Whole(1) when Title = "Int"
+  PrimitiveSample = Word("True") when Title = "Bool"
+
+TypeCases = List(Text)

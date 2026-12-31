@@ -1,7 +1,0 @@
-Node from written
-
-IsHeld = Bool
-
-Node -> IsHeld
-  IsHeld = False when Node != (Called | Comparison)
-  IsHeld = True when Node = (Called | Comparison)

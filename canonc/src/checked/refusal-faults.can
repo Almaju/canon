@@ -1,0 +1,549 @@
+Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Exponent & Expr & Factors & Field & Item & Markup & Match & Method & Named & Number & Quoted & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variants & Word from canonc
+
+Accepted = Exits
+
+Arguments & Expr & Goal & Registry -> PassedTypes
+  PassedTypes
+    = PickedTypes(Expr & Goal & Registry)
+        then List(AppliedGuess(Arguments & Goal & Registry) & (Text -> WholeType = BareType(Text)))
+        then List(
+               BuiltInResult(Goal & Registry & Title = Receiver)
+               & (Text -> WholeType = WrappedType(Title = "Option" & Types = List(BareType(Text))))
+             )
+        then MakingTypes(
+               Makings = CommandMakings(Goal & Lineage(Registry & Title = Receiver) & Registry)
+             )
+        then StepTypes(
+               Count = Length(Arguments)
+               & Goal
+               & Lineage(Registry & Title = Receiver)
+               & Registry
+             )
+        then RenamedTypes(Goal & Receiver & Registry)
+        then MakingTypes(
+               Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
+             )
+        then MakingTypes(Makings = Makings(Registry & Title = Goal))
+        then List(
+               Primitive(Goal & Lineage(Registry & Title = Receiver) & Registry)
+               & (Text -> WholeType = BareType(Text))
+             )
+  Receiver = TypeTitle(Expr & Registry)
+
+Arguments & Goal & Registry -> OpeningTypes
+  GivenType = GivenType(Arguments & Registry)
+  OpeningTypes
+    = TakerTypes(Arguments & Goal & Registry)
+        then MakingTypes(
+               Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
+             )
+        then MakingTypes(Makings = Makings(Registry & Title = Goal))
+        then BareType(Goal)
+    when Goal != ("Err" | "None" | "Ok" | "Some")
+  OpeningTypes = List(WrappedType(Title = "Option" & Types = List(BareType("<unknown>"))))
+    when Goal = "None"
+  OpeningTypes = List(WrappedType(Title = "Option" & Types = List(GivenType))) when Goal = "Some"
+  OpeningTypes = List(WrappedType(Title = "Result" & Types = (BareType("<unknown>") then GivenType)))
+    when Goal = "Err"
+  OpeningTypes = List(WrappedType(Title = "Result" & Types = (GivenType then BareType("<unknown>"))))
+    when Goal = "Ok"
+
+Arguments & Goal & Registry -> TakerTypes
+  TakerTypes = List(WholeType)() when First(Arguments) = Expr & Length(Arguments) != 1
+  TakerTypes = List(WholeType)() when First(Arguments) = Nothing
+  TakerTypes = MakingTypes(
+    Makings = AllTakers(Goal & Lineage(Registry & Title = TypeTitle(Expr & Registry)) & Registry)
+  )
+    when First(Arguments) = Expr & Length(Arguments) = 1
+
+Arguments & Registry -> GivenType
+  GivenType = BareType("<unknown>") when First(Arguments) = Expr & Length(Arguments) > 1
+  GivenType = BareType("Unit") when First(Arguments) = Nothing
+  GivenType = WholeType(Expr & Registry) when First(Arguments) = Expr & Length(Arguments) <= 1
+
+Arms -> ArmsType
+  ArmsType = List(WholeType)() when First(Arms) = Arm & Returned(Arm) = Nothing
+  ArmsType = List(WholeType)() when First(Arms) = Nothing
+  ArmsType = WholeTypes(List(Type)) when First(Arms) = Arm & Returned(Arm) = Type
+
+ArmsType = WholeTypes
+BareType = WholeType
+
+Block & Flow & OuterAnswer & Registry -> RefusalFaults
+  RefusalFaults = Folded(
+    BlockSpots(Block)
+    & RefusalFaults = List(Fault)()
+    & (RefusalFaults & Spot -> RefusalFaults
+        = RefusalFaults
+            then RefusalFaults(OuterAnswer & Registry & Spot & Flow = NextFlow(Block & Spot & Flow))
+      )
+  )
+
+Block & Flow & Spot -> NextFlow
+  IsLastSpot = (Place(Spot) = "{Place(Block)}.{Before(Block) + Length(BlockSpots(Block))}")
+  NextFlow = Flow when Returned(Block) = Nothing
+  NextFlow = Flow(FlowKind = "dropped" & FlowTarget = "")
+    when IsLastSpot = False & Returned(Block) = Type
+  NextFlow = Flow(FlowKind = "value" & FlowTarget = Spelling(Type))
+    when IsLastSpot & Returned(Block) = Type
+
+Block & Registry -> ReturnFaults
+  ReturnFaults = List(Fault)()
+    when CallMade(Expr(Spot)) = Nothing & LastSpot(Block) = Spot & Returned(Block) = Type
+  ReturnFaults = List(Fault)() when LastSpot(Block) = Nothing | Returned(Block) = Nothing
+  ReturnFaults = ToldFaults(
+    Claims = WrongReturn(WholeType = WholeType(Expr(Spot) & Registry) & Registry & Type)
+    & Spot
+  )
+    when CallMade(Expr(Spot)) = CallMade & LastSpot(Block) = Spot & Returned(Block) = Type
+
+Blocks & Flow & OuterAnswer & Registry -> RefusalFaults
+  RefusalFaults = Folded(
+    Blocks
+    & RefusalFaults = List(Fault)()
+    & (Block & RefusalFaults -> RefusalFaults
+        = RefusalFaults
+            then RefusalFaults(Block & OuterAnswer & Registry & Flow)
+            then ReturnFaults(Block & Registry)
+      )
+  )
+
+CarriedTitle = Title
+
+Count & Goal & Lineage & Registry -> StepTypes
+  StepTypes = Folded(
+    Lineage
+    & StepTypes = List(WholeType)()
+    & (StepTypes & Text -> StepTypes
+        = StepTypes
+            then FittingTypes(
+                   Count
+                   & Goal
+                   & Makings = TakersOf(Goal & Registry & Title = Text)
+                   & Registry
+                 )
+      )
+  )
+
+Count & Goal & Makings & Registry -> FittingTypes
+  Fitting = Filtered(Makings & Length(Components(Arrow)) = Count + 1)
+  FittingTypes = List(BareType(Goal))
+    when IsUndeclared(Registry & Title = Goal) = False & Length(Fitting) = 0 & Length(Makings) != 0
+  FittingTypes = MakingTypes(Makings)
+    when IsUndeclared(Registry & Title = Goal) | Length(Fitting) != 0 | Length(Makings) = 0
+
+Displayed = Text
+Exit = Named & Types
+
+Exit & Flow & Registry -> IsAccepted
+  ExitTitle = "Unit" when Length(Types(Exit)) = 0
+  ExitTitle = CarriedTitle(Exit) when Length(Types(Exit)) != 0
+  IsAccepted
+    = (Length(
+           CommandMakings(
+             Goal = FlowTarget(Flow)
+             & Lineage(Registry & Title = ExitTitle)
+             & Registry
+           )
+         ) != 0
+         | Length(
+             Filtered(
+               Lineage(Registry & Title = ExitTitle)
+               & (Length(Primitive(Goal = FlowTarget(Flow) & Lineage = List(Text) & Registry))
+                      != 0
+                    | Length(TakersOf(Goal = FlowTarget(Flow) & Registry & Title = Text)) != 0
+                    | Text = FlowTarget(Flow))
+             )
+           ) != 0)
+    when FlowKind(Flow) = "step"
+  IsAccepted = False when FlowKind(Flow) != ("dropped" | "step" | "value")
+  IsAccepted = IsFittingTitle(Goal = FlowTarget(Flow) & Registry & Title = ExitTitle)
+    when FlowKind(Flow) = "value"
+  IsAccepted = IsUnit(Registry & Title = ExitTitle) when FlowKind(Flow) = "dropped"
+
+Exit & Receiving & Registry & Type -> IsConverted
+  IsConverted
+    = (((CarriedTitle(Exit) != "String"
+               & Length(
+                   Filtered(
+                     Taken(TakersOf(Goal = Title(Type) & Registry & Title = CarriedTitle(Exit)) & 1)
+                     & (Length(Components(Arrow)) = 1
+                          & Spelling(Type = Answer(Arrow)) = Spelling(Type))
+                   )
+                 ) != 0
+               & Length(Types(Type)) = 0)
+            | Length(
+                Filtered(
+                  SameCases(Exit & Receiving)
+                  & (((CarriedTitle(Exit) != "<unknown>"
+                             & IsFittingTitle(Goal = CarriedTitle(Exit) & Registry & Title = Text)
+                             & Text != "<unknown>")
+                          | IsMaking(Goal = Text & Registry & Title = CarriedTitle(Exit)))
+                       & Text != "")
+                )
+              ) != 0)
+         & Length(Types(Exit)) != 0)
+
+Exit & Receiving & Registry & Type -> IsGoingOut
+  IsGoingOut
+    = ((IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit))
+            & Length(Types(Exit)) = 0
+            & Length(Types(Type)) = 0)
+         | Length(
+             Filtered(
+               SameCases(Exit & Receiving)
+               & IsFittingTitle(Goal = Text & Registry & Title = CarriedTitle(Exit))
+             )
+           ) != 0)
+
+Exit & Receiving -> SameCases
+  Named = Named(Exit)
+  SameCases = List(Filtered(Receiving & Named(Exit) = Named) & (Exit -> Text = Text(CarriedTitle(Exit))))
+
+Exit -> CarriedTitle
+  CarriedTitle = "" when First(Types(Exit)) = Nothing
+  CarriedTitle = Spelling(Type) when First(Types(Exit)) = Type
+
+Exit -> Refusal
+  Refusal = "`Unit`" when Named(Exit) = "None"
+  Refusal = "`{CarriedTitle(Exit)}`" when Length(Types(Exit)) != 0 & Named(Exit) = "Err"
+  Refusal = "`{Named(Exit)}`" when Length(Types(Exit)) = 0 & Named(Exit) = "Err"
+  Refusal = "`{Named(Exit)}`" when Named(Exit) != ("Err" | "None")
+
+ExitTitle = Title
+Exiting = Exit
+Exits = List(Exit)
+
+Exits & Flow & Registry & Staying & Type & WholeType -> UnclearRefusal
+  Accepted = Filtered(Exits & IsAccepted(Exit & Registry & Flow))
+  UnclearRefusal = List(
+    "this may be {
+      Linked(
+        Mark = " or "
+        & Texts = List(Filtered(Staying & Named(Exit) != ("Ok" | "Some")) & (Exit -> Text = Refusal(Exit)))
+      )
+    }, and the header does not answer it: say what it gives then"
+  )
+    when Length(Staying) > 1
+  UnclearRefusal = List(
+    "which answer goes on is not said: the passage gives `{Spelling(Type)}`, and this `{
+      Spelling(Type = WholeType)
+    }`"
+  )
+    when Length(Accepted) != 1
+      & Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) != 1
+      & Length(Staying) = 0
+  UnclearRefusal = List(Text)()
+    when (Length(Accepted) = 1 | Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) = 1)
+      & Length(Staying) = 0
+  UnclearRefusal = List(Text)() when Length(Staying) = 1
+
+Exits & Receiving & Registry & Type -> Staying
+  Remaining = Filtered(Exits & IsGoingOut(Exit & Receiving & Registry & Type) = False)
+  Staying = Filtered(Remaining & IsConverted(Exit & Receiving & Registry & Type) = False)
+    when Length(Remaining) > 1
+  Staying = Remaining when Length(Remaining) <= 1
+
+Expr & Flow & OuterAnswer & Registry -> WrongRefusal
+  WrongRefusal = List(
+    "this may be refused, and a passage written here has nowhere to say it: say what it gives then"
+  )
+    when IsEnclosed(OuterAnswer) & LastStep(Expr) = Step & Step = Try
+  WrongRefusal = List(Text)() when LastStep(Expr) = Nothing
+  WrongRefusal = List(Text)() when LastStep(Expr) = Step & Step = (Call | Field | Match | Method)
+  WrongRefusal = WrongRefusal(WholeType(Expr = ExprBefore(Expr) & Registry) & Registry & Type(OuterAnswer) & Flow)
+    when IsEnclosed(OuterAnswer) = False & LastStep(Expr) = Step & Step = Try
+
+Expr & Goal & Registry -> PickedTypes
+  PickedTypes = List(
+    Taken(HeldTitles(Expr & Registry) & 1)
+    & (Text -> WholeType = WrappedType(Title = "Option" & Types = List(BareType(Text))))
+  )
+    when Goal = ("At" | "First")
+  PickedTypes = List(WholeType)() when Goal != ("At" | "First")
+
+Expr & Registry -> WholeType
+  WholeType = BareType(TypeTitle(Expr & Registry)) when First(WholeTypes(Expr & Registry)) = Nothing
+  WholeType = WholeType when First(WholeTypes(Expr & Registry)) = WholeType
+
+Expr & Registry -> WholeTypes
+  WholeTypes = ArmsType(Arms = Match)
+    when CallMade(Expr) = Nothing & FirstCall(Expr) = Nothing & LastStep(Expr) = Step & Step = Match
+  WholeTypes = List(WholeType)()
+    when CallMade(Expr) = Nothing
+      & FirstCall(Expr) = Nothing
+      & LastStep(Expr) = Step
+      & Step = (Call | Field | Method | Try)
+  WholeTypes = List(WholeType)()
+    when CallMade(Expr) = Nothing & FirstCall(Expr) = Nothing & LastStep(Expr) = Nothing
+  WholeTypes = OpeningTypes(Arguments(CallMade) & Goal(CallMade) & Registry)
+    when FirstCall(Expr) = CallMade
+  WholeTypes = PassedTypes(Arguments(CallMade) & Expr = ExprBefore(Expr) & Goal(CallMade) & Registry)
+    when CallMade(Expr) = CallMade & FirstCall(Expr) = Nothing
+
+Expr -> IsLambda
+  IsLambda = False when Lambda(Expr) = Nothing
+  IsLambda = True when Lambda(Expr) = Arrow
+
+Expr -> OperandFlow
+  OperandFlow = Flow(FlowKind = "step" & FlowTarget = "Encoded")
+    when LastStep(Expr) = Nothing & Operand(Expr) = Datum
+  OperandFlow = Flow(FlowKind = "step" & FlowTarget = "Escaped")
+    when LastStep(Expr) = Nothing & Operand(Expr) = Markup
+  OperandFlow = Flow(FlowKind = "step" & FlowTarget = "String")
+    when LastStep(Expr) = Nothing & Operand(Expr) = Template
+  OperandFlow = PlainFlow()
+    when LastStep(Expr) = Nothing & Operand(Expr) = (Arrow | Call | Decimal | Number | Quoted | Word)
+  OperandFlow = PlainFlow() when LastStep(Expr) = Step
+
+FittingTypes = WholeTypes
+Flow = FlowKind & FlowTarget
+
+Flow & OuterAnswer & Registry & Spot & WholeExpr -> RefusalFaults
+  RefusalFaults
+    = ToldFaults(
+          Claims = WrongRefusal(
+            Expr(Spot)
+            & OuterAnswer
+            & Registry
+            & Flow = FollowingFlow(Steps = Skipped(Steps(WholeExpr) & Length(Steps(Expr(Spot)))) & Flow)
+          )
+          & Spot
+        )
+        then RefusalFaults(
+               Blocks(
+                 Registry
+                 & Scope = Scope(Names = List(Text)() & Repeats = List(Type)())
+                 & Spot
+               )
+               & Flow = OperandFlow(Expr(Spot))
+               & Registry
+               & OuterAnswer = OuterAnswer(
+                   OuterAnswer
+                   & IsEnclosed = (IsEnclosed(OuterAnswer) | IsLambda(Expr(Spot)))
+                 )
+             )
+
+Flow & OuterAnswer & Registry & Spot -> RefusalFaults
+  RefusalFaults = Folded(
+    SpotSteps(Spot)
+    & RefusalFaults = List(Fault)()
+    & (RefusalFaults & Spot -> RefusalFaults
+        = RefusalFaults then RefusalFaults(OuterAnswer & Registry & Spot & Flow & WholeExpr)
+      )
+  )
+  WholeExpr = Expr(Spot)
+
+Flow & Registry & Type & WholeType -> WrongRefusal
+  WrongRefusal = List("`{Spelling(Type = WholeType)}` cannot be refused")
+    when Exits(StepsLeft = 100 & Registry & Type = WholeType) = Nothing
+  WrongRefusal = UnclearRefusal(
+    Exits
+    & WholeType
+    & Registry
+    & Staying = Staying(Exits & Receiving = Receiving(Registry & Type) & Registry & Type)
+    & Type
+    & Flow
+  )
+    when Exits(StepsLeft = 100 & Registry & Type = WholeType) = Exits
+
+Flow & Steps -> FollowingFlow
+  FollowingFlow = Flow when First(Steps) = Nothing
+  FollowingFlow = Flow(FlowKind = "step" & FlowTarget = Field)
+    when First(Steps) = Step & Step = Field
+  FollowingFlow = Flow(FlowKind = "step" & FlowTarget = Goal(CallMade))
+    when CallMade(Step) = CallMade & First(Steps) = Step & Step = (Call | Method)
+  FollowingFlow = PlainFlow()
+    when CallMade(Step) = Nothing & First(Steps) = Step & Step = (Call | Method)
+  FollowingFlow = PlainFlow() when First(Steps) = Step & Step = (Match | Try)
+
+FlowKind = Text
+FlowTarget = Text
+FollowingFlow = Flow
+GivenType = WholeType
+
+Goal & Receiver & Registry -> RenamedTypes
+  RenamedTypes = List(BareType(Goal))
+    when Root(Registry & Title = Receiver) = Root(Registry & Title = Goal)
+  RenamedTypes = List(WholeType)()
+    when Root(Registry & Title = Receiver) != Root(Registry & Title = Goal)
+
+Goal & Registry & Title -> IsFittingTitle
+  IsFittingTitle
+    = (Contains(Contained = Goal & Lineage(Registry & Title))
+         | Goal = "<unknown>"
+         | Title = "<unknown>")
+    when Goal != "" & Title != ""
+  IsFittingTitle = (Goal = Title) when Goal = "" | Title = ""
+
+Goal & Registry & Title -> IsMaking
+  IsMaking = (Length(Filtered(Taken(TakersOf(Goal & Registry & Title) & 1) & Length(Components(Arrow)) = 1))
+     != 0)
+
+Header & Registry -> RefusalFaults
+  RefusalFaults = List(Fault)() when Item(Header) = (Signature | Typedef)
+  RefusalFaults = RefusalFaults(
+    Blocks(Header)
+    & Flow = PlainFlow()
+    & Registry
+    & OuterAnswer = OuterAnswer(IsEnclosed = False & Type(Arrow))
+  )
+    when Item(Header) = Arrow
+
+IsAccepted = Bool
+IsConverted = Bool
+IsEnclosed = Bool
+IsFittingTitle = Bool
+IsLambda = Bool
+IsLastSpot = Bool
+IsMaking = Bool
+IsSameShape = Bool
+IsUndeclared = Bool
+MakingTypes = WholeTypes
+
+Makings -> MakingTypes
+  MakingTypes = List(Taken(Makings & 1) & (Arrow -> WholeType = Answer(Arrow)))
+
+NamedExits = Exits
+NextFlow = Flow
+
+Nothing -> PlainFlow
+  PlainFlow = Flow(FlowKind = "operand" & FlowTarget = "")
+
+OpeningTypes = WholeTypes
+OperandFlow = Flow
+OuterAnswer = IsEnclosed & Type
+PassedTypes = WholeTypes
+PickedTypes = WholeTypes
+PlainFlow = Flow
+Receiving = Exits
+Refusal = Text
+RefusalFaults = Faults
+
+Registry & StepsLeft & Title -> NamedExits | Nothing
+  NamedExits = Exits(StepsLeft = StepsLeft - 1 & Registry & Type)
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  NamedExits = List(Filtered(Variants & Length(Types(Type)) = 0) & (Type -> Exit = Exiting(Registry & Type)))
+    when Item = Typedef
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing
+    when Exponent(Type) != 1
+      & First(Factors) = Type
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing
+    when Item = Typedef
+      & Length(Factors) != 1
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing
+    when Item = Typedef
+      & Length(Letters(Item)) != 0
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+
+Registry & StepsLeft & Type -> Exits | Nothing
+  Exits
+    = Exit(Named = "Err" & Types = Skipped(Types(Type) & 1))
+        then Exit(Named = "Ok" & Types = Taken(Types(Type) & 1))
+    when Length(Types(Type)) = 2 & StepsLeft > 0 & Title(Type) = "Result"
+  Exits = Exit(Named = "None" & Types = List(Type)()) then Exit(Named = "Some" & Types(Type))
+    when Length(Types(Type)) = 1 & StepsLeft > 0 & Title(Type) = "Option"
+  Exits = NamedExits(StepsLeft & Registry & Title = Spelling(Type))
+    when (Length(Types(Type)) != 1 | Title(Type) != "Option")
+      & (Length(Types(Type)) != 2 | Title(Type) != "Result")
+      & StepsLeft > 0
+  Nothing when StepsLeft <= 0
+
+Registry & Title -> IsUndeclared
+  IsUndeclared = False when Arity(Registry & Title) = Arity
+  IsUndeclared = True when Arity(Registry & Title) = Nothing
+
+Registry & Type & WholeType -> IsSameShape
+  IsSameShape
+    = (IsUndeclared(Registry & Title = RootStem(Registry & Type = WholeType))
+         | IsUndeclared(Registry & Title = RootStem(Registry & Type))
+         | RootStem(Registry & Type = WholeType) = RootStem(Registry & Type))
+    when Length(Types(Type = WholeType)) != Length(Types(Type)) | Title(Type = WholeType) != Title(Type)
+  IsSameShape = IsSameShape(
+    WholeTypes = List(Types(Type = WholeType) & (Type -> WholeType = Type))
+    & Registry
+    & Types(Type)
+  )
+    when Length(Types(Type = WholeType)) = Length(Types(Type)) & Title(Type = WholeType) = Title(Type)
+
+Registry & Type & WholeType -> WrongReturn
+  WrongReturn = List(
+    "the passage gives a `{Displayed(Registry & Type)}`, and this is a `{
+      Displayed(Registry & Type = WholeType)
+    }`"
+  )
+    when IsSameShape(WholeType & Registry & Type) = False
+      & Stem(Named = Spelling(Type = WholeType)) = Stem(Named = Spelling(Type))
+  WrongReturn = List(Text)()
+    when IsSameShape(WholeType & Registry & Type)
+      | Stem(Named = Spelling(Type = WholeType)) != Stem(Named = Spelling(Type))
+
+Registry & Type -> Displayed
+  Displayed = "{Title(Type)}<{
+    Linked(Mark = ", " & Texts = List(Types(Type) & (Type -> Text = Displayed(Registry & Type))))
+  }>"
+    when Length(Types(Type)) != 0
+  Displayed = OperationType(Registry & Title = Title(Type)) when Length(Types(Type)) = 0
+
+Registry & Type -> Exiting
+  Exiting = Exit(Named(Type) & Types = List(Type)())
+    when IsDeclared(Declarations(Registry) & Title(Type)) = False
+  Exiting = Exit(Named(Type) & Types = List(Type))
+    when IsDeclared(Declarations(Registry) & Title(Type))
+
+Registry & Type -> Receiving
+  Receiving = Exits when Exits(StepsLeft = 100 & Registry & Type) = Exits
+  Receiving = List(Exit)() when Exits(StepsLeft = 100 & Registry & Type) = Nothing
+
+Registry & Type -> RootStem
+  RootStem = Stem(Named = Root(Registry & Title = Spelling(Type)))
+
+Registry & Types & WholeTypes -> IsSameShape
+  IsSameShape
+    = IsSameShape(WholeType & Registry & Type)
+        & IsSameShape(Types = Skipped(Types & 1) & Registry & WholeTypes = Skipped(WholeTypes & 1))
+    when First(Types) = Type & First(WholeTypes) = WholeType
+  IsSameShape = True when First(Types) = Nothing & First(WholeTypes) = WholeType
+  IsSameShape = True when First(WholeTypes) = Nothing
+
+Remaining = Exits
+RenamedTypes = WholeTypes
+ReturnFaults = Faults
+RootStem = Text
+SameCases = List(Text)
+Staying = Exits
+StepTypes = WholeTypes
+StepsLeft = Int
+TakerTypes = WholeTypes
+
+Text -> BareType
+  BareType = Type(Exponent = 1 & Named = Text & Types = List(Type)())
+
+Title & Types -> WrappedType
+  WrappedType = Type(Exponent = 1 & Named = Title & Types)
+
+UnclearRefusal = Claims
+WholeExpr = Expr
+WholeType = Type
+WholeTypes = List(WholeType)
+WrappedType = WholeType
+WrongRefusal = Claims
+WrongReturn = Claims

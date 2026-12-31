@@ -1,6 +1,9 @@
+DistinctTexts = List(Text)
 Marks = Map(Text & Bool)
 
-Marks -> Struck
-  Struck = Folded(Keys(Marks) & Struck = List(Text)() & (Struck & Text -> Struck = Struck then Text))
-
-Struck = List(Text)
+Marks -> DistinctTexts
+  DistinctTexts = Folded(
+    Keys(Marks)
+    & DistinctTexts = List(Text)()
+    & (DistinctTexts & Text -> DistinctTexts = DistinctTexts then Text)
+  )

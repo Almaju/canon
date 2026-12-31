@@ -1,6 +1,6 @@
 Bay & Bays & Bundle & Bundles from solved
 Genre & MeasureBase & MeasureName from solved.orchard
-Joint & Mark & Row & Texts from written
+JoinedText & Mark & Row & Texts from written
 
 ArgLines = List(HeightLine)
 
@@ -20,7 +20,7 @@ ArgLines & PlainLine & SearchFrame & ShapeWords & SizeRule -> HeightLine
     ArgLines
     & HeightLine = GroupLines(
         Bay = 1
-        & ChildBlock = Joint(Mark = "" & Texts = List(ChildLines & (HeightLine -> Text = HeightLine)))
+        & ChildBlock = JoinedText(Mark = "" & Texts = List(ChildLines & (HeightLine -> Text = HeightLine)))
         & ChildCount = Length(ChildLines)
         & HeightLine = ""
         & LineSpan = Length(Text = Bundle(Bay = 1 & Bundles = ChildLines))
@@ -212,7 +212,7 @@ GroupLines = HeightLine
 HeightLine = Text
 
 HeightLine & Text -> VeiledLine
-  VeiledLine = Joint(Mark = "" & Texts = VeiledParts(Bay = 1 & HeightLine & Text & Texts = List(Text)()))
+  VeiledLine = JoinedText(Mark = "" & Texts = VeiledParts(Bay = 1 & HeightLine & Text & Texts = List(Text)()))
 
 IsCloser = Bool
 IsHollow = Bool

@@ -6,7 +6,6 @@ Arrow & StampLedger & StampScope -> StampedArrow
     & StampScope = InnerScope(StampScope & StepName = "0")
     & Type(Arrow)
   )
-  Atlas = Atlas(StampScope)
   BodyStamp = StampedParts(
     Exprs = AnsweredBody(Body(Arrow) & ContextType = Type(Arrow))
     & StampLedger(AnswerStamp)
@@ -14,12 +13,13 @@ Arrow & StampLedger & StampScope -> StampedArrow
     & StepsAhead = Length(Inputs(Arrow))
   )
   InputStamps = StampedTypes(StampLedger & StampScope & Types = Inputs(Arrow))
+  StampTables = StampTables(StampScope)
   StampedArrow = StampedArrow(
     Arrow(
       Body = List(StampParts(BodyStamp) & (StampPart -> Expr = Expr(StampPart)))
-      & Inputs = FlatTypes(Atlas & Types(InputStamps))
+      & Inputs = FlatTypes(StampTables & Types(InputStamps))
       & Parameters = List(Parameter)()
-      & Type = FlatType(Atlas & Type(AnswerStamp))
+      & Type = FlatType(StampTables & Type(AnswerStamp))
     )
     & StampLedger(BodyStamp)
   )

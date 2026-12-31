@@ -1,0 +1,223 @@
+Arrow & Expr & Named & Stem & Type & Types from canonc
+
+AnswerFaults = Faults
+
+Arrow & Goal & Title -> Refused
+  Refused = "" when Title(Answer(Arrow)) != ("Option" | "Result")
+  Refused = "{Title} => {Goal}" when Title(Answer(Arrow)) = ("Option" | "Result")
+
+Block & Registry -> AnswerFaults
+  AnswerFaults = AnswerFaults(Claims = WrongAnswer(Registry & Spot & Title(Type)) & Registry & Spot & Type)
+    when LastSpot(Block) = Spot & Returned(Block) = Type
+  AnswerFaults = List(Fault)() when LastSpot(Block) = Nothing | Returned(Block) = Nothing
+
+Block & Registry -> EndFaults
+  EndFaults
+    = ToldFaults(
+          Claims = EndClaims(Built = Built(Expr(Spot)) & Registry & Spot & Title(Type))
+          & Spot
+        )
+        then WrapFaults(Registry & Spot & Type)
+    when LastSpot(Block) = Spot & Returned(Block) = Type
+  EndFaults = List(Fault)() when LastSpot(Block) = Nothing | Returned(Block) = Nothing
+
+Block -> LastSpot | Nothing
+  LastSpot = At(BlockSpots(Block) & Length(BlockSpots(Block)))
+
+Built = Text
+
+Built & Given & Registry & Title -> WrongHeld
+  IsHeldRight
+    = (Built = Title
+         | IsAgreed(Given & Registry & Title)
+         | IsPlain(Registry & Title = Stem(Named = Given)) = False
+         | IsPlain(Registry & Title = Stem(Named = Title)) = False
+         | Length(
+             Filtered(
+               OwnUnion(Registry & Title = Given)
+               & IsAgreed(Given = Text & Registry & Title)
+             )
+           ) != 0)
+  WrongHeld = List("a `{Title}` is asked for here, and this is a `{Given}`")
+    when IsHeldRight = False
+  WrongHeld = List(Text)() when IsHeldRight
+
+CasePlace = Int
+
+Claims & Registry & Spot & Type -> AnswerFaults
+  AnswerFaults = ToldFaults(Claims & Spot) when First(Claims) = Text
+  AnswerFaults = WrapFaults(Registry & Spot & Type) when First(Claims) = Nothing
+
+EndFaults = Faults
+
+Expr & Place & Registry -> MayRefuse
+  MayRefuse = Folded(
+    InnerSpots(Expr & Place)
+    & MayRefuse = List(Text)()
+    & (MayRefuse & Spot -> MayRefuse
+        = MayRefuse
+            then MayRefuse(
+                   Goal(CallMade)
+                   & Lineage(Registry & Title = TypeTitle(Expr(Spot) & Registry))
+                   & Registry
+                 )
+      )
+  )
+    when CallMade(Expr) = CallMade
+  MayRefuse = List(Text)() when CallMade(Expr) = Nothing
+
+Expr & Place -> InnerSpots
+  InnerSpots = List(
+    Filtered(Arguments(CallMade) & Length(Arguments(CallMade)) = 1)
+    & (Expr -> Spot = Spot(Expr & Place = "{Place}.0.1"))
+  )
+    when CallMade(Expr) != Nothing & FirstCall(Expr) = CallMade
+  InnerSpots = List(Spot(Expr = ExprBefore(Expr) & Place))
+    when CallMade(Expr) = CallMade & FirstCall(Expr) = Nothing & Length(Arguments(CallMade)) = 0
+  InnerSpots = List(Spot)()
+    when CallMade(Expr) = CallMade & FirstCall(Expr) = Nothing & Length(Arguments(CallMade)) != 0
+  InnerSpots = List(Spot)() when CallMade(Expr) = Nothing
+
+Expr & Place -> WrappedSpots
+  WrappedSpots = List(
+    InnerSpots(Expr & Place)
+    & (Spot -> WrappedSpot = WrappedSpot(CasePlace(Goal(CallMade)) & Spot))
+  )
+    when CallMade(Expr) = CallMade & CasePlace(Goal(CallMade)) != 0
+  WrappedSpots = List(WrappedSpot)() when CallMade(Expr) = CallMade & CasePlace(Goal(CallMade)) = 0
+  WrappedSpots = List(WrappedSpot)() when CallMade(Expr) = Nothing
+
+Expr -> Built
+  Built = "" when CallMade(Expr) = Nothing
+  Built = Goal(CallMade) when CallMade(Expr) = CallMade
+
+Given = Text
+
+Given & Registry & Spot & Title -> WrongAnswer
+  IsSameAnswer
+    = (Given = "<unknown>"
+         | IsAgreed(Given & Registry & Title)
+         | Length(
+             Filtered(
+               CaseTitlesOf(Expr(Spot) & Registry)
+               & Contains(Contained = Text & Lineage(Registry & Title))
+             )
+           ) != 0)
+  WrongAnswer = List("this is a `{Given}`, and the passage gives a `{Title}`")
+    when (IsUnit(Registry & Title = Given) = False | Title != "Run") & IsSameAnswer = False
+  WrongAnswer = List("this is a `{Given}`, and the passage gives a `{Title}`: say `0`")
+    when IsSameAnswer = False & IsUnit(Registry & Title = Given) & Title = "Run"
+  WrongAnswer = List(Text)() when IsSameAnswer
+
+Given & Registry & Title -> IsAgreed
+  IsAgreed
+    = (IsUnit(Registry & Title = Given) & IsUnit(Registry & Title))
+        | Contains(Contained = Given & Lineage(Registry & Title))
+        | Contains(Contained = Title & Lineage(Registry & Title = Given))
+
+Goal & Lineage & Registry -> MayRefuse
+  MayRefuse = Taken(
+    Folded(
+      Lineage
+      & MayRefuse = List(Text)()
+      & (MayRefuse & Text -> MayRefuse
+          = MayRefuse
+              then List(
+                     Filtered(
+                       Taken(TakersOf(Goal & Registry & Title = Text) & 1)
+                       & Length(Components(Arrow)) = 1
+                     )
+                     & (Arrow -> Text = Refused(Arrow & Goal & Title = Text))
+                   )
+        )
+    )
+    & 1
+  )
+
+Goal -> CasePlace
+  CasePlace = 0 when Goal != ("Err" | "Ok" | "Some")
+  CasePlace = 1 when Goal = ("Ok" | "Some")
+  CasePlace = 2 when Goal = "Err"
+
+InnerSpots = List(Spot)
+IsAgreed = Bool
+IsHeldRight = Bool
+IsOperation = Bool
+IsSameAnswer = Bool
+IsUnit = Bool
+LastSpot = Spot
+MayRefuse = Claims
+
+MayRefuse -> Refusals
+  Refusals = Filtered(MayRefuse & Text != "")
+
+OperationType = Text
+OwnUnion = List(Text)
+PlainTitle = Text
+Refusals = Claims
+Refused = Text
+
+Registry & Spot & Title -> WrongAnswer
+  WrongAnswer = WrongAnswer(
+    Given = OperationType(
+      Registry
+      & Title = PlainTitle(Registry & Title = TypeTitle(Expr(Spot) & Registry))
+    )
+    & Registry
+    & Spot
+    & Title = OperationType(Registry & Title)
+  )
+
+Registry & Spot & Title -> WrongHeld
+  WrongHeld = List("a `{Title}` is asked for here, and `{Text}` may be refused")
+    when First(Refusals(MayRefuse = MayRefuse(Expr(Spot) & Place(Spot) & Registry))) = Text
+  WrongHeld = WrongHeld(Built = Built(Expr(Spot)) & Given = TypeTitle(Expr(Spot) & Registry) & Registry & Title)
+    when First(Refusals(MayRefuse = MayRefuse(Expr(Spot) & Place(Spot) & Registry))) = Nothing
+
+Registry & Spot & Type -> WrapFaults
+  WrapFaults = Folded(
+    WrappedSpots(Expr(Spot) & Place(Spot))
+    & WrapFaults = List(Fault)()
+    & (WrapFaults & WrappedSpot -> WrapFaults
+        = WrapFaults then WrapFaults(WrappedSpot & Registry & Types(Type))
+      )
+  )
+
+Registry & Title -> IsOperation
+  IsOperation = False when Value(Key = Title & Map = OperationTitles(Registry)) = Nothing
+  IsOperation = True when Value(Key = Title & Map = OperationTitles(Registry)) = Text
+
+Registry & Title -> IsUnit
+  IsUnit = (Root(Registry & Title) = "Unit")
+
+Registry & Title -> OperationType
+  OperationType = Text
+    when BeneathTitle(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title)
+  OperationType = Title
+    when BeneathTitle(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title) = False
+  OperationType = Title when BeneathTitle(Declarations(Registry) & Title) = Nothing
+
+Registry & Title -> OwnUnion
+  OwnUnion = List(Text) when Value(Key = Title & Map = Choices(Registry)) = Text
+  OwnUnion = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
+
+Registry & Title -> PlainTitle
+  PlainTitle = Text
+    when BeneathTitle(Declarations(Registry) & Title) = Text & Stem(Named = Title) != Title
+  PlainTitle = Title
+    when BeneathTitle(Declarations(Registry) & Title) = Text & Stem(Named = Title) = Title
+  PlainTitle = Title when BeneathTitle(Declarations(Registry) & Title) = Nothing
+
+Registry & Types & WrappedSpot -> WrapFaults
+  WrapFaults = List(Fault)() when At(Types & CasePlace(WrappedSpot)) = Nothing
+  WrapFaults = ToldFaults(
+    Claims = WrongHeld(Registry & Spot(WrappedSpot) & Title = OperationType(Registry & Title(Type)))
+    & Spot(WrappedSpot)
+  )
+    when At(Types & CasePlace(WrappedSpot)) = Type
+
+WrapFaults = Faults
+WrappedSpot = CasePlace & Spot
+WrappedSpots = List(WrappedSpot)
+WrongAnswer = Claims
+WrongHeld = Claims

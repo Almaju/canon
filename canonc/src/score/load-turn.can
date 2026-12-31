@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 TextLines from horizon
 
@@ -536,7 +536,7 @@ RowRank & ShelfRows -> IsProjectFile
   IsProjectFile = False when At(ShelfRows & RowRank) = Nothing
 
 RowRanks & ShelfRows -> LocationLines
-  LocationLines = Joint(
+  LocationLines = JoinedText(
     Mark = "\n"
     & Texts = List(RowRanks & (RowRank -> Text = RankLocation(RowRank & ShelfRows)))
   )

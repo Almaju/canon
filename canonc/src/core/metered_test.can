@@ -1,12 +1,12 @@
-Gauged & Item & Items & Parsed & Source & Unread from written
 Glossary & Kind & Simple & Title & Wanted from kinds
+Item & Items & Parsed & Source & Unread & WithUnits from written
 
 Announced = Text
 
 Source -> Announced | Unread
   Announced = "none" when Metered = Nothing
   Announced = Metered when Metered = Text
-  Glossary = Glossary(Items = List(Items(Parsed(Source)) & (Item -> Item = Gauged(Item))))
+  Glossary = Glossary(Items = List(Items(Parsed(Source)) & (Item -> Item = WithUnits(Item))))
   Metered = Metered(Glossary & Kind = Simple(Title = "Given") & Wanted = Simple(Title = "Asked"))
 
 Announced(

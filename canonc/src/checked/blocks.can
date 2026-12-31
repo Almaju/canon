@@ -1,6 +1,6 @@
 Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Types & Word & Words from canonc
 
-Arms & Manner & Place & Registry & Scope & Title -> Blocks
+Arms & DispatchKind & Place & Registry & Scope & Title -> Blocks
   Blocks = Folded(
     Arms
     & Blocks = List(Block)()
@@ -9,42 +9,51 @@ Arms & Manner & Place & Registry & Scope & Title -> Blocks
             then Block(
                    Before = 1
                    & Body(Arm)
-                   & IsHanding = False
+                   & IsPassedOn = False
                    & Place = "{Place}.{Length(Blocks) + 1}"
                    & Returned(Arm)
                    & Scope(
                        Scope
-                       & Names = (Names(Scope) then Brought(Arm & Manner & Registry & Title))
+                       & Names = (Names(Scope) then ArmNames(Arm & DispatchKind & Registry & Title))
                      )
                  )
       )
   )
 
 Arms & Registry & Scope & Spot & Title -> Blocks
-  Blocks = Blocks(Arms & Manner(Arms & Registry & Title) & Place = Stepped(Spot) & Registry & Scope & Title)
+  Blocks = Blocks(
+    Arms
+    & DispatchKind(Arms & Registry & Title)
+    & Place = SpotEnd(Spot)
+    & Registry
+    & Scope
+    & Title
+  )
 
 Before = Int
 
 Before & Pieces & Place & Scope -> Blocks
   Blocks
-    = Block(Before & Body = List(Hole) & IsHanding = False & Place & Returned = Nothing & Scope)
+    = Block(Before & Body = List(Hole) & IsPassedOn = False & Place & Returned = Nothing & Scope)
         then Blocks(Before = Before + 1 & Pieces = Skipped(Pieces & 1) & Place & Scope)
     when First(Pieces) = Piece & Piece = Hole
   Blocks = Blocks(Before = Before + 1 & Pieces = Skipped(Pieces & 1) & Place & Scope)
     when First(Pieces) = Piece & Piece = Words
   Blocks = List(Block)() when First(Pieces) = Nothing
 
-Block = Before & Body & IsHanding & Place & Returned & Scope
+Block = Before & Body & IsPassedOn & Place & Returned & Scope
 
-Block -> Strand
-  Strand = Folded(
+Block -> BlockSpots
+  BlockSpots = Folded(
     Body(Block)
-    & Strand = List(Spot)()
-    & (Expr & Strand -> Strand
-        = Strand then Spot(Expr & Place = "{Place(Block)}.{Before(Block) + Length(Strand) + 1}")
+    & BlockSpots = List(Spot)()
+    & (BlockSpots & Expr -> BlockSpots
+        = BlockSpots
+            then Spot(Expr & Place = "{Place(Block)}.{Before(Block) + Length(BlockSpots) + 1}")
       )
   )
 
+BlockSpots = List(Spot)
 Blocks = List(Block)
 
 Header -> Blocks
@@ -52,7 +61,7 @@ Header -> Blocks
     Block(
       Before = Length(Inputs(Arrow))
       & Body(Arrow)
-      & IsHanding = False
+      & IsPassedOn = False
       & Place(Header)
       & Returned = Type(Arrow)
       & Scope(Arrow)
@@ -62,7 +71,7 @@ Header -> Blocks
   Blocks = List(Block)() when Item(Header) = (Signature | Typedef)
   Blocks = List(Block)() when Item(Header) = Arrow & Length(Parameters(Arrow)) != 0
 
-IsHanding = Bool
+IsPassedOn = Bool
 
 Operand & Place & Scope -> Blocks
   Blocks = Blocks(Before = 0 & Pieces = Datum & Place & Scope) when Operand = Datum
@@ -72,7 +81,7 @@ Operand & Place & Scope -> Blocks
     Block(
       Before = 0
       & Body = Arguments(Call)
-      & IsHanding = (Title(Type(Call)) != "List")
+      & IsPassedOn = (Title(Type(Call)) != "List")
       & Place
       & Returned = Nothing
       & Scope
@@ -83,7 +92,7 @@ Operand & Place & Scope -> Blocks
     Block(
       Before = Length(Inputs(Arrow))
       & Body(Arrow)
-      & IsHanding = False
+      & IsPassedOn = False
       & Place
       & Returned = Type(Arrow)
       & Scope = Scope(Scope & Names = (Names(Scope) then Titles(Types = Inputs(Arrow))))
@@ -98,45 +107,47 @@ Registry & Scope & Spot -> Blocks
     & Registry
     & Scope
     & Spot
-    & Title = Sense(Expr = Earlier(Expr(Spot)) & Registry)
+    & Title = TypeTitle(Expr = ExprBefore(Expr(Spot)) & Registry)
   )
-    when Latest(Expr(Spot)) = Step & Step = Match
-  Blocks = Blocks(Operand(Expr(Spot)) & Place = Stepped(Spot) & Scope)
-    when Latest(Expr(Spot)) = Nothing
+    when LastStep(Expr(Spot)) = Step & Step = Match
+  Blocks = Blocks(Operand(Expr(Spot)) & Place = SpotEnd(Spot) & Scope)
+    when LastStep(Expr(Spot)) = Nothing
   Blocks = List(
     Block(
       Before = 0
-      & Body = Arguments(Passing)
-      & IsHanding = True
-      & Place = Stepped(Spot)
+      & Body = Arguments(CallMade)
+      & IsPassedOn = True
+      & Place = SpotEnd(Spot)
       & Returned = Nothing
       & Scope
     )
   )
-    when Latest(Expr(Spot)) = Step & Passing(Step) = Passing & Step = (Call | Method)
+    when CallMade(Step) = CallMade & LastStep(Expr(Spot)) = Step & Step = (Call | Method)
   Blocks = List(Block)()
-    when Latest(Expr(Spot)) = Step & Passing(Step) = Nothing & Step = (Call | Method)
-  Blocks = List(Block)() when Latest(Expr(Spot)) = Step & Step = (Field | Try)
+    when CallMade(Step) = Nothing & LastStep(Expr(Spot)) = Step & Step = (Call | Method)
+  Blocks = List(Block)() when LastStep(Expr(Spot)) = Step & Step = (Field | Try)
 
-Rooted = Spot
 Spot = Expr & Place
 
-Spot -> Rooted
-  Rooted = Spot(Spot & Expr(Expr(Spot) & Steps = List(Step)()))
+Spot -> SpotEnd
+  SpotEnd = "{Place(Spot)}.{Length(Steps(Expr(Spot)))}"
 
-Spot -> Stepped
-  Stepped = "{Place(Spot)}.{Length(Steps(Expr(Spot)))}"
+Spot -> SpotStart
+  SpotStart = Spot(Spot & Expr(Expr(Spot) & Steps = List(Step)()))
 
-Spot -> Strides
-  Strides = Folded(
+Spot -> SpotSteps
+  SpotSteps = Folded(
     Steps(Expr(Spot))
-    & Strides = List(Rooted(Spot))
-    & (Step & Strides -> Strides
-        = Strides
-            then Spot(Spot & Expr(Expr(Spot) & Steps = Taken(Steps(Expr(Spot)) & Length(Strides))))
+    & SpotSteps = List(SpotStart(Spot))
+    & (SpotSteps & Step -> SpotSteps
+        = SpotSteps
+            then Spot(
+                   Spot
+                   & Expr(Expr(Spot) & Steps = Taken(Steps(Expr(Spot)) & Length(SpotSteps)))
+                 )
       )
   )
 
-Stepped = Place
-Strand = List(Spot)
-Strides = List(Spot)
+SpotEnd = Place
+SpotStart = Spot
+SpotSteps = List(Spot)

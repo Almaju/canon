@@ -1,0 +1,262 @@
+Arm & Arms & Call & Field & Match & Method & Number & Pattern & Quoted & Step & Type & Variant from canonc
+
+ArmFaults = Faults
+
+Arms & Built & Place & Registry & Title -> DispatchFaults
+  DispatchFaults
+    = FaultWhen(
+          IsBad = (Root(Registry & Title) != "Int"
+             & Root(Registry & Title) != "String"
+             & Title != "<unknown>")
+          & Message = "literal dispatch requires a `String` or `Int` scrutinee: `{Title}` is neither"
+          & Place
+        )
+        then FaultWhen(
+               IsBad = (Length(Sites(PlacedArms)) = 0)
+               & Message = "literal dispatch must end with a catch-all arm `({CatchTitle(Title)})`: literal arms can never be exhaustive"
+               & Place
+             )
+        then Folded(
+               PlacedArms
+               & DispatchFaults = List(Fault)()
+               & (DispatchFaults & PlacedArm -> DispatchFaults
+                   = DispatchFaults then WrongPatterns(PlacedArm & Registry & Title)
+                 )
+             )
+    when DispatchKind(Arms & Registry & Title) = "literal"
+  DispatchFaults = DispatchFaults(
+    Built
+    & ChoiceTitles(Registry & Title)
+    & Place
+    & Registry
+    & Sites(PlacedArms)
+    & Title
+  )
+    when DispatchKind(Arms & Registry & Title) != ("binding" | "literal")
+  DispatchFaults = Folded(
+    Sites(PlacedArms)
+    & DispatchFaults = List(Fault)()
+    & (DispatchFaults & Site -> DispatchFaults
+        = DispatchFaults
+            then FaultWhen(
+                   IsBad = IsOtherType(Registry & Site & Title)
+                   & Message = "this is a `{Title}`, and a `{Title(Type(Site))}` is asked for here"
+                   & Place(Site)
+                 )
+      )
+  )
+    when DispatchKind(Arms & Registry & Title) = "binding"
+  PlacedArms = PlacedArms(Arms & Place)
+
+Arms & Place -> PlacedArms
+  PlacedArms = Folded(
+    Arms
+    & PlacedArms = List(PlacedArm)()
+    & (Arm & PlacedArms -> PlacedArms
+        = PlacedArms then PlacedArm(Arm & Place = "{Place}.{Length(PlacedArms) + 1}")
+      )
+  )
+
+Base = Text
+
+Built & ChoiceTitles & Place & Registry & Sites & Title -> DispatchFaults
+  DispatchFaults
+    = FaultWhen(
+          IsBad = (Length(Sites) = 0)
+          & Message = "dispatch expression must have at least one arm"
+          & Place
+        )
+        then Folded(
+               Sites
+               & DispatchFaults = List(Fault)()
+               & (DispatchFaults & Site -> DispatchFaults
+                   = DispatchFaults then NotACase(ChoiceTitles & Registry & Site & Title)
+                 )
+             )
+        then ArmFaults(Built & ChoiceTitles & Registry & Sites)
+    when Title != "<unknown>"
+  DispatchFaults = List(Fault)() when Title = "<unknown>"
+
+Built & ChoiceTitles & Registry & Sites -> ArmFaults
+  ArmFaults = List(Fault)()
+    when ((FirstTitle(Sites) = Built & Length(Sites) = 1) | Length(Outsiders) != 0)
+      & First(ChoiceTitles) = Text
+  ArmFaults = List(Fault)() when First(ChoiceTitles) = Nothing
+  ArmFaults = WrongOrder(Sites) then MissingCases(Members & Sites & Title = Text)
+    when (FirstTitle(Sites) != Built | Length(Sites) != 1)
+      & First(ChoiceTitles) = Text
+      & Length(Outsiders) = 0
+  Members = Members(Registry & Title = Text)
+  Outsiders = Filtered(Sites & Contains(Contained = Title(Type(Site)) & Members) = False)
+
+CatchTitle = Text
+
+ChoiceTitles & Registry & Site & Title -> NotACase
+  NotACase = FaultWhen(
+    IsBad = (Contains(Contained = Title(Type(Site)) & Members(Registry & Title = Text)) = False)
+    & Message = "`{Title(Type(Site))}` is not a case of `{Text}`"
+    & Place(Site)
+  )
+    when First(ChoiceTitles) = Text
+  NotACase = FaultWhen(
+    IsBad = (Length(Contents(Registry & Title = Root(Registry & Title))) != 0
+       | Root(Registry & Title) = "Unit")
+    & Message = "a `{Title}` has no cases"
+    & Place(Site)
+  )
+    when First(ChoiceTitles) = Nothing & IsScalar(Title = Root(Registry & Title)) = False
+  NotACase = List(
+    Fault(Message = "a `{Title}` is a `{Root(Registry & Title)}`: it has no cases" & Place(Site))
+  )
+    when First(ChoiceTitles) = Nothing & IsScalar(Title = Root(Registry & Title))
+
+DispatchFaults = Faults
+FirstTitle = Text
+IsOtherType = Bool
+IsScalar = Bool
+
+Members & Sites & Title -> MissingCases
+  Missing = Filtered(Members & Length(Filtered(Sites & Title(Type(Site)) = Text)) = 0)
+  MissingCases = FaultWhen(
+    IsBad = (Length(Missing) != 0)
+    & Message = "non-exhaustive dispatch on `{Title}`: every variant must be handled (there is no wildcard arm) — missing `{
+        Linked(Mark = "`, `" & Texts = Sorted(Missing))
+      }`"
+    & Place(Site)
+  )
+    when First(Sites) = Site
+  MissingCases = List(Fault)() when First(Sites) = Nothing
+
+Missing = List(Text)
+MissingCases = Faults
+NotACase = Faults
+Outsiders = Sites
+PlacedArm = Arm & Place
+
+PlacedArm & Registry & Title -> WrongPatterns
+  Base = Root(Registry & Title)
+  WrongPatterns = Folded(
+    Patterns(Arm(PlacedArm))
+    & WrongPatterns = List(Fault)()
+    & (Pattern & WrongPatterns -> WrongPatterns
+        WrongPatterns
+          = WrongPatterns
+              then FaultWhen(
+                     IsBad = (Base = "Int")
+                     & Message = "a number is compared with a text"
+                     & Place(PlacedArm)
+                   )
+          when Pattern = Quoted
+        WrongPatterns
+          = WrongPatterns
+              then FaultWhen(
+                     IsBad = (Base = "String")
+                     & Message = "a text is compared with a number"
+                     & Place(PlacedArm)
+                   )
+          when Pattern = Number
+        WrongPatterns
+          = WrongPatterns
+              then FaultWhen(
+                     IsBad = IsOtherType(Registry & Site = Site(Place = "" & Type(Variant)) & Title)
+                     & Message = "catch-all arm `({Title(Type(Variant))})` does not match the scrutinee type `{Title}`"
+                     & Place = "{Place(PlacedArm)}.0"
+                   )
+          when Pattern = Variant
+      )
+  )
+
+PlacedArms = List(PlacedArm)
+
+PlacedArms -> Sites
+  Sites = Folded(
+    PlacedArms
+    & Sites = List(Site)()
+    & (PlacedArm & Sites -> Sites
+        = Sites
+            then List(
+                   Awaited(Arm(PlacedArm))
+                   & (Type -> Site = Site(Place = "{Place(PlacedArm)}.0" & Type))
+                 )
+      )
+  )
+
+PlacedArms -> SpelledSites
+  SpelledSites = Folded(
+    PlacedArms
+    & SpelledSites = Sites(PlacedArms)
+    & (PlacedArm & SpelledSites -> SpelledSites
+        SpelledSites = SpelledSites then Site(Place = "{Place(PlacedArm)}.1" & Type)
+          when Returned(Arm(PlacedArm)) = Type
+        SpelledSites = SpelledSites when Returned(Arm(PlacedArm)) = Nothing
+      )
+  )
+
+Registry & Site & Title -> IsOtherType
+  IsOtherType
+    = (Root(Registry & Title(Type(Site))) != Root(Registry & Title)
+         & Title != "<unknown>"
+         & Title(Type(Site)) != Title)
+
+Registry & Spot -> DispatchFaults
+  DispatchFaults
+    = UnknownTypes(
+          Letters = List(Text)()
+          & Registry
+          & Sites = SpelledSites(PlacedArms(Arms = Match & Place = SpotEnd(Spot)))
+        )
+        then DispatchFaults(
+               Arms = Match
+               & Built(Expr = ExprBefore(Expr(Spot)))
+               & Place = SpotEnd(Spot)
+               & Registry
+               & Title = TypeTitle(Expr = ExprBefore(Expr(Spot)) & Registry)
+             )
+    when LastStep(Expr(Spot)) = Step & Step = Match
+  DispatchFaults = List(Fault)()
+    when LastStep(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+  DispatchFaults = List(Fault)() when LastStep(Expr(Spot)) = Nothing
+
+Simple = Text
+
+Sites -> FirstTitle
+  FirstTitle = "" when First(Sites) = Nothing
+  FirstTitle = Title(Type(Site)) when First(Sites) = Site
+
+Sites -> WrongOrder
+  WrongOrder
+    = FaultWhen(
+          IsBad = (Simple(Title = FirstTitle(Sites)) > Simple(Title(Type(Site))))
+          & Message = "dispatch arms must follow the union's variant order: `{Title(Type(Site))}` before `{
+              FirstTitle(Sites)
+            }`"
+          & Place(Site)
+        )
+        then FaultWhen(
+               IsBad = (FirstTitle(Sites) = Title(Type(Site)))
+               & Message = "duplicate dispatch arm `{Title(Type(Site))}`"
+               & Place(Site)
+             )
+        then WrongOrder(Sites = Skipped(Sites & 1))
+    when At(Sites & 2) = Site
+  WrongOrder = List(Fault)() when At(Sites & 2) = Nothing
+
+SpelledSites = Sites
+
+Title -> CatchTitle
+  CatchTitle = "String" when Title = "<unknown>"
+  CatchTitle = Title when Title != "<unknown>"
+
+Title -> IsScalar
+  IsScalar = False when Title != ("Bool" | "Float" | "Int" | "String")
+  IsScalar = True when Title = ("Bool" | "Float" | "Int" | "String")
+
+Title -> Simple
+  Simple = ""
+    when At(Split(Separator = "." & Text = Title) & Length(Split(Separator = "." & Text = Title)))
+      = Nothing
+  Simple = Text
+    when At(Split(Separator = "." & Text = Title) & Length(Split(Separator = "." & Text = Title))) = Text
+
+WrongOrder = Faults
+WrongPatterns = Faults

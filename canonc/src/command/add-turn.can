@@ -1,5 +1,5 @@
 AfterText & BeforeText & Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
 AddFault = Text
@@ -71,7 +71,9 @@ AddedPackage & CommandLine & PlaceKind & ToolchainStock -> AddFault
     when AddedSource(AddedPackage) != "" & PlaceKind != ("" | "file") & Target(CommandLine) != ""
   AddFault = "Usage: canon add <package> [target]\n\nPackages that ship with canon {
     StockVersion(ToolchainStock)
-  }:\n{Joint(Mark = "" & Texts = List(StockNames(ToolchainStock) & (Text -> Text = "  {Text}\n")))}\nAny other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0"
+  }:\n{
+    JoinedText(Mark = "" & Texts = List(StockNames(ToolchainStock) & (Text -> Text = "  {Text}\n")))
+  }\nAny other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0"
     when Target(CommandLine) = ""
   AddFault = "error: `{FirstWord(CommandWords = Arguments(CommandLine))}` is not a directory"
     when PlaceKind = ("" | "file") & Target(CommandLine) != ""
@@ -92,7 +94,7 @@ AddedPackage & SourceFolder & StaleEntries & WrittenPaths -> WrittenAdd
                   PathName = JoinedPath(FolderPath = "{SourceFolder}" & PathName = AddedPlace)
                 )
               } ({FilesWord(WrittenPaths)}){
-                Joint(
+                JoinedText(
                   Mark = ""
                   & Texts = List(
                       ReplacedOnes
@@ -200,7 +202,7 @@ Target & ToolchainStock -> StockFault
       & StartsWith(Text(Target) & "canon/")
       & Target != "canon"
   StockFault = "error: no bundled package named `{Target}` (this toolchain ships: {
-    Joint(Mark = ", " & Texts = StockNames(ToolchainStock))
+    JoinedText(Mark = ", " & Texts = StockNames(ToolchainStock))
   }); a git package is `<git-url>@<tag>`"
     when (MovedVersion(LeftLeaf & ToolchainStock) = "" | StartsWith(Text(Target) & "canon/") = False)
       & Contains(StockNames(ToolchainStock) & Text(Target)) = False

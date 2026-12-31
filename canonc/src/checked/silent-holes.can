@@ -1,0 +1,71 @@
+Arrow & Call & Datum & Decimal & Markup & Number & Quoted & Template & Word from canonc
+
+Claims = List(Text)
+
+Claims & Spot -> ToldFaults
+  ToldFaults = List(Claims & (Text -> Fault = Fault(Message = Text & Place = SpotEnd(Spot))))
+
+Holes = List(Spot)
+NotInJson = Claims
+NotInText = Claims
+
+Registry & Scope & Spot -> Holes
+  Holes = Folded(
+    Blocks(Registry & Scope & Spot)
+    & Holes = List(Spot)()
+    & (Block & Holes -> Holes = Holes then BlockSpots(Block))
+  )
+
+Registry & Scope & Spot -> SilentHoles
+  SilentHoles = Folded(
+    Holes(Registry & Scope & Spot)
+    & SilentHoles = List(Fault)()
+    & (SilentHoles & Spot -> SilentHoles
+        = SilentHoles
+            then ToldFaults(
+                   Claims = NotInJson(Registry & Title = TypeTitle(Expr(Spot) & Registry))
+                   & Spot
+                 )
+      )
+  )
+    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = Datum
+  SilentHoles = Folded(
+    Holes(Registry & Scope & Spot)
+    & SilentHoles = List(Fault)()
+    & (SilentHoles & Spot -> SilentHoles
+        = SilentHoles
+            then ToldFaults(
+                   Claims = NotInText(Registry & Title = TypeTitle(Expr(Spot) & Registry))
+                   & Spot
+                 )
+      )
+  )
+    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = (Markup | Template)
+  SilentHoles = List(Fault)()
+    when Length(Steps(Expr(Spot))) = 0
+      & Operand(Expr(Spot)) = (Arrow | Call | Decimal | Number | Quoted | Word)
+  SilentHoles = List(Fault)() when Length(Steps(Expr(Spot))) != 0
+
+Registry & Title -> NotInJson
+  NotInJson = List("nothing says how a `{Title}` is written in JSON: write `{Title} => Encoded`")
+    when IsGiven(Goal = "Encoded" & Registry & Title) = False & Title != "<unknown>"
+  NotInJson = List(Text)() when IsGiven(Goal = "Encoded" & Registry & Title) | Title = "<unknown>"
+
+Registry & Title -> NotInText
+  NotInText = List("nothing says how a `{Title}` is written in a text: fold it into a `String`")
+    when IsGiven(Goal = "String" & Registry & Title) = False
+      & Substring(From = 1 & Text = Title & To = 1) != "("
+      & Substring(From = 1 & Text = Title & To = 4) = "List"
+      & Title != "<unknown>"
+  NotInText = List("nothing says how a `{Title}` is written in a text: write `{Title} => String`")
+    when IsGiven(Goal = "String" & Registry & Title) = False
+      & Substring(From = 1 & Text = Title & To = 1) != "("
+      & Substring(From = 1 & Text = Title & To = 4) != "List"
+      & Title != "<unknown>"
+  NotInText = List(Text)()
+    when IsGiven(Goal = "String" & Registry & Title)
+      | Substring(From = 1 & Text = Title & To = 1) = "("
+      | Title = "<unknown>"
+
+SilentHoles = Faults
+ToldFaults = Faults

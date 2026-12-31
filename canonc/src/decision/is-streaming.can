@@ -1,0 +1,23 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Call & Expr & Method & Step from canonc
+Glossary & Head & Kind & Root & Title from kinds
+
+Expr & Glossary & Kind -> IsStream
+  IsStream = (Head(Kind = Root(Glossary & Kind)) = "Stream")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Method)
+  IsStream = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  IsStream = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != (Call | Method)
+
+Glossary & Node & State -> IsStreaming
+  IsStreaming = (Length(Filtered(Nodes(Asked) & IsStreaming(Glossary & Node & State))) != 0)
+    when Node = Asked & Word(Asked) = ("Mapped" | "Skipped" | "Taken")
+  IsStreaming = False
+    when Node = Asked & Word(Asked) != ("Mapped" | "Skipped" | "Taken" | "Unfolded")
+  IsStreaming = False when Node != (Asked | Word)
+  IsStreaming = False when Node = Word & Reading(State & Title = Title(Word)) = Nothing
+  IsStreaming = IsStream(Expr(Reading) & Glossary & Kind(Reading))
+    when Node = Word & Reading(State & Title = Title(Word)) = Reading
+  IsStreaming = True when Node = Asked & Word(Asked) = "Unfolded"
+
+IsStream = Bool
+IsStreaming = Bool

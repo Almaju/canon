@@ -1,0 +1,46 @@
+Asked & Fault & Law & Node & Nodes & Word from written
+Title from kinds
+
+ChangedNames = List(Title)
+
+ChangedNames & PlaceChanges -> ChangedNames
+  ChangedNames = Folded(
+    PlaceChanges
+    & ChangedNames
+    & (ChangedNames & PlaceChange -> ChangedNames
+        ChangedNames = ChangedNames
+          when Contains(Contained = Title(OwnerName(PlaceChange)) & ChangedNames)
+        ChangedNames = ChangedNames then Title(OwnerName(PlaceChange))
+          when Contains(Contained = Title(OwnerName(PlaceChange)) & ChangedNames) = False
+      )
+  )
+
+FinalChecks = List(Node)
+
+Handler & LawGroups -> HandlerLaws | Fault
+  ChangedNames = ChangedNames(
+    ChangedNames = ChangedNames(ChangedNames = List() & PlaceChanges = WholeChanges(PlaceChanges(LawGroups)))
+    & PlaceChanges = PartChanges(PlaceChanges(LawGroups))
+  )
+  HandlerLaws = HandlerLaws(
+    LawGroups = LawGroups(LawGroups & Requirements = (Requirements(LawGroups) then FinalChecks(Handler)))
+    & StoreLaws = (NewValueLaws(ChangedNames & PlaceChanges(LawGroups) & View(RequestPlan(Handler)))
+         then TableLaws(
+                ChangedNames
+                & ChangedPlaces(Handler)
+                & PlaceChanges(LawGroups)
+                & View(RequestPlan(Handler))
+              ))
+  )
+
+Handler -> FinalChecks
+  FinalChecks = List()
+    when First(ChangedPlaces(Handler)) = StoredPlace
+      & HasCheck(Items(RequestPlan(Handler)) & Title(StoredPlace)) = False
+  FinalChecks = List() when First(ChangedPlaces(Handler)) = Nothing
+  FinalChecks = List(Asked(Nodes = List(Word("New0{Title(StoredPlace)}")) & Word = "Holds0{Title(StoredPlace)}"))
+    when First(ChangedPlaces(Handler)) = StoredPlace
+      & HasCheck(Items(RequestPlan(Handler)) & Title(StoredPlace))
+
+HandlerLaws = LawGroups & StoreLaws
+StoreLaws = List(Law)

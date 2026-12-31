@@ -1,0 +1,136 @@
+ByteRank = Int
+
+ByteRank & CanonicalLine & WrittenLine -> SharedBytes
+  IsShared
+    = (ByteRank <= Length(CanonicalLine)
+         & ByteRank <= Length(WrittenLine)
+         & Substring(From = ByteRank & Text = CanonicalLine & To = ByteRank) = Substring(From = ByteRank & Text = WrittenLine & To = ByteRank))
+  SharedBytes = ByteRank - 1 when IsShared = False
+  SharedBytes = SharedBytes(ByteRank + 1 & CanonicalLine & WrittenLine) when IsShared
+
+ByteRank & Text -> CharacterStart
+  CharacterStart = ByteRank when (Byte < 128 | Byte >= 192) & ByteAt(Text & ByteRank) = Byte
+  CharacterStart = ByteRank when ByteAt(Text & ByteRank) = Nothing
+  CharacterStart = CharacterStart(ByteRank - 1 & Text)
+    when 128 <= Byte < 192 & ByteAt(Text & ByteRank) = Byte
+
+CanonicalLine = Text
+CanonicalLines = List(Text)
+
+CanonicalLines & LineRank & WrittenLines -> SharedLines
+  IsShared
+    = (FirstLine(LineRest = Skipped(CanonicalLines & LineRank - 1)) = FirstLine(LineRest = Skipped(WrittenLines & LineRank - 1))
+         & LineRank <= Length(CanonicalLines)
+         & LineRank <= Length(WrittenLines))
+  SharedLines = LineRank - 1 when IsShared = False
+  SharedLines = SharedLines(CanonicalLines & LineRank + 1 & WrittenLines) when IsShared
+
+CanonicalLines & WrittenLines -> LineDifference
+  CanonicalRest = Skipped(CanonicalLines & SharedLines)
+  LineDifference = LineDifference(
+    CanonicalRest
+    & EndingLines = SharedLines(
+        CanonicalLines = Reversed(CanonicalRest)
+        & LineRank = 1
+        & WrittenLines = Reversed(WrittenRest)
+      )
+    & SharedLines
+    & WrittenRest
+  )
+  SharedLines = SharedLines(CanonicalLines & LineRank = 1 & WrittenLines)
+  WrittenRest = Skipped(WrittenLines & SharedLines)
+
+CanonicalRest = List(Text)
+CanonicalText = Text
+
+CanonicalText & WrittenText -> FormatFault
+  FormatFault = "" when CanonicalText = WrittenText
+  FormatFault = "{DifferencePlace(LineDifference & WrittenText)} not canonically formatted: run `canon check --fix`, which writes{
+    Folded(
+      MarkedLines(LineDifference)
+      & MarkedText = ""
+      & (MarkedText & Text -> MarkedText = "{MarkedText}\n{Text}")
+    )
+  }"
+    when CanonicalText != WrittenText
+  LineDifference = LineDifference(
+    CanonicalLines = TextLines(Text = CanonicalText)
+    & WrittenLines = TextLines(Text = WrittenText)
+  )
+
+CharacterStart = Int
+DifferencePlace = Text
+EndingLines = Int
+FirstLine = Text
+FormatFault = Text
+IsShared = Bool
+LineDifference = CanonicalRest & EndingLines & SharedLines & WrittenRest
+
+LineDifference & WrittenText -> DifferencePlace
+  CharacterStart = CharacterStart(
+    ByteRank = SharedBytes(
+      ByteRank = 1
+      & CanonicalLine = FirstLine(LineRest = CanonicalRest(LineDifference))
+      & WrittenLine
+    )
+      + 1
+    & Text = WrittenLine
+  )
+  DifferencePlace = "{LineOffset + CharacterStart}:{LineOffset + Length(WrittenLine) + 1}"
+  LineOffset = Minimum(
+    Length(WrittenText)
+    & Folded(
+        Taken(TextLines(Text = WrittenText) & SharedLines(LineDifference))
+        & LineOffset = 0
+        & (LineOffset & Text -> LineOffset = LineOffset + Length(Text) + 1)
+      )
+  )
+  WrittenLine = FirstLine(LineRest = WrittenRest(LineDifference))
+
+LineDifference -> MarkedLines
+  MarkedLines
+    = MarkedLines(
+          LineMark = "-"
+          & LineRest = Taken(
+              WrittenRest(LineDifference)
+              & Length(WrittenRest(LineDifference)) - EndingLines(LineDifference)
+            )
+        )
+        then MarkedLines(
+               LineMark = "+"
+               & LineRest = Taken(
+                   CanonicalRest(LineDifference)
+                   & Length(CanonicalRest(LineDifference)) - EndingLines(LineDifference)
+                 )
+             )
+
+LineMark = Text
+
+LineMark & LineRest -> MarkedLines
+  MarkedLines
+    = List(Taken(LineRest & 8) & (Text -> Text = "  {LineMark} {Text}")) then "  {LineMark} …"
+    when Length(LineRest) > 8
+  MarkedLines = List(LineRest & (Text -> Text = "  {LineMark} {Text}")) when Length(LineRest) <= 8
+
+LineOffset = Int
+LineRank = Int
+LineRest = List(Text)
+
+LineRest -> FirstLine
+  FirstLine = "" when First(LineRest) = Nothing
+  FirstLine = Text when First(LineRest) = Text
+
+MarkedLines = List(Text)
+MarkedText = Text
+SharedBytes = Int
+SharedLines = Int
+
+Text -> TextLines
+  TextLines = Lines(Text) when EndsWith(Text & "\n") = False
+  TextLines = Taken(Lines(Text) & Length(Lines(Text)) - 1) when EndsWith(Text & "\n")
+
+TextLines = List(Text)
+WrittenLine = Text
+WrittenLines = List(Text)
+WrittenRest = List(Text)
+WrittenText = Text

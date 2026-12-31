@@ -1,5 +1,5 @@
 BeforeText & Packed & Pieces from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PathFolder & PathName from command
 
@@ -39,7 +39,7 @@ ListedPlace & ViewFolder -> ShelvedFile
     & ShelvedLead = ""
     & ShelvedOrigin = BeforeText(Separator = "@" & Text = Sheet(Nth = 2 & Sheets = UrnParts))
     & ShelvedPath = Text(ListedPlace)
-    & ShelvedPlace = Joint(Mark = "/" & Texts = Skipped(UrnParts & 2))
+    & ShelvedPlace = JoinedText(Mark = "/" & Texts = Skipped(UrnParts & 2))
     & ShelvedText = ""
     & ShelvedUrn = ViewUrn(UrnParts)
   )

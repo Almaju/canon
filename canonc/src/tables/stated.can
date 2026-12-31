@@ -1,4 +1,4 @@
-Asserted & Law & Meaning & Node & Word from written
+AssertedNode & Law & Meaning & Node & Word from written
 Glossary & Head & Kind & Root & Simple & Title from kinds
 
 Glossary & Law -> IsAssertion
@@ -10,7 +10,7 @@ Glossary & Law -> IsAssertion
 
 Glossary & Law -> Stated
   Stated = Law when IsAssertion(Glossary & Law) = False | Meaning(Law) = Nothing
-  Stated = Law(Law & Meaning = Asserted(Node))
+  Stated = Law(Law & Meaning = AssertedNode(Node))
     when IsAssertion(Glossary & Law) & Meaning(Law) = Node
 
 IsAssertion = Bool

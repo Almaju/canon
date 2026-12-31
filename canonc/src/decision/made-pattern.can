@@ -1,0 +1,26 @@
+Number & Pattern & Quoted & Type & Types & Variant from canonc
+Plain from core
+Title from kinds
+
+MadePattern = Pattern
+PatternNumber = Int
+
+PatternNumber -> MadePattern
+  MadePattern = Pattern(Number = PatternNumber)
+
+PatternText = Text
+
+PatternText -> MadePattern
+  MadePattern = Pattern(Quoted = PatternText)
+
+PatternTitle = Text
+
+PatternTitle -> MadePattern
+  MadePattern = Pattern(Variant = Plain(Title = Title(PatternTitle) & Types = List()))
+
+Type & WrapTitle -> MadePattern
+  MadePattern = Pattern(Variant = Plain(Title = Title(WrapTitle) & Types = List(Type)))
+    when WrapTitle != ""
+  MadePattern = Pattern(Variant = Type) when WrapTitle = ""
+
+WrapTitle = Text

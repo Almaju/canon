@@ -1,32 +1,32 @@
 Node from written
 
 Node -> Outcome | Fault
-  Fault = Unsaid(Node) when Node != (Together | Whole)
+  Fault = StatusFault(Node) when Node != (Together | Whole)
   Outcome = Outcome(Sent = Nothing & Status = Whole) when Node = Whole
   Outcome = Outcome(Together) when Node = Together
 
-Node -> Unsaid
-  Unsaid = Fault(Message = "an address answers a status, and what goes with it: `200 & Todos`" & Node)
+Node -> StatusFault
+  StatusFault = Fault(Message = "an address answers a status, and what goes with it: `200 & Todos`" & Node)
 
-Nodes & Outcomes -> Reckoned | Fault
-  Reckoned = Outcomes when First(Nodes) = Nothing
-  Reckoned = Reckoned(Nodes = Skipped(Nodes & 1) & Outcomes = (Outcomes then Outcome(Node)))
+Nodes & Outcomes -> OutcomesSoFar | Fault
+  OutcomesSoFar = Outcomes when First(Nodes) = Nothing
+  OutcomesSoFar = OutcomesSoFar(Nodes = Skipped(Nodes & 1) & Outcomes = (Outcomes then Outcome(Node)))
     when First(Nodes) = Node
 
 Outcome = Sent & Status
 Outcomes = List(Outcome)
+OutcomesSoFar = List(Outcome)
 
 Passage -> Outcomes | Fault
-  Outcomes = Reckoned(Nodes = Answers(Passage) & Outcomes = List())
+  Outcomes = OutcomesSoFar(Nodes = Answers(Passage) & Outcomes = List())
 
-Reckoned = List(Outcome)
 Sent = Node | Nothing
+StatusFault = Fault
 
 Together -> Outcome | Fault
-  Fault = Unsaid(Node = Together) when First(Together) = Node & Length(Together) = 2 & Node != Whole
-  Fault = Unsaid(Node = Together) when First(Together) = Nothing & Length(Together) = 2
-  Fault = Unsaid(Node = Together) when Length(Together) != 2
+  Fault = StatusFault(Node = Together)
+    when First(Together) = Node & Length(Together) = 2 & Node != Whole
+  Fault = StatusFault(Node = Together) when First(Together) = Nothing & Length(Together) = 2
+  Fault = StatusFault(Node = Together) when Length(Together) != 2
   Outcome = Outcome(Sent = First(Skipped(Together & 1)) & Status = Whole)
     when First(Together) = Node & Length(Together) = 2 & Node = Whole
-
-Unsaid = Fault

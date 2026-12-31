@@ -1,11 +1,11 @@
-Blamed = Faults
 Fault = Message & Place
+FaultWhen = Faults
 Faults = List(Fault)
 IsBad = Bool
 
-IsBad & Message & Place -> Blamed
-  Blamed = List(Fault(Message & Place)) when IsBad
-  Blamed = List(Fault)() when IsBad = False
+IsBad & Message & Place -> FaultWhen
+  FaultWhen = List(Fault(Message & Place)) when IsBad
+  FaultWhen = List(Fault)() when IsBad = False
 
 Message = Text
 Place = Text

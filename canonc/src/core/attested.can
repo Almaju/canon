@@ -1,4 +1,4 @@
-Accepted & IsEnquiring & IsFree & IsInward & Object & Opted & State from decision
+AnswerKinds & ComparedTo & IsFree & NeedsInner & NeedsQuestion & OutcomeKinds & State from decision
 Arguments & Arm & Arms & Body & Call & Expr & Named & Pattern & Patterns & Returned & Step & Steps & Type & Types & Variant from canonc
 Comparison & Example & Head & Node & Operator & Side & Sides & Subject from written
 Glossary & IsLenient & Kind & Simple & Title & Wanted from kinds
@@ -20,18 +20,18 @@ Example & Glossary -> Attested
   Attested = Tenet(Equation(Tenor = Expr(Factual) & Upshot = Verdant) & Traces(Factual))
     when IsPleading
   Exhibit = Bestowed(Node = Right(Example) & Setting & State & Wanted = Kind(Testimony))
-    when Opted(Glossary & Kind(Testimony)) = Opted
+    when OutcomeKinds(Glossary & Kind(Testimony)) = OutcomeKinds
   Exhibit = Principal(Node = Right(Example) & Setting & State)
-    when Opted(Glossary & Kind(Testimony)) = Nothing
+    when OutcomeKinds(Glossary & Kind(Testimony)) = Nothing
   Factual = Factual(
     Node = Comparison(Sides = List(Side(Node = Right(Example) & Operator = "=")) & Subject = Left(Example))
     & Setting
     & State
   )
-  IsPleading = IsEnquiring(Glossary & Object = Right(Example) & State & Subject = Left(Example))
-    when Head(Node = Right(Example)) != ("False" | "Nothing" | "True")
-  IsPleading = IsInward(Glossary & Node = Left(Example) & State)
+  IsPleading = NeedsInner(Glossary & Node = Left(Example) & State)
     when Head(Node = Right(Example)) = ("False" | "Nothing" | "True")
+  IsPleading = NeedsQuestion(Glossary & ComparedTo = Right(Example) & State & Subject = Left(Example))
+    when Head(Node = Right(Example)) != ("False" | "Nothing" | "True")
   Setting = Setting(
     Glossary
     & Goal = List()
@@ -40,7 +40,7 @@ Example & Glossary -> Attested
     & IsTelling = False
     & Title = ""
   )
-  State = State(State(IsFree = True & IsLenient = True) & Accepted = List(Simple(Title = "Bool")))
+  State = State(State(IsFree = True & IsLenient = True) & AnswerKinds = List(Simple(Title = "Bool")))
   Testimony = Valued(Node = Left(Example) & Setting & State)
   Verdant = Built(Arguments = List() & Title = "True")
 

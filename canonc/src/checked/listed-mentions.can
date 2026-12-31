@@ -1,0 +1,28 @@
+Arrow & Signature & Typedef & Variants from canonc
+
+Header -> ListedMentions
+  ListedMentions
+    = ListedMentions(Letters(Item(Header)) & Place(Header))
+        then ListedMentions(Sites = HeaderSites(Header))
+    when Item(Header) = Typedef & Shape(Typedef) = Variants
+  ListedMentions = List(Mention)() when Item(Header) = Arrow
+  ListedMentions = ListedMentions(Letters(Item(Header)) & Place(Header))
+    when Item(Header) = Signature
+  ListedMentions = ListedMentions(Letters(Item(Header)) & Place(Header))
+    when Item(Header) = Typedef & Shape(Typedef) = Factors
+
+Letters & Place -> ListedMentions
+  ListedMentions = ListedMentions(
+    List(Letters & (Text -> Mention = Mention(ListedMention(Place & Text) & Claim = "<{Text}>")))
+  )
+
+ListedMention = Mention
+ListedMentions = Mentions
+
+Place & Text -> ListedMention
+  ListedMention = Mention(Fault(Message = "`{Text}` is listed twice" & Place) & Claim = Text)
+
+Sites -> ListedMentions
+  ListedMentions = ListedMentions(
+    List(Sites & (Site -> Mention = ListedMention(Place(Site) & Text = Title(Type(Site)))))
+  )

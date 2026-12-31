@@ -1,36 +1,36 @@
 Arm & Arms & Expr & Number & Pattern & Patterns & Quoted & Variant from canonc
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Packed from core
 
-Arm & Arms -> Enriched
-  Enriched = Arm(
+Arm & Arms -> WithPatterns
+  WithPatterns = Arm(
     Arm
     & Patterns = Folded(Arms & Patterns(Arm) & (Arm & Patterns -> Patterns = Patterns then Patterns(Arm)))
   )
 
-Arm -> Inscribed
-  Inscribed = "" when IsWorded(Patterns(Arm)) = False
-  Inscribed = "{Joint(Mark = " " & Texts = List(Body(Arm) & (Expr -> Text = Packed(Expr))))}."
-    when IsWorded(Patterns(Arm))
+Arm -> BodyText
+  BodyText = "" when IsLiteralCase(Patterns(Arm)) = False
+  BodyText = "{JoinedText(Mark = " " & Texts = List(Body(Arm) & (Expr -> Text = Packed(Expr))))}."
+    when IsLiteralCase(Patterns(Arm))
 
 Arms -> Merged
-  Inscribed = Inscribed(Arm) when First(Arms) = Arm
+  BodyText = BodyText(Arm) when First(Arms) = Arm
   Merged
-    = Enriched(Arm & Arms = Filtered(Skipped(Arms & 1) & Inscribed(Arm) = Script))
-        then Merged(Arms = Filtered(Skipped(Arms & 1) & Inscribed(Arm) != Script))
-    when First(Arms) = Arm & Inscribed != ""
-  Merged = Arm then Merged(Arms = Skipped(Arms & 1)) when First(Arms) = Arm & Inscribed = ""
+    = WithPatterns(Arm & Arms = Filtered(Skipped(Arms & 1) & BodyText(Arm) = SameText))
+        then Merged(Arms = Filtered(Skipped(Arms & 1) & BodyText(Arm) != SameText))
+    when BodyText != "" & First(Arms) = Arm
+  Merged = Arm then Merged(Arms = Skipped(Arms & 1)) when BodyText = "" & First(Arms) = Arm
   Merged = List() when First(Arms) = Nothing
-  Script = Inscribed
+  SameText = BodyText
 
-Enriched = Arm
-Inscribed = Text
-IsWorded = Bool
+BodyText = Text
+IsLiteralCase = Bool
 Merged = Arms
 
-Patterns -> IsWorded
-  IsWorded = False when First(Patterns) = Nothing
-  IsWorded = False when First(Patterns) = Pattern & Pattern = Variant
-  IsWorded = True when First(Patterns) = Pattern & Pattern = (Number | Quoted)
+Patterns -> IsLiteralCase
+  IsLiteralCase = False when First(Patterns) = Nothing
+  IsLiteralCase = False when First(Patterns) = Pattern & Pattern = Variant
+  IsLiteralCase = True when First(Patterns) = Pattern & Pattern = (Number | Quoted)
 
-Script = Text
+SameText = Text
+WithPatterns = Arm

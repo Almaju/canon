@@ -1,0 +1,47 @@
+Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Head & Inputs & Law & Laws & Markup & Meaning & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word & World from written
+BoundKind & Glossary & Kind & KindText & Title from kinds
+Nested from decision
+Rebuffs from core
+
+Glossary & Node & Title & View & World -> ReadingPassage | Fault
+  ReadingPassage = WithRefusals(
+    Passage = PlainPassage(Node & Title & View & World)
+    & Rebuffs = Rebuffs(Glossary & Passage = PlainPassage(Node & Title & View & World))
+  )
+
+InputNames = List(Text)
+IsInput = Bool
+
+Node & Title & View & World -> PlainPassage
+  PlainPassage = Passage(
+    Answers = List(Word(Title))
+    & Bounds = List()
+    & Inputs = SortedInputs(Titles = List(InputNames(Node & View) & (Text -> Title = Title(Text))))
+    & Laws = List(Law(Acts = False & Condition = Nothing & Fact = Word(Title) & Meaning = Node))
+    & World
+  )
+
+Node & View -> InputNames
+  InputNames = Folded(
+    Nested(Node)
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List then Head(Node)
+          when Contains(Contained = Head(Node) & List) = False & IsInput(Node & View)
+        List = List when Contains(Contained = Head(Node) & List) | IsInput(Node & View) = False
+      )
+  )
+
+Node & View -> IsInput
+  IsInput = (BoundKind(Bindings(ViewScope(View)) & Title = Title(Word)) != Nothing) when Node = Word
+  IsInput = False when Node != Word
+
+Passage & Rebuffs -> WithRefusals
+  WithRefusals = Passage(
+    Passage
+    & Answers = (Answers(Passage) then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
+  )
+
+PlainPassage = Passage
+ReadingPassage = Passage
+WithRefusals = Passage

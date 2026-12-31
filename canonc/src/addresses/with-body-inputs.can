@@ -1,0 +1,100 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Passage & Piece & Quoted & Sequence & SnakeCase & Table & Together & Whole & Word & Words from written
+Components & FirstKind & Head & Kind & Kinds & Simple & Title from kinds
+IsType & Key & Row from tables
+
+HasReadBody = Bool
+InputJson = Node
+
+Kinds & RequestPlan & Title -> WithLookups | Fault
+  Named = Head(Kind = FirstKind(Kinds))
+  WithLookups = RequestPlan when First(Kinds) = Nothing
+  WithLookups = WithLookups(
+    Kinds = Skipped(Kinds & 1)
+    & Title
+    & RequestPlan = WithLookup(
+        Key = Substring(Text(Named) & From = 1 & To = SplitAt(Separator = "0" & Text(Named)) - 1)
+        & Node = Word(Title)
+        & Query = Asked(Nodes = List(Word(Title)) & Word = Named)
+        & RequestPlan
+        & Row = Substring(
+            Text(Named)
+            & From = SplitAt(Separator = "0" & Text(Named)) + 1
+            & To = Length(Named)
+          )
+      )
+  )
+    when Contains(Named & "0") & First(Kinds) = Kind
+  WithLookups = WithLookups(Kinds = Skipped(Kinds & 1) & Title & RequestPlan)
+    when Contains(Named & "0") = False & First(Kinds) = Kind
+
+Kinds & Title -> InputJson
+  InputJson = Asked(
+    Nodes = (Asked(Nodes = List(Word("RouteBody")) & Word = "Json")
+       then Quoted(List(Piece(Words = SnakeCase(Named = Title)))))
+    & Word = "Field"
+  )
+    when Length(Kinds) = 0
+  InputJson = Asked(Nodes = List(Word("RouteBody")) & Word = "Json") when Length(Kinds) != 0
+
+Node & RequestPlan -> WithBodyInput | Fault
+  Fault = Fault(Message = "`{Word}` is not known here" & Node)
+    when IsType(Glossary(View(RequestPlan)) & Title = Title(Word)) = False & Node = Word
+  Fault = Fault(Message = "a request carries things by their names" & Node) when Node != Word
+  WithBodyInput = WithBodyInput(RequestPlan = WithBody(RequestPlan) & Title = Title(Word))
+    when IsType(Glossary(View(RequestPlan)) & Title = Title(Word)) & Node = Word
+
+Nodes & RequestPlan -> WithBodyInputs | Fault
+  WithBodyInputs = RequestPlan when First(Nodes) = Nothing
+  WithBodyInputs = WithBodyInputs(Nodes = Skipped(Nodes & 1) & RequestPlan = WithBodyInput(Node & RequestPlan))
+    when First(Nodes) = Node
+
+RequestPlan & Title -> WithBodyInput | Fault
+  Kinds = Components(Glossary(View(RequestPlan)) & Kind = Simple(Title))
+  WithBodyInput = WithLookups(
+    Kinds
+    & Title
+    & RequestPlan = WithCheckStep(
+        RequestPlan = WithReadStep(
+          Reading(
+            Query = ReadValue(Glossary(View(RequestPlan)) & Node = InputJson(Kinds & Title) & Title)
+            & Title
+            & Status = 400
+          )
+          & RequestPlan
+        )
+        & Title
+        & Status = 400
+      )
+  )
+
+RequestPlan -> WithBody
+  WithBody = RequestPlan when HasReadBody(Steps(RequestPlan))
+  WithBody = RequestPlan(
+    RequestPlan
+    & Steps = (Steps(RequestPlan)
+         then Reading(
+                Query = Asked(
+                  Nodes = List(Asked(Nodes = List(Word("Request")) & Word = "Chunks"))
+                  & Word = "Text"
+                )
+                & Status = 400
+                & Title = "RouteBody"
+              ))
+  )
+    when HasReadBody(Steps(RequestPlan)) = False
+
+Steps -> HasReadBody
+  HasReadBody = (Length(
+     Filtered(
+       Steps
+       & (Step -> Bool
+           Bool = (Title(Reading) = "RouteBody") when Step = Reading
+           Bool = False when Step = ValueCheck
+         )
+     )
+   ) != 0)
+
+WithBody = RequestPlan
+WithBodyInput = RequestPlan
+WithBodyInputs = RequestPlan
+WithLookups = RequestPlan

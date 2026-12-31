@@ -1,6 +1,0 @@
-Comparison & Left & Node & Operator & Right & Side & Sides & Subject from written
-
-Equated = Node
-
-Left & Right -> Equated
-  Equated = Comparison(Sides = List(Side(Node = Right & Operator = "=")) & Subject = Left)

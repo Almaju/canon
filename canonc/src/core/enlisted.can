@@ -131,7 +131,7 @@ Glossary & Node & Passage & State -> Trespasses
         then List(
                Filtered(
                  World(Passage)
-                 & (Contains(Contained = Title(written.Head(Node)) & Touched(State)) = False
+                 & (Contains(Contained = Title(written.Head(Node)) & WorldTitles(State)) = False
                       & IsFree(State) = False)
                )
                & (Node -> Trace

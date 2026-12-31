@@ -1,6 +1,6 @@
 Source -> Tabled | Unread
-  Tabled = "{Laid(Listing(Imports = List() & Items = Items(Expanded(Parsed(Source)))))}---\n{
-    Laid(Listing(Imports = List() & Items = Made(Expanded(Parsed(Source)))))
+  Tabled = "{Layout(Listing(Imports = List() & Items = Items(Expanded(Parsed(Source)))))}---\n{
+    Layout(Listing(Imports = List() & Items = DerivedItems(Expanded(Parsed(Source)))))
   }"
 
 Tabled = Text
@@ -8,7 +8,7 @@ Tabled = Text
 Tabled(
   Source = "Hidden = Todo\n\nTodo -> Hidden | Visible\n  Hidden = Todo when State = Done\n  Visible = Todo when State = Open\n\nVisible = Todo"
 )
-  = Joint(
+  = JoinedText(
       Mark = "\n"
       & Texts = ("Hidden = Todo"
            then ""
@@ -34,7 +34,7 @@ Tabled(
 Tabled(
   Source = "Id = Text\n\nSaleAccount = Id & Name\n\nTransfer = Amount & Id(SaleAccount) & Id(Card) where Id(SaleAccount) != \"\""
 )
-  = Joint(
+  = JoinedText(
       Mark = "\n"
       & Texts = ("Id = Text"
            then "SaleAccount = Id & Name"
@@ -48,7 +48,7 @@ Tabled(
     )
 
 Tabled(Source = "Id = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)")
-  = Joint(
+  = JoinedText(
       Mark = "\n"
       & Texts = ("Id = Text"
            then "Todo = Id & Title"
@@ -74,10 +74,10 @@ Tabled(Source = "Id = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)")
     )
 
 Tabled(Source = "Table = (Name -> Id)")
-  = Joint(Mark = "\n" & Texts = ("Table = (Name -> Id)" then "---" then ""))
+  = JoinedText(Mark = "\n" & Texts = ("Table = (Name -> Id)" then "---" then ""))
 
 Tabled(Source = "Todo -> Unnamed | Visible\n  Unnamed = \"x\"\n\nUnnamed = Todo\n\nVisible = Todo")
-  = Joint(
+  = JoinedText(
       Mark = "\n"
       & Texts = ("Todo -> Unnamed | Visible"
            then "  Unnamed = \"x\""

@@ -1,4 +1,4 @@
-Declared & Example & Item & Items & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
+Declared & Example & Item & Items & JoinedText & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
 Glossary & Inferred & IsLenient & Kind & KindText & Scope & Simple & Title from kinds
 Packed from core
 
@@ -13,7 +13,7 @@ Source -> Outlined | Unread
   Outlined = Outlined(Item) when First(Items(Parsed(Source))) = Item
 
 State -> Outlined
-  Outlined = Joint(
+  Outlined = JoinedText(
     Mark = ", "
     & Texts = List(
         Readings(State)
@@ -40,16 +40,20 @@ Outlined(Source = "List(Fee) 1 & List(Fee) 2 -> Total\n  Total = 1")
 Outlined(Source = "Nothing -> Total\n  Total = 1") = ""
 
 Outlined(
-  State = Forgotten(
-    State = Bound(Kind = Simple(Title = "Fee") & State(IsFree = True & IsLenient = False) & Title = "Fee")
+  State = WithoutTitle(
+    State = WithTitle(
+      Kind = Simple(Title = "Fee")
+      & State(IsFree = True & IsLenient = False)
+      & Title = "Fee"
+    )
     & Title = "Fee"
   )
 )
   = ""
 
 Packed(
-  Expr = Uttered(
-    State = Introduced(Node = Word("Text") & State = State(IsFree = True & IsLenient = False))
+  Expr = ReadExpr(
+    State = WithInput(Node = Word("Text") & State = State(IsFree = True & IsLenient = False))
     & Title = "Text"
   )
 )
@@ -57,12 +61,12 @@ Packed(
 
 Spelling(State = State(IsFree = True & IsLenient = False) & Title = "Text") = "String"
 
-Whence(
-  State = Narrowed(
+WhereText(
+  State = WithRanges(
     Like = Node(Whole = 1)
     & Node = Word("Age")
     & Ranges = List(Range(High = 9 & Low = Lowest()))
-    & State = Steered(State(IsFree = False & IsLenient = False) & Text = "Fee = Late")
+    & State = WithStep(State(IsFree = False & IsLenient = False) & Text = "Fee = Late")
   )
 )
   = " when `Fee = Late & Age <= 9`"

@@ -1,0 +1,114 @@
+Sleeved from canonc
+
+EditorMessage = Text
+EditorMethod = Text
+
+EditorMethod & FileUri & MessageId & ServerVersion -> PromptReply
+  PromptReply = ""
+    when EditorMethod
+        = ("exit"
+              | "textDocument/completion"
+              | "textDocument/definition"
+              | "textDocument/didChange"
+              | "textDocument/didOpen"
+              | "textDocument/didSave"
+              | "textDocument/formatting"
+              | "textDocument/hover")
+      & MessageId != ""
+  PromptReply = "" when EditorMethod != "textDocument/didClose" & MessageId = ""
+  PromptReply = "{{\"jsonrpc\":\"2.0\",\"id\":{MessageId},\"error\":{{\"code\":-32601,\"message\":\"method not found\"}}}}"
+    when EditorMethod
+        != ("exit"
+              | "initialize"
+              | "shutdown"
+              | "textDocument/completion"
+              | "textDocument/definition"
+              | "textDocument/didChange"
+              | "textDocument/didClose"
+              | "textDocument/didOpen"
+              | "textDocument/didSave"
+              | "textDocument/formatting"
+              | "textDocument/hover")
+      & MessageId != ""
+  PromptReply = DiagnosedReply(DiagnosticSheets = List(Text)() & FileUri)
+    when EditorMethod = "textDocument/didClose"
+  PromptReply = EditorResponse(
+    MessageId
+    & ReplyResult = "{{\"capabilities\":{{\"textDocumentSync\":{{\"openClose\":true,\"change\":1,\"save\":{{\"includeText\":true}}}},\"hoverProvider\":true,\"definitionProvider\":true,\"documentFormattingProvider\":true,\"completionProvider\":{{\"triggerCharacters\":[\"(\"]}}}},\"serverInfo\":{{\"name\":\"canon-lsp\",\"version\":\"{ServerVersion}\"}}}}"
+  )
+    when EditorMethod = "initialize" & MessageId != ""
+  PromptReply = EditorResponse(MessageId & ReplyResult = "null")
+    when EditorMethod = "shutdown" & MessageId != ""
+
+EditorMethod & HasMessageId & HasOpenText & IsCanonUri -> EditorTask
+  EditorTask = ""
+    when (HasOpenText = False | IsCanonUri = False)
+      & EditorMethod = ("textDocument/didChange" | "textDocument/didOpen")
+  EditorTask = ""
+    when EditorMethod
+        = ("textDocument/completion"
+              | "textDocument/definition"
+              | "textDocument/formatting"
+              | "textDocument/hover")
+      & HasMessageId = False
+  EditorTask = ""
+    when EditorMethod
+      != ("exit"
+            | "textDocument/completion"
+            | "textDocument/definition"
+            | "textDocument/didChange"
+            | "textDocument/didClose"
+            | "textDocument/didOpen"
+            | "textDocument/didSave"
+            | "textDocument/formatting"
+            | "textDocument/hover")
+  EditorTask = "" when EditorMethod = "textDocument/didSave" & IsCanonUri = False
+  EditorTask = "close" when EditorMethod = "textDocument/didClose"
+  EditorTask = "completion" when EditorMethod = "textDocument/completion" & HasMessageId
+  EditorTask = "definition" when EditorMethod = "textDocument/definition" & HasMessageId
+  EditorTask = "exit" when EditorMethod = "exit"
+  EditorTask = "formatting" when EditorMethod = "textDocument/formatting" & HasMessageId
+  EditorTask = "hover" when EditorMethod = "textDocument/hover" & HasMessageId
+  EditorTask = "open"
+    when EditorMethod = ("textDocument/didChange" | "textDocument/didOpen" | "textDocument/didSave")
+      & HasOpenText
+      & IsCanonUri
+  EditorTask = "reread"
+    when EditorMethod = "textDocument/didSave" & HasOpenText = False & IsCanonUri
+
+EditorMethod -> OpenTextPath
+  OpenTextPath = "params" then "contentChanges" then "0" then "text"
+    when EditorMethod = "textDocument/didChange"
+  OpenTextPath = "params" then "text" when EditorMethod = "textDocument/didSave"
+  OpenTextPath = "params" then "textDocument" then "text"
+    when EditorMethod != ("textDocument/didChange" | "textDocument/didSave")
+
+EditorTask = Text
+HasMessageId = Bool
+HasOpenText = Bool
+IsCanonUri = Bool
+
+Json & ServerVersion -> EditorMessage
+  EditorMessage = "{
+    Sleeved(
+      Text = EditorTask(
+        EditorMethod
+        & HasMessageId = (MessageId != "")
+        & HasOpenText = (JsonPiece(Json & KeyPath = OpenTextPath(EditorMethod)) != Nothing)
+        & IsCanonUri = EndsWith(FileUri & ".can")
+      )
+    )
+  }{Sleeved(Text = FileUri)}{Sleeved(Text = UriPath(FileUri))}{
+    Sleeved(Text = EditorField(Json & KeyPath = OpenTextPath(EditorMethod)))
+  }{Sleeved(Text = PromptReply(EditorMethod & FileUri & MessageId & ServerVersion))}"
+  EditorMethod = EditorField(Json & KeyPath = List("method"))
+  FileUri = EditorField(Json & KeyPath = ("params" then "textDocument" then "uri"))
+  MessageId = MessageId(Json)
+
+Json -> MessageId
+  MessageId = "" when JsonPiece(Json & KeyPath = List("id")) = Nothing
+  MessageId = Text(JsonPiece) when JsonPiece(Json & KeyPath = List("id")) = JsonPiece
+
+OpenTextPath = KeyPath
+PromptReply = Text
+ServerVersion = Text

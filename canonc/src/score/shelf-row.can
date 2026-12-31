@@ -1,6 +1,6 @@
 BindingUrn & UrnParts from shelf
-Joint & Mark & Texts from written
-Lodging & Origin & Place from loaded
+Home & Origin & Place from loaded
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -54,9 +54,7 @@ RowLocation & ShelfRows -> ShelfRow | Nothing
 
 RowLocation -> RowFolder
   RowFolder = "{RowOrigin}:{
-    Module(
-      Lodging(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowLocation)))
-    )
+    Module(Home(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowLocation))))
   }"
   RowOrigin = BeforeText(Separator = ":" & Text(RowLocation))
 
@@ -83,7 +81,7 @@ RowRanks & ShelfRows -> ReachedRanks
   ReachedRanks = ReachedRanks(FrontierRanks = RowRanks & RowRanks & ShelfRows)
 
 RowRanks -> RankLine
-  RankLine = Joint(Mark = " " & Texts = List(RowRanks & (RowRank -> Text = "{RowRank}")))
+  RankLine = JoinedText(Mark = " " & Texts = List(RowRanks & (RowRank -> Text = "{RowRank}")))
 
 RowSize = Int
 RowUrn = Text

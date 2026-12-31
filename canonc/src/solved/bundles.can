@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Packed from core
 
 Bay & Bundles -> Bundle
@@ -9,7 +9,7 @@ Bundle = Text
 Bundles = List(Text)
 
 Bundles & Mark -> Conjoint
-  Conjoint = Joint(Mark & Texts = Bundles)
+  Conjoint = JoinedText(Mark & Texts = Bundles)
 
 Conjoint = Text
 

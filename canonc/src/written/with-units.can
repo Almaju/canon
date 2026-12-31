@@ -1,0 +1,137 @@
+Amount from decision
+Node from written
+
+Condition -> Facts
+  Facts = List() when Condition = Nothing
+  Facts = List(Node) when Condition = Node & Node != Together
+  Facts = Together when Condition = Node & Node = Together
+
+Decimal & Holds -> IsUnitEquation
+  IsUnitEquation = (Decimal = "1" & Holds > 0) when DecimalPlaces(Holds) = Nothing
+  IsUnitEquation = (Decimal = "1" | Decimal = "1.{Zeros(DecimalPlaces)}")
+    when DecimalPlaces(Holds) = DecimalPlaces
+
+DecimalPlaces = Int
+
+DecimalPlaces & IsPadded & Named & Unit -> UnitSource
+  DigitsCall = "(UnitCount = Quotient({Named} & {OneUnit}) & UnitPlaces = {DecimalPlaces})"
+  DigitsName = "UnitDecimal" when IsPadded
+  DigitsName = "UnitDigits" when IsPadded = False
+  OneUnit = OneUnit(DecimalPlaces & Unit)
+  UnitSource = "Json -> {Named} | MalformedJson\n  {Named} = UnitsRead(Json & UnitPlaces = {DecimalPlaces}) * {OneUnit}\n\n{Named} -> Encoded\n  Encoded = \"{{UnitDigits{DigitsCall}}}\"\n\n{Named} -> Text\n  Text = \"{{{DigitsName}{DigitsCall}}} {Unit}\"\n\n"
+
+DecimalPlaces & Unit -> OneUnit
+  OneUnit = "0.{Zeros(DecimalPlaces - 1)}1 {Unit}" when DecimalPlaces != 0
+  OneUnit = "1 {Unit}" when DecimalPlaces = 0
+
+DecimalUnits = UnitDefinitions
+
+Declared -> UnitFacts
+  UnitFacts = Filtered(Facts(Condition(Declared)) & Length(FactUnits(Node & UnitDefinitions(Declared))) != 0)
+
+Declared -> WithUnits
+  UnitFact = Node when First(UnitFacts(Declared)) = Node
+  WithUnits = Declared when First(UnitFacts(Declared)) = Nothing
+  WithUnits = WithUnits(
+    Declared = Declared(
+      Declared
+      & Condition = JoinedFacts(Facts = Filtered(Facts(Condition(Declared)) & Node != UnitFact))
+      & UnitDefinitions = (UnitDefinitions(Declared) then FactUnits(Node = UnitFact & UnitDefinitions(Declared)))
+    )
+  )
+    when First(UnitFacts(Declared)) = Node
+
+DigitsCall = Text
+DigitsName = Text
+DisplaySource = Text
+FactUnits = UnitDefinitions
+Facts = List(Node)
+
+Facts -> JoinedFacts
+  JoinedFacts = First(Facts) when Length(Facts) <= 1
+  JoinedFacts = Node(Together = Facts) when Length(Facts) > 1
+
+HeldAmounts = List(Holds)
+
+Holds -> DecimalPlaces | Nothing
+  DecimalPlaces = 0 when Holds = 1
+  DecimalPlaces = DecimalPlaces(Holds = Quotient(Holds & 10)) + 1
+    when Holds > 1 & Remainder(Holds & 10) = 0
+  Nothing when (Holds > 1 & Remainder(Holds & 10) != 0) | Holds < 1
+
+IsUnitEquation = Bool
+
+Item -> DisplaySource
+  DisplaySource = "" when First(DecimalUnits(UnitDefinitions(Declared))) = Nothing & Item = Declared
+  DisplaySource = "" when Item = (Example | Passage)
+  DisplaySource = UnitSource(Named(Declared) & UnitDefinition(LargestUnit))
+    when First(DecimalUnits(UnitDefinitions(Declared))) = UnitDefinition & Item = Declared
+  LargestUnit = Folded(
+    DecimalUnits(UnitDefinitions(Declared))
+    & LargestUnit = UnitDefinition
+    & (LargestUnit & UnitDefinition -> LargestUnit
+        LargestUnit = LargestUnit when Holds(UnitDefinition) < Holds(LargestUnit)
+        LargestUnit = UnitDefinition when Holds(UnitDefinition) >= Holds(LargestUnit)
+      )
+  )
+    when First(DecimalUnits(UnitDefinitions(Declared))) = UnitDefinition & Item = Declared
+
+Item -> WithUnits
+  WithUnits = Item when Item = (Example | Passage)
+  WithUnits = WithUnits(Declared) when Item = Declared
+
+JoinedFacts = Node | Nothing
+LargestUnit = UnitDefinition
+
+Named & UnitDefinition -> UnitSource
+  UnitSource = "" when DecimalPlaces(Holds(UnitDefinition)) = Nothing
+  UnitSource = UnitSource(DecimalPlaces & IsPadded(UnitDefinition) & Named & Unit(UnitDefinition))
+    when DecimalPlaces(Holds(UnitDefinition)) = DecimalPlaces
+
+Node & UnitDefinitions -> FactUnits
+  FactUnits = FactUnits(Subject(Comparison) & Sides(Comparison) & UnitDefinitions)
+    when Node = Comparison
+  FactUnits = List() when Node != Comparison
+
+Node & UnitDefinitions -> HeldAmounts
+  HeldAmounts = List() when Amount(Node = SizedMeasure) = Nothing & Node = Measure
+  HeldAmounts = List() when Node != (Measure | Whole)
+  HeldAmounts = List(Holds(Amount)) when Amount(Node = SizedMeasure) = Amount & Node = Measure
+  HeldAmounts = List(Holds(Whole)) when Node = Whole
+  SizedMeasure = Node(
+    Measure(
+      Measure
+      & Holds = Folded(
+          UnitDefinitions
+          & 0
+          & (Int & UnitDefinition -> Int
+              Int = Holds(UnitDefinition) when Unit(UnitDefinition) = Unit(Measure)
+              Int = Int when Unit(UnitDefinition) != Unit(Measure)
+            )
+        )
+    )
+  )
+    when Node = Measure
+
+OneUnit = Text
+
+Sides & Subject & UnitDefinitions -> FactUnits
+  FactUnits = List(
+    Filtered(HeldAmounts(Node(Side) & UnitDefinitions) & IsUnitEquation(Decimal(Measure) & Holds))
+    & (Holds -> UnitDefinition
+        = UnitDefinition(Holds & IsPadded = (Decimal(Measure) != "1") & Unit(Measure))
+      )
+  )
+    when First(Sides) = Side & Length(Sides) = 1 & Operator(Side) = "=" & Subject = Measure
+  FactUnits = List()
+    when First(Sides) = Side & Length(Sides) = 1 & Operator(Side) != "=" & Subject = Measure
+  FactUnits = List() when (First(Sides) = Nothing | Length(Sides) != 1) & Subject = Measure
+  FactUnits = List() when Subject != Measure
+
+UnitDefinitions -> DecimalUnits
+  DecimalUnits = Filtered(UnitDefinitions & DecimalPlaces(Holds(UnitDefinition)) != Nothing)
+
+UnitFact = Node
+UnitFacts = List(Node)
+UnitSource = Text
+WithUnits = Item

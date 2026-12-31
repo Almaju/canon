@@ -1,0 +1,193 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Head & Hole & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
+FirstKind & Glossary & Head & Inferred & IsLetter & Kind & KindText & Kinds & LetterKind & PartOf & Replied & Root & Said & Scope & Title from kinds
+
+AnyVerdict = Verdict
+CaseVerdicts = List(Verdict)
+ComparedTo = Node
+
+ComparedTo & Glossary & Kind & Operator & State & Subject -> TruthVerdict | Fault
+  IsBool
+    = (IsLostKind(Glossary & Kind & Node = Subject & State) = False
+         & kinds.Head(Kind = Root(Glossary & Kind = ReadKind(Glossary & Kind & State))) = "Bool")
+  TruthVerdict = CaseVerdicts(Glossary & Kind & ComparedTo & State & Subject)
+    when (IsBool = False | written.Head(Node = ComparedTo) != ("False" | "True"))
+      & Operator = ("!=" | "=")
+  TruthVerdict = List() when Operator != ("!=" | "=")
+  TruthVerdict = List(NegatedVerdict(Verdict = Verdict(Glossary & Node = Subject & State)))
+    when IsBool & Operator = ("!=" | "=") & written.Head(Node = ComparedTo) = "False"
+  TruthVerdict = List(Verdict(Glossary & Node = Subject & State))
+    when IsBool & Operator = ("!=" | "=") & written.Head(Node = ComparedTo) = "True"
+
+ComparedTo & Glossary & Kind & Operator & State & Subject -> ValueVerdict | Fault
+  TruthVerdict = TruthVerdict(Glossary & Kind & ComparedTo & Operator & State & Subject)
+  ValueVerdict = KindVerdict(Glossary & Kind & ComparedTo & Operator & State & Subject)
+    when First(TruthVerdict) = Nothing
+      & InnerVerdict(Glossary & Nodes = List(Node(ComparedTo)) & State) = Nothing
+  ValueVerdict = TurnedVerdict(
+    IsContrary = (IsHiddenAbsence(Glossary & Kind & ComparedTo & State & Subject) = False & Operator = "!=")
+    & Verdict
+  )
+    when First(TruthVerdict) = Verdict
+      & InnerVerdict(Glossary & Nodes = List(Node(ComparedTo)) & State) = Nothing
+  ValueVerdict = TurnedVerdict(IsContrary = (Operator = "!=") & Verdict = InnerVerdict)
+    when InnerVerdict(Glossary & Nodes = List(Node(ComparedTo)) & State) = InnerVerdict
+
+ComparedTo & Glossary & Kind & State & Subject -> CaseVerdicts | Fault
+  CaseVerdicts = List()
+    when CaseVerdict(Glossary & Kind & Node = Subject & SoughtKind = Kind(Node = ComparedTo) & State)
+        = Nothing
+      & ComparedTo != (Change | Choice)
+      & IsNever(Glossary & Kind & ComparedTo & State) = False
+      & IsTyped(Node = ComparedTo & State)
+  CaseVerdicts = List()
+    when ComparedTo != (Change | Choice) & IsTyped(Node = ComparedTo & State) = False
+  CaseVerdicts = List() when ComparedTo = Change & Operator(Change) != "without"
+  CaseVerdicts = List(AnyVerdict(Glossary & Kind & Nodes = Choice & State & Subject))
+    when ComparedTo = Choice
+  CaseVerdicts = List(CaseVerdict)
+    when CaseVerdict(Glossary & Kind & Node = Subject & SoughtKind = Kind(Node = ComparedTo) & State)
+        = CaseVerdict
+      & ComparedTo != (Change | Choice)
+      & IsTyped(Node = ComparedTo & State)
+  Fault = Fault(
+    Message = "`{FlatText(Node = ComparedTo)}` is not a value here: write `{
+      FlatText(Node = OneComparison(ComparedTo = Right(Change) & Operator = "!=" & Subject))
+    }`"
+    & Node = ComparedTo
+  )
+    when ComparedTo = Change & Operator(Change) = "without"
+  Fault = Fault(
+    Message = "a `{KindText(Kind)}` is never `{FlatText(Node = ComparedTo)}`"
+    & Node = ComparedTo
+  )
+    when CaseVerdict(Glossary & Kind & Node = Subject & SoughtKind = Kind(Node = ComparedTo) & State)
+        = Nothing
+      & ComparedTo != (Change | Choice)
+      & IsNever(Glossary & Kind & ComparedTo & State)
+      & IsTyped(Node = ComparedTo & State)
+
+ComparedTo & Glossary & Kind & State & Subject -> IsHiddenAbsence
+  IsHiddenAbsence
+    = (IsFree(State) = False
+         & IsLostKind(Glossary & Kind & Node = Subject & State)
+         & Kind != Nil
+         & Length(Filtered(Choice & IsTyped(Node & State))) = 0)
+    when ComparedTo = Choice
+  IsHiddenAbsence = False when ComparedTo != Choice
+
+ComparedTo & Glossary & Kind & State -> IsNever
+  IsNever
+    = (IsLenient(State) = False
+         & IsLetter(Title = Title(kinds.Head(Kind))) = False
+         & Said(Glossary & Scope(State) & Title = Title(written.Head(Node = ComparedTo))) = Constant
+         & kinds.Head(Kind) != ""
+         & written.Head(Node = ComparedTo) != "")
+
+ComparedTo & Glossary & Operator & State & Subject -> ComparedVerdict | Fault
+  ComparedVerdict = ComparedVerdict(
+    Glossary
+    & ComparedTo = Subject
+    & Operator = Operator(SignCode = TurnedCode(SignCode(Operator)))
+    & State
+    & Subject = ComparedTo
+  )
+    when IsLiteral(Node = ComparedTo) = False & IsLiteral(Node = Subject)
+  ComparedVerdict = SubjectVerdict(Glossary & ComparedTo & Operator & State & Subject)
+    when (IsLiteral(Node = ComparedTo) | IsLiteral(Node = Subject) = False)
+      & IsRemoval(Node = Subject) = False
+  Fault = Fault(Message = "`{FlatText(Node = Subject)}` is not a value here" & Node = Subject)
+    when (IsLiteral(Node = ComparedTo) | IsLiteral(Node = Subject) = False) & IsRemoval(Node = Subject)
+
+ComparedTo & Glossary & Operator & State & Subject -> SubjectVerdict | Fault
+  SubjectVerdict = TurnedVerdict(IsContrary = (Operator = "!=") & Verdict = InnerVerdict)
+    when InnerVerdict(Glossary & Nodes = List(Node(Subject)) & State) = InnerVerdict
+  SubjectVerdict = ValueVerdict(
+    Glossary
+    & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+    & ComparedTo
+    & Operator
+    & State
+    & Subject
+  )
+    when InnerVerdict(Glossary & Nodes = List(Node(Subject)) & State) = Nothing
+
+ComparedTo & Operator & Subject -> OneComparison
+  OneComparison = Comparison(Sides = List(Side(Node = ComparedTo & Operator)) & Subject)
+
+ComparedVerdict = Verdict
+
+Glossary & Kind & Nodes & State & Subject -> AnyVerdict | Fault
+  AnyVerdict = FirstVerdict
+    when First(Nodes) = Node & FirstVerdict != (No | Yes) & RestVerdict != Yes
+  AnyVerdict = No when First(Nodes) = Nothing
+  AnyVerdict = RestVerdict when First(Nodes) = Node & FirstVerdict = No
+  AnyVerdict = Yes when First(Nodes) = Node & FirstVerdict != (No | Yes) & RestVerdict = Yes
+  AnyVerdict = Yes when First(Nodes) = Node & FirstVerdict = Yes
+  FirstVerdict = ValueVerdict(Glossary & Kind & ComparedTo = Node & Operator = "=" & State & Subject)
+    when First(Nodes) = Node
+  RestVerdict = AnyVerdict(Glossary & Kind & Nodes = Skipped(Nodes & 1) & State & Subject)
+
+Glossary & Kind & State -> ReadKind
+  ReadKind = FirstKind(Kinds = OutcomeKinds)
+    when IsClimbing(Glossary & Kinds = OutcomeKinds & State)
+      & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  ReadKind = Kind
+    when IsClimbing(Glossary & Kinds = OutcomeKinds & State) = False
+      & OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  ReadKind = Kind when OutcomeKinds(Glossary & Kind) = Nothing
+
+IsBool = Bool
+IsHiddenAbsence = Bool
+IsLiteral = Bool
+IsNever = Bool
+IsPlainText = Bool
+IsRemoval = Bool
+IsTypeWord = Bool
+IsTyped = Bool
+
+Node & State -> IsTypeWord
+  IsTypeWord = (Reading(State & Title = Title(Word)) = Nothing) when Node = Word
+  IsTypeWord = IsTyped(Node & State) when Node != Word
+
+Node & State -> IsTyped
+  IsTyped = (Length(Filtered(Nodes(Asked) & IsTypeWord(Node & State) = False)) = 0)
+    when Node = Asked
+  IsTyped = False when Node != (Asked | Word)
+  IsTyped = True when Node = Word
+
+Node -> IsLiteral
+  IsLiteral = (Amount(Node) != Nothing) when Node != Quoted
+  IsLiteral = IsPlainText(Pieces = Quoted) when Node = Quoted
+
+Node -> IsRemoval
+  IsRemoval = (Operator(Change) = "without") when Node = Change
+  IsRemoval = False when Node != Change
+
+OneComparison = Node
+
+Pieces -> IsPlainText
+  IsPlainText = (Length(
+     Filtered(
+       Pieces
+       & (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) = 0)
+
+Pieces -> PlainText
+  PlainText = Folded(
+    Pieces
+    & ""
+    & (Piece & Text -> Text
+        Text = "{Text}{Words}" when Piece = Words
+        Text = Text when Piece = Hole
+      )
+  )
+
+PlainText = Text
+ReadKind = Kind
+SubjectVerdict = Verdict
+TruthVerdict = List(Verdict)
+ValueVerdict = Verdict

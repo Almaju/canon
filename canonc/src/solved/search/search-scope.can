@@ -1,6 +1,6 @@
 Bay & Bays & Bundle & Bundles from solved
 FieldTypes & Genre & RootToken & TypeFacts from solved.orchard
-Joint & Mark & Row & Texts from written
+JoinedText & Mark & Row & Texts from written
 Stem from canonc
 Title from kinds
 
@@ -70,12 +70,12 @@ Bay & RowGroups & ScopeVars & SearchFrame & TermTable -> SeatedTable
   SeatedTable = TermTable when At(ScopeVars & Bay) = Nothing
 
 Bay & RowGroups -> VarLine
-  VarLine = Joint(
+  VarLine = JoinedText(
     Mark = ""
     & Texts = List(
         RowGroups
         & (RowGroup -> Text
-            = Joint(
+            = JoinedText(
                 Mark = ""
                 & Texts = List(
                     GroupRows(RowGroup)
@@ -142,7 +142,7 @@ HeightLine & RowBay & RowEnd & RowGoals & RowMask -> SizeMask
 
 HeightLine & SearchFrame & ShapeWords -> GoalMask
   GoalMask = "" when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords) = False
-  GoalMask = Joint(
+  GoalMask = JoinedText(
     Mark = ""
     & Texts = GoalParts(Bay = 1 & HeightLine & RowBay = 1 & SearchFrame & ShapeWords & Texts = List(Text)())
   )

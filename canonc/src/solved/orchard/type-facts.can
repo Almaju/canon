@@ -1,6 +1,6 @@
 Alias & Bay & Lead & Lexicon & Rebuff & Simply from solved
 Factors & Item & Stem & Type & Typedef & Types & Variants from canonc
-Joint & Mark & Row & Texts from written
+JoinedText & Mark & Row & Texts from written
 Plain from core
 Title from kinds
 
@@ -221,7 +221,9 @@ Type & TypeFacts -> IsAtomic
   IsAtomic = (Length(Filtered(EntryTypes(TypeFacts) & RootToken(Lexicon(TypeFacts) & Type) = AtomToken)) != 0)
 
 Type -> TypeToken
-  TypeToken = "{Named(Type)}({Joint(Mark = "," & Texts = List(Types(Type) & (Type -> Text = TypeToken(Type))))})"
+  TypeToken = "{Named(Type)}({
+    JoinedText(Mark = "," & Texts = List(Types(Type) & (Type -> Text = TypeToken(Type))))
+  })"
 
 TypeFacts
   = Anchor

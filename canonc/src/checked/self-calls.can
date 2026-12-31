@@ -1,0 +1,77 @@
+Arrow & Exponent & Factors & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Arrow & Factors -> IsCircle
+  IsCircle
+    = (JoinedFields(Fields(Factors)) = JoinedFields(Fields(Types = Inputs(Arrow)))
+         & Length(Fields(Factors)) > 1)
+
+Exponent & Text -> RepeatedText
+  RepeatedText = List(Text)() when Exponent <= 0
+  RepeatedText = RepeatedText(Exponent = Exponent - 1 & Text) then Text when Exponent > 0
+
+Factors -> Fields
+  Fields = Fields(List(Filtered(Factors & Exponent(Type) = 1) & (Type -> Text = Title(Type))))
+    when Length(Factors) != 1
+  Fields = Fields(Types = Factors) when Length(Factors) = 1
+
+Factors -> PartsText
+  PartsText = JoinedFields(Fields(Factors)) when First(Factors) = Nothing | Length(Factors) != 1
+  PartsText = Spelling(Type) when First(Factors) = Type & Length(Factors) = 1
+
+Fields = List(Text)
+
+Fields -> JoinedFields
+  JoinedFields = Linked(Mark = " * " & Texts = Sorted(Fields))
+
+Header & Registry -> SelfCalls
+  Factors = Factors(Registry & Title = Maker)
+  Maker = Title(Type = Made(Arrow))
+  SelfCalls = List(
+    Fault(
+      Message = "`{PartsText(Factors)}` already is a `{Maker}`, so a passage from the same parts only calls itself: give them a name (`Draft = {
+        PartsText(Factors)
+      }`) and write `Draft => {Maker}`, or check a part where it is made"
+      & Place(Header)
+    )
+  )
+    when IsCircle(Arrow & Factors) & Item(Header) = Arrow & Length(Body(Arrow)) != 0
+  SelfCalls = List(Fault)()
+    when (IsCircle(Arrow & Factors) = False | Length(Body(Arrow)) = 0) & Item(Header) = Arrow
+  SelfCalls = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+IsCircle = Bool
+JoinedFields = Text
+PartsText = Text
+
+Registry & Title -> Factors
+  Factors = Factors
+    when Item = Typedef
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)()
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)()
+    when Item = Typedef
+      & Length(Letters(Item)) != 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)()
+    when Item = Typedef
+      & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+RepeatedText = List(Text)
+SelfCalls = Faults
+
+Types -> Fields
+  Fields = Folded(
+    Types
+    & Fields = List(Text)()
+    & (Fields & Type -> Fields
+        Fields = Fields then RepeatedText(Exponent(Type) & Text = Title(Type))
+          when Length(Types(Type)) = 0
+        Fields = Fields when Length(Types(Type)) != 0
+      )
+  )

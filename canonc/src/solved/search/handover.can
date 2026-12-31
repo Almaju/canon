@@ -2,7 +2,7 @@ Arguments & Arrow & Expr & Item & Stem & Type & Typedef & Types from canonc
 Bay & Bays & Lexicon from solved
 Built & Parted & Worded from core
 FieldTypes & FullType & IsAtomic & IsOpenType & RootToken & TypeFacts & TypeToken from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 
 AliasToken = Text
@@ -188,7 +188,7 @@ GroupPlaces & InnerNames & ScopeVars & Type -> GroupNames
 
 GroupPlaces & ScopeVars & Types -> IsAlike
   IsAlike
-    = (Joint(Mark = " " & Texts = List(Types & (Type -> Text = TypeToken(Type)))) = Joint(
+    = (JoinedText(Mark = " " & Texts = List(Types & (Type -> Text = TypeToken(Type)))) = JoinedText(
            Mark = " "
            & Texts = List(GroupPlaces & (Bay -> Text = TypeToken(Type(NthVar(Bay & ScopeVars)))))
          )

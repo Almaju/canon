@@ -1,0 +1,88 @@
+Body from canonc
+Coerced & Enclosed & Giving & Goal & Setting & Suiting & Trace & Traces & Which from core
+Fault & Message & Node & Word from written
+FirstKind & Form & Glossary & Kind & Kinds & Root & Wanted from kinds
+
+FirstWanted = Kind
+
+Glossary & Kind & Kinds -> RefusalIndex
+  RefusalIndex = 0 when First(Kinds) = Nothing
+  RefusalIndex = 1
+    when First(Kinds) = FirstWanted & Suiting(Glossary & Kind & Wanted = FirstWanted) = "outright"
+  RefusalIndex = NextIndex(RefusalIndex = RefusalIndex(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
+    when First(Kinds) = FirstWanted & Suiting(Glossary & Kind & Wanted = FirstWanted) != "outright"
+
+IsLatest = Bool
+
+Kind & Node & State -> IsLatest
+  IsLatest = (Kind(LastTelling) = Kind)
+    when First(Reversed(Filtered(Tellings(State) & Node(Telling) = Node))) = LastTelling
+  IsLatest = False when First(Reversed(Filtered(Tellings(State) & Node(Telling) = Node))) = Nothing
+
+LostTelling = Telling
+NextIndex = Int
+NoAnswer = Fault
+RefusalDecision = Decision
+RefusalIndex = Int
+
+RefusalIndex -> NextIndex
+  NextIndex = 0 when RefusalIndex = 0
+  NextIndex = RefusalIndex + 1 when RefusalIndex != 0
+
+RelayDecision = Decision
+
+RoledLaws & Setting & State & Telling -> TellingDecision | Fault
+  Fault = NoAnswer(RoledLaws & Setting & State)
+    when Form(Kind = Root(Glossary(Setting) & Kind(Telling))) != "cases" & RefusalIndex = 0
+  RefusalIndex = RefusalIndex(Glossary(Setting) & Kind(Telling) & Kinds = Skipped(Goal(Setting) & 1))
+  TellingDecision = RefusalDecision(Setting & Telling & Which = RefusalIndex + 1)
+    when RefusalIndex != 0
+  TellingDecision = WithTraces(
+    Decision = SplitDecision(
+      RoledLaws = Filtered(RoledLaws & Role(RoledLaw) != Act)
+      & Setting
+      & State
+      & Verdict = CaseQuestion(Kind(Telling) & Node(Telling))
+    )
+    & Traces = List(Trace(Giving = List(Kind(Telling))))
+  )
+    when Form(Kind = Root(Glossary(Setting) & Kind(Telling))) = "cases" & RefusalIndex = 0
+
+RoledLaws & Setting & State -> NoAnswer
+  NoAnswer = Fault(Message = "no answer{WhereText(State)}" & Node = Fact(Law(RoledLaw)))
+    when First(RoledLaws) = RoledLaw
+  NoAnswer = Fault(Message = "no answer{WhereText(State)}" & Node = Word(Title(Setting)))
+    when First(RoledLaws) = Nothing
+
+RoledLaws & Setting & State -> RelayDecision | Fault
+  Fault = NoAnswer(RoledLaws & Setting & State) when LostTelling(Setting & State) = Nothing
+  RelayDecision = TellingDecision(RoledLaws & Setting & State & Telling = LostTelling)
+    when LostTelling(Setting & State) = LostTelling
+
+Setting & State -> LostTelling | Nothing
+  LostTelling = First(
+    Reversed(
+      Filtered(
+        Tellings(State)
+        & (IsLatest(Kind(Telling) & Node(Telling) & State)
+             & IsLostKind(Glossary(Setting) & Kind(Telling) & Node(Telling) & State))
+      )
+    )
+  )
+    when IsLaw(Setting) = False
+  Nothing when IsLaw(Setting)
+
+Setting & Telling & Which -> RefusalDecision
+  Coerced = Coerced(
+    Expr(Telling)
+    & Kind(Telling)
+    & Node(Telling)
+    & Setting
+    & Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & Which - 1))
+  )
+  RefusalDecision = Decision(
+    Body = List(Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which))
+    & Traces = (List(Trace(Giving = List(Kind(Telling)))) then Traces(Coerced))
+  )
+
+TellingDecision = Decision

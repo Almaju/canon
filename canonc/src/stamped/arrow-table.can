@@ -11,15 +11,18 @@ Arrow & ArrowTable -> FiledArrow
 ArrowTable = Map(Text & ArrowRow)
 FiledArrow = ArrowTable
 
-Registrants -> ArrowTable
+RegisteredItems -> ArrowTable
   ArrowTable = Folded(
-    Registrants
+    RegisteredItems
     & ArrowTable = Map(Text & ArrowRow)()
-    & (ArrowTable & Registrant -> ArrowTable
+    & (ArrowTable & RegisteredItem -> ArrowTable
         ArrowTable = ArrowTable
-          when (ItemMark(Registrant) != "o" | Length(Parameters(Arrow)) != 0) & Item(Registrant) = Arrow
-        ArrowTable = ArrowTable when Item(Registrant) = (Signature | Typedef)
+          when (ItemMark(RegisteredItem) != "o" | Length(Parameters(Arrow)) != 0)
+            & Item(RegisteredItem) = Arrow
+        ArrowTable = ArrowTable when Item(RegisteredItem) = (Signature | Typedef)
         ArrowTable = FiledArrow(Arrow & ArrowTable)
-          when Item(Registrant) = Arrow & ItemMark(Registrant) = "o" & Length(Parameters(Arrow)) = 0
+          when Item(RegisteredItem) = Arrow
+            & ItemMark(RegisteredItem) = "o"
+            & Length(Parameters(Arrow)) = 0
       )
   )

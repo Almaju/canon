@@ -1,0 +1,85 @@
+Arrow & Item & Signature & Type & Typedef & Types from canonc
+
+ElementTitle = Text
+ElementTitles = List(Text)
+
+Header & Program & Registry -> StreamLimits
+  StreamLimits = List(
+    BindingFaults(Header & Program & Registry)
+    & (Text -> StreamLimit = StreamLimit(Header & Text))
+  )
+
+Header & Registry -> StreamLimits
+  StreamLimits = List(
+    Taken(ElementTitles(Registry & Types = (Inputs(Arrow) then Type(Arrow))) & 1)
+    & (Text -> StreamLimit
+        = StreamLimit(
+            Header
+            & Text = "`Stream<{Text}>` in this signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+          )
+      )
+  )
+    when Item(Header) = Arrow
+  StreamLimits = List(StreamLimit)() when Item(Header) = (Signature | Typedef)
+
+Program & Registry -> StreamFaults
+  StreamFaults = List(Fault)() when Length(StreamLimits) = 0
+  StreamFaults = StreamFaults(
+    StreamLimits
+    & ReachedTitles = AllReached(
+        ReachedTitles = Map(Text & Bool)()
+        & TitlesToVisit = Folded(
+            (OwnItems(Program) then Equations(Program))
+            & TitlesToVisit = List(Text)()
+            & (Item & TitlesToVisit -> TitlesToVisit
+                = TitlesToVisit then ItemKey(Item) then TitlesToVisit(Uses(Item))
+              )
+          )
+        & UsesByItem = UsesOf(Program)
+      )
+  )
+    when Length(StreamLimits) != 0
+  StreamLimits = Folded(
+    Headers(Program)
+    & StreamLimits = List(StreamLimit)()
+    & (Header & StreamLimits -> StreamLimits
+        = StreamLimits
+            then StreamLimits(Header & Registry)
+            then StreamLimits(Header & Program & Registry)
+      )
+  )
+
+ReachedTitles & StreamLimits -> StreamFaults
+  StreamFaults = List(
+    Filtered(
+      StreamLimits
+      & Contains(Key = ItemKey(Item(Header(StreamLimit))) & Map = ReachedTitles)
+    )
+    & (StreamLimit -> Fault
+        = Fault(Message = Text(StreamLimit) & Place = "{Place(Header(StreamLimit))}.0")
+      )
+  )
+
+Registry & Type -> ElementTitles
+  ElementTitles = ElementTitles(Registry & Types(Type))
+    when IsText = True | Length(Types(Type)) = 0 | Title(Type) != "Stream"
+  ElementTitles = List(ElementTitle(Types(Type)))
+    when IsText = False & Length(Types(Type)) != 0 & Title(Type) = "Stream"
+  IsText
+    = (Length(Filtered(Types(Type) & Root(Registry & Title(Type)) = "String")) = 1
+         & Length(Types(Type)) = 1)
+
+Registry & Types -> ElementTitles
+  ElementTitles = Folded(
+    Types
+    & ElementTitles = List(Text)()
+    & (ElementTitles & Type -> ElementTitles = ElementTitles then ElementTitles(Registry & Type))
+  )
+
+StreamFaults = Faults
+StreamLimit = Header & Text
+StreamLimits = List(StreamLimit)
+
+Types -> ElementTitle
+  ElementTitle = "" when First(Types) = Nothing
+  ElementTitle = Title(Type) when First(Types) = Type

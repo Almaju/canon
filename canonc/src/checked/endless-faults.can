@@ -1,0 +1,219 @@
+Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Pattern & Quoted & Signature & Step & Template & Type & Typedef & Types & Variant & Word from canonc
+MadeType from loaded
+
+Arm & LoopInput & LoopState -> LaterState
+  IsRebound
+    = Contains(Contained = LoopInput & PatternTexts(Arm))
+        | Contains(Contained = LoopInput & Titles(Types = Awaited(Arm)))
+  LaterState = "rebound" when IsRebound | LoopState = "rebound"
+  LaterState = "sometimes" when IsRebound = False & LoopState != "rebound"
+
+Arm -> PatternTexts
+  PatternTexts = List(Patterns(Arm) & (Pattern -> Text = PatternKind(Pattern)))
+
+Arms & Blocks & LoopInput & LoopState & Registry -> LoopSpots
+  LoopSpots
+    = LoopSpots(
+          Block
+          & LoopInput
+          & Registry
+          & LoopState = LaterState(Arm & LoopInput & LoopState)
+        )
+        then LoopSpots(
+               Arms = Skipped(Arms & 1)
+               & Blocks = Skipped(Blocks & 1)
+               & LoopInput
+               & Registry
+               & LoopState
+             )
+    when First(Arms) = Arm & First(Blocks) = Block
+  LoopSpots = List(LoopSpot)() when First(Arms) = Arm & First(Blocks) = Nothing
+  LoopSpots = List(LoopSpot)() when First(Arms) = Nothing
+
+Arrow -> LoopInput | Nothing
+  IsLone
+    = (EntryKind(Arrow) = Ordinary
+         & Length(Inputs(Arrow)) = 1
+         & Length(Parameters(Arrow)) = 0
+         & Spelling(Type) != "Unit"
+         & Spelling(Type) = Title(Type))
+  LoopInput = Title(Type) when First(Inputs(Arrow)) = Type & IsLone
+  Nothing when First(Inputs(Arrow)) = Type & IsLone = False
+
+Block & LoopInput & LoopState & Registry -> LoopSpots
+  LoopSpots = Folded(
+    BlockSpots(Block)
+    & LoopSpots = List(LoopSpot)()
+    & (LoopSpots & Spot -> LoopSpots
+        = LoopSpots
+            then Folded(
+                   SpotSteps(Spot)
+                   & LoopSpots = List(LoopSpot)()
+                   & (LoopSpots & Spot -> LoopSpots
+                       = LoopSpots
+                           then LoopSpot(Spot & LoopState)
+                           then LoopSpots(LoopSpot(Spot & LoopState) & LoopInput & Registry)
+                     )
+                 )
+      )
+  )
+
+Blocks & LoopInput & LoopState & Registry -> LoopSpots
+  LoopSpots = Folded(
+    Blocks
+    & LoopSpots = List(LoopSpot)()
+    & (Block & LoopSpots -> LoopSpots
+        = LoopSpots then LoopSpots(Block & LoopInput & Registry & LoopState)
+      )
+  )
+
+CallInputs = Arguments
+EndlessFaults = Faults
+
+Expr & MadeType -> CallInputs
+  CallInputs = Arguments(CallMade)
+    when FirstCall(Expr) = CallMade & Goal(CallMade) = MadeType & Length(Arguments(CallMade)) = 1
+  CallInputs = List(Expr)()
+    when (Goal(CallMade) != MadeType | Length(Arguments(CallMade)) != 0)
+      & CallMade(Expr) = CallMade
+      & FirstCall(Expr) = Nothing
+  CallInputs = List(Expr)()
+    when (Goal(CallMade) != MadeType | Length(Arguments(CallMade)) != 1) & FirstCall(Expr) = CallMade
+  CallInputs = List(Expr)() when CallMade(Expr) = Nothing & FirstCall(Expr) = Nothing
+  CallInputs = List(ExprBefore(Expr))
+    when CallMade(Expr) = CallMade
+      & FirstCall(Expr) = Nothing
+      & Goal(CallMade) = MadeType
+      & Length(Arguments(CallMade)) = 0
+
+Header & Registry -> EndlessFaults
+  EndlessFaults
+    = EndlessFaults(LoopSpots & MadeType & LoopInput & Registry)
+        then LoopedCalls(LoopSpots & MadeType & LoopInput)
+    when IsSimple & Item(Header) = Arrow & LoopInput(Arrow) = LoopInput
+  EndlessFaults = EndlessFaults(LoopSpots & MadeType & LoopInput & Registry)
+    when IsSimple = False & Item(Header) = Arrow & LoopInput(Arrow) = LoopInput
+  EndlessFaults = List(Fault)() when Item(Header) = (Signature | Typedef)
+  EndlessFaults = List(Fault)() when Item(Header) = Arrow & LoopInput(Arrow) = Nothing
+  IsSimple = Contains(
+    Contained = Root(Registry & Title = LoopInput)
+    & ("Bool" then "Float" then "Int" then "String")
+  )
+  LoopSpots = Folded(
+    Blocks(Header)
+    & LoopSpots = List(LoopSpot)()
+    & (Block & LoopSpots -> LoopSpots
+        = LoopSpots then LoopSpots(Block & LoopInput & Registry & LoopState = "always")
+      )
+  )
+  MadeType = Title(Type = Made(Arrow))
+
+InnerState = LoopState
+IsCircling = Bool
+IsGoingOut = Bool
+IsLone = Bool
+IsRebound = Bool
+IsSimple = Bool
+LaterState = LoopState
+LoopFaults = Faults
+LoopInput = Text
+
+LoopInput & LoopSpot & MadeType & Registry -> IsCircling
+  IsCircling = (Length(
+     Filtered(
+       CallInputs(Expr(Spot(LoopSpot)) & MadeType)
+       & SameStart(MadeType & Registry & Title = TypeTitle(Expr & Registry)) = LoopInput
+     )
+   ) != 0)
+
+LoopInput & LoopSpot & Registry -> LoopSpots
+  LoopSpots = List(LoopSpot)()
+    when Lambda(Expr(Spot(LoopSpot))) = Arrow & LastStep(Expr(Spot(LoopSpot))) = Nothing
+  LoopSpots = LoopSpots(Arms = Match & Blocks(LoopSpot & Registry) & LoopInput & Registry & LoopState(LoopSpot))
+    when LastStep(Expr(Spot(LoopSpot))) = Step & Step = Match
+  LoopSpots = LoopSpots(Blocks(LoopSpot & Registry) & LoopInput & Registry & LoopState = InnerState(LoopSpot))
+    when Lambda(Expr(Spot(LoopSpot))) = Nothing & LastStep(Expr(Spot(LoopSpot))) = Nothing
+  LoopSpots = LoopSpots(Blocks(LoopSpot & Registry) & LoopInput & Registry & LoopState = InnerState(LoopSpot))
+    when LastStep(Expr(Spot(LoopSpot))) = Step & Step = (Call | Field | Method | Try)
+
+LoopInput & LoopSpots & MadeType & Registry -> EndlessFaults
+  EndlessFaults = List(Fault)() when Length(Filtered(LoopSpots & IsGoingOut(LoopSpot))) != 0
+  EndlessFaults = LoopFaults(
+    LoopSpots = Filtered(
+      LoopSpots
+      & (IsCircling(LoopSpot & MadeType & LoopInput & Registry) & LoopState(LoopSpot) = "always")
+    )
+    & Message = "this `{MadeType}` calls the passage it is in, in every case, so it never ends: `{LoopInput}` already has a passage to `{MadeType}`"
+  )
+    when Length(Filtered(LoopSpots & IsGoingOut(LoopSpot))) = 0
+
+LoopInput & LoopSpots & MadeType -> LoopedCalls
+  LoopedCalls = LoopFaults(
+    LoopSpots = Filtered(
+      LoopSpots
+      & (Contains(
+             Contained = LoopInput
+             & WordsSaid(Arguments = CallInputs(Expr(Spot(LoopSpot)) & MadeType))
+           )
+           & LoopState(LoopSpot) = "sometimes")
+    )
+    & Message = "this `{MadeType}` calls the passage it is in on the same `{LoopInput}`, so it never ends: call it on a smaller one"
+  )
+
+LoopSpot = LoopState & Spot
+
+LoopSpot & Registry -> Blocks
+  Blocks = Blocks(Registry & Scope = Scope(Names = List(Text)() & Repeats = List(Type)()) & Spot(LoopSpot))
+
+LoopSpot -> InnerState
+  InnerState = "inside"
+    when LastStep(Expr(Spot(LoopSpot))) = Nothing
+      & LoopState(LoopSpot) = "always"
+      & Operand(Expr(Spot(LoopSpot))) = (Datum | Markup)
+  InnerState = LoopState(LoopSpot)
+    when LastStep(Expr(Spot(LoopSpot))) = Nothing
+      & LoopState(LoopSpot) = "always"
+      & Operand(Expr(Spot(LoopSpot))) = (Arrow | Call | Decimal | Number | Quoted | Template | Word)
+  InnerState = LoopState(LoopSpot)
+    when LastStep(Expr(Spot(LoopSpot))) = Step & LoopState(LoopSpot) = "always"
+  InnerState = LoopState(LoopSpot) when LoopState(LoopSpot) != "always"
+
+LoopSpot -> IsGoingOut
+  IsGoingOut = False
+    when LastStep(Expr(Spot(LoopSpot))) = Step & Step = (Call | Field | Match | Method)
+  IsGoingOut = False when LastStep(Expr(Spot(LoopSpot))) = Nothing
+  IsGoingOut = True when LastStep(Expr(Spot(LoopSpot))) = Step & Step = Try
+
+LoopSpots = List(LoopSpot)
+
+LoopSpots & Message -> LoopFaults
+  LoopFaults = LoopFaults(
+    List(LoopSpots & (LoopSpot -> Fault = Fault(Message & Place = SpotEnd(Spot(LoopSpot)))))
+  )
+
+LoopState = Text
+LoopedCalls = Faults
+
+MadeType & Registry & Title -> SameStart
+  Meeting = Filtered(
+    Lineage(Registry & Title)
+    & Length(
+        Filtered(
+          TakersOf(Goal = MadeType & Registry & Title = Text)
+          & Length(Components(Arrow)) = 1
+        )
+      ) != 0
+  )
+  SameStart = Root(Registry & Title) when First(Meeting) = Nothing
+  SameStart = Text when First(Meeting) = Text
+
+Meeting = List(Text)
+
+Pattern -> PatternKind
+  PatternKind = "" when Pattern = Variant
+  PatternKind = "Int" when Pattern = Number
+  PatternKind = "String" when Pattern = Quoted
+
+PatternKind = Text
+PatternTexts = List(Text)
+SameStart = Text

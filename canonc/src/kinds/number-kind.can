@@ -1,4 +1,4 @@
-Declared & Yardstick & Yardsticks from written
+Declared & UnitDefinition & UnitDefinitions from written
 
 Glossary & Head -> IsMeasure
   IsMeasure = (Length(Units(Glossary & Head)) != 0)
@@ -6,19 +6,20 @@ Glossary & Head -> IsMeasure
 Glossary & Head -> SmallestUnit
   SmallerUnit = Folded(
     Units(Glossary & Head)
-    & SmallerUnit = Yardstick
-    & (SmallerUnit & Yardstick -> SmallerUnit
-        SmallerUnit = SmallerUnit when Holds(SmallerUnit) <= Holds(Yardstick)
-        SmallerUnit = Yardstick when Holds(SmallerUnit) > Holds(Yardstick)
+    & SmallerUnit = UnitDefinition
+    & (SmallerUnit & UnitDefinition -> SmallerUnit
+        SmallerUnit = SmallerUnit when Holds(SmallerUnit) <= Holds(UnitDefinition)
+        SmallerUnit = UnitDefinition when Holds(SmallerUnit) > Holds(UnitDefinition)
       )
   )
-    when First(Units(Glossary & Head)) = Yardstick
+    when First(Units(Glossary & Head)) = UnitDefinition
   SmallestUnit = "" when First(Units(Glossary & Head)) = Nothing
-  SmallestUnit = Unit(SmallerUnit) when First(Units(Glossary & Head)) = Yardstick
+  SmallestUnit = Unit(SmallerUnit) when First(Units(Glossary & Head)) = UnitDefinition
 
 Glossary & Head -> Units
   Units = List() when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Nothing
-  Units = Yardsticks(Declared) when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Declared
+  Units = UnitDefinitions(Declared)
+    when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Declared
 
 Glossary & Kind -> IsMarkup
   IsMarkup = (Length(Filtered(Chain(Glossary & Kind = Unrefused(Glossary & Kind)) & Head(Kind) = "Html")) != 0)
@@ -42,7 +43,7 @@ IsMarkup = Bool
 IsMeasure = Bool
 MeasureKind = Kind
 NumberKind = Kind
-SmallerUnit = Yardstick
+SmallerUnit = UnitDefinition
 SmallestUnit = Text
-Units = Yardsticks
+Units = UnitDefinitions
 Unrefused = Kind

@@ -1,0 +1,463 @@
+AnswerKind & AnswerName & DefinedAs & Distant & Glossary & Kind & Known & Operation & Pass & Passes & Stated & Title & Underlying & Vocabulary from kinds
+BareCaseFiles & DistinctTexts & FileIndex & FilesByName & HeaderMentions & HoldingFiles & Home & HomeId & IsBare & IsQualified & Location & Marks & ModuleKey & OwnTitle & Renderings & SeenFiles & SourceFile & SourceFiles & Titles & WrittenNames from loaded
+Briefed & Cored & Operatives & Passages & Staging & Tariff & Tolled from core
+Declared & Example & Item & Items & Nodes & Passage from written
+
+AddedHint = HeaderHints
+AllHolders = SourceFiles
+AnswerWord = Text
+
+AnswerWord & HeaderHints & Title -> AddedHint
+  AddedHint = Inserted(Key = AnswerWord & Map = HeaderHints & Value = Marks)
+  Marks = Inserted(Key = Text(Title) & Map = Hints(HeaderHints & Title = AnswerWord) & Value = True)
+
+Declarations = Items
+DisputedNames = Map(Text & Bool)
+
+DisputedNames & FileIndex & SourceFiles -> HomeTable
+  HomeTable = Folded(
+    Filtered(SourceFiles & Origin(Home(SourceFile)) != "canon")
+    & HomeTable = Map(Text & Home)()
+    & (HomeTable & SourceFile -> HomeTable
+        = Folded(
+            Filtered(
+              Keys(Routes(SourceFile))
+              & Test = (Title -> Bool = Value(Key = Text(Title) & DisputedNames) != Nothing)
+            )
+            & HomeTable = Folded(
+                Filtered(
+                  Keys(Entries(SourceFile))
+                  & Test = (Title -> Bool
+                      = (Length(Renderings(Title & SourceFile)) != 0
+                           & Value(Key = Text(Title) & DisputedNames) != Nothing)
+                    )
+                )
+                & HomeTable
+                & (HomeTable & Title -> HomeTable
+                    = Inserted(
+                        Key = "*{HomeId(Home(SourceFile))} {Title}"
+                        & Map = HomeTable
+                        & Value = Home(SourceFile)
+                      )
+                  )
+              )
+            & (HomeTable & Title -> HomeTable
+                = WithHome(
+                    HomeTable
+                    & SourceFiles = SeenFiles(FileIndex & Title & SourceFile)
+                    & TableKey = "{Location(SourceFile)} {Title}"
+                  )
+              )
+          )
+      )
+  )
+
+DisputedNames & HeaderHints & Passage -> PassageHints
+  AnswerWord = Cored(Title = AnswerName(Passage))
+  PassageHints = Folded(
+    HeaderMentions(Nodes = (Inputs(Passage) then Answers(Passage)))
+    & PassageHints = HeaderHints
+    & (PassageHints & Title -> PassageHints
+        PassageHints = AddedHint(HeaderHints = PassageHints & Title & AnswerWord)
+          when Value(Key = Text(Title) & DisputedNames) != Nothing
+        PassageHints = PassageHints when Value(Key = Text(Title) & DisputedNames) = Nothing
+      )
+  )
+
+DistinctRenderings = List(Text)
+FileGlossary = Glossary
+
+FileGlossary & Overview & SourceFile -> FileProgram
+  FileProgram = Staging(Glossary = FileGlossary & Items = Tolled(Items(SourceFile) & Tariff(Overview)))
+
+FileIndex & Overview & SourceFile -> FileGlossary
+  FileGlossary = Glossary(Glossary(Overview) & Distant(Reached) & Vocabulary(Reached))
+  Homed = Overview(
+    Overview
+    & HomeTable = WithGuessedHomes(HomeTable(Overview) & HeaderBook(Overview) & Titles & SourceFile)
+  )
+  Reached = Reached(
+    ViewContext(FileIndex & Overview = Homed & SourceFile)
+    & Reach = Reach(
+        Distant = Map(Title & Bool)()
+        & Marks = Map(Text & Bool)()
+        & Vocabulary(Glossary(Overview))
+      )
+    & Titles = (Titles then HintedTitles(HeaderHints(Overview) & Titles))
+  )
+  Titles = List(Keys(WrittenNames(Source(SourceFile))) & (Text -> Title = Title(Cored(Title = Text))))
+
+FileIndex & Title -> HidesBareCase
+  HidesBareCase
+    = (Length(
+           DistinctRenderings(Title & SourceFiles = HoldingFiles(FilesByName(FileIndex) & Title))
+         ) != 0
+         & Length(
+             Filtered(
+               HoldingFiles(FilesByName(FileIndex) & Title)
+               & Length(BareCaseFiles(FileIndex & Origin(Home(SourceFile)) & Title)) != 0
+             )
+           ) != 0)
+
+FileIndex -> Overview
+  Declarations = Folded(
+    Values(FilesByLocation(FileIndex))
+    & Declarations = List(Item)()
+    & (Declarations & SourceFile -> Declarations
+        = Declarations then Filtered(Items(SourceFile) & (Item = Declared))
+      )
+  )
+  DisputedNames = Folded(
+    Keys(FilesByName)
+    & DisputedNames = Map(Text & Bool)()
+    & (DisputedNames & Title -> DisputedNames
+        DisputedNames = DisputedNames
+          when HidesBareCase(FileIndex & Title) = False
+            & Length(DistinctRenderings(Title & SourceFiles = HoldingFiles(FilesByName & Title)))
+                <= 1
+        DisputedNames = Inserted(Key = Text(Title) & Map = DisputedNames & Value = True)
+          when HidesBareCase(FileIndex & Title)
+            | Length(DistinctRenderings(Title & SourceFiles = HoldingFiles(FilesByName & Title)))
+                > 1
+      )
+  )
+  FilesByName = FilesByName(SourceFiles = Values(FilesByLocation(FileIndex)))
+  Glossary = Glossary(Items = Tolled(Items = Declarations & Tariff))
+  HomeTable = HomeTable(FileIndex & DisputedNames & SourceFiles = Values(FilesByLocation(FileIndex)))
+  OperationKeys = Folded(
+    Values(FilesByLocation(FileIndex))
+    & OperationKeys = Map(Text & Bool)()
+    & (OperationKeys & SourceFile -> OperationKeys
+        = Folded(
+            Operatives(Items(SourceFile))
+            & OperationKeys
+            & (OperationKeys & Title -> OperationKeys
+                = Inserted(
+                    Key = "{Location(SourceFile)} {Cored(Title)}"
+                    & Map = OperationKeys
+                    & Value = True
+                  )
+              )
+          )
+      )
+  )
+  Overview = Overview(
+    OperationKeys
+    & Glossary = Glossary(
+        Glossary
+        & Vocabulary = Folded(
+            Values(FilesByLocation(FileIndex))
+            & Vocabulary(Glossary)
+            & (SourceFile & Vocabulary -> Vocabulary
+                = OperationVocabulary(OperationKeys & Glossary & Tariff & Vocabulary & SourceFile)
+              )
+          )
+      )
+    & HeaderBook = HeaderBook(HomeTable & SourceFiles = Values(FilesByLocation(FileIndex)))
+    & HomeTable
+    & DisputedNames
+    & Tariff
+    & HeaderHints = Folded(
+        Values(FilesByLocation(FileIndex))
+        & HeaderHints = Map(Text & Marks)()
+        & (HeaderHints & SourceFile -> HeaderHints
+            = Folded(
+                Passages(Items(SourceFile))
+                & HeaderHints
+                & (HeaderHints & Passage -> HeaderHints
+                    = PassageHints(HeaderHints & Passage & DisputedNames)
+                  )
+              )
+          )
+      )
+    & TypeWordsTable = Folded(
+        Declarations
+        & TypeWordsTable = Map(Text & Titles)()
+        & (Item & TypeWordsTable -> TypeWordsTable
+            TypeWordsTable = Inserted(
+              Key = Cored(Title(Named(Declared)))
+              & Map = TypeWordsTable
+              & Value = TypeWords(Known = Known(DefinedAs = Unknown & Passes = List() & Stated = Declared))
+            )
+              when Item = Declared
+            TypeWordsTable = TypeWordsTable when Item != Declared
+          )
+      )
+  )
+  Tariff = Tariff(Items = Declarations)
+
+FileProgram = Staging
+
+Glossary & OperationKeys & Passage & SourceFile -> Operation
+  Operation = Nothing
+    when Value(Key = "{Location(SourceFile)} {Cored(Title = AnswerName(Passage))}" & Map = OperationKeys)
+      = Nothing
+  Operation = Underlying(Glossary & Kind = AnswerKind(Passage))
+    when Value(Key = "{Location(SourceFile)} {Cored(Title = AnswerName(Passage))}" & Map = OperationKeys)
+      != Nothing
+
+Glossary & OperationKeys & SourceFile & Tariff & Vocabulary -> OperationVocabulary
+  OperationVocabulary = Folded(
+    Passages(Tolled(Items(SourceFile) & Tariff))
+    & Vocabulary
+    & (Passage & Vocabulary -> Vocabulary
+        = Inserted(
+            Key = Title(AnswerName(Passage))
+            & Map = Vocabulary
+            & Value = Known(
+                Known = Known(Title = Title(AnswerName(Passage)) & Vocabulary)
+                & Passes = (Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary))
+                     then Pass(Operation(OperationKeys & Glossary & Passage & SourceFile) & Passage))
+              )
+          )
+      )
+  )
+
+HeaderHints = Map(Text & Marks)
+
+HeaderHints & Title -> Hints
+  Hints = Map(Text & Bool)() when Value(HeaderHints & Key = Text(Title)) = Nothing
+  Hints = Value when Value(HeaderHints & Key = Text(Title)) = Value
+
+HeaderHints & Titles -> HintedTitles
+  HintedTitles = Folded(
+    Titles
+    & HintedTitles = List(Title)()
+    & (HintedTitles & Title -> HintedTitles
+        = HintedTitles then DistinctTexts(Marks = Hints(HeaderHints & Title))
+      )
+  )
+
+HidesBareCase = Bool
+HintedTitles = Titles
+Hints = Marks
+HolderPlaces = List(Home)
+
+HomeTable & SourceFiles & TableKey -> WithHome
+  WithHome = HomeTable when First(SourceFiles) = Nothing
+  WithHome = Inserted(Key = Text(TableKey) & Map = HomeTable & Value = Home(SourceFile))
+    when First(SourceFiles) = SourceFile
+
+IsDisputed = Bool
+IsUnimported = Bool
+
+Items & Title -> NamedItems
+  NamedItems = Filtered(
+    Items
+    & (Item -> Bool
+        Bool = (Cored(Title = AnswerName(Passage)) = Title) when Item = Passage
+        Bool = (Cored(Title(Named(Declared))) = Title) when Item = Declared
+        Bool = False when Item = Example
+      )
+  )
+
+Known -> TypeWords
+  TypeWords = DistinctTexts(
+    Folded(
+      HeaderMentions(Nodes = List(Node(Declared)))
+      & Marks = Map(Text & Bool)()
+      & (Marks & Title -> Marks = Inserted(Key = Text(Title) & Map = Marks & Value = True))
+    )
+  )
+    when Stated(Known) = Declared
+  TypeWords = List() when Stated(Known) = Nothing
+
+MergedVocabulary = Vocabulary
+NamedItems = Items
+NextReach = Reach
+OperationKeys = Map(Text & Bool)
+OperationVocabulary = Vocabulary
+
+Overview
+  = DisputedNames
+      & Glossary
+      & HeaderBook
+      & HeaderHints
+      & HomeTable
+      & OperationKeys
+      & Tariff
+      & TypeWordsTable
+
+OwnFirst = Vocabulary
+PassageHints = HeaderHints
+Reach = Distant & Marks & Vocabulary
+
+Reach & Title & ViewContext -> NextReach
+  AllHolders = SourceFiles then HoldingFiles(FilesByName(FileIndex(ViewContext)) & Title)
+    when IsBare(FileIndex(ViewContext) & Title & SourceFile(ViewContext)) = False
+  AllHolders = SourceFiles when IsBare(FileIndex(ViewContext) & Title & SourceFile(ViewContext))
+  Distant = Distant(Reach)
+    when IsUnimported(Title & SourceFile(ViewContext) & SourceFiles = AllHolders) = False
+  Distant = Inserted(Distant(Reach) & Key = Title(Cored(Title)) & Value = True)
+    when IsUnimported(Title & SourceFile(ViewContext) & SourceFiles = AllHolders)
+  Marks = Inserted(Key = Text(Title) & Map = Marks(Reach) & Value = True)
+  NextReach = Reach(
+    Distant
+    & Marks
+    & Vocabulary = MergedVocabulary(ViewContext & Title & Vocabulary(Reach) & SourceFiles)
+  )
+    when IsDisputed(ViewContext & Title)
+  NextReach = Reach(Distant & Marks & Vocabulary = OwnFirst(ViewContext & Title & Vocabulary(Reach)))
+    when IsDisputed(ViewContext & Title) = False
+      & Value(Entries(SourceFile(ViewContext)) & Key = Title) != Nothing
+  NextReach = Reach(Reach & Distant & Marks)
+    when IsDisputed(ViewContext & Title) = False
+      & Value(Entries(SourceFile(ViewContext)) & Key = Title) = Nothing
+  SourceFiles
+    = Filtered(
+          HoldingFiles(FilesByName(FileIndex(ViewContext)) & Title)
+          & Home(SourceFile) = Home(SourceFile(ViewContext))
+        )
+        then HoldingFiles(FilesByName(FileIndex(ViewContext)) & Title)
+    when IsQualified(Title) = False
+      & Value(Key = Text(Title) & DisputedNames(Overview(ViewContext))) = Nothing
+  SourceFiles
+    = SourceFile(ViewContext)
+        then MeantFiles(FileIndex(ViewContext) & Title & SourceFile(ViewContext))
+    when IsQualified(Title) = False
+      & Value(Key = Text(Title) & DisputedNames(Overview(ViewContext))) != Nothing
+  SourceFiles = HoldingFiles(FilesByName(FileIndex(ViewContext)) & Title = OwnTitle(Title))
+    when IsQualified(Title)
+
+Reach & Title & ViewContext -> Reached
+  NextReach = NextReach(ViewContext & Reach & Title)
+  Reached = Reach when Value(Key = Text(Title) & Marks(Reach)) != Nothing
+  Reached = Reached(ViewContext & Titles & Reach = NextReach)
+    when Value(Key = Text(Title) & Marks(Reach)) = Nothing
+  Titles
+    = TypeWords(Known(Title = Title(Cored(Title)) & Vocabulary(NextReach)))
+        then QualifiedTitles(Known(Title = Title(Cored(Title)) & Vocabulary(NextReach)))
+    when IsDisputed(ViewContext & Title)
+  Titles = List()
+    when IsDisputed(ViewContext & Title) = False
+      & Value(Key = Text(Title) & TypeWordsTable(Overview(ViewContext))) = Nothing
+  Titles = Value
+    when IsDisputed(ViewContext & Title) = False
+      & Value(Key = Text(Title) & TypeWordsTable(Overview(ViewContext))) = Value
+
+Reach & Titles & ViewContext -> Reached
+  Reached = Folded(Titles & Reach & (Reach & Title -> Reach = Reached(ViewContext & Reach & Title)))
+
+Reached = Reach
+
+SourceFile & SourceFiles & Title -> IsUnimported
+  HolderPlaces = List(
+    Filtered(SourceFiles & Length(Renderings(Title & SourceFile)) != 0)
+    & (SourceFile -> Home = Home(SourceFile))
+  )
+  IsUnimported
+    = (Home != Home(SourceFile)
+         & Origin(Home) != "canon"
+         & Value(Key = Title & Routes(SourceFile)) = Nothing)
+    when First(HolderPlaces) = Home
+  IsUnimported = False when First(HolderPlaces) = Nothing
+
+SourceFiles & Title & ViewContext & Vocabulary -> MergedVocabulary
+  Known = Known(
+    Title = Title(Cored(Title))
+    & Vocabulary(Items = ViewedItems(ViewContext & Title & SourceFiles))
+  )
+  MergedVocabulary = Vocabulary(
+    Briefed(
+      Glossary = Glossary(
+        Glossary(Overview(ViewContext))
+        & Vocabulary = Inserted(Key = Title(Cored(Title)) & Map = Vocabulary & Value = Known)
+      )
+      & Items = ViewedItems(
+          ViewContext
+          & Title
+          & SourceFiles = Filtered(
+              SourceFiles
+              & Value(
+                  Key = "{Location(SourceFile)} {OwnTitle(Title)}"
+                  & Map = OperationKeys(Overview(ViewContext))
+                ) != Nothing
+            )
+        )
+      & Operatives = List(Title(Cored(Title)))
+    )
+  )
+
+SourceFiles & Title & ViewContext -> ViewedItems
+  ViewedItems = Folded(
+    SourceFiles
+    & ViewedItems = List(Item)()
+    & (SourceFile & ViewedItems -> ViewedItems
+        = ViewedItems
+            then Tolled(
+                   Items = NamedItems(
+                     Items = List(
+                       NamedItems(Items(SourceFile) & Title = OwnTitle(Title))
+                       & (Item -> ViewedItem
+                           = ViewedItem(
+                               FileIndex(ViewContext)
+                               & HomeTable = WithViewerHome(
+                                   HomeTable(Overview(ViewContext))
+                                   & Title
+                                   & Viewer = SourceFile(ViewContext)
+                                   & SourceFile
+                                 )
+                               & Item
+                               & Viewer = SourceFile(ViewContext)
+                               & SourceFile
+                             )
+                         )
+                     )
+                     & Title
+                   )
+                   & Tariff(Overview(ViewContext))
+                 )
+      )
+  )
+
+SourceFiles & Title -> DistinctRenderings
+  DistinctRenderings = DistinctTexts(
+    Folded(
+      SourceFiles
+      & Marks = Map(Text & Bool)()
+      & (Marks & SourceFile -> Marks
+          Marks = Inserted(Key = "{ModuleKey(Home(SourceFile))} {Text}" & Map = Marks & Value = True)
+            when First(Renderings(Title & SourceFile)) = Text
+          Marks = Marks when First(Renderings(Title & SourceFile)) = Nothing
+        )
+    )
+  )
+
+TableKey = Text
+
+Title & ViewContext & Vocabulary -> OwnFirst
+  Known = Known(Title = Title(Cored(Title)) & Vocabulary)
+  Own = Passages(
+    Tolled(
+      Items = NamedItems(Items(SourceFile(ViewContext)) & Title)
+      & Tariff(Overview(ViewContext))
+    )
+  )
+  OwnFirst = Inserted(
+    Key = Title(Cored(Title))
+    & Map = Vocabulary
+    & Value = Known(
+        Known
+        & Passes = (Filtered(Passes(Known) & Contains(Contained = Passage(Pass) & Own))
+             then Filtered(Passes(Known) & Contains(Contained = Passage(Pass) & Own) = False))
+      )
+  )
+
+Title & ViewContext -> IsDisputed
+  IsDisputed
+    = (HasForeignNames(
+           HomeTable(Overview(ViewContext))
+           & HeaderNames = HeaderNames(
+               HeaderBook(Overview(ViewContext))
+               & HeaderKey(HomeTable(Overview(ViewContext)) & Title & SourceFile(ViewContext))
+             )
+           & SourceFile(ViewContext)
+         )
+         | IsQualified(Title)
+         | Value(Key = Text(Title) & DisputedNames(Overview(ViewContext))) != Nothing)
+
+TypeWords = Titles
+TypeWordsTable = Map(Text & Titles)
+ViewContext = FileIndex & Overview & SourceFile
+ViewedItems = Items
+WithHome = HomeTable

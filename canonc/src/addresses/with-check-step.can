@@ -1,0 +1,16 @@
+Asked & Items & Node & Nodes & Word from written
+Title from kinds
+
+RequestPlan & Status & Title -> WithCheckStep
+  CheckItems = CheckItems(Glossary(View(RequestPlan)) & Items(RequestPlan) & VisitedTitles = List() & Title)
+  WithCheckStep = RequestPlan(
+    RequestPlan
+    & Items = CheckItems
+    & Steps = (Steps(RequestPlan)
+         then ValueCheck(Status & Query = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}")))
+  )
+    when HasCheck(Items = CheckItems & Title)
+  WithCheckStep = RequestPlan(RequestPlan & Items = CheckItems)
+    when HasCheck(Items = CheckItems & Title) = False
+
+WithCheckStep = RequestPlan

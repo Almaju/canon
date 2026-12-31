@@ -1,0 +1,236 @@
+Arguments & Arrow & Expr & Type from canonc
+
+Arguments & Registry & Title -> NotBuilt
+  NotBuilt
+    = NeedlessValue(Given(Arguments & Registry) & Registry & Title)
+        then NoPassage(Given(Arguments & Registry) & Goal = Title & Registry)
+        then WrongCast(Given(Arguments & Registry) & Registry & Title)
+        then MixedList(Registry & TypeTitles(Arguments & Registry) & Title)
+        then BuiltInOnly(Title)
+        then WrongCopies(Registry & TypeTitles(Arguments & Registry) & Title)
+        then PartFaults(Arguments & Registry & Title)
+    when Length(Arguments) != 0
+  NotBuilt = NothingFromUnit(Registry & Title) then PartFaults(Arguments & Registry & Title)
+    when Length(Arguments) = 0
+
+Arguments & Registry -> Given
+  Given = "<unknown>" when First(Arguments) = Nothing & Length(Arguments) = 1
+  Given = "<unknown>" when Length(Arguments) != 1
+  Given = TypeTitle(Expr & Registry) when First(Arguments) = Expr & Length(Arguments) = 1
+
+Arguments & Registry -> TypeTitles
+  TypeTitles = List(Arguments & (Expr -> Text = TypeTitle(Expr & Registry)))
+
+BuiltInOnly = Claims
+FirstSense = Text
+
+Given & Goal & Registry -> NoPassage
+  IsMissing
+    = (Given != "<unknown>"
+         & IsGiven(Goal & Registry & Title = Given) = False
+         & IsOperation(Registry & Title = Goal)
+         & Length(Makings(Registry & Title = "-> {Given}")) = 0
+         & Length(Makings(Registry & Title = "-> {Goal}")) = 0)
+  NoPassage = NothingGives(Given & IsMissing & Title = Goal)
+
+Given & IsMissing & Title -> NothingGives
+  NothingGives = List("nothing gives a `{Title}` from a `{Given}`") when IsMissing
+  NothingGives = List(Text)() when IsMissing = False
+
+Given & Origin & Registry & Root & Title -> NoCast
+  NoCast = List("a `{Title}` is a `{Root}`, not a `{Given}`")
+    when (Contains(
+           Contained = Origin
+           & ("Handle" then "List" then "Option" then "Result" then "Stream")
+         )
+         | Length(Members(Registry & Title = Origin)) != 0)
+      & IsScalar(Title = Origin) = False
+      & IsScalar(Title = Root)
+  NoCast = List(Text)()
+    when Contains(
+        Contained = Origin
+        & ("Handle" then "List" then "Option" then "Result" then "Stream")
+      ) = False
+      & IsScalar(Title = Origin) = False
+      & IsScalar(Title = Root)
+      & Length(Members(Registry & Title = Origin)) = 0
+  NoCast = NotInList(Given & Registry & Title)
+    when IsScalar(Title = Origin) = False & IsScalar(Title = Root) = False
+  NoCast = WrongRoot(Origin & Root & Title) then NotInChoice(Given & Origin & Registry & Title)
+    when IsScalar(Title = Origin)
+
+Given & Origin & Registry & Title -> NotInChoice
+  NotInChoice = List("a `{Title}` is {Text}: a `{Origin}` can't become one")
+    when First(KindText(Registry & Title)) = Text & IsAmongCases(Given & Registry & Title) = False
+  NotInChoice = List(Text)()
+    when First(KindText(Registry & Title)) = Text & IsAmongCases(Given & Registry & Title)
+  NotInChoice = List(Text)() when First(KindText(Registry & Title)) = Nothing
+
+Given & Registry & Title -> IsAmongCases
+  IsAmongCases = (Length(
+     Filtered(
+       Lineage(Registry & Title = Given)
+       & Contains(Contained = Text & Members(Registry & Title = Root(Registry & Title)))
+     )
+   ) != 0)
+
+Given & Registry & Title -> IsRelated
+  IsRelated
+    = Contains(Contained = Given & Lineage(Registry & Title))
+        | Contains(Contained = Title & Lineage(Registry & Title = Given))
+
+Given & Registry & Title -> NeedlessValue
+  IsNeedless
+    = (((IsUnit(Registry & Title) & Title != "Unit") | Title = ("False" | "None" | "True"))
+         & IsGiven(Goal = Title & Registry & Title = Given) = False
+         & IsUnit(Registry & Title = Given) = False)
+  NeedlessValue = List("`{Title}` carries nothing, so it takes no `{Given}`") when IsNeedless
+  NeedlessValue = List(Text)() when IsNeedless = False
+
+Given & Registry & Title -> NotInList
+  Givers = Folded(
+    Makings(Registry & Title)
+    & Givers = List(Text)()
+    & (Arrow & Givers -> Givers = Givers then Components(Arrow))
+  )
+  IsMissing
+    = (Contains(Contained = Root(Registry & Title) & ("List" then "Stream"))
+         & IsDeclared(Declarations(Registry) & Title)
+         & Length(
+             Filtered(
+               Givers
+               & (IsAmongCases(Given & Registry & Title = Text)
+                    | IsRelated(Given & Registry & Title = Text))
+             )
+           ) = 0
+         & Length(Slots(Registry & Title = Root(Registry & Title = Given))) >= 2)
+  NotInList = NothingGives(Given & IsMissing & Title)
+
+Given & Registry & Title -> WrongCast
+  WrongCast = List(Text)() when IsGiven(Goal = Title & Registry & Title = Given)
+  WrongCast = NoCast(
+    Given
+    & Origin = Root(Registry & Title = Given)
+    & Registry
+    & Root(Registry & Title)
+    & Title
+  )
+    when IsGiven(Goal = Title & Registry & Title = Given) = False
+
+Givers = List(Text)
+IsAmongCases = Bool
+IsBlank = Bool
+IsMissing = Bool
+IsNeedless = Bool
+IsRelated = Bool
+IsRenaming = Bool
+IsTag = Bool
+
+IsTag & Members & Root -> KindText
+  KindText = List("a `{Root}`") when Length(Members) = 0 & Root = ("List" | "Stream")
+  KindText = List("a choice") when Length(Members) != 0
+  KindText = List("a payload-less variant")
+    when IsTag & Length(Members) = 0 & Root != ("List" | "Stream")
+  KindText = List(Text)() when IsTag = False & Length(Members) = 0 & Root != ("List" | "Stream")
+
+IsUneven = Bool
+KindText = List(Text)
+MixedList = Claims
+NeedlessValue = Claims
+NoCast = Claims
+NoPassage = Claims
+NotBuilt = Claims
+NotInChoice = Claims
+NotInList = Claims
+NothingFromUnit = Claims
+NothingGives = Claims
+Origin = Text
+
+Origin & Root & Title -> WrongRoot
+  WrongRoot = List("a `{Title}` is a `{Root}`, not a `{Origin}`")
+    when "{Origin} {Title}" != ("Float Int" | "Int Float") & IsScalar(Title = Root) & Origin != Root
+  WrongRoot = List(Text)()
+    when "{Origin} {Title}" = ("Float Int" | "Int Float")
+      | IsScalar(Title = Root) = False
+      | Origin = Root
+
+Registry & Title & TypeTitles -> MixedList
+  MixedList = List(
+    Taken(
+      Filtered(
+        TypeTitles
+        & (IsRelated(Given = Text & Registry & Title = FirstSense(TypeTitles)) = False
+             & Text != "<unknown>")
+      )
+      & 1
+    )
+    & (Text -> Text
+        = "a list holds one type: this one has a `{FirstSense(TypeTitles)}` and a `{Text}`"
+      )
+  )
+    when Title = "List"
+  MixedList = List(Text)() when Title != "List"
+
+Registry & Title & TypeTitles -> WrongCopies
+  IsUneven
+    = (Length(
+           Filtered(
+             TypeTitles
+             & (Root(Registry & Title = Text) != Root(Registry & Title(Type)) & Text != "<unknown>")
+           )
+         ) != 0
+         | Length(TypeTitles) != Exponent(Type))
+  WrongCopies = List(
+    "a `{Title}` is {Exponent(Type)} `{Title(Type)}`: this is `{
+      Linked(Mark = " * " & Texts = TypeTitles)
+    }`"
+  )
+    when First(Multiples(Registry & Title)) = Type & IsRenaming(Registry & TypeTitles) = False & IsUneven
+  WrongCopies = List(Text)()
+    when (IsRenaming(Registry & TypeTitles) | IsUneven = False)
+      & First(Multiples(Registry & Title)) = Type
+  WrongCopies = List(Text)() when First(Multiples(Registry & Title)) = Nothing
+
+Registry & Title -> IsBlank
+  IsBlank = (Length(Filtered(Makings(Registry & Title) & Length(Components(Arrow)) = 0)) != 0)
+
+Registry & Title -> KindText
+  KindText = KindText(
+    IsTag = (IsChosen(Choices(Registry) & Title = Root(Registry & Title))
+       & IsDeclared(Declarations(Registry) & Title = Root(Registry & Title)) = False)
+    & Members(Registry & Title = Root(Registry & Title))
+    & Root(Registry & Title)
+  )
+    when IsDeclared(Declarations(Registry) & Title)
+  KindText = List(Text)() when IsDeclared(Declarations(Registry) & Title) = False
+
+Registry & Title -> NothingFromUnit
+  IsMissing
+    = (IsBlank(Registry & Title) = False
+         & IsChosen(Choices(Registry) & Title) = False
+         & IsUnit(Registry & Title) = False
+         & Title != ("False" | "List" | "True" | "Unit"))
+  NothingFromUnit = List("nothing gives a `{Title}` from `Unit`") when IsMissing
+  NothingFromUnit = List(Text)() when IsMissing = False
+
+Registry & TypeTitles -> IsRenaming
+  IsRenaming = (Length(Multiples(Registry & Title = Text)) != 0 & Text != "<unknown>")
+    when First(TypeTitles) = Text & Length(TypeTitles) = 1
+  IsRenaming = False when First(TypeTitles) = Nothing & Length(TypeTitles) = 1
+  IsRenaming = False when Length(TypeTitles) != 1
+
+Title -> BuiltInOnly
+  BuiltInOnly = List("`Unit` takes nothing") when Title = "Unit"
+  BuiltInOnly = List("`{Title}` is built by its variants: `Some(…)` / `None()`, `Ok(…)` / `Err(…)`")
+    when Title = ("Option" | "Result")
+  BuiltInOnly = List(Text)() when Title != ("Option" | "Result" | "Unit")
+
+TypeTitles = List(Text)
+
+TypeTitles -> FirstSense
+  FirstSense = "" when First(Filtered(TypeTitles & Text != "<unknown>")) = Nothing
+  FirstSense = Text when First(Filtered(TypeTitles & Text != "<unknown>")) = Text
+
+WrongCast = Claims
+WrongCopies = Claims
+WrongRoot = Claims

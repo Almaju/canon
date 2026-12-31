@@ -1,0 +1,166 @@
+Applied & Cases & Glossary & Head & Inferred & IsLetter & Kind & Kinds & LeftKind & Mapping & MeasureKind & Outcomes & Parts & RightKind & Root & Scope & SmallestUnit & Title & Unrefused from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Left & Markup & Measure & Message & Moment & Node & Numbered & Operator & Passage & Pieces & Quoted & Right & Sequence & Subject & Table & Together & Whole & Word from written
+
+ComparedTo & Glossary & Kind & Operator & State & Subject -> KindVerdict | Fault
+  Fault = Mismatch
+    when IsLostKind(Glossary & Kind & Node = Subject & State) = False
+      & IsWaiting(Glossary & Kind & State) = False
+      & Mismatch(
+          Label = "a comparison"
+          & Glossary
+          & Left = Subject
+          & LeftKind = Kind
+          & Right = ComparedTo
+          & Scope(State)
+        ) = Mismatch
+  KindVerdict = CaseQuestion(Kind & Node = Subject)
+    when IsLostKind(Glossary & Kind & Node = Subject & State) = False
+      & IsWaiting(Glossary & Kind & State)
+  KindVerdict = HeadVerdict(Head = Head(Kind = RootKind) & ComparedTo & Operator & State & Subject)
+    when IsLostKind(Glossary & Kind & Node = Subject & State) = False
+      & IsWaiting(Glossary & Kind & State) = False
+      & Mismatch(
+          Label = "a comparison"
+          & Glossary
+          & Left = Subject
+          & LeftKind = Kind
+          & Right = ComparedTo
+          & Scope(State)
+        ) = Nothing
+  KindVerdict = TruthOf(IsTrue = ((IsFree(State) | Kind = Nil) & Operator = "!="))
+    when IsLostKind(Glossary & Kind & Node = Subject & State)
+  RootKind = Root(Glossary & Kind = Unrefused(Glossary & Kind))
+
+ComparedTo & Head & Operator & State & Subject -> HeadVerdict
+  HeadVerdict = CheckVerdict(Node = OneComparison(ComparedTo & Operator & Subject) & State)
+    when Head = "Float" & Operator != "!="
+  HeadVerdict = NegatedVerdict(
+    Verdict = CheckVerdict(Node = OneComparison(ComparedTo & Operator = "=" & Subject) & State)
+  )
+    when Head = "Float" & Operator = "!="
+  HeadVerdict = RangeVerdict(
+    KeptRanges = KeptRanges(Limit = Amount & Ranges = RangesLeft(Node = Subject & State) & SignCode(Operator))
+    & RangesLeft(Node = Subject & State)
+    & Like = ComparedTo
+    & Node = Subject
+    & SignCode(Operator)
+  )
+    when Amount(Node = ComparedTo) = Amount & Head = "Int"
+  HeadVerdict = TextVerdict(ComparedTo & Operator & State & Subject)
+    when Amount(Node = ComparedTo) = Nothing & Head = "Int"
+  HeadVerdict = TextVerdict(ComparedTo & Operator & State & Subject) when Head != ("Float" | "Int")
+
+ComparedTo & Operator & State & Subject -> RelationVerdict
+  KnownRelation = KnownRelation(ComparedTo & State & Subject)
+  RelationVerdict = No
+    when BitAnd(KnownRelation & SignCode(Operator)) = 0 & Subject != Node(ComparedTo)
+  RelationVerdict = Relation(Left = Subject & Right = ComparedTo & SignCode(Operator))
+    when BitAnd(KnownRelation & SignCode(Operator)) != 0
+      & BitAnd(KnownRelation & SignCode(Operator)) != KnownRelation
+      & Subject != Node(ComparedTo)
+  RelationVerdict = TruthOf(IsTrue = (BitAnd(SignCode(Operator) & 2) != 0))
+    when Subject = Node(ComparedTo)
+  RelationVerdict = Yes
+    when BitAnd(KnownRelation & SignCode(Operator)) != 0
+      & BitAnd(KnownRelation & SignCode(Operator)) = KnownRelation
+      & Subject != Node(ComparedTo)
+
+ComparedTo & Operator & State & Subject -> TextVerdict
+  TextVerdict = RelationVerdict(ComparedTo & Operator & State & Subject)
+    when (IsPlainText(Pieces = Quoted) = False | Operator != ("!=" | "=")) & ComparedTo = Quoted
+  TextVerdict = RelationVerdict(ComparedTo & Operator & State & Subject) when ComparedTo != Quoted
+  TextVerdict = TurnedVerdict(
+    IsContrary = (Operator = "!=")
+    & Verdict = WordingVerdict(Node = Subject & State & Text = PlainText(Pieces = Quoted))
+  )
+    when ComparedTo = Quoted & IsPlainText(Pieces = Quoted) & Operator = ("!=" | "=")
+
+ComparedTo & State & Subject -> KnownRelation
+  KnownRelation = Folded(
+    Relations(State)
+    & 7
+    & (Int & Relation -> Int
+        Int = BitAnd(Int & SignCode(Relation))
+          when Left(Relation) = Node(Subject) & Right(Relation) = Node(ComparedTo)
+        Int = BitAnd(Int & TurnedCode(SignCode(Relation)))
+          when (Left(Relation) != Node(Subject) | Right(Relation) != Node(ComparedTo))
+            & Left(Relation) = Node(ComparedTo)
+            & Right(Relation) = Node(Subject)
+        Int = Int
+          when (Left(Relation) != Node(ComparedTo) | Right(Relation) != Node(Subject))
+            & (Left(Relation) != Node(Subject) | Right(Relation) != Node(ComparedTo))
+      )
+  )
+
+Glossary & Kind & Node -> UnitText
+  UnitText = "`{FlatText(Node)}` has no unit" when Kind = Unknown
+  UnitText = "`{FlatText(Node)}` is counted in `{SmallestUnit(Glossary & Head(Kind))}`"
+    when Kind != Unknown
+
+Glossary & Kind & State -> IsWaiting
+  IsWaiting = (IsClimbing(Glossary & Kinds = OutcomeKinds & State) = False)
+    when OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  IsWaiting = False when OutcomeKinds(Glossary & Kind) = Nothing
+
+Glossary & Label & Left & LeftKind & Right & Scope -> Mismatch | Nothing
+  Mismatch = Fault(
+    Message = "{UnitText(Glossary & Kind = MeasureKind(Glossary & Kind = LeftKind) & Node = Left)} and {
+      UnitText(Glossary & Kind = MeasureKind(Glossary & Kind = RightKind) & Node = Right)
+    }: {Label} takes two of one kind"
+    & Node = Left
+  )
+    when IsUnsureKind(Kind = LeftKind) = False
+      & IsUnsureKind(Kind = RightKind) = False
+      & MeasureKind(Glossary & Kind = LeftKind) != MeasureKind(Glossary & Kind = RightKind)
+  Nothing
+    when (IsUnsureKind(Kind = LeftKind) | IsUnsureKind(Kind = RightKind))
+      & MeasureKind(Glossary & Kind = LeftKind) != MeasureKind(Glossary & Kind = RightKind)
+  Nothing when MeasureKind(Glossary & Kind = LeftKind) = MeasureKind(Glossary & Kind = RightKind)
+  RightKind = Inferred(Glossary & Node = Right & Scope)
+
+HasText = Bool
+HeadVerdict = Verdict
+IsUnsureKind = Bool
+IsWaiting = Bool
+
+KeptRanges & Like & Node & RangesLeft & SignCode -> RangeVerdict
+  RangeVerdict = No when Length(KeptRanges) = 0
+  RangeVerdict = RangeQuestion(Like & Node & SignCode)
+    when KeptRanges != Ranges(RangesLeft) & Length(KeptRanges) != 0
+  RangeVerdict = Yes when KeptRanges = Ranges(RangesLeft) & Length(KeptRanges) != 0
+
+Kind -> IsUnsureKind
+  IsUnsureKind = (IsLetter(Title = Title(Head(Kind))) | Kind = Unknown)
+
+KindVerdict = Verdict
+KnownRelation = SignCode
+Label = Text
+Mismatch = Fault
+
+Node & State & Text -> WordingVerdict
+  NodeWordings = Filtered(Wordings(State) & Node(Wording) = Node)
+  SureWordings = Filtered(NodeWordings & IsOne(Wording))
+  WordingVerdict = No
+    when Length(SameWordings(Text & Wordings = NodeWordings)) != 0 & Length(SureWordings) = 0
+  WordingVerdict = TextQuestion(Node)
+    when Length(SameWordings(Text & Wordings = NodeWordings)) = 0 & Length(SureWordings) = 0
+  WordingVerdict = TruthOf(IsTrue = (Length(SameWordings(Text & Wordings = SureWordings)) != 0))
+    when Length(SureWordings) != 0
+
+NodeWordings = Wordings
+RangeVerdict = Verdict
+RelationVerdict = Verdict
+RootKind = Kind
+SameWordings = Wordings
+SureWordings = Wordings
+
+Text & Wording -> HasText
+  HasText = (Length(Filtered(Texts(Wording) & Test = (Text -> Bool = Text = PlainText))) != 0)
+  PlainText = Text
+
+Text & Wordings -> SameWordings
+  SameWordings = Filtered(Wordings & HasText(Text & Wording))
+
+TextVerdict = Verdict
+UnitText = Text
+WordingVerdict = Verdict

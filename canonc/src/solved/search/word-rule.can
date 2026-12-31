@@ -1,6 +1,6 @@
 Bay & Bays & Bundle & Bundles & Foremost from solved
 Genre from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 AtomSign = Text
 
@@ -147,8 +147,8 @@ Bundles -> IsFlatRecord
   IsFlatRecord = (Length(Filtered(Bundles & Length(Text) != 1)) = 0)
 
 Bundles -> RecordWord
-  RecordWord = Joint(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles)
-  RecordWord = Joint(Mark = "&" & Texts = Bundles) when IsFlatRecord(Bundles) = False
+  RecordWord = JoinedText(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles)
+  RecordWord = JoinedText(Mark = "&" & Texts = Bundles) when IsFlatRecord(Bundles) = False
 
 CarrierWord = SymbolWord
 FieldImage = SymbolWord

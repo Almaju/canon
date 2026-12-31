@@ -1,5 +1,5 @@
-Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
 Arrow & Cursor & IsForeign & Item & Items & Mark & Nth & Raw & Sign & Signature & Typedef & Urn from canonc
+Binding & Bindings & Capabilities & Equations & Imported & IsLibrary & LibraryTitles & Operations & OwnItems & PackageLines & Program & Registry & TestItems from checked
 Library & Shape & Shapes & Texts & Unread from interfaces
 Streamed from flows
 
@@ -95,17 +95,17 @@ Streamed & Texts -> BoundProgram | Unread
   BoundProgram = BoundProgram(Streamed & Shapes & Registry) when HasBindings(Items(Streamed))
   Registry = Registry(
     Program(
-      Abroad = List(Item)()
+      Bindings = List(Binding)()
       & Capabilities = List(Text)()
       & Equations = List(Item)()
       & Imported = List(Item)()
       & IsLibrary = True
-      & Lexicon = List(Text)()
+      & LibraryTitles = List(Text)()
       & Shapes
-      & Moorings = List(Mooring)()
       & Operations = List(Text)()
-      & Own = Items(Streamed)
-      & Shelf = List(Text)()
+      & OwnItems = Items(Streamed)
+      & PackageLines = List(Text)()
+      & TestItems = List(Item)()
     )
   )
   Shapes = Library(Shapes = Map(Text & Shape)() & Texts)

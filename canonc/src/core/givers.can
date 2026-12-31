@@ -1,4 +1,4 @@
-Declared & Headline & Joint & Mark & Texts from written
+Declared & HeaderText & JoinedText & Mark & Texts from written
 Glossary & Head & InputKinds & Kind & KindText & Kinds & Known & Pass & Passes & Success & Title from kinds
 
 Appending = Headings
@@ -14,7 +14,7 @@ Glossary & Headings & Title -> Hinting
     when Kind(Node(Declared)) != Nil
       & Length(Headings) = 0
       & Stated(Known(Title & Vocabulary(Glossary))) = Declared
-  Hinting = ": there is `{Joint(Mark = "` and `" & Texts = Taken(Headings & 4))}`"
+  Hinting = ": there is `{JoinedText(Mark = "` and `" & Texts = Taken(Headings & 4))}`"
     when Length(Headings) != 0
 
 Glossary & Kind & Title -> Takings
@@ -55,7 +55,7 @@ Hinting = Text
 Leaves = Headings
 
 Passes -> Leaves
-  Leaves = List(Passes & (Pass -> Text = Headline(Passage(Pass))))
+  Leaves = List(Passes & (Pass -> Text = HeaderText(Passage(Pass))))
 
 Takings = Headings
 Trailing = Text

@@ -1,0 +1,296 @@
+Arrow & Type from canonc
+
+AskedCall & MadeTitle -> WrongPartCount
+  IsRenaming
+    = ((MadeTitle != Goal(AskedCall) | MadeTitle != Receiver(AskedCall))
+         & IsRelated(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = MadeTitle)
+         & Length(Arguments(AskedCall)) = 0)
+  WrongPartCount = List(Text)() when IsRenaming
+  WrongPartCount = WrongCount(
+    Count = Length(Arguments(AskedCall)) + 1
+    & Slots(Registry(AskedCall) & Title = MadeTitle)
+    & Title = Goal(AskedCall)
+  )
+    when IsRenaming = False
+
+AskedCall & Origin & Root -> WrongScalarGoal
+  GoalText = "a `{Goal(AskedCall)}` is a `{Root}`"
+  OriginParts = Slots(Registry(AskedCall) & Title = Origin)
+  WrongScalarGoal = List("a `{Origin}` is a choice, not a `{Goal(AskedCall)}`: say what each case gives")
+    when Length(Members(Registry(AskedCall) & Title = Origin)) != 0
+      & Length(OriginParts) < 2
+      & Origin != ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit")
+  WrongScalarGoal = List("{GoalText}, and a `{Receiver(AskedCall)}` carries nothing")
+    when Length(OriginParts) < 2 & Origin = "Unit"
+  WrongScalarGoal = List("{GoalText}, and this is a stream: read it whole as a `String`")
+    when Length(OriginParts) < 2 & Origin = "Stream"
+  WrongScalarGoal = List("{GoalText}, and this may be missing or refused: `{Origin}`")
+    when Length(OriginParts) < 2 & Origin = ("List" | "Option" | "Result")
+  WrongScalarGoal = List("{GoalText}, not a `{Receiver(AskedCall)}`")
+    when Contains(Contained = Goal(AskedCall) & OriginParts) = False & Length(OriginParts) >= 2
+  WrongScalarGoal = List("{GoalText}, not a `{Receiver(AskedCall)}`")
+    when Length(OriginParts) < 2 & Origin = "Handle"
+  WrongScalarGoal = List(Text)()
+    when Contains(Contained = Goal(AskedCall) & OriginParts) & Length(OriginParts) >= 2
+  WrongScalarGoal = List(Text)()
+    when Length(Members(Registry(AskedCall) & Title = Origin)) = 0
+      & Length(OriginParts) < 2
+      & Origin != ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit")
+
+AskedCall & Origin -> IsScalarGiven
+  IsScalarGiven
+    = Contains(Contained = Origin & Scalars())
+        & IsGiven(Goal(AskedCall) & Registry(AskedCall) & Title = Built(AskedCall))
+
+AskedCall & Title -> IsTaken
+  IsTaken = (Length(TakersOf(Goal(AskedCall) & Registry(AskedCall) & Title)) != 0)
+
+AskedCall & Title -> RepeatedMakings
+  RepeatedMakings = Filtered(
+    Makings(Registry(AskedCall) & Title = Goal(AskedCall))
+    & (Contains(Contained = Title & Components(Arrow))
+         & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0)
+  )
+
+AskedCall & TypeTitles -> SortedRoots
+  SortedRoots = Linked(
+    Mark = " "
+    & Texts = Sorted(List(TypeTitles & (Text -> Text = Root(Registry(AskedCall) & Title = Text))))
+  )
+
+AskedCall -> BareCase
+  BareCase = List(Goal(FirstCall))
+    when FirstCall(Expr(AskedCall)) = FirstCall
+      & IsTaken(AskedCall & Title = Goal(FirstCall))
+      & IsUnit(Registry(AskedCall) & Title = Goal(FirstCall))
+      & Length(Arguments(FirstCall)) = 0
+  BareCase = List(Text)()
+    when (IsTaken(AskedCall & Title = Goal(FirstCall)) = False
+         | IsUnit(Registry(AskedCall) & Title = Goal(FirstCall)) = False
+         | Length(Arguments(FirstCall)) != 0)
+      & FirstCall(Expr(AskedCall)) = FirstCall
+  BareCase = List(Text)() when FirstCall(Expr(AskedCall)) = Nothing
+
+AskedCall -> Built
+  Built = "" when CallMade(Expr(AskedCall)) = Nothing
+  Built = Goal(CallMade) when CallMade(Expr(AskedCall)) = CallMade
+
+AskedCall -> CantBecome
+  CantBecome = List(
+    KindText(Registry(AskedCall) & Title = Goal(AskedCall))
+    & (Text -> Text = "`{Goal(AskedCall)}` is {Text}: {GivenText(AskedCall)} can't become one")
+  )
+    when IsWrongOrigin
+  CantBecome = List(Text)() when IsWrongOrigin = False
+  IsWrongOrigin
+    = (IsAmongCases(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall))
+           = False
+         & IsAnswered(AskedCall) = False
+         & IsChoiceToChoice(AskedCall) = False
+         & IsMakingGoal(AskedCall)
+         & IsScalarGiven(AskedCall & Origin(AskedCall)) = False
+         & IsScalarGoal(AskedCall) = False
+         & IsWithoutPassage(AskedCall)
+         & Length(WrongOrigins(AskedCall)) != 0)
+
+AskedCall -> GivenText
+  GivenText = "`{WordHeard}`, a `{Origin(AskedCall)}`,"
+    when WordHeard != Origin(AskedCall) & WordHeard(Expr(AskedCall)) = WordHeard
+  GivenText = "a `{Origin(AskedCall)}`"
+    when WordHeard = Origin(AskedCall) & WordHeard(Expr(AskedCall)) = WordHeard
+  GivenText = "a `{Origin(AskedCall)}`" when WordHeard(Expr(AskedCall)) = Nothing
+
+AskedCall -> GoalMade
+  GoalMade = MadeTitles(Lineage(Registry(AskedCall) & Title = Goal(AskedCall)) & Registry(AskedCall))
+
+AskedCall -> IsBuiltFromParts
+  IsBuiltFromParts
+    = ((IsAnswered(AskedCall) = False
+            | IsRelated(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall)))
+         & IsMadeAgain(AskedCall) = False
+         & IsMakingGoal(AskedCall))
+
+AskedCall -> IsChoiceToChoice
+  IsChoiceToChoice
+    = (IsAmongCases(Given = Built(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall))
+           = False
+         & IsAmongCases(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall))
+             = False
+         & IsScalarGiven(AskedCall & Origin(AskedCall)) = False
+         & IsWithoutPassage(AskedCall)
+         & Length(Members(Registry(AskedCall) & Title = Origin(AskedCall))) != 0
+         & Length(
+             Members(
+               Registry(AskedCall)
+               & Title = Root(Registry(AskedCall) & Title = Goal(AskedCall))
+             )
+           ) != 0
+         & Origin(AskedCall) != Root(Registry(AskedCall) & Title = Goal(AskedCall))
+         & Root(Registry(AskedCall) & Title = Built(AskedCall))
+             != Root(Registry(AskedCall) & Title = Goal(AskedCall)))
+
+AskedCall -> IsScalarGoal
+  IsScalarGoal = IsScalar(Title = Root(Registry(AskedCall) & Title = Goal(AskedCall)))
+
+AskedCall -> IsWithoutPassage
+  IsWithoutPassage
+    = (IsGiven(Goal(AskedCall) & Registry(AskedCall) & Title = Receiver(AskedCall)) = False
+         & Length(Arguments(AskedCall)) = 0)
+
+AskedCall -> NoPassageTo
+  NoPassageTo = List(Text)() when Length(Arguments(AskedCall)) != 0
+  NoPassageTo = NoPassage(Given = Receiver(AskedCall) & Goal(AskedCall) & Registry(AskedCall))
+    when Length(Arguments(AskedCall)) = 0
+
+AskedCall -> NotAPart
+  IsSplit
+    = (Contains(
+           Contained = Goal(AskedCall)
+           & Slots(Registry(AskedCall) & Title = Origin(AskedCall))
+         )
+         & IsRelated(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall))
+             = False
+         & Length(Slots(Registry(AskedCall) & Title = Origin(AskedCall))) >= 2)
+  NotAPart = List("nothing gives a `{Goal(AskedCall)}` from a `{Origin(AskedCall)}`") when IsSplit
+  NotAPart = List(Text)() when IsSplit = False
+
+AskedCall -> NotAlone
+  NotAlone = Folded(
+    BareCase(AskedCall)
+    & NotAlone = List(Text)()
+    & (NotAlone & Text -> NotAlone
+        NotAlone
+          = NotAlone
+              then "`{Text}` is a `{Owner(AskedCall & Title = Text)}` here, and `{Goal(AskedCall)}` takes a `{Text}` alone: say `when {
+                     Owner(AskedCall & Title = Text)
+                   } = {Text}`"
+          when IsTaken(AskedCall & Title = Owner(AskedCall & Title = Text)) = False
+            & Owner(AskedCall & Title = Text) != ""
+        NotAlone = NotAlone
+          when IsTaken(AskedCall & Title = Owner(AskedCall & Title = Text))
+            | Owner(AskedCall & Title = Text) = ""
+      )
+  )
+
+AskedCall -> Origin
+  Origin = Root(Registry(AskedCall) & Title = Receiver(AskedCall))
+
+AskedCall -> RepeatedMakers
+  RepeatedMakers = Folded(
+    Lineage(Registry(AskedCall) & Title = Receiver(AskedCall))
+    & RepeatedMakers = List(Arrow)()
+    & (RepeatedMakers & Text -> RepeatedMakers
+        = RepeatedMakers then Taken(RepeatedMakings(AskedCall & Title = Text) & 1)
+      )
+  )
+
+AskedCall -> WrongChoice
+  WrongChoice = List(
+    "a `{OperationType(Registry(AskedCall) & Title = Receiver(AskedCall))}` can't become a `{
+      OperationType(Registry(AskedCall) & Title = Goal(AskedCall))
+    }`, another choice: say what each case gives"
+  )
+    when IsChoiceToChoice(AskedCall) & IsScalarGoal(AskedCall) = False
+  WrongChoice = List(Text)()
+    when IsChoiceToChoice(AskedCall) = False
+      & IsScalarGoal(AskedCall) = False
+      & IsWithoutPassage(AskedCall) = False
+      & Length(WrongOrigins(AskedCall)) = 0
+  WrongChoice = List(Text)()
+    when IsChoiceToChoice(AskedCall) = False
+      & IsScalarGoal(AskedCall) = False
+      & Length(WrongOrigins(AskedCall)) != 0
+  WrongChoice = NotInList(Given = Receiver(AskedCall) & Registry(AskedCall) & Title = Goal(AskedCall))
+    when IsChoiceToChoice(AskedCall) = False
+      & IsScalarGoal(AskedCall) = False
+      & IsWithoutPassage(AskedCall)
+      & Length(WrongOrigins(AskedCall)) = 0
+  WrongChoice = WrongRoot(
+    Origin(AskedCall)
+    & Root(Registry(AskedCall) & Title = Goal(AskedCall))
+    & Title = Goal(AskedCall)
+  )
+    when IsScalar(Title = Origin(AskedCall)) & IsScalarGoal(AskedCall)
+  WrongChoice = WrongScalarGoal(
+    AskedCall
+    & Origin(AskedCall)
+    & Root(Registry(AskedCall) & Title = Goal(AskedCall))
+  )
+    when IsScalar(Title = Origin(AskedCall)) = False & IsScalarGoal(AskedCall)
+
+AskedCall -> WrongInputOrder
+  WrongInputOrder = List(
+    Filtered(
+      Taken(RepeatedMakers(AskedCall) & 1)
+      & (Contains(Contained = "<unknown>" & GivenTitles(AskedCall)) = False
+           & Length(Components(Arrow)) = Length(GivenTitles(AskedCall))
+           & SortedRoots(AskedCall & TypeTitles = Components(Arrow))
+               != SortedRoots(AskedCall & TypeTitles = GivenTitles(AskedCall)))
+    )
+    & (Arrow -> Text
+        = "`{Goal(AskedCall)}` takes `{Linked(Mark = " * " & Texts = Components(Arrow))}`, not a `{
+            Receiver(AskedCall)
+          }` and a `{Linked(Mark = " * " & Texts = Skipped(GivenTitles(AskedCall) & 1))}`"
+      )
+  )
+
+AskedCall -> WrongMaking
+  WrongMaking
+    = NoPassageTo(AskedCall)
+        then NotAPart(AskedCall)
+        then WrongChoice(AskedCall)
+        then WrongCopies(
+               Registry(AskedCall)
+               & Title = Goal(AskedCall)
+               & TypeTitles = GivenTitles(AskedCall)
+             )
+    when IsAnswered(AskedCall) = False & IsMakingGoal(AskedCall)
+  WrongMaking = List(Text)() when IsAnswered(AskedCall) | IsMakingGoal(AskedCall) = False
+
+AskedCall -> WrongOrigins
+  WrongOrigins = List(Origin(AskedCall))
+    when (Origin(AskedCall) != Root(Registry(AskedCall) & Title = Goal(AskedCall))
+         & Origin(AskedCall) = ("List" | "Option" | "Result" | "Stream"))
+      | IsScalar(Title = Origin(AskedCall))
+      | Origin(AskedCall) = "Unit"
+  WrongOrigins = List(Text)()
+    when (Origin(AskedCall) != ("List" | "Option" | "Result" | "Stream")
+         | Origin(AskedCall) = Root(Registry(AskedCall) & Title = Goal(AskedCall)))
+      & IsScalar(Title = Origin(AskedCall)) = False
+      & Origin(AskedCall) != "Unit"
+
+AskedCall -> WrongPartCount
+  WrongPartCount = List(Text)()
+    when First(GoalMade(AskedCall)) = Nothing & IsBuiltFromParts(AskedCall)
+  WrongPartCount = List(Text)() when IsBuiltFromParts(AskedCall) = False
+  WrongPartCount = WrongPartCount(AskedCall & MadeTitle = Text)
+    when First(GoalMade(AskedCall)) = Text & IsBuiltFromParts(AskedCall)
+
+BareCase = List(Text)
+Built = Text
+CantBecome = Claims
+GivenText = Text
+GoalMade = MadeTitles
+GoalText = Text
+IsBuiltFromParts = Bool
+IsChoiceToChoice = Bool
+IsRenaming = Bool
+IsScalarGiven = Bool
+IsScalarGoal = Bool
+IsSplit = Bool
+IsTaken = Bool
+IsWithoutPassage = Bool
+IsWrongOrigin = Bool
+NoPassageTo = Claims
+NotAPart = Claims
+NotAlone = Claims
+OriginParts = List(Text)
+RepeatedMakers = Makings
+RepeatedMakings = Makings
+SortedRoots = Text
+WrongChoice = Claims
+WrongInputOrder = Claims
+WrongMaking = Claims
+WrongOrigins = List(Text)
+WrongPartCount = Claims
+WrongScalarGoal = Claims

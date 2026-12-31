@@ -1,0 +1,120 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fault & FlatText & Law & Laws & Left & Markup & Meaning & Measure & Message & Moment & Negation & Node & Numbered & Outcome & Outcomes & Passage & Quoted & Right & Sequence & Table & Together & Whole & Word from written
+IsType from tables
+Title from kinds
+
+ConditionalRequirement = Node
+Effects = List(Law)
+GroupedLaws = LawGroups
+
+Handler & Laws & Outcomes -> LawGroups | Fault
+  LawGroups = GroupedLaws(
+    LawGroups = LawGroups(Effects = List() & NameLaws = List() & PlaceChanges = List() & Requirements = List())
+    & Laws
+    & Outcomes
+    & View(RequestPlan(Handler))
+  )
+
+IsListedStatus = Bool
+
+Law & LawGroups & Outcomes & View -> WithLaw | Fault
+  Fault = Fault(
+    Message = "`{FlatText(Node = Fact(Law))}` is answered here: the header names it"
+    & Node = Fact(Law)
+  )
+    when IsListedStatus(Node = Fact(Law) & Outcomes) = False & LawRole(Law & View) = "status"
+  WithLaw = LawGroups
+    when IsListedStatus(Node = Fact(Law) & Outcomes) & LawRole(Law & View) = "status"
+  WithLaw = LawGroups(LawGroups & Effects = (Effects(LawGroups) then Law))
+    when LawRole(Law & View) = "deed"
+  WithLaw = LawGroups(LawGroups & Effects = (Effects(LawGroups) then RetimedLaw(Law & View)))
+    when LawRole(Law & View) = "effect"
+  WithLaw = LawGroups(LawGroups & NameLaws = (NameLaws(LawGroups) then RetimedLaw(Law & View)))
+    when LawRole(Law & View) = "name"
+  WithLaw = LawGroups(LawGroups & PlaceChanges = (PlaceChanges(LawGroups) then PlaceChange(Law & View)))
+    when LawRole(Law & View) = "stake"
+  WithLaw = LawGroups(LawGroups & Requirements = (Requirements(LawGroups) then Requirement(Law & View)))
+    when LawRole(Law & View) != ("deed" | "effect" | "name" | "stake" | "status")
+
+Law & Left -> ConditionalRequirement
+  ConditionalRequirement = Choice(Negation(Node) then PlainRequirement) when Condition(Law) = Node
+  ConditionalRequirement = PlainRequirement when Condition(Law) = Nothing
+  PlainRequirement = PlainRequirement(Law & Left)
+
+Law & Left -> PlainRequirement
+  PlainRequirement = Equality(Left & Right = Node) when Meaning(Law) = Node
+  PlainRequirement = Left when Meaning(Law) = Nothing
+
+Law & View -> LawRole
+  LawRole = "deed" when Acts(Law) & Fact(Law) != Whole & Meaning(Law) = Nothing
+  LawRole = "effect" when Fact(Law) = Moment & IsWorldOutput(Moment) & Meaning(Law) != Nothing
+  LawRole = "name"
+    when Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word)) & Meaning(Law) != Nothing
+  LawRole = "pledge"
+    when Fact(Law) = Moment
+      & IsWorldOutput(Moment) = False
+      & Meaning(Law) != Nothing
+      & Word(Moment) != "new"
+  LawRole = "pledge"
+    when Fact(Law) = Word
+      & IsType(Glossary(View) & Title = Title(Word)) = False
+      & Meaning(Law) != Nothing
+  LawRole = "pledge" when Acts(Law) = False & Fact(Law) != Whole & Meaning(Law) = Nothing
+  LawRole = "pledge" when Fact(Law) != (Moment | Word) & Meaning(Law) != Nothing
+  LawRole = "stake"
+    when Fact(Law) = Moment
+      & IsWorldOutput(Moment) = False
+      & Meaning(Law) != Nothing
+      & Word(Moment) = "new"
+  LawRole = "status" when Fact(Law) = Whole & Meaning(Law) = Nothing
+
+Law & View -> PlaceChange | Fault
+  Fault = MomentFault(Node = Fact(Law)) when Fact(Law) != Moment
+  OwnerName = OwnerName(Node = Given(Moment) & View) when Fact(Law) = Moment
+  PlaceChange = PlaceChange(PartName(Node = Given(Moment) & OwnerName) & Law = RetimedLaw(Law & View) & OwnerName)
+    when Fact(Law) = Moment
+
+Law & View -> Requirement | Fault
+  Requirement = ConditionalRequirement(Law = RetimedLaw(Law & View) & Left = TimedNode(Node = Fact(Law) & View))
+
+Law & View -> RetimedLaw | Fault
+  RetimedLaw = Law(Law = TimedLaw(Law & View) & Meaning = TimedNode(Node & View))
+    when Meaning(Law) = Node
+  RetimedLaw = TimedLaw(Law & View) when Meaning(Law) = Nothing
+
+Law & View -> TimedLaw | Fault
+  TimedLaw = Law when Condition(Law) = Nothing
+  TimedLaw = Law(Law & Condition = TimedNode(Node & View)) when Condition(Law) = Node
+
+LawGroups = Effects & NameLaws & PlaceChanges & Requirements
+
+LawGroups & Laws & Outcomes & View -> GroupedLaws | Fault
+  GroupedLaws = GroupedLaws(
+    LawGroups = WithLaw(LawGroups & Law & Outcomes & View)
+    & Laws = Skipped(Laws & 1)
+    & Outcomes
+    & View
+  )
+    when First(Laws) = Law
+  GroupedLaws = LawGroups when First(Laws) = Nothing
+
+LawRole = Text
+NameLaws = List(Law)
+
+Node & Outcomes -> IsListedStatus
+  IsListedStatus = (Length(Filtered(Outcomes & Node(Whole = Status(Outcome)) = Node)) != 0)
+
+Node & OwnerName -> PartName
+  PartName = "" when Node != (Asked | Word)
+  PartName = "" when Node = Word & Word = OwnerName
+  PartName = Word when Node = Word & Word != OwnerName
+  PartName = Word(Asked) when Node = Asked
+
+PartName = Text
+PlaceChange = Law & OwnerName & PartName
+PlaceChanges = List(PlaceChange)
+PlainRequirement = Node
+Requirement = Node
+Requirements = List(Node)
+RetimedLaw = Law
+TimedLaw = Law
+WithLaw = LawGroups

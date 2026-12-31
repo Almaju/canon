@@ -7,7 +7,7 @@ Item -> Told | Fault
     when Item = Passage
 
 Node -> Spoken
-  Spoken = Laid(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
+  Spoken = Layout(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
 
 Outcome -> Told
   Told = "{Status(Outcome)} {Spoken(Node)}" when Sent(Outcome) = Node
@@ -27,7 +27,7 @@ Telling(Source = "Get(\"/\") -> (200 & Todo & Id)")
   = "an address answers a status, and what goes with it: `200 & Todos`: (200 & Todo & Id) = True\n"
 
 Telling(Source = "Get(\"/\") -> (200 & new Todo) | 404")
-  = Joint(Mark = "\n" & Texts = ("200 new Todo = True" then "404" then ""))
+  = JoinedText(Mark = "\n" & Texts = ("200 new Todo = True" then "404" then ""))
 
 Telling(Source = "Get(\"/\") -> (Todo & 200)")
   = "an address answers a status, and what goes with it: `200 & Todos`: (Todo & 200) = True\n"

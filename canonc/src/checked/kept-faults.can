@@ -1,0 +1,39 @@
+Arrow & Item & Signature & Typedef from canonc
+
+Header & Registry & Site -> IsHanded
+  IsHanded
+    = (Exponent(Type(Site)) = 1
+         & IsPassage(Registry & Title(Type(Site)))
+         & Place(Site) != "{Place(Header)}.0")
+
+Header & Registry -> KeptFaults
+  KeptFaults = KeptFaults(
+    Registry
+    & Sites = Filtered(HeaderSites(Header) & IsHanded(Header & Registry & Site) = False)
+  )
+    when Item(Header) = Arrow
+  KeptFaults = KeptFaults(Registry & Sites = HeaderSites(Header)) when Item(Header) = Typedef
+  KeptFaults = List(Fault)() when Item(Header) = Signature
+
+IsHanded = Bool
+IsPassage = Bool
+KeptFaults = Faults
+
+Registry & Sites -> KeptFaults
+  KeptFaults = KeptFaults(
+    List(
+      Taken(Filtered(AllSites(Sites) & IsPassage(Registry & Title(Type(Site)))) & 1)
+      & (Site -> Fault
+          = Fault(
+              Message = "`{Title(Type(Site))}` is a passage: it is given to what asks for one, never kept, answered or wrapped"
+              & Place(Site)
+            )
+        )
+    )
+  )
+
+Registry & Title -> IsPassage
+  IsPassage = False
+    when Item = (Arrow | Typedef) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  IsPassage = False when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  IsPassage = True when Item = Signature & Value(Key = Title & Map = Declarations(Registry)) = Item

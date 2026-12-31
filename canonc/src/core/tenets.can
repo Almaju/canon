@@ -1,7 +1,7 @@
 AnswerName & FirstKind & Glossary & Head & Inferred & IsLenient & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
 Arguments & Body & Call & Expr & Field & Hole & Match & Method & Named & Piece & Pieces & Step & Steps from canonc
 Asked & Datum & Decimal & Fault & Given & Head & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
-Asserted & Cased & Casts & Decision & IsFree & State from decision
+Decision & IsFree & LawOfTrue & RoledLaw & RoledLaws & State from decision
 
 Alleged = Tenet
 Asserting = Setting
@@ -36,20 +36,6 @@ Badge & Title -> IsBadge
 Body -> Closing
   Closing = Expr when At(Body & Length(Body)) = Expr
   Closing = Worded(Title = "Unit") when At(Body & Length(Body)) = Nothing
-
-Casts & Congruent & Setting & State & Valued -> Settling
-  Decision = Decision(Casts & Setting & State)
-  Finial = Finial(Congruent & Expr = Closing(Body(Decision)) & Setting & State & Tenor = Expr(Valued))
-  Settling = Tenet(
-    Equation(Tenor = Expr(Valued) & Upshot = Expr(Finial))
-    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
-  )
-    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) != "Bool"
-  Settling = Tenet(
-    Equation(Tenor = Expr(Valued) & Upshot = Unbadged(Expr(Finial) & Title(Setting)))
-    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
-  )
-    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) = "Bool"
 
 Closing = Expr
 Congruent = Laws
@@ -115,7 +101,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
   )
   Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage) when IsAlleged(Congruent & Passage)
   Tenet = Settling(
-    Casts = Heeding
+    RoledLaws = Heeding
     & Congruent
     & Setting = Reasoned
     & State(Passage)
@@ -125,7 +111,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
       & IsAlleged(Congruent & Passage) = False
       & IsLawful(Congruent & Passage) = False
   Tenet = Settling(
-    Casts = List(Congruent & (Law -> Cased = Asserted(Law)))
+    RoledLaws = List(Congruent & (Law -> RoledLaw = LawOfTrue(Law)))
     & Congruent
     & Setting = Setting(
         Setting = Asserting
@@ -155,6 +141,20 @@ Congruent & Passage -> IsAlleged
 Congruent & Passage -> IsLawful
   IsLawful = False when First(Congruent) = Nothing
   IsLawful = IsProperty(Law & Passage) when First(Congruent) = Law
+
+Congruent & RoledLaws & Setting & State & Valued -> Settling
+  Decision = Decision(RoledLaws & Setting & State)
+  Finial = Finial(Congruent & Expr = Closing(Body(Decision)) & Setting & State & Tenor = Expr(Valued))
+  Settling = Tenet(
+    Equation(Tenor = Expr(Valued) & Upshot = Expr(Finial))
+    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
+  )
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) != "Bool"
+  Settling = Tenet(
+    Equation(Tenor = Expr(Valued) & Upshot = Unbadged(Expr(Finial) & Title(Setting)))
+    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
+  )
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) = "Bool"
 
 Congruent -> Predicated | Nothing
   Nothing when First(Congruent) = Nothing | Length(Congruent) != 1

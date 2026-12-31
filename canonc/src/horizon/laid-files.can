@@ -1,0 +1,107 @@
+Import & ImportsText & JoinedText & LayoutDraft & LayoutResult & Mark & Named & Parsed & Source & Texts & Unique & Unread from written
+Nth & Sheet & Sheets & Sleeved from canonc
+
+FileFault = Text
+ImportFixes = List(Text)
+
+ImportFixes & LayoutResult & WrittenText -> FileFault
+  FileFault = "" when Length(ImportFixes) = 0 & StartsWith(LayoutResult & "=") = False
+  FileFault = "1:1 imports: {JoinedText(Mark = ", " & Texts = ImportFixes)} — a file imports each name it takes from outside its folder and the prelude, or that both declare, and nothing else; run `canon check --fix`"
+    when Length(ImportFixes) != 0
+  FileFault = FormatFault(CanonicalText = LaidText(LayoutResult) & WrittenText)
+    when Length(ImportFixes) = 0 & StartsWith(LayoutResult & "=")
+
+ImportLines = List(Text)
+
+ImportLines & NeededImports -> ImportFixes
+  ImportFixes
+    = List(
+          Filtered(NeededImports & Contains(ImportLines & Text) = False)
+          & (Text -> Text = "add `{Text}`")
+        )
+        then List(
+               Filtered(ImportLines & Contains(NeededImports & Text) = False)
+               & (Text -> Text = "remove `{Text}`")
+             )
+
+ImportedNames = List(Text)
+LaidFile = Text
+LaidFiles = Text
+LaidText = Text
+LayoutRequest = Text
+
+LayoutRequest -> LaidFiles
+  LaidFiles = LaidFiles(Sheets = Sheets(Text = LayoutRequest))
+
+LayoutResult -> LaidText
+  LaidText = "" when StartsWith(LayoutResult & "=") = False
+  LaidText = Substring(From = 2 & Text = LayoutResult & To = Length(LayoutResult))
+    when StartsWith(LayoutResult & "=")
+
+LayoutResult -> ReadingError
+  ReadingError = "" when StartsWith(LayoutResult & "=")
+  ReadingError = LayoutResult when StartsWith(LayoutResult & "=") = False
+
+NeededImports = List(Text)
+
+NeededImports & Path -> ImportedNames
+  ImportedNames = List(
+    Filtered(NeededImports & EndsWith(Text & " from {Path}"))
+    & (Text -> Text = Sheet(Nth = 1 & Sheets = Split(Separator = " from " & Text)))
+  )
+
+NeededImports & ShorterText & WrittenText -> LaidFile
+  ImportFixes = ImportFixes(ImportLines = Sorted(ImportLines(Source = ShorterText)) & NeededImports)
+  LaidFile = "{Sleeved(Text = LaidText(LayoutResult))}{Sleeved(Text = ReadingError(LayoutResult))}{
+    Sleeved(Text = FileFault(ImportFixes & LayoutResult & WrittenText))
+  }"
+  LayoutResult = LayoutResult(LayoutDraft(ImportsText(NeededImports) & Source = ShorterText))
+
+NeededImports -> ImportsText
+  ImportsText = JoinedText(
+    Mark = ""
+    & Texts = List(
+        Unique(
+          Texts = List(
+            NeededImports
+            & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text)))
+          )
+        )
+        & (Text -> Text
+            = "{JoinedText(Mark = " & " & Texts = ImportedNames(NeededImports & Path = Text))} from {Text}\n"
+          )
+      )
+  )
+
+ReadingError = Text
+
+Sheets -> LaidFiles
+  LaidFiles = "" when First(Sheets) = Nothing
+  LaidFiles = "{Sleeved(Text = LaidFile(NeededImports(Sheets) & ShorterText(Sheets) & WrittenText = Text))}{
+    LaidFiles(Sheets = Skipped(Sheets & 3))
+  }"
+    when First(Sheets) = Text
+
+Sheets -> NeededImports
+  NeededImports = Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets)) & Text != "")
+    when Sheet(Nth = 3 & Sheets) != "*"
+  NeededImports = Sorted(ImportLines(Source = Text(ShorterText(Sheets))))
+    when Sheet(Nth = 3 & Sheets) = "*"
+
+Sheets -> ShorterText
+  ShorterText = Sheet(Nth = 1 & Sheets) when Sheet(Nth = 2 & Sheets) = ""
+  ShorterText = Sheet(Nth = 2 & Sheets) when Sheet(Nth = 2 & Sheets) != ""
+
+ShorterText = Text
+
+Source -> ImportLines
+  ImportLines = Folded(
+    Imports(Parsed)
+    & ImportLines = List(Text)()
+    & (Import & ImportLines -> ImportLines
+        = ImportLines
+            then List(Names(Import) & (Named -> Text = "{Text(Named)} from {Path(Import)}"))
+      )
+  )
+    when Parsed(Source) = Parsed
+  ImportLines = List(Text)() when Parsed(Source) = Unread

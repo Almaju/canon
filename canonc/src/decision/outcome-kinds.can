@@ -1,0 +1,51 @@
+Applied & Cases & FirstKind & Glossary & Inferred & Kind & Kinds & Mapping & Outcomes & Parts & Root & Simple & Title from kinds
+Barred & IsMissing & Refused from core
+Node & Nodes from written
+
+AcceptedOutcomes = Kinds
+
+AnswerKinds & Glossary -> AcceptedOutcomes
+  AcceptedOutcomes = AnswerKinds
+    when Length(AnswerKinds) = 1
+      & OutcomeKinds(Glossary & Kind = FirstKind(Kinds = AnswerKinds)) = Nothing
+  AcceptedOutcomes = AnswerKinds when Length(AnswerKinds) != 1
+  AcceptedOutcomes = OutcomeKinds
+    when Length(AnswerKinds) = 1
+      & OutcomeKinds(Glossary & Kind = FirstKind(Kinds = AnswerKinds)) = OutcomeKinds
+
+Glossary & Kind & Node & State -> IsLostKind
+  IsLostKind
+    = ((Kind = Kind(Refusal(Kinds = Barred(Kinds = OutcomeKinds)))
+            & Length(Barred(Kinds = OutcomeKinds)) != 0)
+         | Kind = Nil)
+    when OutcomeKinds(Glossary & Kind = UnaskedKind) = OutcomeKinds & Telling(Node & State) = Telling
+  IsLostKind = False
+    when OutcomeKinds(Glossary & Kind = UnaskedKind) = Nothing & Telling(Node & State) = Telling
+  IsLostKind = False when Telling(Node & State) = Nothing
+  UnaskedKind = UnaskedKind(Glossary & Node & State)
+
+Glossary & Kind -> OutcomeKinds | Nothing
+  Nothing when Root(Glossary & Kind) != Outcomes
+  OutcomeKinds = Outcomes when Root(Glossary & Kind) = Outcomes
+
+Glossary & Kinds & State -> IsClimbing
+  AcceptedOutcomes = AcceptedOutcomes(AnswerKinds(State) & Glossary)
+  IsClimbing
+    = (IsMissing(Kinds = AcceptedOutcomes) | IsMissing(Kinds) = False)
+        & (Length(Barred(Kinds = AcceptedOutcomes)) != 0 | Length(Barred(Kinds)) = 0)
+    when Length(AnswerKinds(State)) != 0
+  IsClimbing = True when Length(AnswerKinds(State)) = 0
+
+Glossary & Node & State -> UnaskedKind
+  UnaskedKind = Inferred(Glossary & Node & Scope = ScopeBefore(Nodes = List(Node) & State))
+
+IsClimbing = Bool
+IsLostKind = Bool
+
+Kinds -> Refusal
+  Refusal = FirstKind(Kinds) when Length(Kinds) = 1
+  Refusal = Simple(Title = Refused(Kinds)) when Length(Kinds) != 1
+
+OutcomeKinds = Kinds
+Refusal = Kind
+UnaskedKind = Kind

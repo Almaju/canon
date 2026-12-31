@@ -1,0 +1,137 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Type & Word from canonc
+
+Arguments & Goal & Registry -> IsAlreadyIt
+  IsAlreadyIt = (Length(
+     Filtered(
+       Arguments
+       & Contains(Contained = Goal & Lineage(Registry & Title = TypeTitle(Expr & Registry)))
+     )
+   ) != 0)
+    when Length(Arguments) = 1
+  IsAlreadyIt = False when Length(Arguments) != 1
+
+Arguments & Goal & Registry -> WrongSend
+  WrongSend = List("`{Goal}` carries nothing")
+    when IsAlreadyIt(Arguments & Goal & Registry) = False
+      & IsUnit(Registry & Title = Goal)
+      & Length(Arguments) != 0
+  WrongSend = List(Text)()
+    when IsAlreadyIt(Arguments & Goal & Registry) = False
+      & IsUnit(Registry & Title = Goal)
+      & Length(Arguments) = 0
+  WrongSend = List(Text)() when IsAlreadyIt(Arguments & Goal & Registry)
+  WrongSend = NoSource(Arguments & Registry & Title = Goal)
+    when IsAlreadyIt(Arguments & Goal & Registry) = False & IsUnit(Registry & Title = Goal) = False
+
+Arguments & Registry & Title -> NoSource
+  IsWorldTitle = (Contains(Contained = Title & Capabilities(Registry)) & Length(Arguments) = 0)
+  NoSource = NotFound(Arguments & Registry & Title) when IsWorldTitle = False
+  NoSource = TouchedTwice(Title) when IsWorldTitle
+
+Arguments & Registry & Title -> NotFound
+  NotFound = UnknownTitle(Registry & Title) then NotBuilt(Arguments & Registry & Title)
+
+Count = Int
+EmptyCase = Claims
+
+Expr & Scope -> IsCounted
+  IsCounted = (Count(Scope & Title = WordHeard) != 0 & Index(Field) >= 0)
+    when First(Steps(Expr)) = Step
+      & Step = Field
+      & WordHeard(Expr(Expr & Steps = List(Step)())) = WordHeard
+  IsCounted = False
+    when First(Steps(Expr)) = Step
+      & Step = Field
+      & WordHeard(Expr(Expr & Steps = List(Step)())) = Nothing
+  IsCounted = False when First(Steps(Expr)) = Nothing
+  IsCounted = False when First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
+
+Field -> Index
+  Index = -1 when Int(Field) = MalformedInt
+  Index = Int when Int(Field) = Int
+
+Index = Int
+IsAlreadyIt = Bool
+IsCounted = Bool
+IsKept = Bool
+IsWorldTitle = Bool
+NameFaults = Claims
+NoSource = Claims
+NotFound = Claims
+
+Registry & Scope & Spot -> NameFaults
+  NameFaults = List(Text)()
+    when IsCounted(Expr(Spot) & Scope) = False
+      & Operand(Expr(Spot)) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+  NameFaults = List(Text)() when IsCounted(Expr(Spot) & Scope)
+  NameFaults = NameFaults(Registry & Scope & Title = Word)
+    when IsCounted(Expr(Spot) & Scope) = False & Operand(Expr(Spot)) = Word
+  NameFaults = NoSource(Arguments(Call) & Registry & Title(Type(Call)))
+    when IsCounted(Expr(Spot) & Scope) = False & Operand(Expr(Spot)) = Call
+
+Registry & Scope & Title -> NameFaults
+  Count = Count(Scope & Title)
+  IsKept = Contains(Contained = Title & Names(Scope))
+  NameFaults = EmptyCase(Registry & Title) when IsKept
+  NameFaults = List("which `{Title}` is not said: the header has {Count}, `{Title} 1` to `{Title} {Count}`")
+    when Count != 0 & IsKept = False
+  NameFaults = TouchedTwice(Title)
+    when Contains(Contained = Title & Capabilities(Registry)) & Count = 0 & IsKept = False
+  NameFaults = UnknownWord(Registry & Title)
+    when Contains(Contained = Title & Capabilities(Registry)) = False & Count = 0 & IsKept = False
+
+Registry & Title -> EmptyCase
+  EmptyCase = List("`{Title}` carries no payload, so its arm binds nothing: build the value as `{Title}()`")
+    when IsChosen(Choices(Registry) & Title) & IsDeclared(Declarations(Registry) & Title) = False
+  EmptyCase = List(Text)()
+    when IsChosen(Choices(Registry) & Title) = False | IsDeclared(Declarations(Registry) & Title)
+
+Registry & Title -> UnknownTitle
+  UnknownTitle = List("`{Title}` is a builtin and has no prefix form: pipe into it (`… -> {Title}`)")
+    when Arity(Registry & Title) = Nothing & IsLibraryWord(Goal = Title & Registry)
+  UnknownTitle = List("`{Title}` is not known here{DidYouMean(Registry & Title)}")
+    when Arity(Registry & Title) = Nothing
+      & IsChosen(Choices(Registry) & Title) = False
+      & IsLibraryWord(Goal = Title & Registry) = False
+  UnknownTitle = List(Text)()
+    when Arity(Registry & Title) = Nothing
+      & IsChosen(Choices(Registry) & Title)
+      & IsLibraryWord(Goal = Title & Registry) = False
+  UnknownTitle = List(Text)() when Arity(Registry & Title) = Arity
+
+Registry & Title -> UnknownWord
+  UnknownWord = List("`{Title}` is a type here, not a value: nothing in scope is called `{Title}`")
+    when Arity(Registry & Title) = Arity
+      & IsUnit(Registry & Title) = False
+      & Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+  UnknownWord = List("`{Title}` is a variant of `{Text}`: it names a value only inside its own `* {Title}` arm")
+    when Title != "Self" & Value(Key = Title & Map = Choices(Registry)) = Text
+  UnknownWord = List("unknown name `{Title}`")
+    when Arity(Registry & Title) = Nothing
+      & IsUnit(Registry & Title) = False
+      & Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+  UnknownWord = List(Text)()
+    when IsUnit(Registry & Title)
+      & Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+  UnknownWord = List(Text)() when Title = "Self"
+
+Scope & Title -> Count
+  Count = Folded(
+    Repeats(Scope)
+    & Count = 0
+    & (Count & Type -> Count
+        Count = Count when Title(Type) != Title
+        Count = Exponent(Type) when Title(Type) = Title
+      )
+  )
+
+Title -> TouchedTwice
+  TouchedTwice = List("`{Title}` is touched here: the header names it after `!`")
+
+TouchedTwice = Claims
+UnknownTitle = Claims
+UnknownWord = Claims
+WrongSend = Claims

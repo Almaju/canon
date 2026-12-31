@@ -1,6 +1,6 @@
-Expanded & Fault & Items & Joint & Mark & Parsed & Source & Texts & Unread from written
+Expanded & Fault & Items & JoinedText & Mark & Parsed & Source & Texts & Unread from written
 Glossary from kinds
-Rephrased from addresses
+PlainMessage from addresses
 
 Apprised = Glossary
 Collated = Items
@@ -20,7 +20,9 @@ Manuscripts = List(Text)
 
 Manuscripts -> Collated | Unread
   Collated
-    = Items(Expanded) then Made(Expanded) then Collated(Manuscripts = Skipped(Manuscripts & 1))
+    = Items(Expanded)
+        then DerivedItems(Expanded)
+        then Collated(Manuscripts = Skipped(Manuscripts & 1))
     when First(Manuscripts) = Text
   Collated = List() when First(Manuscripts) = Nothing
   Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
@@ -42,11 +44,11 @@ Rendition -> Transcript
     Traces(Rendition)
     & Complaints = List(Text)()
     & (Complaints & Trace -> Complaints
-        Complaints = Complaints then "{Rephrased(Text = Message(Fault))}\n" when Trace = Fault
+        Complaints = Complaints then "{PlainMessage(Text = Message(Fault))}\n" when Trace = Fault
         Complaints = Complaints when Trace != Fault
       )
   )
-  Transcript = "!{Joint(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
+  Transcript = "!{JoinedText(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
   Transcript = "{SettledText(Statements(Rendition))};" when Length(Complaints) = 0
 
 Transcript = Text

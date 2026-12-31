@@ -1,5 +1,5 @@
 Body from wrapped
-Dotless & Title from checked
+LastWord & Title from checked
 
 Context & MemberName & TypeTable -> WithMember
   MemberTable = WithFunctionType(
@@ -32,7 +32,7 @@ Draft & InterfaceName & TypeKeys -> WithTypeAliases
                 & TypeTable = WithEntry(
                     Body = SectionHex(
                       Body = "010300{LebHex(Int = Length(Instances(Draft)) - 1)}{
-                        NameHex(Text = Dotless(Title = Text))
+                        NameHex(Text = LastWord(Title = Text))
                       }"
                       & SectionId = "06"
                     )

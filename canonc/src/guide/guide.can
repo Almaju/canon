@@ -1,56 +1,37 @@
-Joint & Mark & Texts & Unread from written
+JoinedText & Mark & Texts & Unread from written
 Nth & Sheet & Sheets from canonc
 
-Bundle = Text
-
-Bundle -> Guide | Unread
-  Guide = "{FrontFiles(DocNav = DocNav(Desk = Desk(Root = "" & Shelf) & Lobby) & Shelf)}{
-    TypeFiles(DocNav = DocNav(Desk = Desk(Root = "../" & Shelf) & Lobby) & Shelf)
-  }"
-  Lobby = Sheet(Nth = 1 & Sheets)
-  Sheets = Sheets(Text = Text(Bundle))
-  Shelf = Shelf(
-    Leaflets = Collected(Leaflets = List(Leaflet)() & Sheets = Skipped(Sheets & 2))
-    & Owner = Sheet(Nth = 2 & Sheets)
-  )
-
-Desk & Lobby -> DocNav
-  DocNav = <div>{Html("<a class=\"up\" href=\"{Root(Desk)}{Lobby}index.html\">&#8592; all packages</a>")}{
-    SearchBox(Brand = Text(Owner(Shelf(Desk))) & Uplink = Root(Desk))
-  }{Sidebar(Desk)}</div>
-    when Lobby != ""
-  DocNav = <div>{SearchBox(Brand = Text(Owner(Shelf(Desk))) & Uplink = Root(Desk))}{Sidebar(Desk)}</div>
-    when Lobby = ""
-
-DocNav & Shelf -> FrontFiles
-  FrontFiles = "{Folio(Text = "index.html")}{
-    Folio(
+DocNav & Package -> FrontFiles
+  FrontFiles = "{PackedFile(Text = "index.html")}{
+    PackedFile(
       Text = DocPage(
-        DocBody = Frontage(Desk = Desk(Root = "" & Shelf))
+        DocBody = FrontPage(Page = Page(Root = "" & Package))
         & DocNav
-        & Title = "{Owner(Shelf)} · API reference"
-        & Uplink = ""
+        & Title = "{Owner(Package)} · API reference"
+        & UpPath = ""
       )
     )
-  }{Folio(Text = "search.js")}{
-    Folio(
-      Text = SearchScript(SearchEntries = List(Keys(Names(Shelf)) & (Text -> Text = "[\"\", \"{Text}\"]")))
+  }{PackedFile(Text = "search.js")}{
+    PackedFile(
+      Text = SearchScript(
+        SearchEntries = List(Keys(Names(Package)) & (Text -> Text = "[\"\", \"{Text}\"]"))
+      )
     )
-  }{Folio(Text = "style.css")}{Folio(Text = DocStyles())}"
+  }{PackedFile(Text = "style.css")}{PackedFile(Text = DocStyles())}"
 
-DocNav & Shelf -> TypeFiles
-  TypeFiles = Joint(
+DocNav & Package -> TypeFiles
+  TypeFiles = JoinedText(
     Mark = ""
     & Texts = List(
-        Keys(Names(Shelf))
+        Keys(Names(Package))
         & (Key(Text) -> Text
-            = "{Folio(Text = "type/{Key}.html")}{
-                Folio(
+            = "{PackedFile(Text = "type/{Key}.html")}{
+                PackedFile(
                   Text = DocPage(
-                    DocBody = Leaf(Desk = Desk(Root = "../" & Shelf) & Title = Text(Key))
+                    DocBody = TypePage(Page = Page(Root = "../" & Package) & Title = Text(Key))
                     & DocNav
-                    & Title = "{Key} · {Owner(Shelf)} API"
-                    & Uplink = "../"
+                    & Title = "{Key} · {Owner(Package)} API"
+                    & UpPath = "../"
                   )
                 )
               }"
@@ -58,12 +39,34 @@ DocNav & Shelf -> TypeFiles
       )
   )
 
-Folio = Text
 FrontFiles = Text
 Guide = Text
-Lobby = Text
+GuideRequest = Text
 
-Text -> Folio
-  Folio = "{Length(Text)}:{Text}"
+GuideRequest -> Guide | Unread
+  Guide = "{FrontFiles(DocNav = DocNav(Page = Page(Root = "" & Package) & HomePath) & Package)}{
+    TypeFiles(DocNav = DocNav(Page = Page(Root = "../" & Package) & HomePath) & Package)
+  }"
+  HomePath = Sheet(Nth = 1 & Sheets)
+  Package = Package(
+    Owner = Sheet(Nth = 2 & Sheets)
+    & SourceFiles = ReadFiles(Sheets = Skipped(Sheets & 2) & SourceFiles = List(SourceFile)())
+  )
+  Sheets = Sheets(Text = Text(GuideRequest))
+
+HomePath = Text
+
+HomePath & Page -> DocNav
+  DocNav = <div>{Html("<a class=\"up\" href=\"{Root(Page)}{HomePath}index.html\">&#8592; all packages</a>")}{
+    SearchBox(PackageName = Text(Owner(Package(Page))) & UpPath = Root(Page))
+  }{Sidebar(Page)}</div>
+    when HomePath != ""
+  DocNav = <div>{SearchBox(PackageName = Text(Owner(Package(Page))) & UpPath = Root(Page))}{Sidebar(Page)}</div>
+    when HomePath = ""
+
+PackedFile = Text
+
+Text -> PackedFile
+  PackedFile = "{Length(Text)}:{Text}"
 
 TypeFiles = Text

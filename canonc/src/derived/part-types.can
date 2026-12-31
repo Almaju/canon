@@ -1,5 +1,5 @@
 Arrow & Call & Datum & Decimal & Expr & Markup & Named & Number & Quoted & Stem & Template & Type & Types & Word from canonc
-Snake from written
+SnakeCase from written
 Title from kinds
 Worded from core
 
@@ -70,7 +70,7 @@ Context & Title -> GivenKey | Nothing
 
 Context & Title -> KeyText
   KeyText = GivenKey when GivenKey(Context & Title) = GivenKey
-  KeyText = Snake(Named = SourceName(Title)) when GivenKey(Context & Title) = Nothing
+  KeyText = SnakeCase(Named = SourceName(Title)) when GivenKey(Context & Title) = Nothing
 
 Context & Title -> PartTypes | Nothing
   Nothing

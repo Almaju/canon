@@ -1,0 +1,113 @@
+Arrow & Factors & Item & Signature & Stem & Type & Typedef & Variants from canonc
+Cored & IsVocal from core
+Message & Node & Word from written
+Title from kinds
+
+DeclaredCases = List(Title)
+DeclaredNames = Map(Text & Bool)
+
+FileIndex & SourceFiles -> LoadResult | Fault
+  DeclaredNames = DeclaredNames(SourceFiles = Loaded(WithFiles))
+  Fault = MisplacedFault(UnloadedName) when First(MisplacedNames) = UnloadedName
+  FirstLoad = WithFiles(FileIndex & LoadProgress = StartingLoad(SourceFiles) & SourceFiles)
+  LoadResult = LoadResult(Links(WithFiles) & Loaded(WithFiles) & NeededNames(WithFiles))
+    when First(MisplacedNames) = Nothing
+  MisplacedNames = Filtered(
+    UnloadedNames(WithFiles)
+    & (Contains(
+           Key = "{ModuleKey(Home(SourceFile(UnloadedName)))} {Title(UnloadedName)}"
+           & DeclaredNames
+         ) = False
+         & IsVocal(Title(UnloadedName)) = False)
+  )
+  WithFiles = WithFiles(
+    FileIndex
+    & LoadProgress = FirstLoad
+    & SourceFiles = UnitFiles(FileIndex & SourceFiles = Loaded(FirstLoad))
+  )
+
+FileIndex & SourceFiles -> UnitFiles
+  UnitFiles = FilesAt(Location = "canon:json-units.can" & FilesByLocation(FileIndex))
+    when NeedsUnits(SourceFiles)
+  UnitFiles = List() when NeedsUnits(SourceFiles) = False
+
+LoadResult = Links & Loaded & NeededNames
+MisplacedFault = Fault
+MisplacedNames = UnloadedNames
+NeedsUnits = Bool
+
+SourceFile -> DeclaredCases
+  DeclaredCases = Folded(
+    Program(SourceFile)
+    & DeclaredCases = List(Title)()
+    & (DeclaredCases & Item -> DeclaredCases
+        DeclaredCases
+          = DeclaredCases then List(Variants & (Type -> Title = Title(Stem(Named(Type)))))
+          when Item = Typedef & Shape(Typedef) = Variants
+        DeclaredCases = DeclaredCases when Item = (Arrow | Signature)
+        DeclaredCases = DeclaredCases when Item = Typedef & Shape(Typedef) = Factors
+      )
+  )
+
+SourceFile -> UnitPassages
+  UnitPassages = Filtered(Program(SourceFile) & IsUnitPassage(Item))
+
+SourceFiles -> DeclaredNames
+  DeclaredNames = Folded(
+    SourceFiles
+    & DeclaredNames = Map(Text & Bool)()
+    & (DeclaredNames & SourceFile -> DeclaredNames
+        = Folded(
+            DeclaredCases(SourceFile)
+            & DeclaredNames = Folded(
+                Keys(Entries(SourceFile))
+                & DeclaredNames
+                & (DeclaredNames & Title -> DeclaredNames
+                    = Inserted(
+                        Key = "{ModuleKey(Home(SourceFile))} {Title}"
+                        & Map = DeclaredNames
+                        & Value = True
+                      )
+                  )
+              )
+            & (DeclaredNames & Title -> DeclaredNames
+                = Inserted(
+                    Key = "{ModuleKey(Home(SourceFile))} {Title}"
+                    & Map = DeclaredNames
+                    & Value = True
+                  )
+              )
+          )
+      )
+  )
+
+SourceFiles -> NeedsUnits
+  NeedsUnits
+    = (Length(Filtered(SourceFiles & Length(UnitPassages(SourceFile)) != 0)) != 0
+         & Length(Filtered(SourceFiles & Location(SourceFile) = "canon:json.can")) != 0)
+
+SourceFiles -> StartingLoad
+  StartingLoad = LoadProgress(
+    Links = Map(Text & Homes)()
+    & Loaded = List()
+    & Marks = Folded(
+        SourceFiles
+        & Marks = Map(Text & Bool)()
+        & (Marks & SourceFile -> Marks = FileMarks(Marks & SourceFile))
+      )
+    & NeededNames = List()
+    & UnloadedNames = List()
+  )
+
+StartingLoad = LoadProgress
+UnitFiles = SourceFiles
+UnitPassages = Program
+
+UnloadedName -> MisplacedFault
+  MisplacedFault = Fault(
+    Location(SourceFile(UnloadedName))
+    & Message = "`{Cored(Title(UnloadedName))}` is declared in `{Place(SourceFile(UnloadedName))}`, but nothing loads that file: a reference resolves name → file, and no reference names a type it declares. Rename it to `{
+        KebabName(Title(UnloadedName))
+      }.can`, or reference one of its types."
+    & Node = Word(Cored(Title(UnloadedName)))
+  )

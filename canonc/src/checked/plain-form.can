@@ -1,0 +1,82 @@
+Arrow & Exponent & Factors & Item & Plain & Signature & Type & Typedef & Types & Variants from canonc
+
+Depth & Registry & Title -> RootTitle
+  RootTitle = RootTitle(Depth = Depth + 1 & Registry & Title = Title(Type))
+    when Depth < 20 & First(RenamedType(Registry & Title)) = Type & Length(Types(Type)) = 0
+  RootTitle = Title
+    when (Depth >= 20 | Length(Types(Type)) != 0) & First(RenamedType(Registry & Title)) = Type
+  RootTitle = Title when First(RenamedType(Registry & Title)) = Nothing
+
+FieldCount = Int
+OuterTitles = List(Text)
+
+OuterTitles & Registry & Title -> FieldCount
+  FieldCount = 0 when Title = ("Never" | "Unit")
+  FieldCount = 1 when Title = ("Bool" | "Float" | "Int")
+  FieldCount = 2 when Title = ("Html" | "Json" | "List" | "String")
+  FieldCount = PartsCount(OuterTitles & Registry & Title)
+    when Title != ("Bool" | "Float" | "Html" | "Int" | "Json" | "List" | "Never" | "String" | "Unit")
+
+OuterTitles & Registry & Title -> PartsCount
+  PartsCount = 1
+    when Contains(Contained = Text(Title) & OuterTitles)
+      | Length(RenamedType(Registry & Title) then ProductParts(Registry & Title)) = 0
+  PartsCount = Folded(
+    (RenamedType(Registry & Title) then ProductParts(Registry & Title))
+    & PartsCount = 0
+    & (PartsCount & Type -> PartsCount
+        = PartsCount + TypeWidth(OuterTitles = (OuterTitles then Text(Title)) & Registry & Type)
+      )
+  )
+    when Contains(Contained = Text(Title) & OuterTitles) = False
+      & Length(RenamedType(Registry & Title) then ProductParts(Registry & Title)) != 0
+
+OuterTitles & Registry & Type -> TypeWidth
+  TypeWidth = 1 when Exponent(Type) != 1
+  TypeWidth = FieldCount(OuterTitles & Registry & Title(Type)) when Exponent(Type) = 1
+
+PartsCount = Int
+PlainForm = Type
+ProductParts = Types
+
+Registry & Title -> ProductParts
+  ProductParts = Factors
+    when Item = Typedef
+      & Length(Factors) >= 2
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  ProductParts = List(Type)()
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  ProductParts = List(Type)()
+    when Item = Typedef
+      & Length(Factors) < 2
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  ProductParts = List(Type)()
+    when Item = Typedef
+      & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  ProductParts = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Registry & Title -> RenamedType
+  RenamedType = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  RenamedType = OnlyPart(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item
+
+Registry & Title -> RootTitle
+  RootTitle = RootTitle(Depth = 0 & Registry & Title)
+
+Registry & Type -> PlainForm
+  PlainForm = Folded(
+    RenamedType(Registry & Title = RootTitle(Registry & Title(Type)))
+    & PlainForm = Plain(RootTitle(Registry & Title(Type)))
+    & (PlainForm & Type -> PlainForm
+        PlainForm = PlainForm when Length(Types(Type)) = 0
+        PlainForm = Type when Length(Types(Type)) != 0
+      )
+  )
+    when Exponent(Type) = 1 & Length(Types(Type)) = 0
+  PlainForm = Type when Exponent(Type) != 1 | Length(Types(Type)) != 0
+
+RenamedType = Types
+RootTitle = Text
+TypeWidth = Int

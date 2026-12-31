@@ -1,0 +1,59 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Table & Together & Whole & Word from written
+Glossary & LetterKind & Owner & PartOf & Replied & Said & Scope & Title from kinds
+
+AnyReadsTitle = Bool
+
+Glossary & Node & State & Title -> MentionsTitle
+  MentionsTitle = (Length(
+     Filtered(
+       Mentions(Node)
+       & IsPartOfTitle(ReadTitle = Title & Glossary & State & Title = SoughtTitle)
+     )
+   ) != 0)
+  SoughtTitle = Title
+
+Glossary & Node & State & Title -> ReadsTitle
+  ReadsTitle = AnyReadsTitle(Glossary & Nodes = Choice & State & Title) when Node = Choice
+  ReadsTitle = AnyReadsTitle(Glossary & Nodes = Together & State & Title) when Node = Together
+  ReadsTitle = MentionsTitle(Glossary & Node & State & Title)
+    when IsSaying(Sides(Comparison) & Title) = False & Node = Comparison
+  ReadsTitle = MentionsTitle(Glossary & Node & State & Title)
+    when Node != (Choice | Comparison | Together)
+  ReadsTitle = ReadsTitle(Glossary & Node = Subject(Comparison) & State & Title)
+    when IsSaying(Sides(Comparison) & Title) & Node = Comparison
+
+Glossary & Nodes & State & Title -> AnyReadsTitle
+  AnyReadsTitle = (Length(Filtered(Nodes & ReadsTitle(Glossary & Node & State & Title))) != 0)
+
+Glossary & ReadTitle & State & Title -> IsPartOfTitle
+  IsPartOfTitle = False when IsBound(State & Title = Title(ReadTitle)) & Title(ReadTitle) != Title
+  IsPartOfTitle = IsOwned(Said(Glossary & Scope(State) & Title = Title(ReadTitle)) & Title)
+    when IsBound(State & Title = Title(ReadTitle)) = False & Title(ReadTitle) != Title
+  IsPartOfTitle = True when Title(ReadTitle) = Title
+
+IsOwned = Bool
+IsPartOfTitle = Bool
+IsSaying = Bool
+MentionsTitle = Bool
+
+Node & Title -> SaysWhatIs
+  SaysWhatIs = False when Node != Comparison
+  SaysWhatIs = IsSaying(Sides(Comparison) & Title) when Node = Comparison
+
+ReadTitle = Title
+ReadsTitle = Bool
+
+Said & Title -> IsOwned
+  IsOwned = (Owner(PartOf) = Text(Title)) when Said = PartOf
+  IsOwned = Contains(Contained = Owner & Owners(Replied)) when Said = Replied
+  IsOwned = False when Said != (PartOf | Replied)
+  Owner = Title
+
+SaysWhatIs = Bool
+
+Sides & Title -> IsSaying
+  IsSaying
+    = (Length(Filtered(Sides & (Node(Side) = Word(Title) & Operator(Side) = ("!=" | "=")))) = 1
+         & Length(Sides) = 1)
+
+SoughtTitle = Title

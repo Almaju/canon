@@ -1,0 +1,27 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+
+AllOf = Node | Nothing
+FlatNodes = List(Node)
+
+Node -> FlatNodes
+  FlatNodes = List(Node) when Node != Together
+  FlatNodes = Together when Node = Together
+
+Nodes -> AllOf
+  AllOf = First(Nodes) when Length(Nodes) <= 1
+  AllOf = Together(
+    Folded(
+      Nodes
+      & List(Node)()
+      & (List(Node) & Node -> List(Node)
+          List = Folded(
+            FlatNodes(Node)
+            & List
+            & (List(Node) & Node -> List(Node)
+                List = List then Node
+              )
+          )
+        )
+    )
+  )
+    when Length(Nodes) > 1

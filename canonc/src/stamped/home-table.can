@@ -2,17 +2,17 @@ Arrow & Item & Signature & Typedef from canonc
 
 HomeTable = Map(Text & Text)
 
-Registrants -> HomeTable
+RegisteredItems -> HomeTable
   HomeTable = Folded(
-    Registrants
+    RegisteredItems
     & HomeTable = Map(Text & Text)()
-    & (HomeTable & Registrant -> HomeTable
-        HomeTable = HomeTable when Item(Registrant) = Arrow
+    & (HomeTable & RegisteredItem -> HomeTable
+        HomeTable = HomeTable when Item(RegisteredItem) = Arrow
         HomeTable = Inserted(
-          Key = ItemTitle(Item(Registrant))
+          Key = ItemTitle(Item(RegisteredItem))
           & Map = HomeTable
-          & Value = SchemaPlace(Registrant)
+          & Value = SchemaPlace(RegisteredItem)
         )
-          when Item(Registrant) = (Signature | Typedef)
+          when Item(RegisteredItem) = (Signature | Typedef)
       )
   )

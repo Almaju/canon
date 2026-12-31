@@ -1,5 +1,5 @@
-//! The sources as `canonc` lays them out (`canonc/src/horizon/leaflets.can`)
-//! and as it sums up what they declare (`canonc/src/horizon/epitomes.can`),
+//! The sources as `canonc` lays them out (`canonc/src/horizon/laid-files.can`)
+//! and as it sums up what they declare (`canonc/src/horizon/summaries.can`),
 //! one file on its own.
 
 use crate::codegen::canonc::{kept, said};

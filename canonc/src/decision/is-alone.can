@@ -1,256 +1,265 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Law & Laws & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Law & Laws & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 Glossary & Inferred & IsPrimitive & IsStated & Kind & Known & Scope & Simple & Title from kinds
 
-Attained = SoFar
-Awaited = Title
-AwaitedTitles = List(Title)
-Awaiting = List(Title)
-Awaits = Nothing | Title
-Bargain = Outstanding & Renewed
+Branches & OtherLaws & RoledLaws -> IsAloneInAll | Fault
+  IsAloneInAll = False
+    when First(Branches) = Branch
+      & IsAlone(RoledLaws & Glossary(Branch) & OtherLaws & State(Branch)) = False
+  IsAloneInAll = IsAloneInAll(Branches = Skipped(Branches & 1) & RoledLaws & OtherLaws)
+    when First(Branches) = Branch
+      & IsAlone(RoledLaws & Glossary(Branch) & OtherLaws & State(Branch)) = True
+  IsAloneInAll = True when First(Branches) = Nothing
 
-Bargain & Casts & Glossary & Namers & State & Untried & Winners -> Bargained | Fault
-  Bargained = Resumed(Casts & Glossary & Namers & Renewed(Bargain))
-    when Length(Renewed(Bargain)) != 0
-  Bargained = Swept(Casts & Glossary & Outstanding(Bargain) & Namers & State & Untried & Winners)
-    when Length(Renewed(Bargain)) = 0
-
-Bargained = Bool
-
-Branches & Casts & Namers -> Explored | Fault
-  Explored = Explored(Branches = Skipped(Branches & 1) & Casts & Namers)
-    when First(Branches) = Branch & IsAlone(Casts & Glossary(Branch) & Namers & State(Branch)) = True
-  Explored = False
-    when First(Branches) = Branch & IsAlone(Casts & Glossary(Branch) & Namers & State(Branch)) = False
-  Explored = True when First(Branches) = Nothing
-
-Cased & Rival & State -> Rivalry
-  Rivalry = Fault(
-    Message = "two answers{Whence(State)}: `{Phrasing(Law(Rival))}` and `{Phrasing(Law(Cased))}`"
-    & Node = Fact(Law(Cased))
-  )
-
-Cased & Winners -> Rival | Nothing
-  Rival = First(
-    Filtered(
-      Winners
-      & (Fact(Law(Winner)) != Fact(Law(Cased))
-           | Meaning(Law(Winner)) != Meaning(Law(Cased))
-           | Role(Winner) != Role(Cased))
-    )
-  )
-
-Casts & ClaimedTitles & Title -> IsPremature
-  IsPremature = (Length(
+ClaimedTitles & RoledLaws & Title -> IsTooEarly
+  IsTooEarly = (Length(
      Filtered(
-       Sharing(Casts & Title)
-       & Length(Filtered(Voices(Law(Cased)) & IsWaiting(ClaimSign = "=" & ClaimedTitles & Node)))
-           != 0
+       LawsOfTerm(RoledLaws & Title)
+       & Length(
+           Filtered(ReadNodes(Law(RoledLaw)) & IsWaiting(ClaimSign = "=" & ClaimedTitles & Node))
+         ) != 0
      )
    ) != 0)
 
-Casts & Glossary & Heeded & Nodes & State & Unheeded -> Attained | Fault
-  Attained = Attained(
-    Casts
-    & Glossary
-    & Heeded
-    & Nodes = Skipped(Nodes & 1)
-    & State
-    & Unheeded = (Unheeded then Node)
-  )
-    when First(Nodes) = Node & IsUnheeded(Casts & Glossary & Node & State & Unheeded)
-  Attained = Attained(
-    Casts
-    & Glossary
-    & Heeded = (Heeded then Node)
-    & Nodes = Skipped(Nodes & 1)
-    & State
-    & Unheeded
-  )
-    when First(Nodes) = Node & IsUnheeded(Casts & Glossary & Node & State & Unheeded) = False
-  Attained = SoFar(
-    Awaits = Postponed(Casts & Glossary & State & Unheeded)
-    & Verdict = All(Glossary & IsContrary = False & Nodes = Heeded & State)
-  )
-    when First(Nodes) = Nothing
+Conditions = List(Node)
+FreeTitles = List(Title)
 
-Casts & Glossary & Law & State -> SoFar | Fault
-  SoFar = Attained(
-    Casts
-    & Glossary
-    & Heeded = List()
-    & Nodes = Readied(ClaimSign = "=" & Nodes = Conditions(Node) & State)
-    & State
-    & Unheeded = List()
-  )
-    when Condition(Law) = Node
-  SoFar = SoFar(Awaits = Nothing & Verdict = Yes) when Condition(Law) = Nothing
-
-Casts & Glossary & Namers & Outstanding & State & Untried & Winners -> Swept | Fault
-  Fault = Rivalry(Cased & Rival & State)
-    when Awaits(Reach) = Nothing
-      & First(Untried) = Cased
-      & Rival(Cased & Winners) = Rival
-      & Verdict(Reach) = Yes
-  Reach = SoFar(Casts = Namers & Glossary & Law(Cased) & State) when First(Untried) = Cased
-  Swept = Bargained(
-    Bargain(
-      Casts = Namers
-      & Glossary
-      & Outstanding
-      & State
-      & Title
-      & Untried = Sharing(Casts = Namers & Title)
-    )
-    & Casts
-    & Glossary
-    & Namers
-    & State
-    & Untried = Skipped(Untried & 1)
-    & Winners
-  )
-    when Awaits(Reach) = Title & First(Untried) = Cased & Verdict(Reach) = Yes
-  Swept = Concluded(Casts & Glossary & Namers & Outstanding & State) when First(Untried) = Nothing
-  Swept = Swept(
-    Casts
-    & Glossary
-    & Outstanding
-    & Namers
-    & State
-    & Untried = Skipped(Untried & 1)
-    & Winners = (Winners then Cased)
-  )
-    when Awaits(Reach) = Nothing
-      & First(Untried) = Cased
-      & Rival(Cased & Winners) = Nothing
-      & Verdict(Reach) = Yes
-  Swept = Swept(
-    Casts
-    & Glossary
-    & Outstanding = (Outstanding then Verdict(Reach))
-    & Namers
-    & State
-    & Untried = Skipped(Untried & 1)
-    & Winners
-  )
-    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
-  Swept = Swept(Casts & Glossary & Outstanding & Namers & State & Untried = Skipped(Untried & 1) & Winners)
-    when First(Untried) = Cased & Verdict(Reach) = No
-
-Casts & Glossary & Namers & Outstanding & State -> Concluded | Fault
-  Concluded = Explored(
-    Branches(Glossary & Laws = List(Casts & (Cased -> Law = Law(Cased))) & State & Verdict)
-    & Casts
-    & Namers
-  )
-    when First(Reversed(Outstanding)) = Verdict
-  Concluded = True when First(Reversed(Outstanding)) = Nothing
-
-Casts & Glossary & Namers & Renewed -> Resumed | Fault
-  Resumed = IsAlone(Casts & Glossary & Namers & State) when First(Renewed) = State
-  Resumed = True when First(Renewed) = Nothing
-
-Casts & Glossary & Namers & State -> IsAlone | Fault
-  IsAlone = Swept(
-    Casts
-    & Glossary
-    & Outstanding = List()
-    & Namers
-    & State
-    & Untried = Casts
-    & Winners = List()
-  )
-
-Casts & Glossary & Node & State & Unheeded -> IsUnheeded
-  IsUnheeded = IsWaiting(
+Glossary & LaterConditions & Node & RoledLaws & State -> IsForLater
+  IsForLater = IsWaiting(
     ClaimSign = "="
-    & ClaimedTitles = ClaimedTitles(ClaimSign = "=" & Nodes = Unheeded & State)
+    & ClaimedTitles = ClaimedTitles(ClaimSign = "=" & Nodes = LaterConditions & State)
     & Node
   )
-    when Awaited(Casts & Glossary & Node & State) = Nothing
-  IsUnheeded = True when Awaited(Casts & Glossary & Node & State) = Awaited
+    when WaitedTitle(RoledLaws & Glossary & Node & State) = Nothing
+  IsForLater = True when WaitedTitle(RoledLaws & Glossary & Node & State) = WaitedTitle
 
-Casts & Glossary & Node & State -> Awaited | Nothing
-  Awaited = First(Filtered(Awaiting(Casts & State) & IsSpoken(Glossary & Node & State & Title)))
-
-Casts & Glossary & Outstanding & State & Title & Untried -> Bargain | Fault
-  Bargain = Bargain(
-    Casts
+Glossary & LaterConditions & Nodes & ReadyConditions & RoledLaws & State -> ReachFrom | Fault
+  ReachFrom = Progress(
+    Verdict = AllVerdict(Glossary & IsContrary = False & Nodes = ReadyConditions & State)
+    & Waiting = NextWaited(RoledLaws & Glossary & State & LaterConditions)
+  )
+    when First(Nodes) = Nothing
+  ReachFrom = ReachFrom(
+    RoledLaws
     & Glossary
-    & Outstanding = (Outstanding then Verdict(Reach))
+    & Nodes = Skipped(Nodes & 1)
+    & ReadyConditions = (ReadyConditions then Node)
     & State
-    & Title
-    & Untried = Skipped(Untried & 1)
+    & LaterConditions
   )
-    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
-  Bargain = Bargain(
-    Outstanding
-    & Renewed = List(Bound(Kind = Christened(Glossary & Law(Cased) & State & Title) & State & Title))
+    when First(Nodes) = Node & IsForLater(RoledLaws & Glossary & Node & State & LaterConditions) = False
+  ReachFrom = ReachFrom(
+    RoledLaws
+    & Glossary
+    & ReadyConditions
+    & LaterConditions = (LaterConditions then Node)
+    & State
+    & Nodes = Skipped(Nodes & 1)
   )
-    when Awaits(Reach) = Nothing & First(Untried) = Cased & Verdict(Reach) = Yes
-  Bargain = Bargain(Casts & Glossary & Outstanding & State & Title & Untried = Skipped(Untried & 1))
-    when ((Awaits(Reach) != Nothing & Verdict(Reach) = Yes) | Verdict(Reach) = No)
-      & First(Untried) = Cased
-  Bargain = Bargain(Outstanding & Renewed = List()) when First(Untried) = Nothing
-  Reach = SoFar(Casts & Glossary & Law(Cased) & State) when First(Untried) = Cased
+    when First(Nodes) = Node & IsForLater(RoledLaws & Glossary & Node & State & LaterConditions)
 
-Casts & Glossary & State & Unheeded -> AwaitedTitles
-  AwaitedTitles = Folded(
-    Unheeded
+Glossary & LaterConditions & RoledLaws & State -> NextWaited
+  ClaimedTitles = ClaimedTitles(ClaimSign = "=" & Nodes = LaterConditions & State)
+  NextWaited = First(WaitedTitles)
+    when First(Filtered(WaitedTitles & IsTooEarly(RoledLaws & ClaimedTitles & Title) = False)) = Nothing
+  NextWaited = Title
+    when First(Filtered(WaitedTitles & IsTooEarly(RoledLaws & ClaimedTitles & Title) = False)) = Title
+  WaitedTitles = WaitedTitles(RoledLaws & Glossary & State & LaterConditions)
+
+Glossary & LaterConditions & RoledLaws & State -> WaitedTitles
+  WaitedTitles = Folded(
+    LaterConditions
     & List(Title)()
     & (List(Title) & Node -> List(Title)
         List
-          = List then Filtered(Awaiting(Casts & State) & IsSpoken(Glossary & Node & State & Title))
+          = List
+              then Filtered(
+                     FreeTitles(RoledLaws & State)
+                     & IsAsked(Glossary & Node & State & Title)
+                   )
       )
   )
 
-Casts & Glossary & State & Unheeded -> Postponed
-  AwaitedTitles = AwaitedTitles(Casts & Glossary & State & Unheeded)
-  ClaimedTitles = ClaimedTitles(ClaimSign = "=" & Nodes = Unheeded & State)
-  Postponed = First(AwaitedTitles)
-    when First(Filtered(AwaitedTitles & IsPremature(Casts & ClaimedTitles & Title) = False)) = Nothing
-  Postponed = Title
-    when First(Filtered(AwaitedTitles & IsPremature(Casts & ClaimedTitles & Title) = False)) = Title
-
-Casts & State -> Awaiting
-  Awaiting = Folded(
-    Casts
-    & List(Title)()
-    & (Cased & List(Title) -> List(Title)
-        List = List then Term when IsBound(State & Title = Term) = False & Role(Cased) = Term
-        List = List when IsBound(State & Title = Term) & Role(Cased) = Term
-        List = List when Role(Cased) != Term
-      )
+Glossary & Law & RoledLaws & State -> Progress | Fault
+  Progress = Progress(Verdict = Yes & Waiting = Nothing) when Condition(Law) = Nothing
+  Progress = ReachFrom(
+    RoledLaws
+    & Glossary
+    & LaterConditions = List()
+    & Nodes = Readied(ClaimSign = "=" & Nodes = Conditions(Node) & State)
+    & State
+    & ReadyConditions = List()
   )
+    when Condition(Law) = Node
 
-Casts & Title -> Sharing
-  Sharing = Filtered(Casts & Role(Cased) = Term(Title))
-
-Christened = Kind
-Concluded = Bool
-Conditions = List(Node)
-Explored = Bool
-
-Glossary & Law & State & Title -> Christened
-  Christened = Inferred(Glossary & Node & Scope(State))
+Glossary & Law & State & Title -> TermKind
+  TermKind = Inferred(Glossary & Node & Scope(State))
     when IsPrimitive(Title) = False
       & IsStated(Known(Title & Vocabulary(Glossary))) = False
       & Meaning(Law) = Node
-  Christened = Simple(Title) when IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
-  Christened = Unknown
+  TermKind = Simple(Title) when IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
+  TermKind = Unknown
     when IsPrimitive(Title) = False
       & IsStated(Known(Title & Vocabulary(Glossary))) = False
       & Meaning(Law) = Nothing
 
-Heeded = List(Node)
+Glossary & LawsToTry & OpenVerdicts & OtherLaws & RoledLaws & State & WinningLaws
+    -> IsAloneFrom | Fault
+  Fault = TwoAnswers(RoledLaw & OtherAnswer & State)
+    when First(LawsToTry) = RoledLaw
+      & OtherAnswer(RoledLaw & WinningLaws) = OtherAnswer
+      & Verdict(LawVerdict) = Yes
+      & Waiting(LawVerdict) = Nothing
+  IsAloneFrom = IsAloneFrom(
+    RoledLaws
+    & Glossary
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & OtherLaws
+    & State
+    & OpenVerdicts = (OpenVerdicts then Verdict(LawVerdict))
+    & WinningLaws
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) != (No | Yes)
+  IsAloneFrom = IsAloneFrom(
+    RoledLaws
+    & Glossary
+    & OpenVerdicts
+    & OtherLaws
+    & State
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & WinningLaws
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = No
+  IsAloneFrom = IsAloneFrom(
+    RoledLaws
+    & Glossary
+    & OpenVerdicts
+    & OtherLaws
+    & State
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & WinningLaws = (WinningLaws then RoledLaw)
+  )
+    when First(LawsToTry) = RoledLaw
+      & OtherAnswer(RoledLaw & WinningLaws) = Nothing
+      & Verdict(LawVerdict) = Yes
+      & Waiting(LawVerdict) = Nothing
+  IsAloneFrom = IsEndAlone(RoledLaws & Glossary & OtherLaws & OpenVerdicts & State)
+    when First(LawsToTry) = Nothing
+  IsAloneFrom = IsTermAlone(
+    TermAnswer(
+      LawsToTry = LawsOfTerm(RoledLaws = OtherLaws & Title)
+      & Glossary
+      & OpenVerdicts
+      & State
+      & Title
+      & RoledLaws = OtherLaws
+    )
+    & RoledLaws
+    & Glossary
+    & OtherLaws
+    & State
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & WinningLaws
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = Yes & Waiting(LawVerdict) = Title
+  LawVerdict = Progress(RoledLaws = OtherLaws & Glossary & Law(RoledLaw) & State)
+    when First(LawsToTry) = RoledLaw
+
+Glossary & LawsToTry & OpenVerdicts & RoledLaws & State & Title -> TermAnswer | Fault
+  LawVerdict = Progress(RoledLaws & Glossary & Law(RoledLaw) & State)
+    when First(LawsToTry) = RoledLaw
+  TermAnswer = TermAnswer(
+    OpenVerdicts
+    & NewStates = List(WithTitle(Kind = TermKind(Glossary & Law(RoledLaw) & State & Title) & State & Title))
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = Yes & Waiting(LawVerdict) = Nothing
+  TermAnswer = TermAnswer(
+    RoledLaws
+    & Glossary
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & State
+    & Title
+    & OpenVerdicts = (OpenVerdicts then Verdict(LawVerdict))
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) != (No | Yes)
+  TermAnswer = TermAnswer(
+    RoledLaws
+    & Glossary
+    & OpenVerdicts
+    & State
+    & Title
+    & LawsToTry = Skipped(LawsToTry & 1)
+  )
+    when ((Verdict(LawVerdict) = Yes & Waiting(LawVerdict) != Nothing) | Verdict(LawVerdict) = No)
+      & First(LawsToTry) = RoledLaw
+  TermAnswer = TermAnswer(OpenVerdicts & NewStates = List()) when First(LawsToTry) = Nothing
+
+Glossary & LawsToTry & OtherLaws & RoledLaws & State & TermAnswer & WinningLaws
+    -> IsTermAlone | Fault
+  IsTermAlone = IsAloneAfter(RoledLaws & Glossary & OtherLaws & NewStates(TermAnswer))
+    when Length(NewStates(TermAnswer)) != 0
+  IsTermAlone = IsAloneFrom(
+    RoledLaws
+    & Glossary
+    & OpenVerdicts(TermAnswer)
+    & OtherLaws
+    & State
+    & LawsToTry
+    & WinningLaws
+  )
+    when Length(NewStates(TermAnswer)) = 0
+
+Glossary & NewStates & OtherLaws & RoledLaws -> IsAloneAfter | Fault
+  IsAloneAfter = IsAlone(RoledLaws & Glossary & OtherLaws & State) when First(NewStates) = State
+  IsAloneAfter = True when First(NewStates) = Nothing
+
+Glossary & Node & RoledLaws & State -> WaitedTitle | Nothing
+  WaitedTitle = First(Filtered(FreeTitles(RoledLaws & State) & IsAsked(Glossary & Node & State & Title)))
+
+Glossary & OpenVerdicts & OtherLaws & RoledLaws & State -> IsEndAlone | Fault
+  IsEndAlone = IsAloneInAll(
+    Branches(
+      Glossary
+      & Laws = List(RoledLaws & (RoledLaw -> Law = Law(RoledLaw)))
+      & State
+      & Verdict
+    )
+    & RoledLaws
+    & OtherLaws
+  )
+    when First(Reversed(OpenVerdicts)) = Verdict
+  IsEndAlone = True when First(Reversed(OpenVerdicts)) = Nothing
+
+Glossary & OtherLaws & RoledLaws & State -> IsAlone | Fault
+  IsAlone = IsAloneFrom(
+    RoledLaws
+    & Glossary
+    & LawsToTry = RoledLaws
+    & OtherLaws
+    & State
+    & OpenVerdicts = List()
+    & WinningLaws = List()
+  )
+
 IsAlone = Bool
-IsPremature = Bool
-IsUnheeded = Bool
+IsAloneAfter = Bool
+IsAloneFrom = Bool
+IsAloneInAll = Bool
+IsEndAlone = Bool
+IsForLater = Bool
+IsTermAlone = Bool
+IsTooEarly = Bool
+LaterConditions = List(Node)
 
-Law -> Phrasing
-  Phrasing = "{Flat(Node = Fact(Law))} = {Flat(Node)}" when Meaning(Law) = Node
-  Phrasing = Flat(Node = Fact(Law)) when Meaning(Law) = Nothing
+Law -> LawText
+  LawText = "{FlatText(Node = Fact(Law))} = {FlatText(Node)}" when Meaning(Law) = Node
+  LawText = FlatText(Node = Fact(Law)) when Meaning(Law) = Nothing
 
-Namers = Casts
+LawText = Text
+LawVerdict = Progress
+LawsOfTerm = RoledLaws
+LawsToTry = RoledLaws
+NewStates = List(State)
+NextWaited = Waiting
 
 Node -> Conditions
   Conditions = Folded(
@@ -261,18 +270,50 @@ Node -> Conditions
     when Node = Together
   Conditions = Pairwise(Node) when Node != Together
 
-Outstanding = List(Verdict)
-Phrasing = Text
-Postponed = Awaits
-Reach = SoFar
-Renewed = List(State)
-Resumed = Bool
-Rival = Cased
-Rivalry = Fault
-Sharing = Casts
-SoFar = Awaits & Verdict
-Swept = Bool
-Unheeded = List(Node)
-Untried = Casts
-Winner = Cased
-Winners = List(Winner)
+OpenVerdicts = List(Verdict)
+OtherAnswer = RoledLaw
+
+OtherAnswer & RoledLaw & State -> TwoAnswers
+  TwoAnswers = Fault(
+    Message = "two answers{WhereText(State)}: `{LawText(Law(OtherAnswer))}` and `{LawText(Law(RoledLaw))}`"
+    & Node = Fact(Law(RoledLaw))
+  )
+
+OtherLaws = RoledLaws
+Progress = Verdict & Waiting
+ReachFrom = Progress
+ReadyConditions = List(Node)
+
+RoledLaw & WinningLaws -> OtherAnswer | Nothing
+  OtherAnswer = First(
+    Filtered(
+      WinningLaws
+      & (Fact(Law(TrueLaw)) != Fact(Law(RoledLaw))
+           | Meaning(Law(TrueLaw)) != Meaning(Law(RoledLaw))
+           | Role(TrueLaw) != Role(RoledLaw))
+    )
+  )
+
+RoledLaws & State -> FreeTitles
+  FreeTitles = Folded(
+    RoledLaws
+    & List(Title)()
+    & (List(Title) & RoledLaw -> List(Title)
+        List = List then NamedTerm
+          when IsBound(State & Title = NamedTerm) = False & Role(RoledLaw) = NamedTerm
+        List = List when IsBound(State & Title = NamedTerm) & Role(RoledLaw) = NamedTerm
+        List = List when Role(RoledLaw) != NamedTerm
+      )
+  )
+
+RoledLaws & Title -> LawsOfTerm
+  LawsOfTerm = Filtered(RoledLaws & Role(RoledLaw) = NamedTerm(Title))
+
+TermAnswer = NewStates & OpenVerdicts
+TermKind = Kind
+TrueLaw = RoledLaw
+TwoAnswers = Fault
+WaitedTitle = Title
+WaitedTitles = List(Title)
+Waiting = Nothing | Title
+WinningLaws = List(TrueLaw)

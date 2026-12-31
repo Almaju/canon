@@ -1,0 +1,93 @@
+Fault & Item & Items & Message & Node & Outcome & Outcomes & Passage & Sent & Whole & World from written
+
+AcceptedItems = List(Item)
+
+Handler & Outcomes & Passage & Settlement -> AcceptedItems | Fault
+  AcceptedItems = AcceptedItems(
+    PossibleStatuses = (PossibleStatus(
+         IsPossible = MayAnswer(Handler & Status = 400 & Steps(RequestPlan(Handler)))
+         & Status = 400
+       )
+       then PossibleStatus(IsPossible = MayMiss(Handler) & Status = 404)
+       then PossibleStatus(
+              IsPossible = (Length(PlaceReadings(Handler)) != 0 | MayFail(Settlement))
+              & Status = 500
+            ))
+    & Items(Settlement)
+    & Outcomes
+    & Passage
+  )
+
+Handler & Reading -> MayRefuse | Fault
+  MayRefuse = (Length(
+     Answers(
+       Passage = ReadingPassage(
+         Glossary(View(RequestPlan(Handler)))
+         & Node = Query(Reading)
+         & Title(Reading)
+         & View(RequestPlan(Handler))
+         & World = ReadingWorld(Reading)
+       )
+     )
+   ) != 1)
+
+Handler & Status & Steps -> MayAnswer | Fault
+  MayAnswer = False when First(Steps) = Nothing
+  MayAnswer = MayAnswer(Handler & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step
+      & MayRefuse(Handler & Reading) = False
+      & Status(Reading) = Status
+      & Step = Reading
+  MayAnswer = MayAnswer(Handler & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Status(Reading) != Status & Step = Reading
+  MayAnswer = MayAnswer(Handler & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Status(ValueCheck) != Status & Step = ValueCheck
+  MayAnswer = True
+    when First(Steps) = Step
+      & MayRefuse(Handler & Reading) = True
+      & Status(Reading) = Status
+      & Step = Reading
+  MayAnswer = True when First(Steps) = Step & Status(ValueCheck) = Status & Step = ValueCheck
+
+Handler -> MayMiss | Fault
+  MayMiss = MayAnswer(Handler & Status = 404 & Steps(RequestPlan(Handler)))
+    when Length(Lookups(RequestPlan(Handler))) = 0
+  MayMiss = True when Length(Lookups(RequestPlan(Handler))) != 0
+
+IsNotSaid = Bool
+IsPossible = Bool
+
+Items & Outcomes & Passage & PossibleStatuses -> AcceptedItems | Fault
+  AcceptedItems = AcceptedItems(PossibleStatuses = Skipped(PossibleStatuses & 1) & Items & Outcomes & Passage)
+    when First(PossibleStatuses) = PossibleStatus
+      & StatusComplaint(PossibleStatus & Outcomes & Passage) = ""
+  AcceptedItems = Items when First(PossibleStatuses) = Nothing
+  Fault = Fault(Message = StatusComplaint(PossibleStatus & Outcomes & Passage) & Node = Passage)
+    when First(PossibleStatuses) = PossibleStatus
+      & StatusComplaint(PossibleStatus & Outcomes & Passage) != ""
+
+MayAnswer = Bool
+MayMiss = Bool
+MayRefuse = Bool
+
+Outcomes & Passage & PossibleStatus -> StatusComplaint
+  IsListedStatus = IsListedStatus(Node = Node(Whole = Status(PossibleStatus)) & Outcomes)
+  IsNotSaid = (Length(StatusLaws(Laws(Passage) & Outcome = Outcome(Sent = Nothing & Status(PossibleStatus))))
+     = 0)
+  StatusComplaint = "" when (IsNotSaid = False | IsPossible(PossibleStatus)) & IsListedStatus
+  StatusComplaint = "" when IsListedStatus = False & IsPossible(PossibleStatus) = False
+  StatusComplaint = "nothing here answers `{Status(PossibleStatus)}`"
+    when IsListedStatus & IsNotSaid & IsPossible(PossibleStatus) = False
+  StatusComplaint = "this may answer `{Status(PossibleStatus)}`, as {StatusReason(Status(PossibleStatus))}: the header names it"
+    when IsListedStatus = False & IsPossible(PossibleStatus)
+
+PossibleStatus = IsPossible & Status
+PossibleStatuses = List(PossibleStatus)
+
+Status -> StatusReason
+  StatusReason = "something may fail" when Status != (400 | 404)
+  StatusReason = "what it is sent may be malformed" when Status = 400
+  StatusReason = "what it names may not exist" when Status = 404
+
+StatusComplaint = Text
+StatusReason = Text

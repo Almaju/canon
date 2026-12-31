@@ -1,7 +1,7 @@
 Cored from core
 Cursor from canonc
-Dotless & Pascal & Title from checked
 IsKeyword & Label & Lexeme from interfaces
+LastWord & Pascal & Title from checked
 
 Before = Text
 
@@ -24,7 +24,7 @@ Title -> WitName | Nothing
     = ((Contains(PlainTitle & "<") = False & Pascal(Label) = PlainTitle) | PlainTitle = "Text")
   Label = Hyphened(Before = "" & Cursor = 1 & Title = PlainTitle)
   Nothing when IsSpelled = False
-  PlainTitle = Cored(Title = Dotless(Title))
+  PlainTitle = Cored(Title = LastWord(Title))
   WitName = Label when IsSpelled
 
 TitleLetter = Text

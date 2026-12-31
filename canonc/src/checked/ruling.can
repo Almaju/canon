@@ -5,30 +5,7 @@ Library & Shape & Shapes & Unread from interfaces
 RenamedItem & Renames from derived
 SourceMessage from core
 
-ActBook = Renames
-Brief = Text
-
-Brief -> Ruling
-  Ruling = " {Unread}" when Sentence(Brief) = Unread
-  Ruling = Sentence when Sentence(Brief) = Sentence
-
-Brief -> Sentence | Unread
-  RuledRows = JudgedRows(
-    Renames = RosterBook(RosterRows(Sheets(Text(Brief))))
-    & RosterRows = RuledRows(Sheets(Text(Brief)))
-  )
-  Sentence = Folded(
-    Faults(Program(RuledRows & Sheets(Text(Brief))))
-    & Sentence = ""
-    & (Fault & Sentence -> Sentence
-        = "{Sentence}{WrittenPlace(Place(Fault) & RuledRows)} {
-            SourceMessage(
-              Text = Linked(Mark = "" & Texts = Split(Separator = "own." & Text = Message(Fault)))
-            )
-          }\n"
-      )
-  )
-
+ActRenames = Renames
 ClearedItem = Item
 IsAbroadRow = Bool
 IsSaidRow = Bool
@@ -72,8 +49,8 @@ RosterRow -> IsAbroadRow
 RosterRow -> IsSaidRow
   IsSaidRow = (ItemMark(RosterRow) = ("l" | "x"))
 
-RosterRows -> ActBook
-  ActBook = Folded(
+RosterRows -> ActRenames
+  ActRenames = Folded(
     Filtered(
       RosterRows
       & (BindingName(RosterRow) != ItemTitle(Item(RosterRow)) & IsBoundRow(RosterRow))
@@ -95,19 +72,18 @@ RosterRows -> RosterBook
          & Item(RosterRow) = Typedef
          & ItemTitle(Item(RosterRow)) = "Response")
   )
-  RosterBook = ActBook(RosterRows) when Length(OwnAnswers) = 0
-  RosterBook = Inserted(Key = "Response" & Map = ActBook(RosterRows) & Value = "own.Response")
+  RosterBook = ActRenames(RosterRows) when Length(OwnAnswers) = 0
+  RosterBook = Inserted(Key = "Response" & Map = ActRenames(RosterRows) & Value = "own.Response")
     when Length(OwnAnswers) != 0
 
+RowBindings = Bindings & RowCount
 RowCount = Int
-RowMoorings = Moorings & RowCount
 RuledRow = RosterRow
 RuledRows = RosterRows
 
 RuledRows & Sheets -> Program | Unread
   Program = Program(
-    Abroad = SaidItems(RuledRows = Filtered(RuledRows & IsAbroadRow(RosterRow)))
-    & Capabilities = CapabilityNames(RosterRows = RuledRows)
+    Capabilities = CapabilityNames(RosterRows = RuledRows)
     & Equations = SaidItems(
         RuledRows = Filtered(RuledRows & (IsAbroadRow(RosterRow) = False & IsSaidRow(RosterRow)))
       )
@@ -115,34 +91,35 @@ RuledRows & Sheets -> Program | Unread
         RuledRows = Filtered(RuledRows & (IsOwnRow(RosterRow) = False & IsSaidRow(RosterRow) = False))
       )
     & IsLibrary = (Sheet(Nth = 3 & Sheets) != "")
-    & Lexicon = Lines(Sheet(Nth = 4 & Sheets))
+    & LibraryTitles = Lines(Sheet(Nth = 4 & Sheets))
     & Operations = List(
         Filtered(RuledRows & Substring(From = 5 & Text = RowFlags(RosterRow) & To = 5) = "f")
         & (RosterRow -> Text = Title(Item(RosterRow)))
       )
-    & Moorings(RowMoorings(RuledRows))
-    & Own = SaidItems(
+    & OwnItems = SaidItems(
         RuledRows = Filtered(RuledRows & (IsOwnRow(RosterRow) & IsSaidRow(RosterRow) = False))
       )
+    & Bindings(RowBindings(RuledRows))
+    & PackageLines = Lines(Sheet(Nth = 5 & Sheets))
     & Shapes = Library(Shapes = Map(Text & Shape)() & Texts = Skipped(Sheets & 5))
-    & Shelf = Lines(Sheet(Nth = 5 & Sheets))
+    & TestItems = SaidItems(RuledRows = Filtered(RuledRows & IsAbroadRow(RosterRow)))
   )
 
-RuledRows -> RowMoorings
-  RowMoorings = Folded(
+RuledRows -> RowBindings
+  RowBindings = Folded(
     RuledRows
-    & RowMoorings = RowMoorings(Moorings = List(Mooring)() & RowCount = 0)
-    & (RosterRow & RowMoorings -> RowMoorings
-        RowMoorings = RowMoorings(
-          Moorings = (Moorings(RowMoorings)
-             then Mooring(
+    & RowBindings = RowBindings(Bindings = List(Binding)() & RowCount = 0)
+    & (RosterRow & RowBindings -> RowBindings
+        RowBindings = RowBindings(
+          Bindings = (Bindings(RowBindings)
+             then Binding(
                     Address = BindingPath(RosterRow)
-                    & Place = Text(RowCount(RowMoorings) + 1)
+                    & Place = Text(RowCount(RowBindings) + 1)
                   ))
-          & RowCount = RowCount(RowMoorings) + 1
+          & RowCount = RowCount(RowBindings) + 1
         )
           when IsBoundRow(RosterRow)
-        RowMoorings = RowMoorings(RowMoorings & RowCount = RowCount(RowMoorings) + 1)
+        RowBindings = RowBindings(RowBindings & RowCount = RowCount(RowBindings) + 1)
           when IsBoundRow(RosterRow) = False
       )
   )
@@ -151,6 +128,29 @@ RuledRows -> SaidItems
   SaidItems = List(RuledRows & (RosterRow -> Item = Item(RosterRow)))
 
 Ruling = Text
+RulingAnswer = Text
+
+RulingAnswer -> Ruling
+  Ruling = " {Unread}" when Sentence(RulingAnswer) = Unread
+  Ruling = Sentence when Sentence(RulingAnswer) = Sentence
+
+RulingAnswer -> Sentence | Unread
+  RuledRows = JudgedRows(
+    Renames = RosterBook(RosterRows(Sheets(Text(RulingAnswer))))
+    & RosterRows = RuledRows(Sheets(Text(RulingAnswer)))
+  )
+  Sentence = Folded(
+    Faults(Program(RuledRows & Sheets(Text(RulingAnswer))))
+    & Sentence = ""
+    & (Fault & Sentence -> Sentence
+        = "{Sentence}{WrittenPlace(Place(Fault) & RuledRows)} {
+            SourceMessage(
+              Text = Linked(Mark = "" & Texts = Split(Separator = "own." & Text = Message(Fault)))
+            )
+          }\n"
+      )
+  )
+
 SaidItems = Items
 Sentence = Text
 

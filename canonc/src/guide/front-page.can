@@ -1,0 +1,423 @@
+Example & FlatText & Head & HeaderText & JoinedText & Mark & Node & Texts & Unique from written
+
+Caption = Text
+CauseExamples = TestExamples
+Directions = Html
+FailureCause = Text
+FailureNames = List(Text)
+Failures = Html
+FrontPage = Html
+Group = Signatures & Title
+
+Group & Groups -> Caption
+  Caption = "Everything else"
+    when Length(Groups) > 1 & StartsUngrouped(Groups) = False & Title(Group) = ""
+  Caption = "Start here" when Length(Groups) > 1 & StartsUngrouped(Groups) & Title(Group) = ""
+  Caption = "What you can ask" when Length(Groups) <= 1 & Title(Group) = ""
+  Caption = "With {Article(Title(Group))}{Title(Group)}" when Title(Group) != ""
+
+Group & Page -> GroupCards
+  GroupCards = <ul class="leads">{
+    JoinedHtml(
+      Htmls = List(
+        Signatures(Group)
+        & (Signature -> Html
+            = <li id="{Anchor(Signature)}"><b>{
+                InlineCode(Page & CodeText = Text(AnswerName(Signature)))
+              }</b><span>{Sentence(Page & Signature)}{WorldTags(Page & Signature)}</span></li>
+          )
+      )
+    )
+  }</ul>
+    when IsLarge(Package(Page))
+  GroupCards = JoinedHtml(
+    Htmls = List(
+      Signatures(Group)
+      & (Signature -> Html = Card(Page & Signature & Omitted = List(Text(Title(Group)))))
+    )
+  )
+    when IsLarge(Package(Page)) = False
+
+Group & Page -> GroupLinks
+  GroupLinks = JoinedHtml(
+    Htmls = List(
+      Signatures(Group)
+      & (Signature -> Html
+          = <li><a href="{Root(Page)}index.html#{Anchor(Signature)}">{CallText(Signature)}</a></li>
+        )
+    )
+  )
+
+Group & Page -> Steps
+  Steps = JoinedHtml(
+    Htmls = List(
+      Signatures(Group)
+      & (Signature -> Html
+          = <a href="#{Anchor(Signature)}">{
+              JoinedHtml(
+                Htmls = List(
+                  Filtered(
+                    InputNames(Signature)
+                    & (Text != ("" | "Nothing") & Text != Title(Group))
+                  )
+                  & (Text -> Html = <span>{Text}</span>)
+                )
+              )
+            }<b>→</b><strong>{StepAnswer(Group & Signature)}</strong></a>
+        )
+    )
+  )
+
+Group & Signature -> StepAnswer
+  StepAnswer = "{AnswerName(Signature)} again" when AnswerName(Signature) = Title(Group)
+  StepAnswer = Text(AnswerName(Signature)) when AnswerName(Signature) != Title(Group)
+
+GroupCards = Html
+GroupLinks = Html
+GroupMembers = List(Signature)
+Groups = List(Group)
+
+Groups & Page -> Directions
+  Directions = <nav class="way">{
+    JoinedHtml(
+      Htmls = List(
+        Groups
+        & (Group -> Html = <div><h2>{Caption(Group & Groups)}</h2>{Steps(Group & Page)}</div>)
+      )
+    )
+  }</nav>
+    when IsLarge(Package(Page)) = False
+  Directions = Html("") when IsLarge(Package(Page))
+
+Groups & Page -> SidebarGroups
+  SidebarGroups = Html(
+    "<div class=\"sec\">What you can ask</div><ul class=\"tree\">{
+      JoinedHtml(
+        Htmls = List(
+          Groups
+          & (Group -> Html
+              = <li><a href="{Root(Page)}index.html#with-{Title(Group)}">{Caption(Group & Groups)}</a></li>
+            )
+        )
+      )
+    }</ul>"
+  )
+    when IsLarge(Package(Page))
+  SidebarGroups = JoinedHtml(
+    Htmls = List(
+      Groups
+      & (Group -> Html
+          = Html(
+              "<div class=\"sec\">{Caption(Group & Groups)}</div><ul class=\"tree\">{
+                GroupLinks(Group & Page)
+              }</ul>"
+            )
+        )
+    )
+  )
+    when IsLarge(Package(Page)) = False
+
+Groups -> StartsUngrouped
+  StartsUngrouped = (Length(Filtered(Taken(Groups & 1) & Title(Group) = "")) != 0)
+
+InnerSection = Html
+InnerSignatures = List(Signature)
+Install = Html
+IsLarge = Bool
+
+IsLarge & Placements -> MainInputs
+  MainInputs
+    = Filtered(
+          Sorted(List(Placements & (Placement -> Text = Text(MainInput(Placement)))))
+          & Text != ""
+        )
+        then ""
+    when IsLarge
+  MainInputs = "" then List(Placements & (Placement -> Text = Text(MainInput(Placement))))
+    when IsLarge = False
+
+MainHeadlines = List(Text)
+MainInput = Text
+MainInputs = List(Text)
+
+Owner -> Install
+  Install = <p><code class="sig">canon add {Owner}</code></p> when Owner != "canon"
+  Install = <p>The prelude: every program has it.</p> when Owner = "canon"
+
+Package & Signature -> MainInput
+  MainInput = JoinedText(
+    Mark = ""
+    & Texts = Taken(
+        Filtered(
+          InputNames(Signature)
+          & Contains(
+              List(MainSignatures(Package) & (Signature -> Text = Text(AnswerName(Signature))))
+              & Text
+            )
+        )
+        & 1
+      )
+  )
+
+Package -> Groups
+  Groups = List(
+    Filtered(
+      Unique(Texts = MainInputs(IsLarge(Package) & Placements))
+      & Length(GroupMembers(Placements & Text)) != 0
+    )
+    & (Text -> Group = Group(Signatures = GroupMembers(Placements & Text) & Title = Text))
+  )
+  Placements = Placements(Package)
+
+Package -> IsLarge
+  IsLarge = (Length(MainSignatures(Package)) > 12)
+
+Package -> Placements
+  Placements = List(
+    MainSignatures(Package)
+    & (Signature -> Placement = Placement(MainInput(Signature & Package) & Signature))
+  )
+    when IsLarge(Package) = False
+  Placements = Sorted(
+    List(
+      ShownSignatures(Package)
+      & (Signature -> Placement = Placement(MainInput(Signature & UseCounts) & Signature))
+    )
+  )
+    when IsLarge(Package)
+  UseCounts = UseCounts(Signatures = ShownSignatures(Package))
+
+Package -> ShownSignatures
+  ShownSignatures = Filtered(
+    Signatures(Package)
+    & Value(Key = Text(AnswerName(Signature)) & Map = Names(Package)) != Nothing
+  )
+    when IsLarge(Package)
+  ShownSignatures = MainSignatures(Package) when IsLarge(Package) = False
+
+Package -> SidebarNames
+  RelatedNames = AsSet(
+    Titles = Folded(
+      ShownSignatures(Package)
+      & UsedNames = List(Text)()
+      & (Signature & UsedNames -> UsedNames = UsedNames then UsedNames(Signature))
+    )
+  )
+  SidebarNames = Filtered(
+    List(Keys(Declarations(Package)) & (Key(Text) -> Text = Text(Key)))
+    & (Value(Key = Text & Map = Names(Package)) != Nothing
+         & Value(Key = Text & Map = RelatedNames) != Nothing)
+  )
+
+Page & Title -> FailureCause
+  CauseExamples = Filtered(TestExamples(Package(Page)) & Head(Node = Right(Example)) = Text(Title))
+  FailureCause = "" when Length(CauseExamples) = 0 & Length(FailureReasons(Page & Title)) = 0
+  FailureCause = ", for {
+    Enumerated(
+      Conjunction = "and"
+      & ListedItems = List(
+          CauseExamples
+          & (Example -> Html = InlineCode(Page & CodeText = FlatText(Node = Left(Example))))
+        )
+    )
+  }"
+    when Length(CauseExamples) != 0 & Length(FailureReasons(Page & Title)) = 0
+  FailureCause = ": {
+    Enumerated(
+      Conjunction = "or"
+      & ListedItems = List(FailureReasons(Page & Title) & (Text -> Html = Html(Text)))
+    )
+  }"
+    when Length(FailureReasons(Page & Title)) != 0
+
+Page -> Failures
+  FailureNames = Filtered(
+    Unique(
+      Texts = Sorted(
+        Folded(
+          MainSignatures(Package(Page))
+          & UsedNames = List(Text)()
+          & (Signature & UsedNames -> UsedNames = UsedNames then Refusals(Signature))
+        )
+      )
+    )
+    & Value(Key = Text & Map = Names(Package(Page))) != Nothing
+  )
+  Failures = Html(
+    "<h2>When it fails</h2><dl>{
+      JoinedHtml(
+        Htmls = List(
+          FailureNames
+          & (Text -> Html
+              = Html(
+                  "<dt>{InlineCode(Page & CodeText = Text)}</dt><dd>{
+                    Explained(Page & Title = Text)
+                  }{Html(FailureCause(Page & Title = Text))}</dd>"
+                )
+            )
+        )
+      )
+    }</dl>"
+  )
+    when IsLarge(Package(Page)) = False & Length(FailureNames) != 0
+  Failures = Html("") when IsLarge(Package(Page)) | Length(FailureNames) = 0
+
+Page -> FrontPage
+  FrontPage = JoinedHtml(
+    Htmls = (<h1><span class="kind">package</span> {Owner(Package(Page))}</h1>
+       then Install(Owner(Package(Page)))
+       then Directions(Groups & Page)
+       then WorldSection(Page)
+       then List(
+              Groups
+              & (Group -> Html
+                  = Html(
+                      "<h2 id=\"with-{Title(Group)}\">{Caption(Group & Groups)}</h2>{
+                        GroupCards(Group & Page)
+                      }"
+                    )
+                )
+            )
+       then Failures(Page)
+       then InnerSection(Page))
+  )
+  Groups = Groups(Package(Page))
+
+Page -> InnerSection
+  InnerSection = Html(
+    "<h2>Underneath</h2><details><summary>{Length(InnerSignatures)} more, that the ones above ask in turn</summary><ul class=\"decls\">{
+      JoinedHtml(
+        Htmls = List(
+          InnerSignatures
+          & (Signature -> Html
+              = <li>{InlineCode(Page & CodeText = HeaderText(Passage(Signature)))}</li>
+            )
+        )
+      )
+    }</ul></details>"
+  )
+    when IsLarge(Package(Page)) = False & Length(InnerSignatures) != 0
+  InnerSection = Html("") when IsLarge(Package(Page)) | Length(InnerSignatures) = 0
+  InnerSignatures = Filtered(
+    Signatures(Package(Page))
+    & Contains(MainHeadlines & Text(HeaderText(Passage(Signature)))) = False
+  )
+  MainHeadlines = List(MainSignatures(Package(Page)) & (Signature -> Text = HeaderText(Passage(Signature))))
+
+Page -> Sidebar
+  Groups = Groups(Package(Page))
+  Sidebar = Html(
+    "{SidebarGroups(Groups & Page)}<div class=\"sec\">Words</div><ul class=\"tree\">{
+      JoinedHtml(
+        Htmls = List(
+          SidebarNames(Package(Page))
+          & (Text -> Html = <li><a href="{Root(Page)}type/{Text}.html">{Text}</a></li>)
+        )
+      )
+    }</ul>"
+  )
+
+Page -> WorldSection
+  TouchedWorlds = Unique(
+    Texts = Sorted(
+      Folded(
+        Signatures(Package(Page))
+        & UsedNames = List(Text)()
+        & (Signature & UsedNames -> UsedNames
+            = UsedNames then List(World(Passage(Signature)) & (Node -> Text = FlatText(Node)))
+          )
+      )
+    )
+  )
+  TouchingSignatures = Filtered(MainSignatures(Package(Page)) & Length(World(Passage(Signature))) != 0)
+  WorldSection = <p>Touches nothing outside: the same question always has the same answer.</p>
+    when Length(TouchedWorlds) = 0
+  WorldSection = <p>Touches the {
+    Enumerated(
+      Conjunction = "and"
+      & ListedItems = List(TouchedWorlds & (Text -> Html = InlineCode(Page & CodeText = Text)))
+    )
+  } in {
+    Enumerated(
+      Conjunction = "and"
+      & ListedItems = List(
+          TouchingSignatures
+          & (Signature -> Html = InlineCode(Page & CodeText = CallText(Signature)))
+        )
+    )
+  }, and nowhere else.</p>
+    when IsLarge(Package(Page)) = False & Length(TouchedWorlds) != 0 & Length(TouchingSignatures) != 0
+  WorldSection = <p>Touches the {
+    Enumerated(
+      Conjunction = "and"
+      & ListedItems = List(TouchedWorlds & (Text -> Html = InlineCode(Page & CodeText = Text)))
+    )
+  }, where it says so, and nothing else outside.</p>
+    when (IsLarge(Package(Page)) | Length(TouchingSignatures) = 0) & Length(TouchedWorlds) != 0
+
+Placement = MainInput & Signature
+
+Placement -> SortKey
+  SortKey = "{AnswerName(Signature(Placement))} {HeaderText(Passage(Signature(Placement)))}"
+
+Placement 1 & Placement 2 -> Order
+  Order = Order(SortKey(Placement 1) & SortKey(Placement 2))
+
+Placements = List(Placement)
+
+Placements & Text -> GroupMembers
+  GroupMembers = List(
+    Filtered(Placements & MainInput(Placement) = Text)
+    & (Placement -> Signature = Signature(Placement))
+  )
+
+RelatedNames = NameSet
+ShownSignatures = List(Signature)
+Sidebar = Html
+SidebarGroups = Html
+SidebarNames = List(Text)
+
+Signature & UseCounts -> MainInput
+  MainInput = Folded(
+    Filtered(InputNames(Signature) & (Length(Text) > 1 & UseCount(UseCounts & Text) > 2))
+    & MainInput = ""
+    & (MainInput & Text -> MainInput
+        MainInput = MainInput
+          when UseCount(UseCounts & Text) <= UseCount(UseCounts & Text = Text(MainInput))
+        MainInput = Text
+          when UseCount(UseCounts & Text) > UseCount(UseCounts & Text = Text(MainInput))
+      )
+  )
+
+Signatures -> UseCounts
+  UseCounts = Folded(
+    Signatures
+    & UseCounts = Map(Text & Int)()
+    & (Signature & UseCounts -> UseCounts
+        = Folded(
+            Unique(Texts = InputNames(Signature))
+            & UseCounts
+            & (Text & UseCounts -> UseCounts
+                UseCounts = Inserted(Key = Text & Map = UseCounts & Value = 1)
+                  when Value(Key = Text & Map = UseCounts) = Nothing
+                UseCounts = Inserted(Key = Text & Map = UseCounts & Value = Int + 1)
+                  when Value(Key = Text & Map = UseCounts) = Int
+              )
+          )
+      )
+  )
+
+SortKey = Text
+StartsUngrouped = Bool
+StepAnswer = Text
+Steps = Html
+
+Text & UseCounts -> UseCount
+  UseCount = 0 when Value(Key = Text & Map = UseCounts) = Nothing
+  UseCount = Int when Value(Key = Text & Map = UseCounts) = Int
+
+TouchedWorlds = List(Text)
+TouchingSignatures = List(Signature)
+UseCount = Int
+UseCounts = Map(Text & Int)
+WorldSection = Html

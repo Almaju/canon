@@ -1,0 +1,22 @@
+Applied & Form & Glossary & Head & IsStated & Kind & KindText & Known & Root & Title from kinds
+Cored & Parted & Worded from core
+Expr from canonc
+
+Glossary & Kind & Title -> HeldExpr
+  HeldExpr = Parted(Expr = Worded(Title = HeldTitle(Kind & Title)) & Title = Cored(Title = Title(Head(Kind))))
+    when IsNicknamed(Glossary & Kind)
+  HeldExpr = Worded(Title = HeldTitle(Kind & Title)) when IsNicknamed(Glossary & Kind) = False
+
+Glossary & Kind -> IsNicknamed
+  IsNicknamed
+    = ((IsStated(Known(Title(Applied) & Vocabulary(Glossary))) & Length(Kinds(Applied)) = 0)
+         | Form(Kind = Root(Glossary & Kind)) = "parts")
+    when Kind = Applied
+  IsNicknamed = False when Kind != Applied
+
+HeldExpr = Expr
+HeldTitle = Title
+IsNicknamed = Bool
+
+Kind & Title -> HeldTitle
+  HeldTitle = "{Title}@{KindText(Kind)}"

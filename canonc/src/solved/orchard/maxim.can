@@ -1,5 +1,5 @@
 Bay from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Number from canonc
 Title from kinds
 
@@ -9,13 +9,13 @@ Growth = Stairs & Title
 Growths = List(Growth)
 
 Growths -> Germ
-  Germ = Joint(
+  Germ = JoinedText(
     Mark = ","
     & Texts = List(
         Growths
         & (Growth -> Text
             = "{Title(Growth)} {
-                Joint(
+                JoinedText(
                   Mark = " "
                   & Texts = List(
                       Stairs(Growth)
@@ -32,7 +32,7 @@ Maxim = Appraisal & Bay & Fallow & Genre & Growths
 
 Maxim -> Germ
   Germ = "{Genre(Maxim)}|{Bay(Maxim)}|{Genre(Appraisal(Maxim))}|{
-    Joint(Mark = "," & Texts = Wreath(Appraisal(Maxim)))
+    JoinedText(Mark = "," & Texts = Wreath(Appraisal(Maxim)))
   }|{Germ(Growths(Maxim))}"
 
 Stair = Bay & IsPiled & Number

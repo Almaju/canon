@@ -1,0 +1,189 @@
+AllLawNodes & Declared & Example & FlatText & Head & HeaderText & Item & Laws & Node & Passage & Shown from written
+
+Appearances = Html
+
+Article -> CapitalArticle
+  CapitalArticle = "A " when Article != "an "
+  CapitalArticle = "An " when Article = "an "
+
+CapitalArticle = Text
+Definition = Html
+Examples = Html
+FailingRows = List(Html)
+GivingSignatures = List(Signature)
+HowToGet = Html
+Introduction = Html
+IsWritable = Bool
+LawNames = List(Text)
+
+Laws -> LawNames
+  LawNames = Folded(
+    AllLawNodes(Laws)
+    & LawNames = List(Text)()
+    & (LawNames & Node -> LawNames = LawNames then AskedNames(Node) then Labels(Node))
+  )
+
+LeadRow = Html
+Leads = Html
+
+Node & Package & Title -> IsWritable
+  IsWritable
+    = ((Contains(FlatText(Node) & "\"")
+            | Value(Key = Text(Title) & Map = Samples(Package)) != Nothing)
+         & Contains(FlatText(Node) & "…") = False
+         & Value(Key = Text(Title) & Map = Declarations(Package)) != Nothing
+         & Value(Key = Text(Title) & Map = RefusalNames(Package)) = Nothing)
+
+Package & Title -> GivingSignatures
+  GivingSignatures = Filtered(Signatures(Package) & AnswerName(Signature) = Text(Title))
+
+Page & Signature -> LeadRow
+  LeadRow = <li><b>{InlineCode(Page & CodeText = Text(AnswerName(Signature)))}</b><span>{
+    Sentence(Page & Signature)
+  }</span></li>
+
+Page & Title -> Appearances
+  Appearances = Html(
+    "<h2>Seen in</h2>{ExampleTable(Page & TestExamples = SeenExamples)}{
+      JoinedHtml(Htmls = TestBlocks)
+    }"
+  )
+    when Length(SeenExamples) != 0 | Length(TestBlocks) != 0
+  Appearances = Html("") when Length(SeenExamples) = 0 & Length(TestBlocks) = 0
+  SeenExamples = Filtered(
+    TestExamples(Package(Page))
+    & (Contains(
+           (AskedNames(Node = Left(Example)) then Labels(Node = Left(Example)))
+           & Text(Title)
+         )
+         & Head(Node = Left(Example)) != Text(Title))
+  )
+  TestBlocks = List(
+    Filtered(TestPassages(Package(Page)) & Contains(LawNames(Laws(Passage)) & Text(Title)))
+    & (Passage -> Html = CodeBlock(Page & CodeText = Shown(Item = Passage)))
+  )
+
+Page & Title -> HowToGet
+  Examples = Html("") when Length(GivingSignatures) = 1
+  Examples = Titled(
+    Html = ExampleTable(Page & TestExamples = TypeExamples(Package(Page) & Title))
+    & Title = "For example"
+  )
+    when Length(GivingSignatures) != 1
+  GivingSignatures = GivingSignatures(Package(Page) & Title)
+  HowToGet = Html(
+    "<h2>How to get one</h2>{
+      JoinedHtml(
+        Htmls = List(
+          GivingSignatures
+          & (Signature -> Html = Card(Page & Signature & Omitted = List(Text(Title))))
+        )
+      )
+    }{Examples}"
+  )
+    when Length(GivingSignatures) != 0
+  HowToGet = Html("")
+    when IsWritable(Node & Package(Page) & Title) = False & Length(GivingSignatures) = 0
+  HowToGet = Html("<h2>How to write one</h2>{CodeBlock(Page & CodeText = FlatText(Node))}")
+    when IsWritable(Node & Package(Page) & Title) & Length(GivingSignatures) = 0
+  Node = MadeSample(Package(Page) & Title & SeenNames = List(Text)())
+
+Page & Title -> Introduction
+  Introduction = <p class="say">{CapitalArticle(Article(Title))}{InlineCode(Page & CodeText = Text(Title))} is {
+    Described(Declared & Page)
+  }.</p>
+    when HasShape(Package(Page) & Title)
+      & Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Declared
+  Introduction = <p class="say">{InlineCode(Page & CodeText = Text(Title))} holds nothing more: its name says it all.</p>
+    when HasShape(Package(Page) & Title) = False & Length(GivingSignatures(Package(Page) & Title)) = 0
+  Introduction = Html("")
+    when HasShape(Package(Page) & Title)
+      & Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Nothing
+  Introduction = Html("")
+    when HasShape(Package(Page) & Title) = False & Length(GivingSignatures(Package(Page) & Title)) != 0
+
+Page & Title -> Leads
+  Leads = Html(
+    "<h2>What it leads to</h2><ul class=\"leads\">{
+      JoinedHtml(Htmls = List(TakingSignatures & (Signature -> Html = LeadRow(Page & Signature))))
+    }</ul>"
+  )
+    when Length(TakingSignatures) != 0
+  Leads = Html("") when Length(TakingSignatures) = 0
+  TakingSignatures = Filtered(Signatures(Package(Page)) & TakesType(Signature & Title))
+
+Page & Title -> SiblingCases
+  SiblingCases = JoinedHtml(
+    Htmls = List(
+      Filtered(
+        List(Values(Declarations(Package(Page))) & (Value(Declared) -> Declared = Declared(Value)))
+        & Contains(CaseNames(Node(Declared)) & Text(Title))
+      )
+      & (Declared -> Html
+          = <p>One of the cases of {InlineCode(Page & CodeText = Text(Named(Declared)))}, beside {
+              Enumerated(
+                Conjunction = "and"
+                & ListedItems = List(
+                    Filtered(CaseNames(Node(Declared)) & Text != Title)
+                    & (Text -> Html = InlineCode(Page & CodeText = Text))
+                  )
+              )
+            }.</p>
+        )
+    )
+  )
+
+Page & Title -> TypePage
+  Definition = CodeBlock(Page & CodeText = Shown(Item = Declared))
+    when Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Declared
+  Definition = Html("") when Value(Key = Text(Title) & Map = Declarations(Package(Page))) = Nothing
+  TypePage = JoinedHtml(
+    Htmls = (<h1>{Title}</h1>
+       then Introduction(Page & Title)
+       then SiblingCases(Page & Title)
+       then Definition
+       then WhenItFails(Page & Title)
+       then HowToGet(Page & Title)
+       then Leads(Page & Title)
+       then Appearances(Page & Title))
+  )
+
+Page & Title -> WhenItFails
+  FailingRows = List(
+    Filtered(ShownSignatures(Package(Page)) & Contains(Refusals(Signature) & Text(Title)))
+    & (Signature -> Html = <li>{InlineCode(Page & CodeText = HeaderText(Passage(Signature)))}</li>)
+  )
+  ReasonText = "" when Length(FailureReasons(Page & Title)) = 0
+  ReasonText = "<p>It says {
+    Enumerated(
+      Conjunction = "or"
+      & ListedItems = List(FailureReasons(Page & Title) & (Text -> Html = Html(Text)))
+    )
+  }.</p>"
+    when Length(FailureReasons(Page & Title)) != 0
+  WhenItFails = Html(
+    "<h2>When you get it</h2>{ReasonText}{
+      ExampleTable(
+        Page
+        & TestExamples = Filtered(TestExamples(Package(Page)) & Head(Node = Right(Example)) = Text(Title))
+      )
+    }<ul class=\"decls\">{JoinedHtml(Htmls = FailingRows)}</ul>"
+  )
+    when Length(FailingRows) != 0
+  WhenItFails = Html("") when Length(FailingRows) = 0
+
+ReasonText = Text
+SeenExamples = List(Example)
+SiblingCases = Html
+
+Signature & Title -> TakesType
+  TakesType
+    = (AnswerName(Signature) != Text(Title)
+         & Length(Filtered(Inputs(Passage(Signature)) & Contains(AllNames(Node) & Text(Title))))
+             != 0)
+
+TakesType = Bool
+TakingSignatures = List(Signature)
+TestBlocks = List(Html)
+TypePage = Html
+WhenItFails = Html

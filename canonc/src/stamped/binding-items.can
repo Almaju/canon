@@ -1,0 +1,161 @@
+Arrow & Body & Expr & Factors & Inputs & Item & Nth & PackedRow & PackedRows & Quoted & RowKind & Sheet & Sheets & Signature & Source & Typedef & Types from canonc
+Location from loaded
+Made & Title from checked
+
+Arrow & BindingLine & Quoted -> BoundItem
+  BoundItem = BindingItem(
+    Item = Arrow(Arrow & Body = List(Expr)())
+    & ItemLine = "b{Substring(From = 2 & Text = LineFlags(BindingLine) & To = 5)} {Title(Type = Made(Arrow))} {
+        BindingUrn(BindingLine)
+      }#{Quoted}"
+  )
+
+Arrow -> BoundName | Nothing
+  BoundName = Quoted
+    when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Operand(Expr) = Quoted
+  Nothing when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Operand(Expr) != Quoted
+  Nothing when Length(Body(Arrow)) != 1
+
+BindingBlock = BindingItems & Location
+BindingBlocks = List(BindingBlock)
+
+BindingBlocks -> BindingItems
+  BindingItems = Folded(
+    BindingBlocks
+    & BindingItems = List(BindingItem)()
+    & (BindingBlock & BindingItems -> BindingItems = BindingItems then BindingItems(BindingBlock))
+  )
+
+BindingItem = Item & ItemLine
+BindingItems = List(BindingItem)
+BindingLine = Text
+
+BindingLine & Factors & Title -> IsCapability
+  IsCapability
+    = (BindingUrn(BindingLine) != ""
+         & InterfaceWord(BindingUrn(BindingLine)) = Lowercased(Title)
+         & Length(Factors) = 1
+         & Title(Type = FirstType(Types = Factors)) = "Unit")
+
+BindingLine & Item -> BindingItem
+  BindingItem = BindingItem(
+    Item
+    & ItemLine = "{Substring(From = 1 & Text = LineFlags(BindingLine) & To = 3)}i{
+        Substring(From = 5 & Text = LineFlags(BindingLine) & To = 5)
+      }"
+  )
+    when IsCapability(Factors & BindingLine & Title(Type(Typedef)))
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  BindingItem = BindingItem(Item & ItemLine = LineFlags(BindingLine))
+    when (BoundName(Arrow) = Nothing | IsHostLine(BindingLine) = False) & Item = Arrow
+  BindingItem = BindingItem(Item & ItemLine = LineFlags(BindingLine))
+    when IsCapability(Factors & BindingLine & Title(Type(Typedef))) = False
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  BindingItem = BindingItem(Item & ItemLine = LineFlags(BindingLine))
+    when IsHostLine(BindingLine) = False & Item = Signature
+  BindingItem = BindingItem(Item & ItemLine = LineFlags(BindingLine))
+    when Item = Typedef & Shape(Typedef) != Factors
+  BindingItem = BoundItem(Arrow & BindingLine & Quoted = BoundName)
+    when BoundName(Arrow) = BoundName & IsHostLine(BindingLine) & Item = Arrow
+  BindingItem = HookedItem(BindingLine & Signature) when IsHostLine(BindingLine) & Item = Signature
+
+BindingLine & Signature -> HookedItem
+  HookInputs = Inputs(Arrow(Signature)) when Length(Inputs(Arrow(Signature))) != 0
+  HookInputs = List(PlainType(Text = "Unit")) when Length(Inputs(Arrow(Signature))) = 0
+  HookedItem = BindingItem(
+    Item = Arrow(Arrow(Signature) & Body = List(Expr)() & Inputs = HookInputs)
+    & ItemLine = "b{Substring(From = 2 & Text = LineFlags(BindingLine) & To = 5)} {Named(Signature)} {
+        BindingUrn(BindingLine)
+      }#{HookPath(Signature)}"
+  )
+
+BindingLine -> BindingUrn
+  BindingUrn = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text = BindingLine))
+
+BindingLine -> IsHostLine
+  IsHostLine = (BindingUrn(BindingLine) != "" & StartsWith(BindingLine & "o"))
+
+BindingLine -> LineFlags
+  LineFlags = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text = BindingLine))
+
+BindingUrn = Text
+
+BindingUrn -> InterfaceWord
+  InterfaceWord = Folded(
+    Split(
+      Separator = "-"
+      & Text = Sheet(
+          Nth = 1
+          & Sheets = Split(
+              Separator = "@"
+              & Text = Sheet(Nth = 2 & Sheets = Split(Separator = "/" & Text = BindingUrn))
+            )
+        )
+    )
+    & InterfaceWord = ""
+    & (InterfaceWord & Text -> InterfaceWord = "{InterfaceWord}{Text}")
+  )
+
+BlockFlags = Text
+
+BlockFlags & PackedRow & RowLine -> RowFlagged
+  RowFlagged = "l{BlockFlags}--" when EndsWith(RowLine & " =") & RowKind(PackedRow) != ("=" | "d")
+  RowFlagged = "o{BlockFlags}--"
+    when EndsWith(RowLine & " =") = False & RowKind(PackedRow) != ("=" | "d")
+  RowFlagged = "o{BlockFlags}-f" when RowKind(PackedRow) = "d"
+  RowFlagged = "x{BlockFlags}--" when RowKind(PackedRow) = "="
+
+BlockLines = Sheets
+
+BlockLines -> BindingBlock
+  BindingBlock = BindingBlock(
+    BindingItems = Folded(
+      PackedRows(Source = Sheet(Nth = 5 & Sheets = BlockLines))
+      & BindingItems = List(BindingItem)()
+      & (BindingItems & PackedRow -> BindingItems
+          = BindingItems
+              then BindingItem(
+                     Item(PackedRow)
+                     & BindingLine = "{
+                         RowFlagged(
+                           BlockFlags = Sheet(Nth = 2 & Sheets = BlockLines)
+                           & PackedRow
+                           & RowLine = Sheet(Nth = Length(BindingItems) + 1 & Sheets = RowLines)
+                         )
+                       } {Sheet(Nth = 3 & Sheets = BlockLines)}"
+                   )
+        )
+    )
+    & Location = Sheet(Nth = 1 & Sheets = BlockLines)
+  )
+  RowLines = Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets = BlockLines))
+
+BoundItem = BindingItem
+BoundName = Text
+HookInputs = Inputs
+HookPath = Text
+HookedItem = BindingItem
+InterfaceWord = Text
+IsCapability = Bool
+IsHostLine = Bool
+ItemLine = Text
+LineFlags = Text
+RowFlagged = Text
+RowLine = Text
+RowLines = Sheets
+
+Sheets -> BindingBlocks
+  BindingBlocks = List(
+    Sheets(Text = Sheet(Nth = 1 & Sheets))
+    & (Text -> BindingBlock = BindingBlock(BlockLines = Sheets(Text)))
+  )
+
+Signature -> HookPath
+  HookPath = "[constructor]{Lowercased(Named(Signature))}"
+    when Lowercased(Named(Signature)) != Named(Signature)
+  HookPath = "[method]{Lowercased(Title(Type = FirstType(Types = Inputs(Arrow(Signature)))))}.{
+    Named(Signature)
+  }"
+    when Lowercased(Named(Signature)) = Named(Signature)

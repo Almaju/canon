@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 CodeText = Text
 
@@ -13,7 +13,7 @@ CursorWord & SightRows -> HoverText
     = List(NamedRows(CursorWord & SightRows) & (SightRow -> Text = RowText(SightRow)))
         then HoverCases(CursorWord & SightRows)
         then List(GivingRows(CursorWord & SightRows) & (SightRow -> Text = RowHeader(SightRow)))
-  HoverText = Joint(
+  HoverText = JoinedText(
     Mark = "\n\n"
     & Texts = Filtered(("{NoteText(CursorWord)}" then CodeText(HoverLines)) & Text != "")
   )
@@ -27,7 +27,8 @@ HoverLines = List(Text)
 
 HoverLines -> CodeText
   CodeText = "" when Length(HoverLines) = 0
-  CodeText = "```canon\n{Joint(Mark = "\n" & Texts = HoverLines)}\n```" when Length(HoverLines) != 0
+  CodeText = "```canon\n{JoinedText(Mark = "\n" & Texts = HoverLines)}\n```"
+    when Length(HoverLines) != 0
 
 HoverText = Text
 NoteText = Text

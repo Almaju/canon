@@ -1,0 +1,123 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & ConditionList & Datum & Decimal & Emptied & Fault & Law & Laws & Markup & Measure & Message & Moment & Negation & Negations & Node & Nodes & Numbered & Outcome & Outcomes & Passage & Quoted & Sent & Sequence & Table & Together & Whole & Word from written
+Lone from core
+
+AnswerCase = IsSuccess & Nodes & Outcome
+
+AnswerCase & Node -> WithRequirement
+  WithRequirement = AnswerCase when IsSuccess(AnswerCase) = False
+  WithRequirement = AnswerCase(AnswerCase & Nodes = (Nodes(AnswerCase) then Node))
+    when IsSuccess(AnswerCase)
+
+AnswerCases = List(AnswerCase)
+
+AnswerCases & Requirements & SuccessConditions -> RequiredCases
+  RequiredCases
+    = List(AnswerCases & (AnswerCase -> AnswerCase = WithRequirement(AnswerCase & Node)))
+        then AnswerCase(
+               IsSuccess = False
+               & Nodes = (SuccessConditions then Negation(Node))
+               & Outcome = Outcome(Sent = Nothing & Status = 500)
+             )
+    when AllOf(Nodes = Requirements) = Node
+  RequiredCases = AnswerCases when AllOf(Nodes = Requirements) = Nothing
+
+IsAlways = Bool
+IsErrorStatus = Bool
+IsStatusLaw = Bool
+IsSuccess = Bool
+
+Law -> IsStatusLaw
+  IsStatusLaw = False when Fact(Law) != Whole
+  IsStatusLaw = True when Fact(Law) = Whole
+
+Laws & Outcome -> SaidCases
+  SaidCases = List(
+    StatusLaws(Laws & Outcome)
+    & (Law -> AnswerCase
+        = AnswerCase(IsSuccess = (Status(Outcome) < 300) & Nodes = ConditionList(Law) & Outcome)
+      )
+  )
+
+Laws & Outcome -> StatusLaws
+  StatusLaws = Filtered(Laws & Fact(Law) = Node(Whole = Status(Outcome)))
+
+Laws & Outcomes & PlaceChanges & Requirements -> AnswerCases | Fault
+  AnswerCases = RequiredCases(
+    AnswerCases = (Folded(
+         Outcomes
+         & AnswerCases = List()
+         & (AnswerCases & Outcome -> AnswerCases = AnswerCases then SaidCases(Laws & Outcome))
+       )
+       then List(
+              UnsaidOutcomes(Laws & Outcomes)
+              & (Outcome -> AnswerCase
+                  = AnswerCase(IsSuccess = True & Nodes = SuccessConditions & Outcome)
+                )
+            ))
+    & SuccessConditions
+    & Requirements
+  )
+    when Length(UnsaidOutcomes(Laws & Outcomes)) < 2
+  Fault = Fault(
+    Message = "nothing says when this answers `{
+      Folded(
+        Taken(Skipped(UnsaidOutcomes(Laws & Outcomes) & 1) & 1)
+        & ""
+        & (Outcome & Text -> Text = "{Status(Outcome)}")
+      )
+    }`"
+    & Node = Word("")
+  )
+    when Length(UnsaidOutcomes(Laws & Outcomes)) >= 2
+  SuccessConditions = SuccessConditions(Laws & Outcomes & PlaceChanges)
+
+Laws & Outcomes & PlaceChanges -> SuccessConditions
+  SuccessConditions = List(Choice(WithoutRepeats(Nodes = ConditionNodes(PlaceChanges))))
+    when HasOneCondition(PlaceChanges) = False & IsAlways(PlaceChanges) = False
+  SuccessConditions = List(Lone(Nodes = ConditionNodes(PlaceChanges)))
+    when HasOneCondition(PlaceChanges) & IsAlways(PlaceChanges) = False
+  SuccessConditions = OtherwiseNodes(Laws & Outcomes) when IsAlways(PlaceChanges)
+
+Laws & Outcomes -> OtherwiseNodes
+  OtherwiseNodes = Negations(
+    Nodes = Folded(
+      Outcomes
+      & List(Node)()
+      & (List(Node) & Outcome -> List(Node)
+          List = List then LawConditions(Laws = StatusLaws(Laws & Outcome))
+        )
+    )
+  )
+
+Laws & Outcomes -> UnsaidOutcomes
+  UnsaidOutcomes = Filtered(
+    Outcomes
+    & (IsErrorStatus(Status(Outcome)) = False & Length(StatusLaws(Laws & Outcome)) = 0)
+  )
+
+Laws & View -> TimedStatusLaws | Fault
+  TimedStatusLaws = List() when First(Laws) = Nothing
+  TimedStatusLaws = TimedLaw(Law & View) then TimedStatusLaws(Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsStatusLaw(Law)
+  TimedStatusLaws = TimedStatusLaws(Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsStatusLaw(Law) = False
+
+OtherwiseNodes = List(Node)
+
+PlaceChanges -> IsAlways
+  IsAlways
+    = (Length(LawConditions(Laws = ChangeLaws(PlaceChanges))) != Length(PlaceChanges)
+         | Length(PlaceChanges) = 0)
+
+RequiredCases = List(AnswerCase)
+SaidCases = List(AnswerCase)
+
+Status -> IsErrorStatus
+  IsErrorStatus = False when Status != (400 | 404 | 500)
+  IsErrorStatus = True when Status = (400 | 404 | 500)
+
+StatusLaws = List(Law)
+SuccessConditions = List(Node)
+TimedStatusLaws = List(Law)
+UnsaidOutcomes = List(Outcome)
+WithRequirement = AnswerCase

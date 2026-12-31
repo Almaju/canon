@@ -1,11 +1,11 @@
 Arm & Body & Expr & Match & Returned & Step & Steps & Type from canonc
 
-Arm & Type -> Reanswered
-  Reanswered = Arm(Arm & Body = Reanswering(Body(Arm) & Type) & Returned = Type)
+Arm & Type -> RetypedArm
+  RetypedArm = Arm(Arm & Body = RetypedBody(Body(Arm) & Type) & Returned = Type)
 
-Body & Type -> Reanswering
-  Reanswering = Body when At(Body & Length(Body)) = Nothing
-  Reanswering = Taken(Body & Length(Body) - 1) then Retyped(Expr & Type)
+Body & Type -> RetypedBody
+  RetypedBody = Body when At(Body & Length(Body)) = Nothing
+  RetypedBody = Taken(Body & Length(Body) - 1) then Retyped(Expr & Type)
     when At(Body & Length(Body)) = Expr
 
 Expr & Type -> Retyped
@@ -14,10 +14,10 @@ Expr & Type -> Retyped
   Retyped = Expr(
     Expr
     & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
-         then Step(Match = List(Match & (Arm -> Arm = Reanswered(Arm & Type)))))
+         then Step(Match = List(Match & (Arm -> Arm = RetypedArm(Arm & Type)))))
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
 
-Reanswered = Arm
-Reanswering = Body
 Retyped = Expr
+RetypedArm = Arm
+RetypedBody = Body

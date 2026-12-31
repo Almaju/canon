@@ -1,7 +1,7 @@
 Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & FlatText & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
 DivisionName & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Success & Title & Wanted from kinds
-EasedPassage & State & Uttered from decision
+EasedPassage & ReadExpr & State from decision
 
 Base = Valued
 
@@ -43,9 +43,9 @@ Node & Setting & State -> Worthy
   Supply = List(Together & (Node -> Valued = Principal(Node & Setting & State)))
     when Node = Together
   Unlabelled = Inferred(Glossary(Setting) & Node & Scope(State))
-  Worthy = Barren(Message = "`{Flat(Node)}` is not a value here" & Node)
+  Worthy = Barren(Message = "`{FlatText(Node)}` is not a value here" & Node)
     when (Node = Change & Operator(Change) = "without") | Node = (Moment | Table)
-  Worthy = Barren(Message = "`{Flat(Node)}` is not a value here: `with` puts a row in a table" & Node)
+  Worthy = Barren(Message = "`{FlatText(Node)}` is not a value here: `with` puts a row in a table" & Node)
     when Node = Change & Operator(Change) != "without"
   Worthy = Computed(Arithmetic & Setting & State) when Node = Arithmetic
   Worthy = Decided(Passage = EasedPassage(Glossary(Setting) & Passage) & Setting & State)
@@ -92,7 +92,7 @@ Numbered & Setting & State -> Base
     when Given(Numbered) != (Asked | Word)
   Base = Barren(Message = "only a name is numbered" & Node = Numbered)
     when Given(Numbered) = Asked & Length(Nodes(Asked)) != 1
-  Base = Plainly(Expr = Uttered(State & Title = Title(Word)) & Kind = Unknown)
+  Base = Plainly(Expr = ReadExpr(State & Title = Title(Word)) & Kind = Unknown)
     when Given(Numbered) = Word
   Base = Principal(Node = Lone(Nodes(Asked)) & Setting & State)
     when Given(Numbered) = Asked & Length(Nodes(Asked)) = 1

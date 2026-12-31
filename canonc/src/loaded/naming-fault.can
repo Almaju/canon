@@ -1,0 +1,64 @@
+Import & Imports & JoinedText & Mark & Message & Named & Node & Path & Source & Texts & Word from written
+
+BodySource = Source
+
+Imports & Named & Path & SourceFile & WrittenNames -> NamingFaults
+  IsShared = (Length(Filtered(Imports & Contains(Contained = Named & Names(Import)))) > 1)
+  NamingFaults = List(
+    Fault(
+      Location(SourceFile)
+      & Message = "`{Named}` comes from two folders here: write `{Path}.{Named}` for this one"
+      & Node = Word(Named)
+    )
+  )
+    when Contains(WrittenNames & Key = "{Path}.{Named}") = False & IsShared
+  NamingFaults = List(
+    Fault(
+      Location(SourceFile)
+      & Message = "only one `{Named}` is named here: write `{Named}`, without `{Path}.`"
+      & Node = Word("{Path}.{Named}")
+    )
+  )
+    when Contains(WrittenNames & Key = "{Path}.{Named}")
+      & Contains(WrittenNames & Key = Text(Named)) = False
+      & IsShared = False
+  NamingFaults = List()
+    when ((Contains(WrittenNames & Key = Text(Named)) | IsShared)
+         & Contains(WrittenNames & Key = "{Path}.{Named}"))
+      | (Contains(WrittenNames & Key = "{Path}.{Named}") = False & IsShared = False)
+
+IsShared = Bool
+NamingFault = Fault
+NamingFaults = List(Fault)
+
+SourceFile -> BodySource
+  BodySource = JoinedText(
+    Mark = "\n"
+    & Texts = Skipped(Split(Separator = "\n" & Text(Source(SourceFile))) & Length(Imports(SourceFile)))
+  )
+
+SourceFile -> NamingFault | Nothing
+  Imports = Imports(SourceFile)
+  NamingFault = First(NamingFaults)
+  NamingFaults = Folded(
+    Imports
+    & NamingFaults = List(Fault)()
+    & (Import & NamingFaults -> NamingFaults
+        = NamingFaults
+            then Folded(
+                   Names(Import)
+                   & NamingFaults = List(Fault)()
+                   & (Named & NamingFaults -> NamingFaults
+                       = NamingFaults
+                           then NamingFaults(
+                                  WrittenNames
+                                  & Imports
+                                  & Named
+                                  & Path(Import)
+                                  & SourceFile
+                                )
+                     )
+                 )
+      )
+  )
+  WrittenNames = WrittenNames(Source = BodySource(SourceFile))

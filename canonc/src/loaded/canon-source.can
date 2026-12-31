@@ -1,0 +1,55 @@
+Capital from canonc
+JoinedText & Mark & Named & Source & Texts from written
+
+CanonSource = Source
+EscapedBackslashes = Text
+EscapedBraces = Text
+EscapedLines = Text
+EscapedQuotes = Text
+EscapedReturns = Text
+EscapedSource = Text
+EscapedTabs = Text
+FileName = Text
+FileStem = Text
+FileTitle = Text
+LastName = Text
+New = Text
+
+New & Old & Text -> ReplacedText
+  ReplacedText = JoinedText(Mark = New & Texts = Split(Separator = Old & Text))
+
+Old = Text
+
+Place & Source -> CanonSource
+  CanonSource = "{FileTitle} = Markdown\n\nNothing -> {FileTitle}\n  {FileTitle} = \"{EscapedSource(Source)}\"\n"
+    when EndsWith(Text(Place) & ".md")
+  CanonSource = Source when EndsWith(Text(Place) & ".md") = False
+  FileTitle = FileTitle(Place)
+
+Place -> FileName
+  FileName = JoinedText(Mark = "" & Texts = Skipped(Segments & Length(Segments) - 1))
+  Segments = Split(Separator = "/" & Text = Place)
+
+Place -> FileStem
+  FileStem = LastName when SplitAt(Separator = "." & Text = LastName) = 0
+  FileStem = Substring(LastName & From = 1 & To = SplitAt(Separator = "." & Text = LastName) - 1)
+    when SplitAt(Separator = "." & Text = LastName) != 0
+  LastName = FileName(Place)
+
+Place -> FileTitle
+  FileTitle = JoinedText(
+    Mark = ""
+    & Texts = List(Split(Separator = "-" & Text = FileStem(Place)) & (Text -> Text = Capital(Named = Text)))
+  )
+
+ReplacedText = Text
+Segments = List(Text)
+
+Source -> EscapedSource
+  EscapedBackslashes = ReplacedText(New = "\\\\" & Old = "\\" & Text = Source)
+  EscapedBraces = ReplacedText(New = "{{{{" & Old = "{{" & Text = EscapedTabs)
+  EscapedLines = ReplacedText(New = "\\n" & Old = "\n" & Text = EscapedQuotes)
+  EscapedQuotes = ReplacedText(New = "\\\"" & Old = "\"" & Text = EscapedBackslashes)
+  EscapedReturns = ReplacedText(New = "\\r" & Old = "\r" & Text = EscapedLines)
+  EscapedSource = ReplacedText(New = "}}}}" & Old = "}}" & Text = EscapedBraces)
+  EscapedTabs = ReplacedText(New = "\\t" & Old = "\t" & Text = EscapedReturns)

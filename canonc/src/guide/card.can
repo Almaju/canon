@@ -1,153 +1,172 @@
-Example & Flat & Head & Item & Joint & Law & Mark & Node & Nodes & Passage & Quoted & Shown & Texts & Tightness & Unique from written
+Example & FlatText & Head & Item & JoinedText & Law & Mark & Node & Nodes & Passage & Quoted & Shown & Texts & Tightness & Unique from written
 
+Anchor = Text
+CallText = Text
 Card = Html
+CodeBlock = Html
 
-Desk & Example -> Exhibit
-  Exhibit = <tr class="{Tint(IsLost = IsRefusing(Example & Refused(Shelf(Desk))))}"><td>{
-    Coded(Desk & Script = Flat(Node = Left(Example)))
-  }</td><td>{Coded(Desk & Script = Flat(Node = Right(Example)))}</td></tr>
+CodeText & Page -> CodeBlock
+  CodeBlock = <pre class="def"><code>{Code(Page & CodeText)}</code></pre>
 
-Desk & Law -> Reproof
-  Reproof = "" when Head(Node) = "" & Meaning(Law) = Node & Node != Quoted
-  Reproof = "" when Meaning(Law) = Nothing
-  Reproof = "what the {Coded(Desk & Script = Head(Node))} says"
-    when Head(Node) != "" & Meaning(Law) = Node & Node != Quoted
-  Reproof = Text(Coded(Desk & Script = Flat(Node))) when Meaning(Law) = Node & Node = Quoted
+Definitions = List(Html)
 
-Desk & Offer & Omitted -> Card
-  Card = <section class="card" id="{Slug(Offer)}"><h3>{Coded(Desk & Script = Summons(Offer))}{
-    Tagged(Desk & Offer)
-  }</h3><p class="say">{Sentence(Desk & Offer)}</p>{Truths(Desk & Offer)}{
-    Writing(Desk & Offer & Omitted)
-  }{Examples}{Glossary(Desk & Offer & Omitted = (Omitted then Refusals(Offer)))}{
-    Titled(Html = Tale(Desk & Offer) & Title = "What it answers")
-  }<details><summary>As it is written</summary>{Slab(Desk & Script = Shown(Item = Passage(Offer)))}</details></section>
-  Examples = Html("") when IsSole(Offer & Shelf(Desk)) = False
-  Examples = Titled(
-    Html = Exhibits(Desk & Proofs = Evidence(Shelf(Desk) & Title = Text(Outcome(Offer))))
-    & Title = "For example"
-  )
-    when IsSole(Offer & Shelf(Desk))
+Example & Page -> ExampleRow
+  ExampleRow = <tr class="{RowClass(IsRefusal = IsRefusing(Example & RefusalNames(Package(Page))))}"><td>{
+    InlineCode(Page & CodeText = FlatText(Node = Left(Example)))
+  }</td><td>{InlineCode(Page & CodeText = FlatText(Node = Right(Example)))}</td></tr>
 
-Desk & Offer & Omitted -> Glossary
-  Glossary = <dl>{Fused(Htmls = Glosses)}</dl> when Length(Terms) != 0
-  Glossary = Html("") when Length(Terms) = 0
-  Glosses = List(
-    Terms
-    & (Text -> Html
-        = Html("<dt>{Coded(Desk & Script = Text)}</dt><dd>{Meant(Desk & Title = Text)}</dd>")
-      )
-  )
-  Terms = Filtered(
-    Unique(Texts = Kith(Offer))
-    & (Contains(Omitted & Text) = False & Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing)
-  )
-
-Desk & Offer & Omitted -> Writing
-  Node = Asking(Offer & Shelf(Desk) & Trail = Omitted)
-  Writing = Html("") when IsShowing(Desk & Offer) | IsVague(Node & Offer)
-  Writing = Html("<h4>Write</h4>{Slab(Desk & Script = Text(Recipe(Node & Shelf(Desk))))}")
-    when IsShowing(Desk & Offer) = False & IsVague(Node & Offer) = False
-
-Desk & Offer -> IsShowing
-  IsShowing
-    = (IsSole(Offer & Shelf(Desk))
-         & Length(
-             Filtered(
-               Evidence(Shelf(Desk) & Title = Text(Outcome(Offer)))
-               & IsRefusing(Example & Refused(Shelf(Desk))) = False
-             )
-           ) != 0)
-
-Desk & Offer -> Tagged
-  Tagged = Fused(
-    Htmls = List(
-      World(Passage(Offer))
-      & (Node -> Html = <span class="tag">touches the {Coded(Desk & Script = Flat(Node))}</span>)
-    )
-  )
-
-Desk & Proofs -> Exhibits
-  Exhibits = <div class="scroll"><table class="ex"><tbody>{
-    Fused(Htmls = List((Fair then Foul) & (Example -> Html = Exhibit(Desk & Example))))
-  }</tbody></table></div>
-    when Length(Proofs) != 0
-  Exhibits = Html("") when Length(Proofs) = 0
-  Fair = Filtered(Proofs & IsRefusing(Example & Refused(Shelf(Desk))) = False)
-  Foul = Filtered(Proofs & IsRefusing(Example & Refused(Shelf(Desk))))
-
-Desk & Script -> Slab
-  Slab = <pre class="def"><code>{Code(Desk & Script)}</code></pre>
-
-Desk & Title -> Reproofs
-  Reproofs = Unique(
-    Texts = Folded(
-      Offers(Shelf(Desk))
-      & Reproofs = List(Text)()
-      & (Offer & Reproofs -> Reproofs
-          = Reproofs
-              then List(
-                     Filtered(
-                       Laws(Passage(Offer))
-                       & (Head(Node = Fact(Law)) = Text(Title)
-                            & IsLost(Law & Offer)
-                            & Reproof(Desk & Law) != "")
-                     )
-                     & (Law -> Text = Text(Reproof(Desk & Law)))
-                   )
-        )
-    )
-  )
-
-Evidence = Proofs
+ExampleRow = Html
+ExampleTable = Html
 Examples = Html
-Exhibit = Html
-Exhibits = Html
-Fair = Proofs
-Foul = Proofs
+FailingExamples = TestExamples
+FailureReason = Text
+FailureReasons = List(Text)
 Glossary = Html
-Glosses = List(Html)
+HasExamples = Bool
+HowToWrite = Html
 
 Html & Title -> Titled
   Titled = Html("") when Text(Html) = ""
   Titled = Html("<h4>{Title}</h4>{Html}") when Text(Html) != ""
 
-IsShowing = Bool
-IsSole = Bool
+IsOnlyAnswer = Bool
 IsVague = Bool
-Kith = List(Text)
 
-Node & Offer -> IsVague
-  IsVague = (Flat(Node) = Summons(Offer) & Length(Needs(Offer)) != 0) | Contains(Flat(Node) & "…")
+Law & Page -> FailureReason
+  FailureReason = "" when Head(Node) = "" & Meaning(Law) = Node & Node != Quoted
+  FailureReason = "" when Meaning(Law) = Nothing
+  FailureReason = "what the {InlineCode(Page & CodeText = Head(Node))} says"
+    when Head(Node) != "" & Meaning(Law) = Node & Node != Quoted
+  FailureReason = Text(InlineCode(Page & CodeText = FlatText(Node)))
+    when Meaning(Law) = Node & Node = Quoted
 
-Offer & Shelf -> IsSole
-  IsSole = (Length(Filtered(Offers(Shelf) & Outcome(Offer) = Text)) = 1)
-  Text = Text(Outcome(Offer))
-
-Offer -> Kith
-  Kith = Folded(
-    (Inputs(Passage(Offer)) then Answers(Passage(Offer)))
-    & Kith = List(Text)()
-    & (Kith & Node -> Kith = Kith then Namings(Node))
-  )
-
-Offer -> Slug
-  Slug = "{Outcome(Offer)}-{Joint(Mark = "-" & Texts = Asks(Offer))}"
-
-Offer -> Summons
-  Summons = "{Outcome(Offer)}({Joint(Mark = " & " & Nodes = Needs(Offer) & Tightness = 1)})"
+Node & Signature -> IsVague
+  IsVague
+    = (FlatText(Node) = CallText(Signature) & Length(InputNodes(Signature)) != 0)
+        | Contains(FlatText(Node) & "…")
 
 Omitted = List(Text)
-Reproof = Text
-Reproofs = List(Text)
 
-Shelf & Title -> Evidence
-  Evidence = Filtered(Proofs(Shelf) & Head(Node = Left(Example)) = Text(Title))
+Omitted & Page & Signature -> Card
+  Card = <section class="card" id="{Anchor(Signature)}"><h3>{
+    InlineCode(Page & CodeText = CallText(Signature))
+  }{WorldTags(Page & Signature)}</h3><p class="say">{Sentence(Page & Signature)}</p>{
+    Guarantees(Page & Signature)
+  }{HowToWrite(Page & Signature & Omitted)}{Examples}{
+    Glossary(Page & Signature & Omitted = (Omitted then Refusals(Signature)))
+  }{Titled(Html = AnswerTables(Page & Signature) & Title = "What it answers")}<details><summary>As it is written</summary>{
+    CodeBlock(Page & CodeText = Shown(Item = Passage(Signature)))
+  }</details></section>
+  Examples = Html("") when IsOnlyAnswer(Signature & Package(Page)) = False
+  Examples = Titled(
+    Html = ExampleTable(
+      Page
+      & TestExamples = TypeExamples(Package(Page) & Title = Text(AnswerName(Signature)))
+    )
+    & Title = "For example"
+  )
+    when IsOnlyAnswer(Signature & Package(Page))
 
-Slab = Html
-Slug = Text
-Summons = Text
-Tagged = Html
+Omitted & Page & Signature -> Glossary
+  Definitions = List(
+    Terms
+    & (Text -> Html
+        = Html(
+            "<dt>{InlineCode(Page & CodeText = Text)}</dt><dd>{Explained(Page & Title = Text)}</dd>"
+          )
+      )
+  )
+  Glossary = <dl>{JoinedHtml(Htmls = Definitions)}</dl> when Length(Terms) != 0
+  Glossary = Html("") when Length(Terms) = 0
+  Terms = Filtered(
+    Unique(Texts = UsedNames(Signature))
+    & (Contains(Omitted & Text) = False
+         & Value(Key = Text & Map = Declarations(Package(Page))) != Nothing)
+  )
+
+Omitted & Page & Signature -> HowToWrite
+  HowToWrite = Html("") when HasExamples(Page & Signature) | IsVague(Node & Signature)
+  HowToWrite = Html("<h4>Write</h4>{CodeBlock(Page & CodeText = Text(SampleCode(Node & Package(Page))))}")
+    when HasExamples(Page & Signature) = False & IsVague(Node & Signature) = False
+  Node = AskedSample(Signature & Package(Page) & SeenNames = Omitted)
+
+Package & Signature -> IsOnlyAnswer
+  IsOnlyAnswer = (Length(Filtered(Signatures(Package) & AnswerName(Signature) = Text)) = 1)
+  Text = Text(AnswerName(Signature))
+
+Package & Title -> TypeExamples
+  TypeExamples = Filtered(TestExamples(Package) & Head(Node = Left(Example)) = Text(Title))
+
+Page & Signature -> HasExamples
+  HasExamples
+    = (IsOnlyAnswer(Signature & Package(Page))
+         & Length(
+             Filtered(
+               TypeExamples(Package(Page) & Title = Text(AnswerName(Signature)))
+               & IsRefusing(Example & RefusalNames(Package(Page))) = False
+             )
+           ) != 0)
+
+Page & Signature -> WorldTags
+  WorldTags = JoinedHtml(
+    Htmls = List(
+      World(Passage(Signature))
+      & (Node -> Html
+          = <span class="tag">touches the {InlineCode(Page & CodeText = FlatText(Node))}</span>
+        )
+    )
+  )
+
+Page & TestExamples -> ExampleTable
+  ExampleTable = <div class="scroll"><table class="ex"><tbody>{
+    JoinedHtml(
+      Htmls = List((PassingExamples then FailingExamples) & (Example -> Html = ExampleRow(Page & Example)))
+    )
+  }</tbody></table></div>
+    when Length(TestExamples) != 0
+  ExampleTable = Html("") when Length(TestExamples) = 0
+  FailingExamples = Filtered(TestExamples & IsRefusing(Example & RefusalNames(Package(Page))))
+  PassingExamples = Filtered(TestExamples & IsRefusing(Example & RefusalNames(Package(Page))) = False)
+
+Page & Title -> FailureReasons
+  FailureReasons = Unique(
+    Texts = Folded(
+      Signatures(Package(Page))
+      & FailureReasons = List(Text)()
+      & (FailureReasons & Signature -> FailureReasons
+          = FailureReasons
+              then List(
+                     Filtered(
+                       Laws(Passage(Signature))
+                       & (FailureReason(Page & Law) != ""
+                            & Head(Node = Fact(Law)) = Text(Title)
+                            & IsRefusal(Law & Signature))
+                     )
+                     & (Law -> Text = Text(FailureReason(Page & Law)))
+                   )
+        )
+    )
+  )
+
+PassingExamples = TestExamples
+
+Signature -> Anchor
+  Anchor = "{AnswerName(Signature)}-{JoinedText(Mark = "-" & Texts = InputNames(Signature))}"
+
+Signature -> CallText
+  CallText = "{AnswerName(Signature)}({
+    JoinedText(Mark = " & " & Nodes = InputNodes(Signature) & Tightness = 1)
+  })"
+
+Signature -> UsedNames
+  UsedNames = Folded(
+    (Inputs(Passage(Signature)) then Answers(Passage(Signature)))
+    & UsedNames = List(Text)()
+    & (Node & UsedNames -> UsedNames = UsedNames then AllNames(Node))
+  )
+
 Terms = List(Text)
 Titled = Html
-Writing = Html
+TypeExamples = TestExamples
+UsedNames = List(Text)
+WorldTags = Html

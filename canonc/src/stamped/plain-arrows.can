@@ -1,8 +1,8 @@
 Arrow from canonc
 Title from checked
 
-Atlas & Title -> PlainArrows
-  PlainArrows = List(Arrow)() when Value(Key = Title & Map = ArrowTable(Atlas)) = Nothing
-  PlainArrows = Value when Value(Key = Title & Map = ArrowTable(Atlas)) = Value
-
 PlainArrows = ArrowRow
+
+StampTables & Title -> PlainArrows
+  PlainArrows = List(Arrow)() when Value(Key = Title & Map = ArrowTable(StampTables)) = Nothing
+  PlainArrows = Value when Value(Key = Title & Map = ArrowTable(StampTables)) = Value

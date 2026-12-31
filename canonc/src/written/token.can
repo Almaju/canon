@@ -1,3 +1,4 @@
+AfterSign = Int
 Column = Int
 Cursor = Int
 
@@ -15,6 +16,10 @@ Cursor & Margin & Source -> Token
     when IsEnded(Cursor & Margin & Source & Start)
   Token = Token(Lexeme = Substring(Source & From = Start & To = Stop - 1) & Start & Stop)
     when IsEnded(Cursor & Margin & Source & Start) = False
+
+Cursor & Source -> AfterSign
+  AfterSign = Cursor + 1 when Substring(Source & From = Cursor & To = Cursor) = "-"
+  AfterSign = Cursor when Substring(Source & From = Cursor & To = Cursor) != "-"
 
 Cursor & Source -> Column
   Column = 1 when Cursor <= 1
@@ -34,11 +39,12 @@ Cursor & Source -> FolderEdge
   FolderEdge = FolderEdge(Cursor = Cursor + 1 & Source)
     when ByteAt(Source & Cursor) = Byte & IsInFolder(Byte)
 
-Cursor & Source -> Fraction
+Cursor & Source -> FractionEdge
   Edge = DigitEdge(Cursor = Cursor + 1 & Source)
-  Fraction = Cursor when Edge <= Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
-  Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) != "."
-  Fraction = Edge when Edge > Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
+  FractionEdge = Cursor
+    when Edge <= Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
+  FractionEdge = Cursor when Substring(Source & From = Cursor & To = Cursor) != "."
+  FractionEdge = Edge when Edge > Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
 
 Cursor & Source -> NameStart
   Edge = FolderEdge(Cursor & Source)
@@ -58,19 +64,15 @@ Cursor & Source -> NameStart
       & Substring(Source & From = Edge & To = Edge) = "."
 
 Cursor & Source -> NumberEdge
-  Fraction = Fraction(Cursor = DigitEdge(Cursor & Source) & Source)
-  NumberEdge = DigitEdge(Cursor = Signed & Source)
-    when DigitEdge(Cursor = Signed & Source) > Signed
-      & Substring(Source & From = Fraction & To = Fraction) = "e"
-  NumberEdge = Fraction
-    when DigitEdge(Cursor = Signed & Source) <= Signed
-      & Substring(Source & From = Fraction & To = Fraction) = "e"
-  NumberEdge = Fraction when Substring(Source & From = Fraction & To = Fraction) != "e"
-  Signed = Signed(Cursor = Fraction + 1 & Source)
-
-Cursor & Source -> Signed
-  Signed = Cursor + 1 when Substring(Source & From = Cursor & To = Cursor) = "-"
-  Signed = Cursor when Substring(Source & From = Cursor & To = Cursor) != "-"
+  AfterSign = AfterSign(Cursor = FractionEdge + 1 & Source)
+  FractionEdge = FractionEdge(Cursor = DigitEdge(Cursor & Source) & Source)
+  NumberEdge = DigitEdge(Cursor = AfterSign & Source)
+    when DigitEdge(Cursor = AfterSign & Source) > AfterSign
+      & Substring(Source & From = FractionEdge & To = FractionEdge) = "e"
+  NumberEdge = FractionEdge
+    when DigitEdge(Cursor = AfterSign & Source) <= AfterSign
+      & Substring(Source & From = FractionEdge & To = FractionEdge) = "e"
+  NumberEdge = FractionEdge when Substring(Source & From = FractionEdge & To = FractionEdge) != "e"
 
 Cursor & Source -> Start
   Start = Cursor when Byte > 32 & ByteAt(Source & Cursor) = Byte
@@ -87,7 +89,7 @@ Cursor & Source -> WordEdge
 DigitEdge = Int
 Edge = Int
 FolderEdge = Int
-Fraction = Int
+FractionEdge = Int
 
 Int -> IsDigit
   IsDigit = (48 <= Int <= 57)
@@ -106,7 +108,6 @@ Lexeme = Text
 Margin = Int
 NameStart = Int
 NumberEdge = Int
-Signed = Int
 Source = Text
 
 Source & Start -> Stop

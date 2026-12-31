@@ -1,0 +1,133 @@
+AnswerName & Title from kinds
+Asked & Declared & Example & Item & JoinedText & Law & LawLine & Mark & Node & Passage & Quoted & Shown & Source & Texts from written
+Cored & IsAwaiting & Statements from core
+FileIndex & FileStem & KebabName & Location & Renderings & SeenFiles & SourceFile & WrittenNames from loaded
+
+FileIndex & NamesByFile & SeenTitles & WordQueue -> NamesByFile
+  NamesByFile = NamesByFile when First(WordQueue) = Nothing
+  NamesByFile = NamesByFile(
+    FileIndex
+    & NamesByFile
+    & SeenTitles = Inserted(Key = Title(QueuedWord) & Map = SeenTitles & Value = True)
+    & WordQueue = Skipped(WordQueue & 1)
+  )
+    when First(SourcesOfWord(FileIndex & QueuedWord)) = Nothing
+      & First(WordQueue) = QueuedWord
+      & Value(Key = Title(QueuedWord) & Map = SeenTitles) = Nothing
+  NamesByFile = NamesByFile(
+    FileIndex
+    & NamesByFile = Inserted(
+        Key = Text(Location(SourceFile))
+        & Map = NamesByFile
+        & Value = "{FileNames(NamesByFile & Text = Text(Location(SourceFile)))} {Title(QueuedWord)}"
+      )
+    & SeenTitles = Inserted(Key = Title(QueuedWord) & Map = SeenTitles & Value = True)
+    & WordQueue = (Skipped(WordQueue & 1) then WordQueue(Title(QueuedWord) & SourceFile))
+  )
+    when First(SourcesOfWord(FileIndex & QueuedWord)) = SourceFile
+      & First(WordQueue) = QueuedWord
+      & Value(Key = Title(QueuedWord) & Map = SeenTitles) = Nothing
+  NamesByFile = NamesByFile(FileIndex & NamesByFile & WordQueue = Skipped(WordQueue & 1) & SeenTitles)
+    when First(WordQueue) = QueuedWord & Value(Key = Title(QueuedWord) & Map = SeenTitles) != Nothing
+
+FileIndex & QueuedWord -> NearbyFiles
+  NearbyFiles = List(SourceFile(QueuedWord))
+    when Length(Renderings(Title(QueuedWord) & SourceFile(QueuedWord))) != 0
+  NearbyFiles = SeenFiles(FileIndex & Title(QueuedWord) & SourceFile(QueuedWord))
+    when Length(Renderings(Title(QueuedWord) & SourceFile(QueuedWord))) = 0
+
+FileIndex & QueuedWord -> SourcesOfWord
+  SourcesOfWord = Filtered(
+    NearbyFiles(FileIndex & QueuedWord)
+    & ((FileStem(Place(SourceFile)) = KebabName(Title(QueuedWord))
+            | Origin(Home(SourceFile)) = "canon")
+         & IsBinding(Home(SourceFile)) = False
+         & Length(Renderings(Title(QueuedWord) & SourceFile)) != 0)
+  )
+
+FileIndex & SourceFile & Statements -> LawFiles
+  FoundNames = NamesByFile(
+    FileIndex
+    & NamesByFile = Map(Text & Text)()
+    & WordQueue = WordQueue(Source(SourceFile) & SourceFile)
+    & SeenTitles(SourceFile)
+  )
+  LawFiles = "" when IsAwaiting(Statements) = False
+  LawFiles = Folded(
+    Keys(FoundNames)
+    & LawFiles = ":{Text(Location(SourceFile))}\n"
+    & (LawFiles & Text -> LawFiles
+        = "{LawFiles}{FileNames(NamesByFile = FoundNames & Text)}:{Text}\n"
+      )
+  )
+    when IsAwaiting(Statements)
+
+FileNames = Text
+FoundNames = NamesByFile
+HasText = Bool
+
+Item & Title -> NamingTexts
+  NamingTexts = List(Filtered(Laws(Passage) & HasText(Law)) & (Law -> Text = LawLine(Law)))
+    when Cored(Title = AnswerName(Passage)) = Title & Item = Passage
+  NamingTexts = List(Shown(Item)) when Cored(Title(Named(Declared))) = Title & Item = Declared
+  NamingTexts = List(Text)() when Cored(Title = AnswerName(Passage)) != Title & Item = Passage
+  NamingTexts = List(Text)() when Cored(Title(Named(Declared))) != Title & Item = Declared
+  NamingTexts = List(Text)() when Item = Example
+
+Law -> HasText
+  HasText = (Length(
+     Filtered(
+       Nodes(Asked)
+       & (Node -> Bool
+           Bool = False when Node != Quoted
+           Bool = True when Node = Quoted
+         )
+     )
+   ) != 0)
+    when Fact(Law) = Asked
+  HasText = False when Fact(Law) != Asked
+
+LawFiles = Text
+NamesByFile = Map(Text & Text)
+
+NamesByFile & Text -> FileNames
+  FileNames = "" when Value(Key = Text & Map = NamesByFile) = Nothing
+  FileNames = Value when Value(Key = Text & Map = NamesByFile) = Value
+
+NamingTexts = List(Text)
+NearbyFiles = List(SourceFile)
+QueuedWord = SourceFile & Title
+SeenTitles = Map(Title & Bool)
+
+Source & SourceFile -> WordQueue
+  WordQueue = List(
+    Keys(WrittenNames(Source))
+    & (Text -> QueuedWord = QueuedWord(Title = Title(Cored(Title = Text)) & SourceFile))
+  )
+
+SourceFile & Title -> WordQueue
+  WordQueue = Folded(
+    Items(SourceFile)
+    & WordQueue = List(QueuedWord)()
+    & (Item & WordQueue -> WordQueue
+        = WordQueue
+            then WordQueue(
+                   Source = JoinedText(Mark = " " & Texts = NamingTexts(Item & Title))
+                   & SourceFile
+                 )
+      )
+  )
+
+SourceFile -> SeenTitles
+  SeenTitles = Folded(
+    Keys(Entries(SourceFile))
+    & SeenTitles = Map(Title & Bool)()
+    & (SeenTitles & Title -> SeenTitles
+        SeenTitles = Inserted(Key = Title & Map = SeenTitles & Value = True)
+          when Length(Renderings(Title & SourceFile)) != 0
+        SeenTitles = SeenTitles when Length(Renderings(Title & SourceFile)) = 0
+      )
+  )
+
+SourcesOfWord = List(SourceFile)
+WordQueue = List(QueuedWord)

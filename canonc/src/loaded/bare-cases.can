@@ -2,58 +2,60 @@ Choice & Declared & Item & Node & Path & Word from written
 Cored from core
 Title from kinds
 
-BareCases = Map(Title & Volumes)
+BareCaseFiles = SourceFiles
+BareCaseFilesAt = SourceFiles
+BareCases = Map(Title & SourceFiles)
 
-BareCases & Title & Volume -> Enrolled
-  Enrolled = Inserted(Key = Title & Map = BareCases & Value = (Cases(BareCases & Title) then Volume))
+BareCases & SourceFile & Title -> WithBareCase
+  WithBareCase = Inserted(Key = Title & Map = BareCases & Value = (CaseFiles(BareCases & Title) then SourceFile))
 
-BareCases & Title -> Cases
-  Cases = List() when Value(BareCases & Key = Title) = Nothing
-  Cases = Value when Value(BareCases & Key = Title) = Value
+BareCases & Title -> CaseFiles
+  CaseFiles = List() when Value(BareCases & Key = Title) = Nothing
+  CaseFiles = Value when Value(BareCases & Key = Title) = Value
 
-BareHomes = Volumes
-BarePlaces = Volumes
 BareTitles = List(Title)
-Beside = Volumes
+CaseFiles = SourceFiles
 CaseTitle = Title
-Cases = Volumes
 
-Depot & Lodging & Path & Title -> BarePlaces
-  BarePlaces = Filtered(
-    BareHomes(Depot & Origin(Lodging) & Title)
-    & Route(Depot & Lodging & There = Lodging(Volume)) = Path
+FileIndex & Home & Path & Title -> BareCaseFilesAt
+  BareCaseFilesAt = Filtered(
+    BareCaseFiles(FileIndex & Origin(Home) & Title)
+    & Route(FileIndex & Home & TargetHome = Home(SourceFile)) = Path
   )
 
-Depot & Lodging & Title -> Beside
-  Beside = Filtered(Holding(Index(Depot) & Title) & Lodging(Volume) = Lodging)
+FileIndex & Home & Title -> SameFolder
+  SameFolder = Filtered(HoldingFiles(FilesByName(FileIndex) & Title) & Home(SourceFile) = Home)
 
-Depot & Origin & Title -> BareHomes
-  BareHomes = Filtered(
-    Cases(BareCases(Depot) & Title)
-    & (Length(Beside(Depot & Lodging(Volume) & Title)) = 0 & Origin(Lodging(Volume)) = Origin)
+FileIndex & Origin & Title -> BareCaseFiles
+  BareCaseFiles = Filtered(
+    CaseFiles(BareCases(FileIndex) & Title)
+    & (Length(SameFolder(FileIndex & Home(SourceFile) & Title)) = 0
+         & Origin(Home(SourceFile)) = Origin)
   )
-    when Length(Tier(Depot & IsBinding = False & Title)) = 0 & Origin != "canon"
-  BareHomes = List() when Length(Tier(Depot & IsBinding = False & Title)) != 0 | Origin = "canon"
+    when Length(LibraryFiles(FileIndex & IsBinding = False & Title)) = 0 & Origin != "canon"
+  BareCaseFiles = List()
+    when Length(LibraryFiles(FileIndex & IsBinding = False & Title)) != 0 | Origin = "canon"
 
-Depot & Title & Volume -> IsBare
+FileIndex & SourceFile & Title -> IsBare
+  Home = Home(SourceFile)
   IsBare
-    = (Length(BarePlaces(Depot & Lodging(Volume) & Path = Value & Title)) != 0
-         & Length(Modular(Depot & Lodging(Volume) & Path = Value & Title)) = 0)
-    when Value(Key = Title & Routes(Volume)) = Value
-  IsBare = (Length(Filtered(BareHomes(Depot & Origin(Lodging) & Title) & Lodging(Volume) = Lodging)) != 0)
-    when Value(Key = Title & Routes(Volume)) = Nothing
-  Lodging = Lodging(Volume)
+    = (Length(BareCaseFilesAt(FileIndex & Home(SourceFile) & Path = Value & Title)) != 0
+         & Length(ModuleFiles(FileIndex & Home(SourceFile) & Path = Value & Title)) = 0)
+    when Value(Key = Title & Routes(SourceFile)) = Value
+  IsBare = (Length(Filtered(BareCaseFiles(FileIndex & Origin(Home) & Title) & Home(SourceFile) = Home)) != 0)
+    when Value(Key = Title & Routes(SourceFile)) = Nothing
 
-Enrolled = BareCases
 IsBare = Bool
 
 Node -> CaseTitle
   CaseTitle = "" when Node != Word
   CaseTitle = Title(Cored(Title = Word)) when Node = Word
 
-Volume -> BareTitles
+SameFolder = SourceFiles
+
+SourceFile -> BareTitles
   BareTitles = Folded(
-    Items(Volume)
+    Items(SourceFile)
     & BareTitles = List(Title)()
     & (BareTitles & Item -> BareTitles
         BareTitles
@@ -61,8 +63,8 @@ Volume -> BareTitles
               then Filtered(
                      List(Choice & (Node -> Title = CaseTitle(Node)))
                      & (Text(Title) != ""
-                          & Value(Entries(Volume) & Key = Title) = Nothing
-                          & Value(Key = Title & Routes(Volume)) = Nothing)
+                          & Value(Entries(SourceFile) & Key = Title) = Nothing
+                          & Value(Key = Title & Routes(SourceFile)) = Nothing)
                    )
           when Item = Declared & Node(Declared) = Choice
         BareTitles = BareTitles when Item != Declared
@@ -70,15 +72,17 @@ Volume -> BareTitles
       )
   )
 
-Volumes -> BareCases
+SourceFiles -> BareCases
   BareCases = Folded(
-    Filtered(Volumes & Origin(Lodging(Volume)) != "canon")
-    & BareCases = Map(Title & Volumes)()
-    & (BareCases & Volume -> BareCases
+    Filtered(SourceFiles & Origin(Home(SourceFile)) != "canon")
+    & BareCases = Map(Title & SourceFiles)()
+    & (BareCases & SourceFile -> BareCases
         = Folded(
-            BareTitles(Volume)
+            BareTitles(SourceFile)
             & BareCases
-            & (BareCases & Title -> BareCases = Enrolled(BareCases & Title & Volume))
+            & (BareCases & Title -> BareCases = WithBareCase(BareCases & Title & SourceFile))
           )
       )
   )
+
+WithBareCase = BareCases

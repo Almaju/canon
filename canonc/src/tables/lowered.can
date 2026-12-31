@@ -1,5 +1,5 @@
 Binding & Bindings & Glossary & Inferred & IsPrimitive & IsStated & Kind & Known & Scope & Simple & Title from kinds
-Head & IsName & Law & Laws & Node & Nodes & Passage & Phrases & Rule from written
+Head & IsName & Law & LawNodes & Laws & Node & Nodes & Passage & SwappedLaw from written
 
 Glossary & Law & Passage & Scope -> Widened
   Widened = Scope when IsDefinition(Law & Passage) = False & Meaning(Law) = Node
@@ -29,9 +29,9 @@ Glossary & Passage & Scope -> Lowered
     & Laws = List(
         Laws(Passage)
         & (Law -> Law
-            = Rule(
+            = SwappedLaw(
                 Law = Stated(Glossary & Law)
-                & Swaps = Swaps(Glossary & Nodes = Phrases(Law = Stated(Glossary & Law)) & Scope = Widened)
+                & Swaps = Swaps(Glossary & Nodes = LawNodes(Law = Stated(Glossary & Law)) & Scope = Widened)
               )
           )
       )

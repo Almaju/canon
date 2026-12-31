@@ -1,121 +1,100 @@
-Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
 Cored & Packed & Rendition & Tariff & Trace & Traces & Transcript & Uttering & Utterings from core
-Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
+DidYouMean & KnownTitles & PackageLines from checked
+Example & Fault & FlatText & Import & IsShort & Item & Items & Layout & Listing & Named & Node & Parsed & Shown & Source & TextChoiceItems & Token & Unread from written
+FileIndex & Location & ModuleFiles & NotFound & Origin & Owner & Place & Program & SourceFile & SourceFiles from loaded
 Glossary & Title from kinds
 Nth & PackedRow & PackedRows & Sheet & Sheets & Sleeved from canonc
-Nudge & Offered & Shelf from checked
-Rephrased from addresses
+PlainMessage from addresses
 
-Berth & Depot & Panorama & Sheets & Shelf -> Page
-  Glimpse = Glimpse(Lookout & Panorama & Volume)
-  Lookout = Lookout(Depot & Panorama & Volume)
-  Page = "{
-    Page(
-      Offered = SaidNames(Glossary = Lookout)
-      & Rendition(Glimpse)
-      & Shelf
-      & Source(Volume)
-      & Utterings(Glimpse)
-    )
-  }{Sleeved(Text = LawLeads(Depot & Statements(Rendition(Glimpse)) & Volume))}{
-    Sleeved(Text = Tidings)
-  }"
-    when Homeless(Depot & Volume) = "" & Value(Key = Berth & Stock(Depot)) = Volume
-  Page = Sleeved(Text = "{Stutter(Berth & Sheets)}\n")
-    when Value(Key = Berth & Stock(Depot)) = Nothing
-  Page = Sleeved(Text = Homeless(Depot & Volume))
-    when Homeless(Depot & Volume) != "" & Value(Key = Berth & Stock(Depot)) = Volume
-  Tidings = "" when Origin(Lodging(Volume)) != ("" | "canon")
-  Tidings = Tidings(Glossary = Lookout & Tariff(Panorama) & Volume)
-    when Origin(Lodging(Volume)) = ("" | "canon")
+ExampleTexts = Text
+FaultLines = Text
 
-Berth & Sheets -> Stutter
-  Stutter = ""
-    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & First(Sheets) = Text & Shipped(Sheets) = Volume
-  Stutter = "" when First(Sheets) = Nothing
-  Stutter = Stutter(Berth & Sheets = Skipped(Sheets & 3))
-    when "{Text}:{Sheet(Nth = 2 & Sheets)}" != Berth & First(Sheets) = Text
-  Stutter = Text(Unread)
-    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & First(Sheets) = Text & Shipped(Sheets) = Unread
-
-Clipped & Lexis & Node -> Placard
-  Defined = Confined(Lexis & Text = "{Flat(Node)} =")
-  Interior = Confined(Lexis = Corpus(Clipped & Lexis) & Text = Flat(Node))
-  Placard = Confined(Lexis & Text = Flat(Node))
-    when Confined(Lexis & Text = Flat(Node)) != "" & Defined = "" & Interior = ""
-  Placard = Defined when Defined != ""
-  Placard = Interior when Defined = "" & Interior != ""
-  Placard = Opener(Lexis)
-    when Confined(Lexis & Text = Flat(Node)) = "" & Defined = "" & Interior = ""
-
-Clipped & Lexis & Traces -> Errata
-  Errata = Folded(
-    Traces
-    & Errata = ""
-    & (Errata & Trace -> Errata
-        Errata = "{Errata}{Placard(Clipped & Lexis & Node(Fault))} {Rephrased(Text = Message(Fault))}\n"
-          when Trace = Fault
-        Errata = Errata when Trace != Fault
+FaultLines & KnownTitles & PackageLines -> HintedFaults
+  HintedFaults = Folded(
+    Split(Separator = "\n" & Text = FaultLines)
+    & HintedFaults = ""
+    & (HintedFaults & Text -> HintedFaults
+        = "{HintedFaults}{Text}{HintText(KnownTitles & PackageLines & Text)}\n"
       )
   )
 
-Curtailed = Items
+FaultPlace = Text
 
-Depot & Import & Volume -> Homeless
-  Homeless = Folded(
+FileIndex & Import & SourceFile -> ImportFaults
+  ImportFaults = Folded(
     Names(Import)
-    & Homeless = ""
-    & (Homeless & Named -> Homeless
-        Homeless = "{Homeless}{
-          Errata(
-            Clipped = ""
-            & Lexis(Source(Volume))
-            & Traces = List(Trace(Fault(Message(Unfound) & Node(Unfound))))
+    & ImportFaults = ""
+    & (ImportFaults & Named -> ImportFaults
+        ImportFaults = "{ImportFaults}{
+          FaultLines(
+            ItemStart = ""
+            & Tokens(Source(SourceFile))
+            & Traces = List(Trace(Fault(Message(NotFound) & Node(NotFound))))
           )
         }"
-          when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) = 0
-        Homeless = Homeless
-          when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) != 0
-        Unfound = Unfound(Path(Import) & Title = Cored(Title(Named)) & Volume)
+          when Length(
+            ModuleFiles(FileIndex & Home(SourceFile) & Path(Import) & Title = Cored(Title(Named)))
+          ) = 0
+        ImportFaults = ImportFaults
+          when Length(
+            ModuleFiles(FileIndex & Home(SourceFile) & Path(Import) & Title = Cored(Title(Named)))
+          ) != 0
+        NotFound = NotFound(Path(Import) & Title = Cored(Title(Named)) & SourceFile)
       )
   )
 
-Depot & Volume -> Homeless
-  Homeless = Folded(
-    Imports(Volume)
-    & Homeless = ""
-    & (Homeless & Import -> Homeless = "{Homeless}{Homeless(Depot & Import & Volume)}")
-  )
+FileIndex & Location & Overview & PackageLines & Sheets -> FileSurvey
+  FileGlossary = FileGlossary(FileIndex & Overview & SourceFile)
+  FileProgram = FileProgram(FileGlossary & Overview & SourceFile)
+  FileSurvey = "{
+    FileSurvey(
+      KnownTitles = KnownNames(Glossary = FileGlossary)
+      & Rendition(FileProgram)
+      & PackageLines
+      & Source(SourceFile)
+      & Utterings(FileProgram)
+    )
+  }{Sleeved(Text = LawFiles(FileIndex & Statements(Rendition(FileProgram)) & SourceFile))}{
+    Sleeved(Text = ShorterSource)
+  }"
+    when ImportFaults(FileIndex & SourceFile) = ""
+      & Value(Key = Location & FilesByLocation(FileIndex)) = SourceFile
+  FileSurvey = Sleeved(Text = "{ReadingFault(Location & Sheets)}\n")
+    when Value(Key = Location & FilesByLocation(FileIndex)) = Nothing
+  FileSurvey = Sleeved(Text = ImportFaults(FileIndex & SourceFile))
+    when ImportFaults(FileIndex & SourceFile) != ""
+      & Value(Key = Location & FilesByLocation(FileIndex)) = SourceFile
+  ShorterSource = "" when Origin(Home(SourceFile)) != ("" | "canon")
+  ShorterSource = ShorterSource(Glossary = FileGlossary & Tariff(Overview) & SourceFile)
+    when Origin(Home(SourceFile)) = ("" | "canon")
 
-Errata = Text
-
-Errata & Offered & Shelf -> NudgedErrata
-  NudgedErrata = Folded(
-    Split(Separator = "\n" & Text = Errata)
-    & NudgedErrata = ""
-    & (NudgedErrata & Text -> NudgedErrata
-        = "{NudgedErrata}{Text}{HintText(Offered & Shelf & Text)}\n"
+FileIndex & SourceFile -> ImportFaults
+  ImportFaults = Folded(
+    Imports(SourceFile)
+    & ImportFaults = ""
+    & (Import & ImportFaults -> ImportFaults
+        = "{ImportFaults}{ImportFaults(FileIndex & Import & SourceFile)}"
       )
   )
 
-Exhibits = Text
+FileSurvey = Text
 
-Glossary & Tariff & Volume -> Tidings
-  Curtailed = Refits(
-    IsCurt = True
+Glossary & SourceFile & Tariff -> ShorterSource
+  ShorterItems = TextChoiceItems(
+    IsShort = True
     & Items = List(
         Items(Parsed)
-        & (Item -> Item = Curt(Glossary & Item = RecountedItem(Glossary & Item & Tariff)))
+        & (Item -> Item = ShortItem(Glossary & Item = BestUnitItem(Glossary & Item & Tariff)))
       )
   )
-    when Parsed(Source(Volume)) = Parsed
-  Tidings = "" when Curtailed = Items(Parsed) & Parsed(Source(Volume)) = Parsed
-  Tidings = "" when Parsed(Source(Volume)) = Unread
-  Tidings = Laid(Listing(Imports(Volume) & Items = Curtailed))
-    when Curtailed != Items(Parsed) & Parsed(Source(Volume)) = Parsed
+    when Parsed(Source(SourceFile)) = Parsed
+  ShorterSource = "" when Parsed(Source(SourceFile)) = Parsed & ShorterItems = Items(Parsed)
+  ShorterSource = "" when Parsed(Source(SourceFile)) = Unread
+  ShorterSource = Layout(Listing(Imports(SourceFile) & Items = ShorterItems))
+    when Parsed(Source(SourceFile)) = Parsed & ShorterItems != Items(Parsed)
 
-Glossary -> SaidNames
-  SaidNames
+Glossary -> KnownNames
+  KnownNames
     = Keys(Vocabulary(Glossary))
         then Split(
                Separator = " "
@@ -123,116 +102,166 @@ Glossary -> SaidNames
              )
 
 HintText = Text
-Homeless = Text
-KnownExamples = ShownExamples
-Manifesto = Text
+HintedFaults = Text
+ImportFaults = Text
 
-Manifesto -> Depot
-  Depot = Depot(Sheets(Text = Manifesto))
+ItemStart & Node & Tokens -> FaultPlace
+  Defined = FoundSpan(Tokens & Text = "{FlatText(Node)} =")
+  FaultPlace = Defined when Defined != ""
+  FaultPlace = FirstSpan(Tokens)
+    when Defined = "" & FoundSpan(Tokens & Text = FlatText(Node)) = "" & Interior = ""
+  FaultPlace = FoundSpan(Tokens & Text = FlatText(Node))
+    when Defined = "" & FoundSpan(Tokens & Text = FlatText(Node)) != "" & Interior = ""
+  FaultPlace = Interior when Defined = "" & Interior != ""
+  Interior = FoundSpan(Text = FlatText(Node) & Tokens = BodyTokens(ItemStart & Tokens))
 
-Manifesto -> Survey
-  Depot = Depot(Sheets)
-  Panorama = Panorama(Depot)
-  Sheets = Skipped(Sheets(Text = Manifesto) & 1)
-  Shelf = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets(Text = Manifesto)))
-  Survey = Folded(
-    Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
-    & Survey = ""
-    & (Survey & Text -> Survey
-        = "{Survey}{
-            Sleeved(
-              Text = Page(Berth = Text & Depot & Panorama & Sheets = Skipped(Sheets & 2) & Shelf)
-            )
-          }"
+ItemStart & Tokens & Traces -> FaultLines
+  FaultLines = Folded(
+    Traces
+    & FaultLines = ""
+    & (FaultLines & Trace -> FaultLines
+        FaultLines = "{FaultLines}{FaultPlace(ItemStart & Tokens & Node(Fault))} {
+          PlainMessage(Text = Message(Fault))
+        }\n"
+          when Trace = Fault
+        FaultLines = FaultLines when Trace != Fault
       )
   )
 
-NudgedErrata = Text
+KnownExamples = ShownExamples
+KnownNames = List(Text)
 
-Offered & Rendition & Shelf & Source & Utterings -> Page
-  Page = "{Sleeved(Text = "+")}{Sleeved(Text = Transcript(Rendition))}{
-    Sleeved(Text = Exhibits(Transcript(Rendition) & Utterings))
+KnownTitles & PackageLines & Rendition & Source & Utterings -> FileSurvey
+  FileSurvey = "{Sleeved(Text = "+")}{Sleeved(Text = Transcript(Rendition))}{
+    Sleeved(Text = ExampleTexts(Transcript(Rendition) & Utterings))
   }"
-    when Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
-      & Errata(Source & Utterings) = ""
-  Page = Sleeved(
-    Text = NudgedErrata(Errata(Clipped = "" & Lexis(Source) & Traces(Rendition)) & Offered & Shelf)
+    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition)) = ""
+      & FaultLines(Source & Utterings) = ""
+  FileSurvey = Sleeved(
+    Text = HintedFaults(
+      FaultLines(ItemStart = "" & Tokens(Source) & Traces(Rendition))
+      & KnownTitles
+      & PackageLines
+    )
   )
-    when Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
-      & Errata(Source & Utterings) = ""
-  Page = Sleeved(Text = NudgedErrata(Errata(Source & Utterings) & Offered & Shelf))
-    when Errata(Source & Utterings) != ""
+    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition)) != ""
+      & FaultLines(Source & Utterings) = ""
+  FileSurvey = Sleeved(Text = HintedFaults(FaultLines(Source & Utterings) & KnownTitles & PackageLines))
+    when FaultLines(Source & Utterings) != ""
 
-Offered & Shelf & Text -> HintText
+KnownTitles & PackageLines & Text -> HintText
   HintText = "" when EndsWith(Text & "` is not known here") = False
-  HintText = Nudge(Offered & Shelf & Title = Sheet(Nth = 2 & Sheets = Split(Separator = "`" & Text)))
+  HintText = DidYouMean(
+    KnownTitles
+    & PackageLines
+    & Title = Sheet(Nth = 2 & Sheets = Split(Separator = "`" & Text))
+  )
     when EndsWith(Text & "` is not known here")
 
-Page = Text
-Placard = Text
-RankedExhibits = Exhibits & RowCount
+Location & Sheets -> ReadingFault
+  ReadingFault = ""
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Location
+      & First(Sheets) = Text
+      & ReadFile(Sheets) = SourceFile
+  ReadingFault = "" when First(Sheets) = Nothing
+  ReadingFault = ReadingFault(Location & Sheets = Skipped(Sheets & 3))
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" != Location & First(Sheets) = Text
+  ReadingFault = Text(Unread)
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Location & First(Sheets) = Text & ReadFile(Sheets) = Unread
+
+RankedExamples = ExampleTexts & RowCount
+ReadFile = SourceFile
+ReadFiles = SourceFiles
+ReadingFault = Text
 RowCount = Int
-SaidNames = List(Text)
 
-Sheets -> Depot
-  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Shipment(Sheets = Skipped(Sheets & 2)))
+Sheets -> FileIndex
+  FileIndex = FileIndex(
+    Owner = Text(Sheet(Nth = 1 & Sheets))
+    & SourceFiles = ReadFiles(Sheets = Skipped(Sheets & 2))
+  )
 
-Sheets -> Shipment
-  Shipment = List() when First(Sheets) = Nothing
-  Shipment = List(Volume) then Shipment(Sheets = Skipped(Sheets & 3))
-    when First(Sheets) = Text & Shipped(Sheets) = Volume
-  Shipment = Shipment(Sheets = Skipped(Sheets & 3))
-    when First(Sheets) = Text & Shipped(Sheets) = Unread
-
-Sheets -> Shipped | Unread
-  Shipped = Volume(
+Sheets -> ReadFile | Unread
+  ReadFile = SourceFile(
     Origin = Text(Sheet(Nth = 1 & Sheets))
     & Place = Text(Sheet(Nth = 2 & Sheets))
     & Program = List()
     & Source = Text(Sheet(Nth = 3 & Sheets))
   )
 
-Shipment = Volumes
-Shipped = Volume
+Sheets -> ReadFiles
+  ReadFiles = List() when First(Sheets) = Nothing
+  ReadFiles = List(SourceFile) then ReadFiles(Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text & ReadFile(Sheets) = SourceFile
+  ReadFiles = ReadFiles(Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text & ReadFile(Sheets) = Unread
+
+ShorterItems = Items
+ShorterSource = Text
 ShownExamples = Map(Text & Text)
 
-Source & Utterings -> Errata
-  Errata = Folded(
+Source & Utterings -> FaultLines
+  FaultLines = Folded(
     Filtered(
       Utterings
-      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition(Uttering))) != ""
+      & FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition(Uttering))) != ""
     )
-    & Errata = ""
-    & (Errata & Uttering -> Errata
-        = "{Errata}{
-            Errata(
-              Clipped(Item(Uttering))
-              & Lexis = Region(Clipped(Item(Uttering)) & Lexis(Source) & Source)
+    & FaultLines = ""
+    & (FaultLines & Uttering -> FaultLines
+        = "{FaultLines}{
+            FaultLines(
+              ItemStart(Item(Uttering))
+              & Tokens = ItemTokens(ItemStart(Item(Uttering)) & Tokens(Source) & Source)
               & Traces(Rendition(Uttering))
             )
           }"
       )
   )
 
-Stutter = Text
 Survey = Text
-Tidings = Text
+SurveyRequest = Text
 
-Transcript & Utterings -> Exhibits
-  Exhibits = "" when Length(Keys(KnownExamples)) = 0
-  Exhibits = Exhibits(
+SurveyRequest -> FileIndex
+  FileIndex = FileIndex(Sheets(Text = SurveyRequest))
+
+SurveyRequest -> Survey
+  FileIndex = FileIndex(Sheets)
+  Overview = Overview(FileIndex)
+  PackageLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets(Text = SurveyRequest)))
+  Sheets = Skipped(Sheets(Text = SurveyRequest) & 1)
+  Survey = Folded(
+    Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
+    & Survey = ""
+    & (Survey & Text -> Survey
+        = "{Survey}{
+            Sleeved(
+              Text = FileSurvey(
+                Location = Text
+                & FileIndex
+                & Overview
+                & Sheets = Skipped(Sheets & 2)
+                & PackageLines
+              )
+            )
+          }"
+      )
+  )
+
+Transcript & Utterings -> ExampleTexts
+  ExampleTexts = "" when Length(Keys(KnownExamples)) = 0
+  ExampleTexts = ExampleTexts(
     Folded(
       PackedRows(Source = Transcript)
-      & RankedExhibits(Exhibits = "" & RowCount = 1)
-      & (PackedRow & RankedExhibits -> RankedExhibits
-          RankedExhibits = RankedExhibits(
-            Exhibits = "{Exhibits(RankedExhibits)}{Sleeved(Text = Text(RowCount(RankedExhibits)))}{
+      & RankedExamples(ExampleTexts = "" & RowCount = 1)
+      & (PackedRow & RankedExamples -> RankedExamples
+          RankedExamples = RankedExamples(
+            ExampleTexts = "{ExampleTexts(RankedExamples)}{Sleeved(Text = Text(RowCount(RankedExamples)))}{
               Sleeved(Text = Value)
             }"
-            & RowCount = RowCount(RankedExhibits) + 1
+            & RowCount = RowCount(RankedExamples) + 1
           )
             when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Value
-          RankedExhibits = RankedExhibits(RankedExhibits & RowCount = RowCount(RankedExhibits) + 1)
+          RankedExamples = RankedExamples(RankedExamples & RowCount = RowCount(RankedExamples) + 1)
             when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Nothing
         )
     )

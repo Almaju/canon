@@ -1,6 +1,6 @@
 Bay & Bays & Bundle & Bundles & Lead from solved
 EntryTypes & Genre & MeasureName & RootToken & TypeFacts from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Types from canonc
 
 AllHeights = Text
@@ -243,12 +243,12 @@ RowGroups & Text & Witnesses -> GroupMask
     when First(RowGroups) = RowGroup & First(Witnesses) = Witness
 
 RowGroups -> AllHeights
-  AllHeights = Joint(
+  AllHeights = JoinedText(
     Mark = ""
     & Texts = List(
         RowGroups
         & (RowGroup -> Text
-            = Joint(
+            = JoinedText(
                 Mark = ""
                 & Texts = List(GroupRows(RowGroup) & (GroupRow -> Text = RowHeights(GroupRow)))
               )

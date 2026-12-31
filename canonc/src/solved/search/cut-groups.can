@@ -1,5 +1,5 @@
 Bay & Bays & Bundle & Bundles from solved
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 MeasureBase & MeasureName & TypeFacts from solved.orchard
 
 Bay & RawPlot -> PlaceWord
@@ -60,7 +60,7 @@ Bays & FieldSpot & RowPair & Text -> FieldPair
     when AtomPlace(FieldSpot) = 0 & Bay(FieldSpot) != 0
 
 Bays & FieldSpots & RowPair & Text -> FieldPairs
-  FieldPairs = Joint(
+  FieldPairs = JoinedText(
     Mark = ""
     & Texts = List(FieldSpots & (FieldSpot -> Text = FieldPair(Bays & FieldSpot & RowPair & Text)))
   )

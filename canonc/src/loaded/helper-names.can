@@ -1,0 +1,74 @@
+Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Piece & Pieces & Quoted & Stem & Step & Template & Word & Words from canonc
+Bodies & CalledName & Subexpressions & Written from derived
+
+Call -> HelperNames
+  HelperNames = List() when First(Arguments(Call)) = Expr & IsNumberLiteral(Expr) & MadeType = "Int"
+  HelperNames = List() when First(Arguments(Call)) = Nothing & MadeType = ("Int" | "String")
+  HelperNames = List() when MadeType != ("Int" | "Json" | "String")
+  HelperNames = List(MadeType)
+    when First(Arguments(Call)) = Expr & IsNumberLiteral(Expr) = False & MadeType = "Int"
+  HelperNames = List(MadeType) when First(Arguments(Call)) = Expr & MadeType = "String"
+  HelperNames = List(MadeType) when MadeType = "Json"
+  MadeType = Stem(Named(Type(Call)))
+
+Expr -> HelperNames
+  HelperNames = HelperNames(Call) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+  HelperNames = HelperNames(Step)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Length(Steps(Expr)) != 0
+  HelperNames = List("Html")
+    when HasHoles(Pieces = Markup) & Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+  HelperNames = List("Json")
+    when HasHoles(Pieces = Datum) & Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+  HelperNames = List("String") when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+  HelperNames = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Length(Steps(Expr)) != 0
+  HelperNames = List()
+    when HasHoles(Pieces = Datum) = False & Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+  HelperNames = List()
+    when HasHoles(Pieces = Markup) = False & Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+  HelperNames = List()
+    when Length(Steps(Expr)) = 0 & Operand(Expr) != (Call | Datum | Markup | Template)
+
+Expr -> IsNumberLiteral
+  IsNumberLiteral = False when Length(Steps(Expr)) != 0
+  IsNumberLiteral = False when Length(Steps(Expr)) = 0 & Operand(Expr) != (Decimal | Number)
+  IsNumberLiteral = True when Length(Steps(Expr)) = 0 & Operand(Expr) = (Decimal | Number)
+
+HasHoles = Bool
+HelperNames = List(Text)
+IsNumberLiteral = Bool
+MadeType = Text
+
+Pieces -> HasHoles
+  HasHoles = (Length(
+     Filtered(
+       Pieces
+       & (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) != 0)
+
+Program -> HelperNames
+  HelperNames = Folded(
+    Bodies(Written = Program)
+    & HelperNames = List(Text)()
+    & (Body & HelperNames -> HelperNames
+        = Folded(
+            Subexpressions(Body)
+            & HelperNames
+            & (Expr & HelperNames -> HelperNames = HelperNames then HelperNames(Expr))
+          )
+      )
+  )
+
+Step -> HelperNames
+  HelperNames = List("Json") when CalledName(Step) = "Json"
+  HelperNames = List("String") when CalledName(Step) = ("Eprint" | "Print")
+  HelperNames = List()
+    when CalledName(Step) = ("Int" | "String") & Length(Arguments(Call)) != 0 & Step = Call
+  HelperNames = List() when CalledName(Step) != ("Eprint" | "Int" | "Json" | "Print" | "String")
+  HelperNames = List() when CalledName(Step) = ("Int" | "String") & Step != Call
+  HelperNames = List(CalledName(Step))
+    when CalledName(Step) = ("Int" | "String") & Length(Arguments(Call)) = 0 & Step = Call

@@ -1,6 +1,6 @@
 Bay & Bays & Bundle & Bundles & Foremost & Intake & Lead & Rebuff from solved
 FieldTypes & Genre & IsAtomic & MeasureName & TypeFacts & VariantSlots from solved.orchard
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Title from kinds
 Type & Types from canonc
 
@@ -118,7 +118,7 @@ Bays & OpeningPlots & SearchOp & TypeFacts -> LengthenedPlots | Rebuff
       & IsPlain(Bay & SearchOp & TypeFacts) = False
 
 Bays & RowHeights -> SpotPairs
-  SpotPairs = Joint(
+  SpotPairs = JoinedText(
     Mark = ""
     & Texts = List(Bays & (Bay -> Text = Substring(From = Bay * 2 - 1 & Text = RowHeights & To = Bay * 2)))
   )

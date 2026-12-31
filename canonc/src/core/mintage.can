@@ -1,7 +1,7 @@
 Arm & Arms & Arrow & Body & Bound & Expr & Inputs & Item & Named & Parameter & Parameters & Pattern & Patterns & Returned & Types & Variant from canonc
 Cases & Glossary & InnerKinds & Kind & KindText & Kinds & Outcomes & Simple & Title from kinds
 Fault from written
-Nickname & Ranged from decision
+HeldTitle & SortedKinds from decision
 
 Aim = List(Kind)
 
@@ -46,7 +46,7 @@ Kinds & Setting -> Haulage
   Aim = Barred(Kinds = Goal(Setting))
   Haulage = Conveyance(
     Freight = Arrow(
-      Body = List(Transfer(Aim & Glossary(Setting) & Kinds = Ranged(Kinds = Barred(Kinds))))
+      Body = List(Transfer(Aim & Glossary(Setting) & Kinds = SortedKinds(Kinds = Barred(Kinds))))
       & Inputs = List(Plain(Title = Cored(Title = Refused(Kinds = Barred(Kinds))) & Types = List()))
       & Parameters = List()
       & Type = Plain(Title = Cored(Title = Refused(Kinds = Aim)) & Types = List())
@@ -83,24 +83,26 @@ Outcomes -> Coins
     = Mint(
           Kind = Kind(
             Cases = List(
-              Ranged
+              SortedKinds
               & (Kind -> Kind
-                  = Simple(Title = "{Refused(Kinds = Ranged)}{Rank(Kind & Kinds = Ranged)}")
+                  = Simple(
+                      Title = "{Refused(Kinds = SortedKinds)}{Rank(Kind & Kinds = SortedKinds)}"
+                    )
                 )
             )
           )
-          & Title = Title(Refused(Kinds = Ranged))
+          & Title = Title(Refused(Kinds = SortedKinds))
         )
         then List(
-               Ranged
+               SortedKinds
                & (Kind -> Mint
                    = Mint(
                        Kind
-                       & Title = Title("{Refused(Kinds = Ranged)}{Rank(Kind & Kinds = Ranged)}")
+                       & Title = Title("{Refused(Kinds = SortedKinds)}{Rank(Kind & Kinds = SortedKinds)}")
                      )
                  )
              )
-  Ranged = Ranged(Kinds = Barred(Kinds = Outcomes))
+  SortedKinds = SortedKinds(Kinds = Barred(Kinds = Outcomes))
 
 Portage = Conveyances
 Route = Text
@@ -144,7 +146,7 @@ Stall = Text
 Trace -> Coins
   Coins = List() when Trace = (Escaping | Fault | Giving | Provenance | Touching)
   Coins = List(Mint(Kind = Simple(Title = "Int") & Title = "Nameless")) when Trace = Baring
-  Coins = List(Mint(Kind(Shelved) & Title = Nickname(Kind(Shelved) & Title(Shelved))))
+  Coins = List(Mint(Kind(Shelved) & Title = HeldTitle(Kind(Shelved) & Title(Shelved))))
     when Trace = Shelved
 
 Transfer = Expr

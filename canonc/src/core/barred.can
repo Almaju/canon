@@ -1,5 +1,5 @@
 Applied & Cases & Head & Kind & Kinds & Mapping & Outcomes & Parts from kinds
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 Barred = List(Kind)
 Heads = List(Text)
@@ -15,6 +15,6 @@ Kinds -> IsMissing
   IsMissing = (Length(Barred(Kinds)) + 1 < Length(Kinds))
 
 Kinds -> Refused
-  Refused = Joint(Mark = "Or" & Texts = Heads(Kinds))
+  Refused = JoinedText(Mark = "Or" & Texts = Heads(Kinds))
 
 Refused = Text

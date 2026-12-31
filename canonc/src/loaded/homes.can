@@ -1,1 +1,1 @@
-Homes = List(Lodging)
+Homes = List(Home)

@@ -1,0 +1,205 @@
+Arguments & Expr from canonc
+Barred & Bestowed & Coerced & IsCase & IsLaw & IsSeveral & Piped & Principal & Setting & Suiting & Trace & Traces & Valued from core
+Fault & FlatText & JoinedText & Left & Mark & Message & Node & Right & Texts from written
+Fill & Fills & FirstKind & Glossary & Inferred & InputKinds & Kind & KindText & Kinds & LeftKind & RightKind & Scope & Taker & Takers & Title & Wanted from kinds
+
+AimedKind = Kind
+ComparedExprs = Coerced
+
+Expr & IsTurned & OperationTitle & OtherExpr -> TurnedExpr
+  TurnedExpr = Piped(Arguments = List(Expr) & Expr = OtherExpr & Title = OperationTitle)
+    when IsTurned
+  TurnedExpr = Piped(Arguments = List(OtherExpr) & Expr & Title = OperationTitle)
+    when IsTurned = False
+
+FilledKind = Kind
+
+Fills & IsLast & Kinds -> FilledKind
+  FilledKind = FilledKind(Fills = Skipped(Fills & 1) & IsLast & Kinds = Skipped(Kinds & 1))
+    when First(Fills) = Fill & Index(Fill) != Placement(IsLast)
+  FilledKind = FirstKind(Kinds) when First(Fills) = Fill & Index(Fill) = Placement(IsLast)
+  FilledKind = Unknown when First(Fills) = Nothing
+
+Glossary & IsLast & LeftKind & Mode & RightKind -> AimedKind
+  AimedKind = LeftKind when IsLast & Mode != "lifted"
+  AimedKind = LeftKind when IsSeveral(Glossary & Kind = LeftKind) & Mode = "lifted"
+  AimedKind = RightKind when IsLast = False & Mode != "lifted"
+  AimedKind = RightKind when IsSeveral(Glossary & Kind = LeftKind) = False & Mode = "lifted"
+
+Glossary & IsLast & Takers -> IsLifting
+  IsLifting = False when Takers = Nobody
+  IsLifting = IsSeveral(Glossary & Kind = FilledKind(IsLast & Kinds = WantedKinds(Taker) & Fills(Taker)))
+    when Takers = Taker
+
+Glossary & IsLaw & OperationTitle & RightKind & Takers -> IsTurned
+  IsTurned
+    = (IsLaw = False
+         & IsSeveral(Glossary & Kind = RightKind)
+         & LetterCount(IsLast = True & Taker) > LetterCount(IsLast = False & Taker)
+         & OperationTitle = ("Eq" | "Ne"))
+    when Takers = Taker
+  IsTurned = False when Takers = Nobody
+
+Glossary & Kind & Node -> HiddenFaults
+  Barred = Barred(Kinds = OutcomeKinds) when OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  Barred = List() when OutcomeKinds(Glossary & Kind) = Nothing
+  HiddenFaults = List(
+    Fault(
+      Message = "`{FlatText(Node)}` may be {
+        JoinedText(Mark = " or " & Texts = List(Barred & (Kind -> Text = "`{KindText(Kind)}`")))
+      }, and a comparison would hide it: ask in a `when`"
+      & Node
+    )
+  )
+    when Length(Barred) != 0
+  HiddenFaults = List() when Length(Barred) = 0
+
+Glossary & Left & Right & Scope -> MismatchTraces
+  LeftKind = Inferred(Glossary & Node = Left & Scope)
+  MismatchTraces = List()
+    when Mismatch(LeftKind & Glossary & Label = "a comparison" & Left & Right & Scope) = Nothing
+  MismatchTraces = List(Trace(Fault = Mismatch))
+    when Mismatch(LeftKind & Glossary & Label = "a comparison" & Left & Right & Scope) = Mismatch
+
+HiddenFaults = Traces
+HidingTraces = Traces
+IsConcealing = Bool
+IsIncoming = Bool
+IsLast = Bool
+
+IsLast & Mode -> Treatment
+  Treatment = "given"
+    when (IsLast & Mode = "outward") | (IsLast = False & Mode = "inward") | Mode = "lifted"
+  Treatment = "main" when Mode = "climbed"
+  Treatment = "plain"
+    when (IsLast & Mode = "inward")
+      | (IsLast = False & Mode = "outward")
+      | Mode != ("climbed" | "inward" | "lifted" | "outward")
+
+IsLast & Taker -> LetterCount
+  LetterCount = Length(
+    Letters(Kind = FilledKind(IsLast & Kinds = InputKinds(Passage(Pass(Taker))) & Fills(Taker)))
+  )
+
+IsLast -> Placement
+  Placement = 1 when IsLast = False
+  Placement = 2 when IsLast
+
+IsLifted = Bool
+IsLifting = Bool
+IsMember = Bool
+IsOutward = Bool
+IsTurned = Bool
+IsWhole = Bool
+
+Kind & Setting & Wanted -> IsMember
+  IsMember
+    = (IsCase(Kind & Setting & Wanted) & Suiting(Glossary(Setting) & Kind & Wanted) = "outright")
+
+Left & LeftKind & Right & RightKind & Setting & Takers -> HidingTraces
+  HidingTraces = HiddenFaults(Kind = LeftKind & Glossary(Setting) & Node = Left)
+    when IsConcealing & IsLast = False
+  HidingTraces = HiddenFaults(Kind = RightKind & Glossary(Setting) & Node = Right)
+    when IsConcealing & IsLast
+  HidingTraces = List() when IsConcealing = False
+  IsConcealing
+    = ((IsLifting(Glossary(Setting) & IsLast = (IsLast = False) & Takers)
+            | IsWhole(Takers) = False)
+         & IsLast != IsSeveral(Glossary(Setting) & Kind = LeftKind)
+         & IsLaw(Setting) = False)
+  IsLast = IsSeveral(Glossary(Setting) & Kind = RightKind)
+
+Left & OperationTitle & Right & Setting & State -> ComparedExprs
+  ComparedExprs = Coerced(
+    Expr = TurnedExpr(
+      Expr = Expr(LeftExpr)
+      & IsTurned = IsTurned(RightKind & Glossary(Setting) & IsLaw(Setting) & OperationTitle & Takers)
+      & OtherExpr = Expr(RightExpr)
+      & OperationTitle
+    )
+    & Traces = (HidingTraces(RightKind & LeftKind & Left & Right & Setting & Takers)
+         then MismatchTraces(Glossary(Setting) & Left & Right & Scope(State))
+         then Traces(LeftExpr)
+         then Traces(RightExpr))
+  )
+  LeftExpr = TreatedExpr(
+    Node = Left
+    & Setting
+    & State
+    & Treatment = Treatment(Mode & IsLast = False)
+    & Wanted = AimedKind(RightKind & Mode & LeftKind & Glossary(Setting) & IsLast = False)
+  )
+  LeftKind = Inferred(Glossary(Setting) & Node = Left & Scope(State))
+  Mode = Mode(RightKind & LeftKind & Setting & Takers)
+  RightExpr = TreatedExpr(
+    Node = Right
+    & Setting
+    & State
+    & Treatment = Treatment(Mode & IsLast = True)
+    & Wanted = AimedKind(RightKind & Mode & LeftKind & Glossary(Setting) & IsLast = True)
+  )
+  RightKind = Inferred(Glossary(Setting) & Node = Right & Scope(State))
+  Takers = Takers(Glossary(Setting) & Kinds = (LeftKind then RightKind) & Title = "Same")
+
+LeftExpr = Coerced
+
+LeftKind & RightKind & Setting & Takers -> Mode
+  IsIncoming = IsMember(Kind = LeftKind & Setting & Wanted = RightKind)
+  IsLifted
+    = (IsLaw(Setting) = False
+         & IsLifting(
+             Glossary(Setting)
+             & IsLast = IsSeveral(Glossary(Setting) & Kind = LeftKind)
+             & Takers
+           )
+         & IsSeveral(Glossary(Setting) & Kind = LeftKind)
+             != IsSeveral(Glossary(Setting) & Kind = RightKind))
+  IsOutward = IsMember(Kind = RightKind & Setting & Wanted = LeftKind)
+  Mode = "climbed"
+    when (IsSeveral(Glossary(Setting) & Kind = LeftKind) = False
+         | IsSeveral(Glossary(Setting) & Kind = RightKind) = False)
+      & IsIncoming = False
+      & IsOutward = False
+      & IsWhole(Takers) = False
+  Mode = "inward" when IsIncoming
+  Mode = "lifted" when IsIncoming = False & IsLifted & IsOutward = False & IsWhole(Takers)
+  Mode = "outward" when IsIncoming = False & IsOutward
+  Mode = "plain"
+    when IsIncoming = False
+      & IsOutward = False
+      & IsSeveral(Glossary(Setting) & Kind = LeftKind)
+      & IsSeveral(Glossary(Setting) & Kind = RightKind)
+      & IsWhole(Takers) = False
+  Mode = "plain" when IsIncoming = False & IsLifted = False & IsOutward = False & IsWhole(Takers)
+
+LetterCount = Int
+MismatchTraces = Traces
+Mode = Text
+
+Node & Setting & State & Treatment & Wanted -> TreatedExpr
+  Bestowed = Bestowed(Node & Setting & State & Wanted) when Treatment = "given"
+  Principal = Principal(Node & Setting & State) when Treatment = "main"
+  TreatedExpr = Coerced(Expr(Bestowed) & Traces(Bestowed)) when Treatment = "given"
+  TreatedExpr = Coerced(Expr(Principal) & Traces(Principal)) when Treatment = "main"
+  TreatedExpr = Coerced(Expr(Valued) & Traces(Valued)) when Treatment != ("given" | "main")
+  Valued = Valued(Node & Setting & State) when Treatment != ("given" | "main")
+
+OperationTitle = Title
+OtherExpr = Expr
+Placement = Int
+RightExpr = Coerced
+
+SignCode -> OperationTitle
+  OperationTitle = "Eq" when SignCode != (1 | 3 | 4 | 6)
+  OperationTitle = "Ge" when SignCode = 6
+  OperationTitle = "Gt" when SignCode = 4
+  OperationTitle = "Le" when SignCode = 3
+  OperationTitle = "Lt" when SignCode = 1
+
+Takers -> IsWhole
+  IsWhole = (Length(Filtered(Fills(Taker) & Manner(Fill) != AsIs)) = 0) when Takers = Taker
+  IsWhole = False when Takers = Nobody
+
+TreatedExpr = Coerced
+Treatment = Text
+TurnedExpr = Expr

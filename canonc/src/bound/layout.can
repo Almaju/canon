@@ -1,5 +1,5 @@
-Allotted & Bedrock & Bottom & Calling & Chart & Holdings & IsGrouped & IsLoaded & Members & Picks & Registry & Ticks & Title & Titles from checked
 Arm & Arms & Family & Form & Held & Label & Payloads & Resolved & Shape & Shapes from interfaces
+IsCarrying & IsProduct & MatchingTitles & Members & Picks & PlainForm & ProductParts & Registry & RootTitle & TickRows & Ticks & Title & Titles & TupleParts from checked
 Plain & Type & Types from canonc
 
 Aligned = Int
@@ -9,19 +9,9 @@ Alignment & Size -> Aligned
   Aligned = Quotient(Size + Alignment - 1 & Alignment) * Alignment when Alignment != 0
   Aligned = Size when Alignment = 0
 
-Allotted & Arms & Bedrock & Picks & Registry & Shapes -> Slots
-  Names = List(Picks & (Int -> Text = Text(Int))) when IsGrouped(Bedrock & Registry) = False
-  Names = Titles(Types) when IsGrouped(Bedrock & Registry)
-  Slots = Slots(Arms & Shapes & Names & Registry & Types)
-  Types = Folded(
-    Picks
-    & Types = List(Type)()
-    & (Int & Types -> Types = Types then Taken(Skipped(Allotted & Int - 1) & 1))
-  )
-
 Arm & Titles -> CaseName
-  CaseName = "" when First(Calling(Label(Arm) & Titles)) = Nothing
-  CaseName = Text when First(Calling(Label(Arm) & Titles)) = Text
+  CaseName = "" when First(MatchingTitles(Label(Arm) & Titles)) = Nothing
+  CaseName = Text when First(MatchingTitles(Label(Arm) & Titles)) = Text
 
 Arms & Names & Registry & Shapes & Types -> Slots
   Slots
@@ -41,6 +31,16 @@ Arms & Names & Registry & Shapes & Types -> Slots
     when First(Arms) = Arm & First(Names) = Text & First(Types) = Type
   Slots = List(Slot)() when First(Arms) = Nothing | First(Names) = Nothing | First(Types) = Nothing
 
+Arms & Picks & PlainForm & Registry & Shapes & TupleParts -> Slots
+  Names = List(Picks & (Int -> Text = Text(Int))) when IsProduct(PlainForm & Registry) = False
+  Names = Titles(Types) when IsProduct(PlainForm & Registry)
+  Slots = Slots(Arms & Shapes & Names & Registry & Types)
+  Types = Folded(
+    Picks
+    & Types = List(Type)()
+    & (Int & Types -> Types = Types then Taken(Skipped(TupleParts & Int - 1) & 1))
+  )
+
 Arms & Registry & Shapes & Titles -> Slots
   Names = List(Arms & (Arm -> Text = Text(CaseName(Arm & Titles))))
   Slots = Slots(Arms & Shapes & Names & Registry & Types = List(Names & (Text -> Type = Plain(Text))))
@@ -57,14 +57,38 @@ BaseType & Kind & Placed & Type -> Layout
     & Type
   )
 
-Bedrock & Registry & Resolved & Shapes & Type -> Layout
-  BaseType = Type(Bedrock)
+Blank = Arm
+CaseName = Text
+
+Family -> Width
+  Width = 1 when Family = ("bool" | "s8" | "u8")
+  Width = 2 when Family = ("s16" | "u16")
+  Width = 4 when Family != ("bool" | "f64" | "s16" | "s64" | "s8" | "u16" | "u64" | "u8")
+  Width = 8 when Family = ("f64" | "s64" | "u64")
+
+Form & Registry & Shapes & Type -> Layout
+  Layout = Layout(PlainForm(Registry & Type) & Shapes & Registry & Resolved(Form & Shapes) & Type)
+
+Kind = Text
+Largest = Int
+Layout = Alignment & BaseType & Kind & Size & Slots & Type
+Layouts = List(Layout)
+Name = Text
+Names = List(Text)
+Offset = Int
+Placed = Alignment & Size & Slots
+PlacedCases = Placed
+
+PlainForm & Registry & Resolved & Shapes & Type -> Layout
+  BaseType = Type(PlainForm)
   Layout = Folded(
     Payloads(Arms(Resolved))
     & Layout = Layout(Alignment = 1 & BaseType = Type & Slots & Kind = "" & Size = 0 & Type)
     & (Layout & Shape -> Layout = Layout(Form = Shape & Shapes & Registry & Type))
   )
-    when Family(Resolved) = "record" & IsGrouped(Bedrock & Registry) = False & Length(Arms(Resolved)) = 1
+    when Family(Resolved) = "record"
+      & IsProduct(PlainForm & Registry) = False
+      & Length(Arms(Resolved)) = 1
   Layout = Layout(
     Alignment = Width(Family(Resolved))
     & BaseType
@@ -80,84 +104,69 @@ Bedrock & Registry & Resolved & Shapes & Type -> Layout
   Layout = Layout(Kind = "choice" & BaseType & Placed = PlacedCases(Slots) & Type)
     when Family(Resolved) = ("enum" | "option" | "result" | "variant")
   Layout = Layout(Kind = "record" & BaseType & Placed(Slots) & Type)
-    when ((IsGrouped(Bedrock & Registry) | Length(Arms(Resolved)) != 1) & Family(Resolved) = "record")
+    when ((IsProduct(PlainForm & Registry) | Length(Arms(Resolved)) != 1)
+         & Family(Resolved) = "record")
       | Family(Resolved) = "tuple"
-  Slots = Slots(Bedrock & Shapes & Registry & Resolved)
+  Slots = Slots(PlainForm & Shapes & Registry & Resolved)
 
-Bedrock & Registry & Resolved & Shapes -> Slots
-  Allotted = Allotted(Registry & Title = Bottom)
+PlainForm & Registry & Resolved & Shapes -> Slots
   Blank = Arm(Held = Nothing & Label = "")
-  Bottom = Bottom(Registry & Title(Type = Bedrock))
+  RootTitle = RootTitle(Registry & Title(Type = PlainForm))
   Slots = List(Slot)()
     when Family(Resolved) != ("enum" | "list" | "option" | "record" | "result" | "tuple" | "variant")
   Slots = Slots(
-    Allotted
+    Arms = (Arms(Resolved) then Blank then Blank)
+    & Shapes
+    & Names = ("Ok" then "Err")
+    & Registry
+    & Types(Type = PlainForm)
+  )
+    when Family(Resolved) = "result" & Title(Type = PlainForm) = "Result"
+  Slots = Slots(
+    Arms = (Arms(Resolved) then Blank then Blank)
+    & Shapes
+    & Names = ("Some" then "None")
+    & Registry
+    & Types = (Types(Type = PlainForm) then Plain("Unit"))
+  )
+    when Family(Resolved) = "result" & Title(Type = PlainForm) != "Result"
+  Slots = Slots(
+    Arms = (Blank then Arms(Resolved))
+    & Shapes
+    & Names = ("None" then "Some")
+    & Registry
+    & Types = (Plain("Unit") then Types(Type = PlainForm))
+  )
+    when Family(Resolved) = "option"
+  Slots = Slots(
+    Arms(Resolved)
+    & Shapes
+    & Registry
+    & Titles(Types = ProductParts(Registry & Title = RootTitle))
+  )
+    when Family(Resolved) = "record"
+  Slots = Slots(
+    TupleParts
     & Arms(Resolved)
-    & Bedrock
+    & PlainForm
     & Shapes
     & Picks = Picks(
-        Chart = List(
+        TickRows = List(
           Arms(Resolved)
           & (Arm -> Ticks
-              = List(Allotted & (Type -> Bool = IsLoaded(Arm & Shapes & Registry & Type)))
+              = List(TupleParts & (Type -> Bool = IsCarrying(Arm & Shapes & Registry & Type)))
             )
         )
       )
     & Registry
   )
     when Family(Resolved) = "tuple"
-  Slots = Slots(
-    Arms = (Arms(Resolved) then Blank then Blank)
-    & Shapes
-    & Names = ("Ok" then "Err")
-    & Registry
-    & Types(Type = Bedrock)
-  )
-    when Family(Resolved) = "result" & Title(Type = Bedrock) = "Result"
-  Slots = Slots(
-    Arms = (Arms(Resolved) then Blank then Blank)
-    & Shapes
-    & Names = ("Some" then "None")
-    & Registry
-    & Types = (Types(Type = Bedrock) then Plain("Unit"))
-  )
-    when Family(Resolved) = "result" & Title(Type = Bedrock) != "Result"
-  Slots = Slots(
-    Arms = (Blank then Arms(Resolved))
-    & Shapes
-    & Names = ("None" then "Some")
-    & Registry
-    & Types = (Plain("Unit") then Types(Type = Bedrock))
-  )
-    when Family(Resolved) = "option"
-  Slots = Slots(Arms(Resolved) & Shapes & Names = List("") & Registry & Types(Type = Bedrock))
+  Slots = Slots(Arms(Resolved) & Shapes & Names = List("") & Registry & Types(Type = PlainForm))
     when Family(Resolved) = "list"
-  Slots = Slots(Arms(Resolved) & Shapes & Registry & Titles = Members(Registry & Title = Bottom))
+  Slots = Slots(Arms(Resolved) & Shapes & Registry & Titles = Members(Registry & Title = RootTitle))
     when Family(Resolved) = ("enum" | "variant")
-  Slots = Slots(Arms(Resolved) & Shapes & Registry & Titles(Types = Holdings(Registry & Title = Bottom)))
-    when Family(Resolved) = "record"
+  TupleParts = TupleParts(Registry & Title = RootTitle)
 
-Blank = Arm
-CaseName = Text
-
-Family -> Width
-  Width = 1 when Family = ("bool" | "s8" | "u8")
-  Width = 2 when Family = ("s16" | "u16")
-  Width = 4 when Family != ("bool" | "f64" | "s16" | "s64" | "s8" | "u16" | "u64" | "u8")
-  Width = 8 when Family = ("f64" | "s64" | "u64")
-
-Form & Registry & Shapes & Type -> Layout
-  Layout = Layout(Bedrock(Registry & Type) & Shapes & Registry & Resolved(Form & Shapes) & Type)
-
-Kind = Text
-Largest = Int
-Layout = Alignment & BaseType & Kind & Size & Slots & Type
-Layouts = List(Layout)
-Name = Text
-Names = List(Text)
-Offset = Int
-Placed = Alignment & Size & Slots
-PlacedCases = Placed
 Size = Int
 Slot = Layouts & Name & Offset & Type
 

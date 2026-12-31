@@ -1,0 +1,114 @@
+Address & Asked & Called & Fault & Given & Head & Items & Node & Nodes & Passage & Piece & Quoted & Segments & Word & Words & World from written
+Glossary & Title from kinds
+Table from tables
+
+Address & Glossary & Items & Passage -> Handler | Fault
+  EmptyPlan = EmptyPlan(Glossary & Items & StoredPlaces(Glossary & World(Passage)))
+  Handler = ReadHandler(
+    Passage
+    & RequestPlan = WithBodyInputs(
+        Nodes = Filtered(Inputs(Passage) & Node != Node(Address))
+        & RequestPlan = WithSegments(Segments(Address) & RequestPlan = EmptyPlan & StepNumber = 2)
+      )
+  )
+
+EmptyPlaceText = List(Piece)
+EmptyPlan = RequestPlan
+
+Glossary & Items & StoredPlaces -> EmptyPlan
+  EmptyPlan = RequestPlan(
+    Lookups = List()
+    & Items
+    & Steps = List()
+    & View = View(
+        FoundRows = List()
+        & Glossary
+        & StoredPlaces
+        & Titles = List(StoredPlaces & (StoredPlace -> Title = Title(StoredPlace)))
+      )
+  )
+
+Glossary & StoredPlace -> PlaceReading
+  PlaceReading = Reading(
+    Query = ReadValue(
+      Glossary
+      & Node = Asked(
+          Nodes = List(
+            Asked(
+              Nodes = (Called(Given = Quoted(TextPieces(Path(StoredPlace))) & Word = "PlacePath")
+                 then Called(Given = Quoted(EmptyPlaceText(StoredPlace)) & Word = "PlaceText"))
+              & Word = "PlaceRead"
+            )
+          )
+          & Word = "Json"
+        )
+      & Title(StoredPlace)
+    )
+    & Title(StoredPlace)
+    & Status = 500
+  )
+
+Handler = ChangedPlaces & OtherWorld & PlaceReadings & RequestPlan
+OtherWorld = List(Text)
+
+Passage & RequestPlan -> ReadHandler | Fault
+  ChangedPlaces = ChangedPlaces(Laws(Passage) & View = WithFoundRows(View(RequestPlan)))
+  ReadHandler = Handler(
+    ChangedPlaces
+    & OtherWorld = OtherWorld(View(RequestPlan) & World(Passage))
+    & PlaceReadings = PlaceReadings(Steps(WithPlaceReadings))
+    & RequestPlan = RequestPlan(RequestPlan & Items(WithPlaceReadings) & View(WithPlaceReadings))
+  )
+  WithPlaceReadings = WithPlaceReadings(
+    StoredPlaces(View(RequestPlan))
+    & RequestPlan = RequestPlan(RequestPlan & Steps = List() & View = WithFoundRows(View(RequestPlan)))
+  )
+
+Path -> TextPieces
+  TextPieces = List() when Path = ""
+  TextPieces = List(Piece(Words = Path)) when Path != ""
+
+PlaceReading = Step
+PlaceReadings = List(Step)
+ReadHandler = Handler
+
+RequestPlan & StoredPlaces -> WithPlaceReadings
+  WithPlaceReadings = Folded(
+    StoredPlaces
+    & RequestPlan
+    & (RequestPlan & StoredPlace -> RequestPlan
+        = WithCheckStep(
+            RequestPlan = RequestPlan(
+              RequestPlan
+              & Steps = (Steps(RequestPlan) then PlaceReading(Glossary(View(RequestPlan)) & StoredPlace))
+            )
+            & Title(StoredPlace)
+            & Status = 500
+          )
+      )
+  )
+
+StoredPlace -> EmptyPlaceText
+  EmptyPlaceText = List() when StoredTable(StoredPlace) = Nothing
+  EmptyPlaceText = List() when StoredTable(StoredPlace) = Table & Title(Table) != Title(StoredPlace)
+  EmptyPlaceText = List(Piece(Words = "[]"))
+    when StoredTable(StoredPlace) = Table & Title(Table) = Title(StoredPlace)
+
+TextPieces = List(Piece)
+
+View & World -> OtherWorld
+  OtherWorld = Folded(
+    World
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List then Head(Node)
+          when Contains(Titles(View) & Contained = Title(Head(Node))) = False
+        List = List when Contains(Titles(View) & Contained = Title(Head(Node)))
+      )
+  )
+
+View -> WithFoundRows
+  WithFoundRows = Folded(FoundRows(View) & View & (FoundRow & View -> View = WithTitle(Title(FoundRow) & View)))
+
+WithFoundRows = View
+WithPlaceReadings = RequestPlan

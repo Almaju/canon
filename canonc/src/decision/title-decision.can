@@ -1,0 +1,254 @@
+Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
+Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Unescaped & Uplifted & Valued & Worded from core
+Fault & Message & Node & Word from written
+FirstKind & Glossary & Head & Kind & KindText & Kinds & Root & Simple & Title & Wanted from kinds
+
+ArmDecision = Decision
+AsAlias = BoundPlace
+AsDeclared = BoundPlace
+BoundDecision = Decision
+BoundPlace = Expr & Reading & Traces & Type
+
+BoundPlace & Setting & State & Traces & WithoutTerm -> ArmDecision
+  ArmDecision = Decision(
+    Body = List(
+      Built(
+        Expr(BoundPlace)
+        & Step(
+            Match = List(
+              Arm(
+                Body(InsideDecision)
+                & Patterns = List(Pattern(Variant = Type(BoundPlace)))
+                & Returned = Resulting(Kinds = Goal(Setting))
+              )
+            )
+          )
+      )
+    )
+    & Traces = (Traces then Traces(BoundPlace) then Traces(InsideDecision))
+  )
+  InsideDecision = Decision(RoledLaws = WithoutTerm & Setting & State = WithReading(Reading(BoundPlace) & State))
+
+BoundValue = Valued
+
+Decision & Traces -> WithTraces
+  WithTraces = Decision(Decision & Traces = (Traces then Traces(Decision)))
+
+DeclaredKind = Kind
+
+Glossary & Kind -> UsualKind
+  UsualKind = FirstKind(Kinds = OutcomeKinds) when OutcomeKinds(Glossary & Kind) = OutcomeKinds
+  UsualKind = Kind when OutcomeKinds(Glossary & Kind) = Nothing
+
+HeardDecision = Decision
+InsideDecision = Decision
+IsPattern = Bool
+IsTypeName = Bool
+IsWrongName = Bool
+
+Kind & Node & Setting & Title & TrueLaws -> NameFaults
+  NameFaults = WrongName(Kind & Node & Setting & Title) then SaidTwice(TrueLaws & Title)
+
+Kind & Node & Setting & Title -> WrongName
+  WrongName = List(
+    Fault(
+      Message = "`{Title}` is already a type, a `{
+        KindText(Kind = Root(Glossary(Setting) & Kind = Simple(Title)))
+      }`, and this is a `{KindText(Kind)}`: give this value another name"
+      & Node
+    )
+  )
+    when IsWrongName(Kind & Setting & Title)
+  WrongName = List() when IsWrongName(Kind & Setting & Title) = False
+
+Kind & Setting & Title -> IsWrongName
+  IsWrongName
+    = (IsLaw(Setting) = False
+         & IsTypeName(Setting & Title)
+         & IsUnsureKind(Kind) = False
+         & Suiting(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
+         & Suiting(
+             Glossary(Setting)
+             & Kind = UsualKind(Glossary(Setting) & Kind)
+             & Wanted = Simple(Title)
+           ) = "none")
+
+LawsToTry & Setting & State & TermLaws & Title & TitlesInWork & TrueLaws & WithoutTerm
+    -> HeardDecision | Fault
+  HeardDecision = HeardDecision(
+    TitlesInWork
+    & LawsToTry = Skipped(LawsToTry & 1)
+    & TermLaws
+    & WithoutTerm
+    & Setting
+    & State
+    & Title
+    & TrueLaws = (TrueLaws then RoledLaw)
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = Yes & Waiting(LawVerdict) = Nothing
+  HeardDecision = HeardDecision(
+    TitlesInWork
+    & TrueLaws
+    & TermLaws
+    & WithoutTerm
+    & Setting
+    & State
+    & Title
+    & LawsToTry = Skipped(LawsToTry & 1)
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = No
+  HeardDecision = SoughtDecision(
+    RoledLaws = (TermLaws then WithoutTerm)
+    & TitlesInWork
+    & Setting
+    & State
+    & Title = WaitedTitle
+  )
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) = Yes & Waiting(LawVerdict) = WaitedTitle
+  HeardDecision = SplitDecision(RoledLaws = (TermLaws then WithoutTerm) & Setting & State & Verdict(LawVerdict))
+    when First(LawsToTry) = RoledLaw & Verdict(LawVerdict) != (No | Yes)
+  HeardDecision = ValueDecision(TitlesInWork & TrueLaws & WithoutTerm & Setting & State & Title)
+    when First(LawsToTry) = Nothing
+  LawVerdict = Progress(RoledLaws = WithoutTerm & Glossary(Setting) & Law(RoledLaw) & State)
+    when First(LawsToTry) = RoledLaw
+
+NameFaults = Traces
+
+Node & Setting & State & Title & TrueLaws & WithoutTerm -> BoundDecision
+  BoundDecision = ArmDecision(
+    BoundPlace = BoundPlace(Node & Setting & Title & Valued = BoundValue)
+    & WithoutTerm
+    & Setting
+    & State
+    & Traces = (Traces(BoundValue) then NameFaults)
+  )
+    when IsPattern = False
+  BoundDecision = WithTraces(
+    Decision = Decision(
+      RoledLaws = WithoutTerm
+      & Setting
+      & State = WithReading(Reading(Expr(BoundValue) & Kind = StreamKind & Title) & State)
+    )
+    & Traces = (Traces(BoundValue) then NameFaults)
+  )
+    when IsPattern
+  BoundValue = BoundValue(Node & Setting & State & Title)
+  IsPattern
+    = (IsLaw(Setting) = False
+         & IsStreaming(Glossary(Setting) & Node & State)
+         & Length(TrueLaws) = 1)
+  NameFaults = NameFaults(TrueLaws & Kind(BoundValue) & Node & Setting & Title)
+  StreamKind = Kind(BoundValue) when IsTypeName(Setting & Title) = False
+  StreamKind = Simple(Title) when IsTypeName(Setting & Title)
+
+Node & Setting & State & Title -> BoundValue
+  BoundValue = Destined(Node & Setting & State & Wanted = Simple(Title))
+    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing & IsTypeName(Setting & Title)
+  BoundValue = Valued(Crafted & Kind = Simple(Title))
+    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted & IsTypeName(Setting & Title)
+  BoundValue = Valued(Node & Setting & State) when IsTypeName(Setting & Title) = False
+
+Node & Setting & Title & Valued -> AsAlias
+  AsAlias = BoundPlace(
+    Expr(Relabelled)
+    & Reading(Expr = HeldExpr(Glossary(Setting) & Kind(Valued) & Title) & Kind(Valued) & Title)
+    & Traces = (Traces(Valued) then Shelved(Kind(Valued) & Title) then Traces(Relabelled))
+    & Type = Plain(Title = Cored(Title = HeldTitle) & Types = List())
+  )
+  HeldTitle = HeldTitle(Kind(Valued) & Title)
+  Relabelled = Relabelled(Expr(Valued) & Node & Offered = List() & Setting & Title = HeldTitle)
+
+Node & Setting & Title & Valued -> AsDeclared
+  AsDeclared = BoundPlace(
+    Expr(Coerced)
+    & Reading(Expr = Worded(Title = Cored(Title)) & Kind = DeclaredKind & Title)
+    & Traces = (Overweight(
+           Metered = Metered(Glossary(Setting) & Kind(Valued) & Wanted = DeclaredKind)
+           & Node
+         )
+         then Unescaped(Kind(Valued) & Node & Setting & Wanted = DeclaredKind)
+         then Traces(Coerced))
+    & Type = Shaped(Kind = DeclaredKind)
+  )
+  Coerced = Coerced(Expr(Valued) & Kind(Valued) & Node & Setting & Wanted = DeclaredKind)
+  DeclaredKind = Kind(Valued) when Head(Kind(Valued)) = Text(Title)
+  DeclaredKind = Simple(Title) when Head(Kind(Valued)) != Text(Title)
+
+Node & Setting & Title & Valued -> BoundPlace
+  BoundPlace = AsAlias(
+    Node
+    & Setting
+    & Title
+    & Valued = Uplifted(Glossary(Setting) & Valued = Valued(Valued & Traces = List()))
+  )
+    when IsTypeName(Setting & Title) = False
+  BoundPlace = AsDeclared(Node & Setting & Title & Valued) when IsTypeName(Setting & Title)
+
+RoledLaws & Setting & State & Title & TitlesInWork -> SoughtDecision | Fault
+  Fault = Fault(Message = "what `{Title}` stands for needs `{Title}` itself" & Node = Word(Title))
+    when Contains(Contained = Title & TitlesInWork)
+  SoughtDecision = HeardDecision(
+    LawsToTry = LawsOfTerm(RoledLaws & Title)
+    & TermLaws = LawsOfTerm(RoledLaws & Title)
+    & TitlesInWork = (TitlesInWork then Title)
+    & TrueLaws = List()
+    & Setting
+    & State
+    & Title
+    & WithoutTerm = WithoutTerm(RoledLaws & Title)
+  )
+    when Contains(Contained = Title & TitlesInWork) = False
+
+RoledLaws & Setting & State & Title -> TitleDecision | Fault
+  TitleDecision = SoughtDecision(RoledLaws & TitlesInWork = List() & Setting & State & Title)
+
+RoledLaws & Title -> WithoutTerm
+  WithoutTerm = Filtered(RoledLaws & Role(RoledLaw) != NamedTerm(Title))
+
+SaidTwice = Traces
+SaidValue = Node
+
+Setting & State & Title & TitlesInWork & TrueLaws & WithoutTerm -> ValueDecision | Fault
+  Fault = Fault(Message = "nothing says what `{Title}` is{WhereText(State)}" & Node = Word(Title))
+    when SaidValue(TrueLaws) = Nothing
+  ValueDecision = BoundDecision(TrueLaws & WithoutTerm & Setting & State & Title & Node = SaidValue)
+    when SaidValue(TrueLaws) = SaidValue
+      & WaitedTitle(Node = SaidValue & Glossary(Setting) & RoledLaws = WithoutTerm & State)
+          = Nothing
+  ValueDecision = SoughtDecision(
+    RoledLaws = (TrueLaws then WithoutTerm)
+    & TitlesInWork
+    & Setting
+    & State
+    & Title = WaitedTitle
+  )
+    when SaidValue(TrueLaws) = SaidValue
+      & WaitedTitle(Node = SaidValue & Glossary(Setting) & RoledLaws = WithoutTerm & State)
+          = WaitedTitle
+
+Setting & Title -> IsTypeName
+  IsTypeName
+    = (IsEntitled(Glossary(Setting) & Kind = Simple(Title))
+         & Value(Distant(Glossary(Setting)) & Key = Title) = Nothing)
+
+SoughtDecision = Decision
+StreamKind = Kind
+TermLaws = RoledLaws
+
+Title & TrueLaws -> SaidTwice
+  SaidTwice = List() when At(TrueLaws & 2) = Nothing
+  SaidTwice = List(Fault(Message = "`{Title}` already stands for something" & Node = Fact(Law(RoledLaw))))
+    when At(TrueLaws & 2) = RoledLaw
+
+TitleDecision = Decision
+TitlesInWork = List(Title)
+TrueLaws = RoledLaws
+
+TrueLaws -> SaidValue | Nothing
+  SaidValue = Node when First(TrueLaws) = RoledLaw & Meaning(Law(RoledLaw)) = Node
+
+UsualKind = Kind
+ValueDecision = Decision
+WithTraces = Decision
+WithoutTerm = RoledLaws
+WrongName = Traces

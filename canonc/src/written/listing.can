@@ -1,6 +1,6 @@
 Node from written
 
-Declared = Condition & Named & Node & Parameters & Yardsticks
+Declared = Condition & Named & Node & Parameters & UnitDefinitions
 Example = Left & Right
 Import = Names & Path
 Imports = List(Import)
@@ -12,5 +12,5 @@ Named = Text
 Names = List(Named)
 Parameters = List(Named)
 Path = Text
-Yardstick = Holds & IsPadded & Unit
-Yardsticks = List(Yardstick)
+UnitDefinition = Holds & IsPadded & Unit
+UnitDefinitions = List(UnitDefinition)

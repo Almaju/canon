@@ -1,0 +1,81 @@
+Answers & Asked & Choice & Declared & Example & Head & HeaderText & Item & JoinedText & Mark & Node & Nodes & Parsed & Passage & Shown & Source & Texts & Together & Unread & Word from written
+Sheets & Sleeved from canonc
+
+AnswerHead = Text
+AnswerHeads = Text
+AnswerNode = Node
+
+AnswerNode -> AnswerHead
+  AnswerHead = "" when AnswerNode = Asked & First(Nodes(Asked)) = Nothing & Word(Asked) = "Future"
+  AnswerHead = "" when AnswerNode = Choice & First(Choice) = Nothing
+  AnswerHead = AnswerHead(AnswerNode = Node)
+    when AnswerNode = Asked & First(Nodes(Asked)) = Node & Word(Asked) = "Future"
+  AnswerHead = AnswerHead(AnswerNode = Node) when AnswerNode = Choice & First(Choice) = Node
+  AnswerHead = Head(Node = AnswerNode) when AnswerNode != (Asked | Choice)
+  AnswerHead = Head(Node = AnswerNode) when AnswerNode = Asked & Word(Asked) != "Future"
+
+BlockSpan & Source -> SpanSummary
+  SpanSummary = "{Sleeved(Text = "{BlockStart(BlockSpan)}")}{
+    Sleeved(
+      Text = Summary(
+        Source = "{Substring(Text(Source) & From = BlockStart(BlockSpan) + 1 & To = BlockStop(BlockSpan))}"
+      )
+    )
+  }"
+
+CaseNodes = Nodes
+FileSummaries = Text
+FilesRequest = Text
+
+FilesRequest -> Summaries
+  Summaries = Folded(
+    Sheets(Text = FilesRequest)
+    & Summaries = ""
+    & (Summaries & Text -> Summaries = "{Summaries}{Sleeved(Text = FileSummaries(Source = Text))}")
+  )
+
+HeadNames = Text
+
+Item -> Summary
+  Summary = "{Sleeved(Text = "example")}{Sleeved(Text = Shown(Item))}" when Item = Example
+  Summary = "{Sleeved(Text = "passage")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = HeaderText(Passage))}{
+    Sleeved(Text = AnswerHeads(Passage))
+  }{Sleeved(Text = HeadNames(Nodes = Inputs(Passage)))}"
+    when Item = Passage
+  Summary = "{Sleeved(Text = "type")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = "")}{
+    Sleeved(Text = HeadNames(Nodes = CaseNodes(Node(Declared))))
+  }{Sleeved(Text = HeadNames(Nodes = PartNodes(Node(Declared))))}"
+    when Item = Declared
+
+Node -> CaseNodes
+  CaseNodes = Choice when Node = Choice
+  CaseNodes = List() when Node != Choice
+
+Node -> PartNodes
+  PartNodes = List(Node) when Node != Together
+  PartNodes = Together when Node = Together
+
+Nodes -> HeadNames
+  HeadNames = JoinedText(Mark = " " & Texts = List(Nodes & (Node -> Text = Head(Node))))
+
+PartNodes = Nodes
+
+Passage -> AnswerHeads
+  AnswerHeads = "" when First(Answers(Passage)) = Nothing
+  AnswerHeads = "{AnswerHead(AnswerNode = Node)} {HeadNames(Nodes = Skipped(Answers(Passage) & 1))}"
+    when First(Answers(Passage)) = Node
+
+Source -> FileSummaries
+  FileSummaries = JoinedText(
+    Mark = ""
+    & Texts = List(BlockSpans(Source) & (BlockSpan -> Text = SpanSummary(BlockSpan & Source)))
+  )
+
+Source -> Summary
+  Summary = "" when First(Items(Parsed)) = Nothing & Parsed(Source) = Parsed
+  Summary = "{Sleeved(Text = "!")}{Sleeved(Text = Text(Unread))}" when Parsed(Source) = Unread
+  Summary = Summary(Item) when First(Items(Parsed)) = Item & Parsed(Source) = Parsed
+
+SpanSummary = Text
+Summaries = Text
+Summary = Text

@@ -1,6 +1,6 @@
 Applied & AskedKind & Head & IsLenient & IsLetter & Kind & Kinds & Scope & Simple & Title & Wanted from kinds
 Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
-Bound & IsFree & State from decision
+IsFree & State & WithTitle from decision
 Message & Node & Nodes & Word from written
 
 Apiece = Valued
@@ -42,7 +42,7 @@ Kind & Node & Setting & State & Title & Wanted -> Apiece
   )
     when Head(Kind) != ""
   Hailing = Hailed(Node & Nodes = List(Node(Word = Head(Kind))) & Setting & State = Inner & Title)
-  Inner = Bound(Kind & State(IsFree = True & IsLenient = False) & Title(Head(Kind)))
+  Inner = WithTitle(Kind & State(IsFree = True & IsLenient = False) & Title(Head(Kind)))
   Principal = Principal(Node & Setting & State)
 
 Kind -> Unlettered

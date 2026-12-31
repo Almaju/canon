@@ -1,10 +1,10 @@
 AnswerName & Glossary & Title from kinds
 Baring & Decided & Escaping & Giving & Goal & IsLaw & IsProperty & IsTelling & Packed & Provenance & Setting & Shelved & Touching & Trace from core
-Fault & Item & Items & Joint & Mark & Parsed & Passage & Source & Texts & Unread from written
+Fault & Item & Items & JoinedText & Mark & Parsed & Passage & Source & Texts & Unread from written
 
 Decided -> Deciding
   Deciding = "{Packed(Expr(Decided))}{
-    Joint(
+    JoinedText(
       Mark = ""
       & Texts = List(Filtered(Traces(Decided) & Trace != Provenance) & (Trace -> Text = Voicing(Trace)))
     )

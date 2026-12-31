@@ -1,0 +1,272 @@
+Arrow & Expr & Type & Types from canonc
+
+Arrow & AskedCall & Title -> ItemInputs
+  ItemInputs = Filtered(
+    Titles(Types = Inputs(Arrow))
+    & (IsRelated(Given = Text & Registry(AskedCall) & Title) & Text != Title(Type(Arrow)))
+  )
+
+Arrow & AskedCall -> IsNextStep
+  IsNextStep = False
+    when First(Titles(Types = Types(Type(Arrow)))) = Nothing
+      & Length(Types(Type(Arrow))) = 1
+      & Title(Type(Arrow)) = "Option"
+  IsNextStep = False when Length(Types(Type(Arrow))) != 1 | Title(Type(Arrow)) != "Option"
+  IsNextStep = IsNextStep(
+    AskedCall
+    & MadeTitles(Lineage(Registry(AskedCall) & Title = Text) & Registry(AskedCall))
+  )
+    when First(Titles(Types = Types(Type(Arrow)))) = Text
+      & Length(Types(Type(Arrow))) = 1
+      & Title(Type(Arrow)) = "Option"
+
+Arrow & AskedCall -> WrongFold
+  GatheredTitle = Title(Type(Arrow))
+  WrongFold = List(
+    "`Folded` asks for a passage from what is gathered and one item: `{GatheredTitle} * T => {GatheredTitle}`"
+  )
+    when Length(Inputs(Arrow)) < 2
+  WrongFold = List(
+    Filtered(
+      Taken(HeldTitles(Expr(AskedCall) & Registry(AskedCall)) & 1)
+      & Length(ItemInputs(Arrow & AskedCall & Title = Text)) = 0
+    )
+    & (Text -> Text
+        = "`Folded` gives each `{Text}`: its passage is from `{
+            Linked(Mark = " * " & Texts = Titles(Types = Inputs(Arrow)))
+          }`"
+      )
+  )
+    when Length(Inputs(Arrow)) = 2
+  WrongFold = List(Text)() when Length(Inputs(Arrow)) > 2
+
+Arrow & AskedCall -> WrongMap
+  ReturnedTitle = Title(Type(Arrow))
+  WrongMap
+    = Folded(
+          OneInput(Arrow)
+          & WrongMap = List(Text)()
+          & (Text & WrongMap -> WrongMap = WrongMap then WrongElement(AskedCall & Title = Text))
+        )
+        then ClaimWhen(
+               IsWrong = (Root(Registry(AskedCall) & Title = ReturnedTitle) != "String")
+               & Message = "`Mapped` on a stream gives `String`, not `{ReturnedTitle}`"
+             )
+
+Arrow & AskedCall -> WrongStart
+  WrongStart = Folded(
+    Filtered(Arguments(AskedCall) & Lambda(Expr) = Nothing)
+    & WrongStart = List(Text)()
+    & (Expr & WrongStart -> WrongStart
+        = WrongStart then WrongArgument(AskedCall & Expr & Title(Type(Arrow)))
+      )
+  )
+
+Arrow & AskedCall -> WrongUnfold
+  WrongUnfold
+    = List(
+          Filtered(
+            OneInput(Arrow)
+            & IsRelated(Given = Text & Registry(AskedCall) & Title = Receiver(AskedCall)) = False
+          )
+          & (Text -> Text = "`Unfolded` starts from a `{Receiver(AskedCall)}`, not a `{Text}`")
+        )
+        then ClaimWhen(
+               IsWrong = (IsNextStep(Arrow & AskedCall) = False)
+               & Message = "`Unfolded` from a `{Receiver(AskedCall)}` asks for its next step, a `String` and the next `{
+                   Receiver(AskedCall)
+                 }`, or `Unit`: this gives a `{Shown(Type(Arrow))}`"
+             )
+
+Arrows = List(Arrow)
+
+AskedCall & Expr & Root -> WrongStream
+  WrongStream = List(Text)()
+    when (Goal(AskedCall) != "Mapped" | Root != "Stream")
+      & Goal(AskedCall) != "Unfolded"
+      & Lambda(Expr) = Arrow
+  WrongStream = List(Text)() when Lambda(Expr) = Nothing
+  WrongStream = WrongMap(Arrow & AskedCall)
+    when Goal(AskedCall) = "Mapped" & Lambda(Expr) = Arrow & Root = "Stream"
+  WrongStream = WrongUnfold(Arrow & AskedCall)
+    when Goal(AskedCall) = "Unfolded" & Lambda(Expr) = Arrow
+
+AskedCall & Expr & Title -> WrongArgument
+  Given = TypeTitle(Expr & Registry(AskedCall))
+  WrongArgument = List("`{Goal(AskedCall)}` from a `{Receiver(AskedCall)}` takes a `{Title}`, not a `{Given}`")
+    when Given != "<unknown>" & IsRelated(Given & Registry(AskedCall) & Title) = False
+  WrongArgument = List(Text)()
+    when Given = "<unknown>" | IsRelated(Given & Registry(AskedCall) & Title)
+
+AskedCall & Expr -> WrongListCall
+  Given = TypeTitle(Expr & Registry(AskedCall))
+  WrongListCall = List(
+    "a list maps by constructing the new list from it: `list -> List((T) => U {{ … }})`, not `Mapped`"
+  )
+    when Goal(AskedCall) = "Mapped"
+  WrongListCall = List(
+    Filtered(
+      Taken(HeldTitles(Expr(AskedCall) & Registry(AskedCall)) & 1)
+      & (Given != "<unknown>" & IsRelated(Given & Registry(AskedCall) & Title = Text) = False)
+    )
+    & (Text -> Text = "`Append` on a `List<{Text}>` takes a `{Text}`, not a `{Given}`")
+  )
+    when Goal(AskedCall) = "Append"
+  WrongListCall = List("`Joined` on a `{Receiver(AskedCall)}` takes a `List`, not a `{Given}`")
+    when Given != "<unknown>"
+      & Goal(AskedCall) = "Joined"
+      & Root(Registry(AskedCall) & Title = Given) != "List"
+  WrongListCall = WrongJoin(AskedCall & HeldTitles(Expr & Registry(AskedCall)))
+    when (Given = "<unknown>" | Root(Registry(AskedCall) & Title = Given) = "List")
+      & Goal(AskedCall) = "Joined"
+  WrongListCall = WrongStream(AskedCall & Expr & Root = "List")
+    when Goal(AskedCall) != ("Append" | "Joined" | "Mapped")
+
+AskedCall & HeldTitles -> WrongJoin
+  WrongJoin = List("`Joined` on a `List<{Row}>` takes another, not a `List<{Text}>`")
+    when First(HeldTitles(Expr(AskedCall) & Registry(AskedCall))) = Row
+      & First(HeldTitles) = Text
+      & IsRelated(Given = Row & Registry(AskedCall) & Title = Text) = False
+  WrongJoin = List(Text)()
+    when First(HeldTitles(Expr(AskedCall) & Registry(AskedCall))) = Nothing & First(HeldTitles) = Text
+  WrongJoin = List(Text)()
+    when First(HeldTitles(Expr(AskedCall) & Registry(AskedCall))) = Row
+      & First(HeldTitles) = Text
+      & IsRelated(Given = Row & Registry(AskedCall) & Title = Text)
+  WrongJoin = List(Text)() when First(HeldTitles) = Nothing
+
+AskedCall & MadeTitles -> IsNextStep
+  IsNextStep
+    = (Length(
+           Filtered(
+             Slots(Registry(AskedCall) & Title = Text)
+             & (IsRelated(Given = Text & Registry(AskedCall) & Title = Receiver(AskedCall))
+                    = False
+                  & Root(Registry(AskedCall) & Title = Text) = "String")
+           )
+         ) = 1
+         & Length(
+             Filtered(
+               Slots(Registry(AskedCall) & Title = Text)
+               & IsRelated(Given = Text & Registry(AskedCall) & Title = Receiver(AskedCall))
+             )
+           ) = 1
+         & Length(Slots(Registry(AskedCall) & Title = Text)) = 2)
+    when First(MadeTitles) = Text
+  IsNextStep = False when First(MadeTitles) = Nothing
+
+AskedCall & Root -> LibraryFaults
+  LibraryFaults = FoldFaults(AskedCall)
+    when Goal(AskedCall) = "Folded" & Length(Arguments(AskedCall)) = 2 & Root = ("List" | "Stream")
+  LibraryFaults = Folded(
+    Arguments(AskedCall)
+    & LibraryFaults = List(Text)()
+    & (Expr & LibraryFaults -> LibraryFaults
+        = LibraryFaults then WrongArgument(AskedCall & Expr & Title = "Int")
+      )
+  )
+    when Goal(AskedCall) = "Substring" & Length(Arguments(AskedCall)) = 2 & Root = "String"
+  LibraryFaults = List(
+    Filtered(
+      HeldTitles(Expr(AskedCall) & Registry(AskedCall))
+      & Root(Registry(AskedCall) & Title = Text) != "String"
+    )
+    & (Text -> Text = "a stream carries `String`, not `{Text}`")
+  )
+    when Goal(AskedCall) = "Stream" & Length(Arguments(AskedCall)) = 0 & Root = "List"
+  LibraryFaults = List(Text)()
+    when (Goal(AskedCall) != "Folded" | Root != ("List" | "Stream"))
+      & (Goal(AskedCall) != "Substring" | Root != "String")
+      & Length(Arguments(AskedCall)) = 2
+  LibraryFaults = List(Text)()
+    when (Goal(AskedCall) != "Stream" | Root != "List") & Length(Arguments(AskedCall)) = 0
+  LibraryFaults = List(Text)()
+    when First(Arguments(AskedCall)) = Nothing & Length(Arguments(AskedCall)) = 1
+  LibraryFaults = List(Text)() when Length(Arguments(AskedCall)) > 2
+  LibraryFaults = WrongArgument(AskedCall & Expr & Title = Text)
+    when First(Arguments(AskedCall)) = Expr
+      & First(Wanted(Goal(AskedCall) & Root)) = Text
+      & Length(Arguments(AskedCall)) = 1
+  LibraryFaults = WrongListCall(AskedCall & Expr)
+    when First(Arguments(AskedCall)) = Expr
+      & First(Wanted(Goal(AskedCall) & Root)) = Nothing
+      & Length(Arguments(AskedCall)) = 1
+      & Root = "List"
+  LibraryFaults = WrongStream(AskedCall & Expr & Root)
+    when First(Arguments(AskedCall)) = Expr
+      & First(Wanted(Goal(AskedCall) & Root)) = Nothing
+      & Length(Arguments(AskedCall)) = 1
+      & Root != "List"
+
+AskedCall & Title -> WrongElement
+  WrongElement = List(
+    Filtered(
+      Taken(HeldTitles(Expr(AskedCall) & Registry(AskedCall)) & 1)
+      & IsRelated(Given = Title & Registry(AskedCall) & Title = Text) = False
+    )
+    & (Text -> Text = "`{Goal(AskedCall)}` gives each `{Text}`, not a `{Title}`")
+  )
+
+AskedCall -> FoldFaults
+  FoldFaults = Folded(
+    Taken(
+      Folded(
+        Arguments(AskedCall)
+        & Arrows = List(Arrow)()
+        & (Arrows & Expr -> Arrows
+            Arrows = Arrows then Arrow when Lambda(Expr) = Arrow
+            Arrows = Arrows when Lambda(Expr) = Nothing
+          )
+      )
+      & 1
+    )
+    & FoldFaults = List(Text)()
+    & (Arrow & FoldFaults -> FoldFaults
+        = FoldFaults then WrongStart(Arrow & AskedCall) then WrongFold(Arrow & AskedCall)
+      )
+  )
+
+AskedCall -> LibraryFaults
+  LibraryFaults = LibraryFaults(AskedCall & Root(Registry(AskedCall) & Title = Receiver(AskedCall)))
+    when Length(FullMakings(Goal(AskedCall) & Registry(AskedCall))) = 0
+  LibraryFaults = List(Text)() when Length(FullMakings(Goal(AskedCall) & Registry(AskedCall))) != 0
+
+FoldFaults = Claims
+GatheredTitle = Text
+
+Goal & Root -> Wanted
+  IntAsked = Split(Separator = "," & Text = "List At,List Skip,List Take,Stream Take,String ByteAt")
+  SameTypeAsked = Split(
+    Separator = ","
+    & Text = "Float Difference,Float Eq,Float Lt,Float Product,Float Quotient,Float Remainder,Float Sum,Int Difference,Int Eq,Int Lt,Int Product,Int Quotient,Int Remainder,Int Quotient_,Int Remainder_,Int Sum,String Eq,String Joined,String Lt,Int BitAnd,Int BitOr,Int BitXor,Int ShiftedLeft,Int ShiftedRight"
+  )
+  Wanted = List("Int") when Contains(Contained = "{Root} {Goal}" & IntAsked)
+  Wanted = List(Root)
+    when Contains(Contained = "{Root} {Goal}" & IntAsked) = False
+      & Contains(Contained = "{Root} {Goal}" & SameTypeAsked)
+  Wanted = List(Text)()
+    when Contains(Contained = "{Root} {Goal}" & IntAsked) = False
+      & Contains(Contained = "{Root} {Goal}" & SameTypeAsked) = False
+
+IntAsked = List(Text)
+IsNextStep = Bool
+ItemInputs = List(Text)
+LibraryFaults = Claims
+ReturnedTitle = Text
+SameTypeAsked = List(Text)
+Shown = Text
+
+Type -> Shown
+  Shown = "{Title(Type)}<{Text}>" when First(Titles(Types = Types(Type))) = Text
+  Shown = Title(Type) when First(Titles(Types = Types(Type))) = Nothing
+
+Wanted = List(Text)
+WrongArgument = Claims
+WrongElement = Claims
+WrongFold = Claims
+WrongJoin = Claims
+WrongListCall = Claims
+WrongMap = Claims
+WrongStart = Claims
+WrongStream = Claims
+WrongUnfold = Claims

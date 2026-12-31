@@ -1,25 +1,29 @@
-Expanse & Frontier & Holder & Imported & Own & Reaching & Reversing & Ropes & Tied & Title & Uses from checked
+AllReached & Imported & ItemKey & OwnItems & ReachedTitles & Title & TitlesToVisit & Uses & UsesByItem & WithBackLinks & WithUses from checked
 IsOwnRow & RosterRows & RowItems from canonc.roster
 Item & Items from canonc
 
 Foraged = Items
 
-Imported & Own -> Foraged
-  Expanse = Reaching(
-    Expanse = Map(Text & Bool)()
-    & Frontier = (List(Own & (Item -> Text = Title(Item))) then Uses(Items = Own))
-    & Ropes(Items = (Imported then Own))
+Imported & OwnItems -> Foraged
+  Foraged = Filtered(Imported & Contains(Key = Title(Item) & Map = ReachedTitles)) then OwnItems
+  ReachedTitles = AllReached(
+    ReachedTitles = Map(Text & Bool)()
+    & TitlesToVisit = (List(OwnItems & (Item -> Text = Title(Item))) then Uses(Items = OwnItems))
+    & UsesByItem(Items = (Imported then OwnItems))
   )
-  Foraged = Filtered(Imported & Contains(Key = Title(Item) & Map = Expanse)) then Own
 
-Items -> Ropes
-  Ropes = Folded(
+Items -> UsesByItem
+  UsesByItem = Folded(
     Items
-    & Ropes = Map(Text & Uses)()
-    & (Item & Ropes -> Ropes
-        = Reversing(
+    & UsesByItem = Map(Text & Uses)()
+    & (Item & UsesByItem -> UsesByItem
+        = WithBackLinks(
             Item
-            & Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder = Holder(Title(Item)) & Ropes)
+            & UsesByItem = WithUses(
+                ItemKey = ItemKey(Title(Item))
+                & TitlesToVisit = TitlesToVisit(Uses(Item))
+                & UsesByItem
+              )
           )
       )
   )
@@ -27,5 +31,5 @@ Items -> Ropes
 Sheets -> Foraged
   Foraged = Foraged(
     Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
-    & Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
+    & OwnItems = RowItems(IsOwnRow = True & RosterRows(Sheets))
   )

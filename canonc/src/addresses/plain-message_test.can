@@ -1,0 +1,12 @@
+PlainMessage(Text = "`Id0Todo = New0Rows0Todos` — said twice")
+  = "`Id(Todo) = new Todos` — said twice"
+
+PlainMessage(Text = "`New0Todo` changes twice here") = "`new Todo` changes twice here"
+
+PlainMessage(
+  Text = "`Settled0At1 = HttpAnswer(HttpBody = \"\" & HttpStatus = 409 & PlaceText = \"\")`"
+)
+  = "`409`"
+
+PlainMessage(Text = "the `New0Label0Counter` of `Page10Next`")
+  = "the `new Label(Counter)` of `Page10Next`"

@@ -1,0 +1,151 @@
+Arm & Arrow & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Number & Operand & PackedRow & PackedRows & Piece & Pieces & Quoted & Signature & Step & Steps & Template & Type & Typedef & Types & Variants & Word & Words from canonc
+Holdings from solved
+Packed from core
+
+Arrow & PlaceSteps -> FaultPieces
+  FaultPieces = ExprPieces(ExprTrail(Exprs = Body(Arrow) & PlaceSteps = PlaceSteps(HeldCount & PlaceSteps)))
+    when Length(TypeTrail(Arrow & PlaceSteps)) = 0
+  FaultPieces = TypeTrail(Arrow & PlaceSteps) when Length(TypeTrail(Arrow & PlaceSteps)) != 0
+  HeldCount = Maximum(Length(Inputs(Arrow)) & 1)
+
+Arrow & PlaceSteps -> TypeTrail
+  TypeTrail = TypeTrail(PlaceSteps & Types = Inputs(Arrow)) when PlaceStep(PlaceSteps) != 0
+  TypeTrail = TypeTrail(PlaceSteps = Skipped(PlaceSteps & 1) & Type(Arrow))
+    when PlaceStep(PlaceSteps) = 0
+
+Expr & PlaceStep -> OuterTrail
+  OuterTrail
+    = List(Expr(Expr & Steps = Taken(Steps(Expr) & PlaceStep)))
+        then OuterTrail(Expr & PlaceStep = PlaceStep + 1)
+    when PlaceStep <= Length(Steps(Expr))
+  OuterTrail = List(Expr)() when PlaceStep > Length(Steps(Expr))
+
+Expr & PlaceSteps -> ExprTrail
+  ExprTrail = InnerTrail(Expr & PlaceSteps) then OuterTrail(Expr & PlaceStep(PlaceSteps))
+    when 0 <= PlaceStep(PlaceSteps) <= Length(Steps(Expr))
+  ExprTrail = List(Expr)()
+    when PlaceStep(PlaceSteps) < 0 | PlaceStep(PlaceSteps) > Length(Steps(Expr))
+
+Expr & PlaceSteps -> InnerTrail
+  InnerTrail = InnerTrail(Operand(Expr) & PlaceSteps = Skipped(PlaceSteps & 1))
+    when At(Steps(Expr) & PlaceStep(PlaceSteps)) = Nothing
+  InnerTrail = InnerTrail(PlaceSteps = Skipped(PlaceSteps & 1) & Step)
+    when At(Steps(Expr) & PlaceStep(PlaceSteps)) = Step
+
+Expr -> InnerExprs
+  InnerExprs
+    = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))) then Holdings(Step)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  InnerExprs = Holdings(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+ExprPieces = List(Text)
+ExprTrail = List(Expr)
+
+ExprTrail -> ExprPieces
+  ExprPieces
+    = PackedExprs(Exprs = Taken(ExprTrail & 1))
+        then PackedExprs(Exprs = NestedExprs(Exprs = Taken(ExprTrail & 1)))
+        then PackedExprs(Exprs = Skipped(ExprTrail & 1))
+
+Exprs = List(Expr)
+
+Exprs & PlaceSteps -> ExprTrail
+  ExprTrail = ExprTrail(Expr & PlaceSteps = Skipped(PlaceSteps & 1))
+    when At(Exprs & PlaceStep(PlaceSteps)) = Expr
+  ExprTrail = List(Expr)() when At(Exprs & PlaceStep(PlaceSteps)) = Nothing
+
+Exprs -> NestedExprs
+  NestedExprs = List(Expr)() when Length(NextExprs) = 0
+  NestedExprs = NextExprs then NestedExprs(Exprs = NextExprs) when Length(NextExprs) != 0
+  NextExprs = Folded(
+    Exprs
+    & NextExprs = List(Expr)()
+    & (Expr & NextExprs -> NextExprs = NextExprs then InnerExprs(Expr))
+  )
+
+Exprs -> PackedExprs
+  PackedExprs = List(Exprs & (Expr -> Text = Packed(Expr)))
+
+FaultPieces = List(Text)
+HeldCount = Int
+
+HeldCount & PlaceSteps -> PlaceSteps
+  PlaceSteps = PlaceSteps(List("{PlaceStep(PlaceSteps) - HeldCount}") then Skipped(PlaceSteps & 1))
+
+InnerExprs = List(Expr)
+InnerTrail = ExprTrail
+
+Item & PlaceSteps -> FaultPieces
+  FaultPieces = FaultPieces(Arrow & PlaceSteps) when Item = Arrow
+  FaultPieces = FaultPieces(Arrow(Signature) & PlaceSteps) when Item = Signature
+  FaultPieces = TypeTrail(PlaceSteps & Types = ShapeTypes(Typedef)) when Item = Typedef
+
+ItemRows & PlacePath & RowRank -> FaultPieces
+  FaultPieces = FaultPieces(Item(RankedRow) & PlaceSteps = Split(Separator = "." & Text = PlacePath))
+    when RankedRow(PackedRows = ItemRows & RowRank) = RankedRow
+  FaultPieces = List(Text)() when RankedRow(PackedRows = ItemRows & RowRank) = Nothing
+
+NestedExprs = List(Expr)
+NextExprs = List(Expr)
+
+Operand & PlaceSteps -> InnerTrail
+  InnerTrail = ExprTrail(
+    Exprs = Body(Arrow)
+    & PlaceSteps = PlaceSteps(HeldCount = Length(Inputs(Arrow)) & PlaceSteps)
+  )
+    when Operand = Arrow
+  InnerTrail = ExprTrail(Exprs = Arguments(Call) & PlaceSteps) when Operand = Call
+  InnerTrail = InnerTrail(Pieces = Datum & PlaceSteps) when Operand = Datum
+  InnerTrail = InnerTrail(Pieces = Markup & PlaceSteps) when Operand = Markup
+  InnerTrail = InnerTrail(Pieces = Template & PlaceSteps) when Operand = Template
+  InnerTrail = List(Expr)() when Operand = (Decimal | Number | Quoted | Word)
+
+OuterTrail = ExprTrail
+PackedExprs = List(Text)
+
+PackedRows & RowRank -> RankedRow | Nothing
+  Nothing when Int(RowRank) = MalformedInt
+  RankedRow = At(PackedRows & Int) when Int(RowRank) = Int
+
+Pieces & PlaceSteps -> InnerTrail
+  InnerTrail = ExprTrail(Expr(Hole) & PlaceSteps = Skipped(PlaceSteps & 1))
+    when At(Pieces & PlaceStep(PlaceSteps)) = Piece & Piece = Hole
+  InnerTrail = List(Expr)() when At(Pieces & PlaceStep(PlaceSteps)) = Nothing
+  InnerTrail = List(Expr)() when At(Pieces & PlaceStep(PlaceSteps)) = Piece & Piece = Words
+
+PlacePath = Text
+PlaceStep = Int
+PlaceSteps = List(Text)
+
+PlaceSteps & Step -> InnerTrail
+  InnerTrail = ExprTrail(
+    Exprs = Body(Arm)
+    & PlaceSteps = PlaceSteps(HeldCount = 1 & PlaceSteps = Skipped(PlaceSteps & 1))
+  )
+    when At(Match & PlaceStep(PlaceSteps)) = Arm & Step = Match
+  InnerTrail = ExprTrail(Exprs = Arguments(Call) & PlaceSteps) when Step = Call
+  InnerTrail = ExprTrail(Exprs = Arguments(Method) & PlaceSteps) when Step = Method
+  InnerTrail = List(Expr)() when At(Match & PlaceStep(PlaceSteps)) = Nothing & Step = Match
+  InnerTrail = List(Expr)() when Step = (Field | Try)
+
+PlaceSteps & Type -> TypeTrail
+  TypeTrail = TypeTrail(PlaceSteps & Types(Type)) then Text(Packed(Type))
+
+PlaceSteps & Types -> TypeTrail
+  TypeTrail = List(Text)() when At(Types & PlaceStep(PlaceSteps)) = Nothing
+  TypeTrail = TypeTrail(PlaceSteps = Skipped(PlaceSteps & 1) & Type)
+    when At(Types & PlaceStep(PlaceSteps)) = Type
+
+PlaceSteps -> PlaceStep
+  PlaceStep = -1 when First(PlaceSteps) = Nothing
+  PlaceStep = -1 when First(PlaceSteps) = Text & Int(Text) = MalformedInt
+  PlaceStep = Int when First(PlaceSteps) = Text & Int(Text) = Int
+
+RankedRow = PackedRow
+RowRank = Text
+ShapeTypes = Types
+TypeTrail = List(Text)
+
+Typedef -> ShapeTypes
+  ShapeTypes = Factors when Shape(Typedef) = Factors
+  ShapeTypes = Variants when Shape(Typedef) = Variants

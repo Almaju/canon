@@ -1,4 +1,4 @@
-Joint & Mark & Texts & Unique from written
+JoinedText & Mark & Texts & Unique from written
 
 KnownPages = ReadRows
 
@@ -24,7 +24,7 @@ LoadContext & SurveyPart -> SurveyJob
        then "@#6"
        then OwnerPiece(ReadOrigin(SurveyPart))
        then "@={
-              Joint(
+              JoinedText(
                 Mark = "\n"
                 & Texts = List(
                     RowRanks(SurveyPart)

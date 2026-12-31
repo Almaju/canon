@@ -1,0 +1,30 @@
+Arrow & Signature & Typedef & Types from canonc
+
+Arrow & Place & Registry -> StraySites
+  StraySites = Filtered(
+    Sites(Place & Types = Inputs(Arrow))
+    & Contains(Contained = Spelling(Type(Site)) & WorldTitles) = False
+  )
+    when EntryKind(Arrow) != Ordinary
+  StraySites = List(Site)() when EntryKind(Arrow) = Ordinary
+  WorldTitles = Capabilities(Registry) then "Request" then "Unit" when EntryKind(Arrow) = Handler
+  WorldTitles = Capabilities(Registry) then "Unit" when EntryKind(Arrow) != Handler
+
+Header & Registry -> InputFaults
+  InputFaults = InputFaults(
+    List(
+      StraySites(Arrow & Place(Header) & Registry)
+      & (Site -> Fault
+          = Fault(
+              Message = "a program receives the world only, and `{Spelling(Type(Site))}` is not of it: `Environment`, `Stdout`, `SystemClock`…"
+              & Place(Site)
+            )
+        )
+    )
+  )
+    when Item(Header) = Arrow
+  InputFaults = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+InputFaults = Faults
+StraySites = Sites
+WorldTitles = List(Text)

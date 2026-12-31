@@ -1,69 +1,84 @@
-Address & Entrance & Entrances & Fault & Imports & Item & Items & Listing & Message & Node & Outcomes & Reply & Routing & Routings & Served & Unread & Word & World from written
+Address & Entrance & Entrances & Fault & Imports & Item & Items & Listing & Message & Node & Outcomes & Reply & RoutedItems & Routing & Routings & Unread & Word & World from written
 Glossary from kinds
 
-Address & Entrance & Glossary & Tour -> Hosted | Fault
-  Enquiry = Briefing(Enquiry = Enquiry(Address & Glossary & Items(Tour) & Passage(Entrance)))
-  Errand = Errand(Enquiry & Nth = Length(Routings(Tour)) + 1)
-  Hosted = Tour(
-    Dues = (Dues(Tour) then Levy(Enquiry))
-    & Items = (Items(Trip(Enquiry))
-         then Stages(Errand & Items = Avowed(Enquiry & Outcomes & Passage(Entrance) & Settlement)))
-    & Routings = (Routings(Tour) then Routing(Reply = Threshold(Errand) & Route(Entrance)))
-  )
+Address & Entrance & Glossary & ServiceDraft -> WithHandler | Fault
+  Handler = KnownHandler(Handler = Handler(Address & Glossary & Items(ServiceDraft) & Passage(Entrance)))
+  NumberedHandler = NumberedHandler(Handler & Nth = Length(Routings(ServiceDraft)) + 1)
   Outcomes = Outcomes(Passage(Entrance))
   Settlement = Settlement(
-    Amends = Amends(Enquiry & Gist = Gist(Enquiry & Laws(Passage(Entrance)) & Outcomes))
-    & Errand
+    HandlerLaws = HandlerLaws(Handler & LawGroups = LawGroups(Handler & Laws(Passage(Entrance)) & Outcomes))
+    & NumberedHandler
     & Laws(Passage(Entrance))
     & Outcomes
   )
-
-Berths = List(Node)
-Briefing = Enquiry
-Catered = List(Item)
-
-Enquiry -> Briefing
-  Briefing = Enquiry(
-    Enquiry
-    & Trip = Trip(
-        Trip(Enquiry)
-        & View = View(
-            View(Trip(Enquiry))
-            & Glossary = Versed(Glossary(View(Trip(Enquiry))) & Items(Trip(Enquiry)))
-          )
-      )
+  WithHandler = ServiceDraft(
+    Items = (Items(RequestPlan(Handler))
+       then Stages(
+              NumberedHandler
+              & Items = AcceptedItems(Handler & Outcomes & Passage(Entrance) & Settlement)
+            ))
+    & Routings = (Routings(ServiceDraft) then Routing(Reply = FirstCall(NumberedHandler) & Route(Entrance)))
+    & WorldNames = (WorldNames(ServiceDraft) then HandlerWorld(Handler))
   )
 
-Enquiry -> Levy
-  Levy = Tariffs(Enquiry) when Length(Changed(Enquiry)) = 0
-  Levy = Taxed(Enquiry) when Length(Changed(Enquiry)) != 0
+Entrance & Glossary & ServiceDraft -> WithEntrance | Fault
+  WithEntrance = ServiceDraft when Address(Passage(Entrance)) = Nothing
+  WithEntrance = WithHandler(Address & Entrance & Glossary & ServiceDraft)
+    when Address(Passage(Entrance)) = Address
 
-Entrance & Glossary & Tour -> Visited | Fault
-  Visited = Hosted(Address & Entrance & Glossary & Tour) when Address(Passage(Entrance)) = Address
-  Visited = Tour when Address(Passage(Entrance)) = Nothing
-
-Entrances & Glossary & Tour -> Toured | Fault
-  Toured = Tour when First(Entrances) = Nothing
-  Toured = Toured(Entrances = Skipped(Entrances & 1) & Glossary & Tour = Visited(Entrance & Glossary & Tour))
+Entrances & Glossary & ServiceDraft -> WithEntrances | Fault
+  WithEntrances = ServiceDraft when First(Entrances) = Nothing
+  WithEntrances = WithEntrances(
+    Entrances = Skipped(Entrances & 1)
+    & Glossary
+    & ServiceDraft = WithEntrance(Entrance & Glossary & ServiceDraft)
+  )
     when First(Entrances) = Entrance
 
 Glossary & Items -> Service | Fault
   Entrances = Entrances(Listing(Imports = List() & Items))
-  Service = Catered(
-    Tour = Toured(Entrances & Glossary & Tour = Tour(Dues = List() & Items = List() & Routings = List()))
+  Service = List() when Length(Entrances) = 0
+  Service = ServedItems(
+    ServiceDraft = WithEntrances(
+      Entrances
+      & Glossary
+      & ServiceDraft = ServiceDraft(Items = List() & Routings = List() & WorldNames = List())
+    )
   )
     when Length(Entrances) != 0
-  Service = List() when Length(Entrances) = 0
 
-Hosted = Tour
-Levy = List(Text)
+Handler -> HandlerWorld
+  HandlerWorld = LockedWorld(Handler) when Length(ChangedPlaces(Handler)) != 0
+  HandlerWorld = ReadWorld(Handler) when Length(ChangedPlaces(Handler)) = 0
+
+Handler -> KnownHandler
+  KnownHandler = Handler(
+    Handler
+    & RequestPlan = RequestPlan(
+        RequestPlan(Handler)
+        & View = View(
+            View(RequestPlan(Handler))
+            & Glossary = WithItems(Glossary(View(RequestPlan(Handler))) & Items(RequestPlan(Handler)))
+          )
+      )
+  )
+
+HandlerWorld = List(Text)
+KnownHandler = Handler
+ServedItems = List(Item)
 Service = List(Item)
-Tour = Dues & Items & Routings
+ServiceDraft = Items & Routings & WorldNames
 
-Tour -> Berths
-  Berths = List(
+ServiceDraft -> ServedItems | Fault
+  Fault = Fault(Message = Unread & Node = Word(""))
+    when RoutedItems(Routings(ServiceDraft) & World = WorldNodes(ServiceDraft)) = Unread
+  ServedItems = Items(ServiceDraft) then RoutedItems
+    when RoutedItems(Routings(ServiceDraft) & World = WorldNodes(ServiceDraft)) = RoutedItems
+
+ServiceDraft -> WorldNodes
+  WorldNodes = List(
     Folded(
-      Sorted(Dues(Tour))
+      Sorted(WorldNames(ServiceDraft))
       & List(Text)()
       & (List(Text) & Text -> List(Text)
           List = List then Text when Contains(Contained = Text & List) = False
@@ -73,10 +88,7 @@ Tour -> Berths
     & (Text -> Node = Word(Text))
   )
 
-Tour -> Catered | Fault
-  Catered = Items(Tour) then Served when Served(Routings(Tour) & World = Berths(Tour)) = Served
-  Fault = Fault(Message = Unread & Node = Word(""))
-    when Served(Routings(Tour) & World = Berths(Tour)) = Unread
-
-Toured = Tour
-Visited = Tour
+WithEntrance = ServiceDraft
+WithEntrances = ServiceDraft
+WithHandler = ServiceDraft
+WorldNodes = List(Node)

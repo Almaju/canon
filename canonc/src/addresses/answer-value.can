@@ -1,0 +1,129 @@
+Asked & Called & Fault & Given & Items & Node & Nodes & Outcome & Quoted & Swaps & Whole & Word from written
+Bindings & Chain & Divisors & Glossary & Head & Inferred & IsLenient & Kind & KindText & Kinds & Notes & Scope & Success from kinds
+LoweredNode from tables
+
+AnswerValue = Items & Node
+
+Bindings & Items & NumberedHandler & Outcome -> AnswerValue | Fault
+  AnswerValue = AnswerValue(
+    Items
+    & Node = HttpAnswerNode(NumberedHandler & Mime = "" & Node = Quoted(List()) & Status(Outcome))
+  )
+    when Sent(Outcome) = Nothing
+  AnswerValue = SentAnswer(
+    NumberedHandler
+    & Glossary = WithItems(Glossary(View(RequestPlan(Handler(NumberedHandler)))) & Items)
+    & Items
+    & Node = TimedNode(Node & View(RequestPlan(Handler(NumberedHandler))))
+    & Scope = Scope(Bindings & Divisors = List() & IsLenient = False & Notes = List())
+    & Status(Outcome)
+  )
+    when Sent(Outcome) = Node
+
+BodyType = Text
+
+BodyType -> Mime
+  Mime = "application/json" when BodyType != ("Html" | "Text")
+  Mime = "text/html; charset=utf-8" when BodyType = "Html"
+  Mime = "text/plain; charset=utf-8" when BodyType = "Text"
+
+BodyTypes = List(Text)
+
+ChangedPlaces & Status -> SavedText
+  SavedText = Asked(
+    Nodes = List(Asked(Nodes = List(Word("New0{Title(StoredPlace)}")) & Word = "Encoded"))
+    & Word = "Text"
+  )
+    when First(ChangedPlaces) = StoredPlace & Status < 300
+  SavedText = Quoted(List()) when First(ChangedPlaces) = Nothing
+  SavedText = Quoted(List()) when First(ChangedPlaces) = StoredPlace & Status >= 300
+
+EncodedAnswer = AnswerValue
+
+Glossary & Items & Kind & Node & NumberedHandler & Status -> EncodedAnswer | Fault
+  BodyType = BodyType(Glossary & Kind)
+  EncodedAnswer = AnswerValue(
+    Items
+    & Node = HttpAnswerNode(
+        NumberedHandler
+        & Mime(BodyType)
+        & Node = Asked(Nodes = List(Asked(Nodes = List(Node) & Word = "Encoded")) & Word = "Text")
+        & Status
+      )
+  )
+    when BodyType != ("Html" | "Json" | "List" | "Text")
+  EncodedAnswer = AnswerValue(
+    Items
+    & Node = HttpAnswerNode(
+        NumberedHandler
+        & Mime(BodyType)
+        & Node = Asked(Nodes = List(Node) & Word = "Text")
+        & Status
+      )
+  )
+    when BodyType = ("Html" | "Json" | "Text")
+  EncodedAnswer = AnswerValue(
+    Items = (Items
+       then ParsedItems(
+              SourceText = "Sent0At{Nth(NumberedHandler)}In{Status} = {KindText(Kind)}\n"
+              & Swaps = List()
+            ))
+    & Node = HttpAnswerNode(
+        NumberedHandler
+        & Mime(BodyType)
+        & Node = Asked(
+            Nodes = List(
+              Asked(
+                Nodes = List(Asked(Nodes = List(Node) & Word = "Sent0At{Nth(NumberedHandler)}In{Status}"))
+                & Word = "Encoded"
+              )
+            )
+            & Word = "Text"
+          )
+        & Status
+      )
+  )
+    when BodyType = "List"
+
+Glossary & Items & Node & NumberedHandler & Scope & Status -> SentAnswer | Fault
+  SentAnswer = EncodedAnswer(
+    NumberedHandler
+    & Glossary
+    & Items
+    & Kind = Success(Inferred(Glossary & Node = LoweredNode(Glossary & Node & Scope) & Scope))
+    & Node = LoweredNode(Glossary & Node & Scope)
+    & Status
+  )
+
+Glossary & Kind -> BodyType
+  BodyType = "" when First(BodyTypes(Glossary & Kind)) = Nothing & Head(Kind) != "List"
+  BodyType = Head(Kind) when First(BodyTypes(Glossary & Kind)) = Nothing & Head(Kind) = "List"
+  BodyType = Text when First(BodyTypes(Glossary & Kind)) = Text
+
+Glossary & Kind -> BodyTypes
+  BodyTypes = Filtered(HeadNames(Kinds = Chain(Glossary & Kind)) & (Text = ("Html" | "Json" | "Text")))
+
+HeadNames = List(Text)
+HttpAnswerNode = Node
+
+Kinds -> HeadNames
+  HeadNames = List(Kinds & (Kind -> Text = Head(Kind)))
+
+Mime = Text
+
+Mime & Node & NumberedHandler & Status -> HttpAnswerNode
+  HttpAnswerNode = Asked(
+    Nodes = (Called(Given = Node & Word = "HttpBody")
+       then Called(Given = Quoted(TextPieces(Path = Mime)) & Word = "HttpMime")
+       then Called(Given = Whole(Status) & Word = "HttpStatus")
+       then Called(
+              Given = SavedText(ChangedPlaces(Handler(NumberedHandler)) & Status)
+              & Word = "PlaceText"
+            ))
+    & Word = "HttpAnswer"
+  )
+
+Nth = Int
+NumberedHandler = Handler & Nth
+SavedText = Node
+SentAnswer = AnswerValue

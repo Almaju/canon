@@ -1,150 +1,164 @@
 IsVocal from core
 Title from kinds
 
-Cargo & Depot -> Spellings
-  Coinages = Coinages(Volumes = Loaded(Cargo))
-  Contested = Contested(Depot & Lexicon)
-  Lexicon = Divided(Lexicon(Coinages) & Links(Cargo) & Sites(Coinages))
+FileIndex & LabelsByTitle & Lexicon & Links & Text -> LinkedSpellings
+  LinkedSpellings = Folded(
+    FilesAt(Location & FilesByLocation(FileIndex))
+    & LinkedSpellings = List(Spelling)()
+    & (LinkedSpellings & SourceFile -> LinkedSpellings
+        LinkedSpellings
+          = LinkedSpellings then Spelling(Location & Text = Text(OwnTitle(Title)) & Title)
+          when IsQualified(Title)
+            & MeantLabel(LabelsByTitle & Lexicon & Links & Title & SourceFile) = Nothing
+        LinkedSpellings = LinkedSpellings
+          when IsQualified(Title) = False
+            & MeantLabel(LabelsByTitle & Lexicon & Links & Title & SourceFile) = Nothing
+        LinkedSpellings = LinkedSpellings then Spelling(Location & Text = MeantLabel & Title)
+          when MeantLabel(LabelsByTitle & Lexicon & Links & Title & SourceFile) = MeantLabel
+      )
+  )
+  Location = Substring(Text & From = 1 & To = SplitAt(Separator = " " & Text) - 1)
+  Title = Title(Substring(Text & From = SplitAt(Separator = " " & Text) + 1 & To = Length(Text)))
+
+FileIndex & Lexicon -> LabelsByTitle
+  LabelsByTitle = Folded(
+    Keys(Lexicon)
+    & LabelsByTitle = Map(Title & Labels)()
+    & (LabelsByTitle & Title -> LabelsByTitle
+        LabelsByTitle = Inserted(
+          Key = Title
+          & Map = LabelsByTitle
+          & Value = Labels(FileIndex & Senses = Meanings(Lexicon & Title) & Title)
+        )
+          when IsOneLabel(Labels(FileIndex & Senses = Meanings(Lexicon & Title) & Title)) = False
+        LabelsByTitle = LabelsByTitle
+          when IsOneLabel(Labels(FileIndex & Senses = Meanings(Lexicon & Title) & Title))
+      )
+  )
+
+FileIndex & LoadResult -> Spellings
+  LabelsByTitle = LabelsByTitle(FileIndex & Lexicon)
+  Lexicon = SplitLexicon(Lexicon(NameEntries) & Links(LoadResult) & HomeLocations(NameEntries))
+  NameEntries = NameEntries(SourceFiles = Loaded(LoadResult))
   Spellings
     = Folded(
-          Values(Paragons(Volumes = Loaded(Cargo)))
+          Values(FilesByHome(SourceFiles = Loaded(LoadResult)))
           & Spellings = List(Spelling)()
-          & (Spellings & Volume -> Spellings
-              = Spellings then Spellings(Contested & Lexicon & Links = Map(Text & Homes)() & Volume)
+          & (SourceFile & Spellings -> Spellings
+              = Spellings
+                  then Spellings(LabelsByTitle & Lexicon & Links = Map(Text & Homes)() & SourceFile)
             )
         )
         then Folded(
-               Keys(Links(Cargo))
+               Keys(Links(LoadResult))
                & Spellings = List(Spelling)()
                & (Spellings & Text -> Spellings
-                   = Spellings then Tethers(Contested & Depot & Lexicon & Links(Cargo) & Text)
+                   = Spellings
+                       then LinkedSpellings(
+                              LabelsByTitle
+                              & FileIndex
+                              & Lexicon
+                              & Links(LoadResult)
+                              & Text
+                            )
                  )
              )
 
-Chief = Lodging
-Contested = Map(Title & Labels)
+FileIndex & Sense & Senses & Title -> SenseLabel
+  IsOwn = IsOnlySense(Origin = "" & Sense & Senses)
+  IsPrelude = IsShadowing & IsOnlySense(Origin = "canon" & Sense & Senses)
+  IsShadowing = (IsVocal(Title) = False & Length(SensesOfOrigin(Origin = "canon" & Senses)) = 1)
+  SenseLabel = "own.{Title}" when IsOwn & IsPrelude = False & IsShadowing
+  SenseLabel = "{PackageLabel(FileIndex & Home = FirstHome(Sense))}.{Module(FirstHome(Sense))}.{Title}"
+    when IsOwn = False & IsPrelude = False & Module(FirstHome(Sense)) != ""
+  SenseLabel = "{PackageLabel(FileIndex & Home = FirstHome(Sense))}.{Title}"
+    when IsOwn = False & IsPrelude = False & Module(FirstHome(Sense)) = ""
+  SenseLabel = "{Title}" when (IsOwn & IsShadowing = False) | IsPrelude
 
-Contested & Depot & Lexicon & Links & Text -> Tethers
-  Berth = Substring(Text & From = 1 & To = SplitAt(Separator = " " & Text) - 1)
-  Tethers = Folded(
-    Shelved(Berth & Stock(Depot))
-    & Tethers = List(Spelling)()
-    & (Tethers & Volume -> Tethers
-        Tethers = Tethers
-          when IsQualified(Title) = False & Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
-        Tethers = Tethers then Spelling(Berth & Text = Meant & Title)
-          when Meant(Contested & Lexicon & Links & Title & Volume) = Meant
-        Tethers = Tethers then Spelling(Berth & Text = Text(OwnTitle(Title)) & Title)
-          when IsQualified(Title) & Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
-      )
-  )
-  Title = Title(Substring(Text & From = SplitAt(Separator = " " & Text) + 1 & To = Length(Text)))
+FileIndex & Senses & Title -> Labels
+  Labels = List(Senses & (Sense -> Text = SenseLabel(FileIndex & Sense & Senses & Title)))
 
-Contested & Lexicon & Links & Title & Volume -> Meant | Nothing
-  Meant = At(
-    Value
-    & Seat(
-        Berth(Volume)
-        & Links
-        & Lodging(Volume)
-        & Senses = Meanings(Lexicon & Title = OwnTitle(Title))
-        & Title
-      )
-  )
-    when Value(Key = OwnTitle(Title) & Contested) = Value
+FilesByHome = Map(Text & SourceFile)
+FirstHome = Home
 
-Contested & Lexicon & Links & Volume -> Spellings
-  Spellings = Folded(
-    Keys(Contested)
-    & Spellings = List(Spelling)()
-    & (Spellings & Title -> Spellings
-        Spellings = Spellings then Spelling(Berth = "*{Homestead(Lodging(Volume))}" & Text & Title)
-          when Meant(Contested & Lexicon & Links & Title & Volume) = Text
-        Spellings = Spellings when Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
-      )
-  )
+Home -> HomeId
+  HomeId = "{Origin(Home)}:{Module(Home)}:{IsBinding(Home)}"
 
-Depot & Lexicon -> Contested
-  Contested = Folded(
-    Keys(Lexicon)
-    & Contested = Map(Title & Labels)()
-    & (Contested & Title -> Contested
-        Contested = Contested
-          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title))
-        Contested = Inserted(
-          Key = Title
-          & Map = Contested
-          & Value = Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)
-        )
-          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)) = False
-      )
-  )
-
-Depot & Sense & Senses & Title -> Penname
-  IsOwn = IsLone(Origin = "" & Sense & Senses)
-  IsPrelude = IsShadowing & IsLone(Origin = "canon" & Sense & Senses)
-  IsShadowing = (IsVocal(Title) = False & Length(Natives(Origin = "canon" & Senses)) = 1)
-  Penname = "own.{Title}" when IsOwn & IsPrelude = False & IsShadowing
-  Penname = "{Label(Depot & Lodging = Chief(Sense))}.{Module(Chief(Sense))}.{Title}"
-    when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) != ""
-  Penname = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
-    when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) = ""
-  Penname = "{Title}" when (IsOwn & IsShadowing = False) | IsPrelude
-
-Depot & Senses & Title -> Labels
-  Labels = List(Senses & (Sense -> Text = Penname(Depot & Sense & Senses & Title)))
-
-Homestead = Text
-IsAgreed = Bool
-IsLone = Bool
+HomeId = Text
+IsOneLabel = Bool
+IsOnlySense = Bool
 IsOwn = Bool
 IsPrelude = Bool
 IsShadowing = Bool
 Labels = List(Text)
 
-Labels -> IsAgreed
-  IsAgreed = (Length(Filtered(Labels & Contains(Contained = Text & Taken(Labels & 1)) = False)) = 0)
+Labels -> IsOneLabel
+  IsOneLabel = (Length(Filtered(Labels & Contains(Contained = Text & Taken(Labels & 1)) = False)) = 0)
 
-Lodging -> Homestead
-  Homestead = "{Origin(Lodging)}:{Module(Lodging)}:{IsBinding(Lodging)}"
+LabelsByTitle = Map(Title & Labels)
 
-Meant = Text
-Natives = Senses
+LabelsByTitle & Lexicon & Links & SourceFile & Title -> MeantLabel | Nothing
+  MeantLabel = At(
+    Value
+    & SensePosition(
+        Location(SourceFile)
+        & Links
+        & Home(SourceFile)
+        & Senses = Meanings(Lexicon & Title = OwnTitle(Title))
+        & Title
+      )
+  )
+    when Value(Key = OwnTitle(Title) & LabelsByTitle) = Value
 
-Origin & Sense & Senses -> IsLone
-  IsLone = (Contains(Contained = Sense & Natives) & Length(Natives) = 1)
-  Natives = Natives(Origin & Senses)
+LabelsByTitle & Lexicon & Links & SourceFile -> Spellings
+  Spellings = Folded(
+    Keys(LabelsByTitle)
+    & Spellings = List(Spelling)()
+    & (Spellings & Title -> Spellings
+        Spellings = Spellings
+          when MeantLabel(LabelsByTitle & Lexicon & Links & Title & SourceFile) = Nothing
+        Spellings = Spellings then Spelling(Location = "*{HomeId(Home(SourceFile))}" & Text & Title)
+          when MeantLabel(LabelsByTitle & Lexicon & Links & Title & SourceFile) = Text
+      )
+  )
 
-Origin & Senses -> Natives
-  Natives = Filtered(
+LinkedSpellings = Spellings
+MeantLabel = Text
+
+Origin & Sense & Senses -> IsOnlySense
+  IsOnlySense = (Contains(Contained = Sense & SensesOfOrigin) & Length(SensesOfOrigin) = 1)
+  SensesOfOrigin = SensesOfOrigin(Origin & Senses)
+
+Origin & Senses -> SensesOfOrigin
+  SensesOfOrigin = Filtered(
     Senses
-    & Length(Filtered(Homes(Sense) & (IsBinding(Lodging) = False & Origin(Lodging) = Origin))) != 0
+    & Length(Filtered(Homes(Sense) & (IsBinding(Home) = False & Origin(Home) = Origin))) != 0
   )
 
-Paragons = Map(Text & Volume)
-Penname = Text
-
-Sense -> Chief
-  Chief = Folded(
+Sense -> FirstHome
+  FirstHome = Folded(
     Homes(Sense)
-    & Chief(IsBinding = False & Module = "~" & Origin = "")
-    & (Chief & Lodging -> Chief
-        Chief = Chief when Module(Lodging) >= Module(Chief)
-        Chief = Lodging when Module(Lodging) < Module(Chief)
+    & FirstHome(IsBinding = False & Module = "~" & Origin = "")
+    & (FirstHome & Home -> FirstHome
+        FirstHome = FirstHome when Module(Home) >= Module(FirstHome)
+        FirstHome = Home when Module(Home) < Module(FirstHome)
       )
   )
 
-Spelling = Berth & Text & Title
+SenseLabel = Text
+SensesOfOrigin = Senses
+
+SourceFiles -> FilesByHome
+  FilesByHome = Folded(
+    SourceFiles
+    & FilesByHome = Map(Text & SourceFile)()
+    & (FilesByHome & SourceFile -> FilesByHome
+        FilesByHome = FilesByHome
+          when Value(Key = HomeId(Home(SourceFile)) & Map = FilesByHome) != Nothing
+        FilesByHome = Inserted(Key = HomeId(Home(SourceFile)) & Map = FilesByHome & Value = SourceFile)
+          when Value(Key = HomeId(Home(SourceFile)) & Map = FilesByHome) = Nothing
+      )
+  )
+
+Spelling = Location & Text & Title
 Spellings = List(Spelling)
-Tethers = Spellings
-
-Volumes -> Paragons
-  Paragons = Folded(
-    Volumes
-    & Paragons = Map(Text & Volume)()
-    & (Paragons & Volume -> Paragons
-        Paragons = Inserted(Key = Homestead(Lodging(Volume)) & Map = Paragons & Value = Volume)
-          when Value(Key = Homestead(Lodging(Volume)) & Map = Paragons) = Nothing
-        Paragons = Paragons when Value(Key = Homestead(Lodging(Volume)) & Map = Paragons) != Nothing
-      )
-  )

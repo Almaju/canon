@@ -1,0 +1,167 @@
+Actuals & Arrow & Commas & Factors & Formals & Item & Named & Signature & Stem & Substituted & Type & Typedef & Types & Variants from canonc
+JoinedText & Mark & Texts from written
+Title from kinds
+
+AllEntries = NameEntries
+Claimant = NameEntry
+
+Claimant & NameEntries -> IsHidden
+  IsHidden
+    = ((Length(
+              Filtered(
+                NameEntries
+                & (Origin(Home(SourceFile(NameEntry))) = "canon"
+                     & ShapeText(NameEntry) = ShapeText(Claimant)
+                     & Title(NameEntry) = Title(Claimant))
+              )
+            ) != 0
+            & Length(Renderings(Title(Claimant) & SourceFile(Claimant))) = 0
+            & Origin(Home(SourceFile(Claimant))) != "canon"
+            & ShapeText(Claimant) != "Unit")
+         | Title(Claimant) = "Nameless")
+
+DefinedNames = Map(Text & Bool)
+
+DefinedNames & Home & Title -> WithDefinedName
+  WithDefinedName = Inserted(Key = "{ModuleKey(Home)} {Title}" & Map = DefinedNames & Value = True)
+
+DefinedNames & SourceFile & Title -> IsDefined
+  IsDefined
+    = (Contains(Key = "canon {Title}" & DefinedNames)
+         | Contains(Key = "{ModuleKey(Home(SourceFile))} {Title}" & DefinedNames)
+         | Title
+             = ("Bool"
+                   | "False"
+                   | "Float"
+                   | "Handle"
+                   | "Int"
+                   | "Never"
+                   | "String"
+                   | "True"
+                   | "Unit")
+         | Value(Key = Title & Routes(SourceFile)) != Nothing)
+
+DefinedNames & SourceFile & Typedef -> ImplicitCases
+  ImplicitCases = List(
+    Filtered(
+      Variants
+      & (IsDefined(DefinedNames & Title(Named(Type)) & SourceFile) = False
+           & Length(Types(Type)) = 0)
+    )
+    & (Type -> NameEntry
+        = NameEntry(
+            ShapeText = EmptyShape(SourceFile)
+            & Title(Named(Type))
+            & Titles = List()
+            & SourceFile
+          )
+      )
+  )
+    when Shape(Typedef) = Variants
+  ImplicitCases = List() when Shape(Typedef) = Factors
+
+DefinedNames & SourceFile -> NameEntries
+  NameEntries = Folded(
+    Program(SourceFile)
+    & NameEntries = List(NameEntry)()
+    & (Item & NameEntries -> NameEntries
+        NameEntries
+          = NameEntries
+              then ImplicitCases(DefinedNames & Typedef & SourceFile)
+              then NameEntry(
+                     ShapeText = TypeShape(Typedef & SourceFile)
+                     & Title(Stem(Named(Type(Typedef))))
+                     & Titles = MentionedTitles(Item)
+                     & SourceFile
+                   )
+          when Item = Typedef
+        NameEntries
+          = NameEntries
+              then NameEntry(
+                     ShapeText = ShapeText(Signature)
+                     & Title(Stem(Named(Signature)))
+                     & Titles = MentionedTitles(Item)
+                     & SourceFile
+                   )
+          when Item = Signature
+        NameEntries = NameEntries when Item = Arrow
+      )
+  )
+
+EmptyShape = ShapeText
+ImplicitCases = NameEntries
+
+Int -> NumberedLetters
+  NumberedLetters = List() when Int <= 0
+  NumberedLetters = NumberedLetters(Int - 1) then "${Int}" when Int > 0
+
+IsBareType = Bool
+IsDefined = Bool
+IsHidden = Bool
+NameEntries = List(NameEntry)
+NameEntry = ShapeText & SourceFile & Title & Titles
+NumberedLetters = Actuals
+ShapeText = Text
+
+Signature -> ShapeText
+  ShapeText = "({Commas(Actuals = Named(Inputs(Arrow(Signature))))}) {Named(Type(Arrow(Signature)))}"
+
+SourceFile & Typedef -> TypeShape
+  IsBareType
+    = (Length(Renderings(Title(Stem(Named(Type(Typedef)))) & SourceFile)) = 0
+         & ShapeText(Typedef) = "&1:Unit")
+  TypeShape = EmptyShape(SourceFile) when IsBareType
+  TypeShape = ShapeText(Typedef) when IsBareType = False
+
+SourceFile -> EmptyShape
+  EmptyShape = "Unit" when Origin(Home(SourceFile)) != "canon"
+  EmptyShape = "canon" when Origin(Home(SourceFile)) = "canon"
+
+SourceFiles -> DefinedNames
+  DefinedNames = Folded(
+    SourceFiles
+    & DefinedNames = Map(Text & Bool)()
+    & (DefinedNames & SourceFile -> DefinedNames
+        = Folded(
+            Program(SourceFile)
+            & DefinedNames
+            & (DefinedNames & Item -> DefinedNames
+                DefinedNames = DefinedNames when Item = Arrow
+                DefinedNames = WithDefinedName(DefinedNames & Home(SourceFile) & Title(Stem(Named(Signature))))
+                  when Item = Signature
+                DefinedNames = WithDefinedName(DefinedNames & Home(SourceFile) & Title(Stem(Named(Type(Typedef)))))
+                  when Item = Typedef
+              )
+          )
+      )
+  )
+
+SourceFiles -> NameEntries
+  AllEntries = Folded(
+    SourceFiles
+    & AllEntries = List(NameEntry)()
+    & (AllEntries & SourceFile -> AllEntries
+        = AllEntries then NameEntries(DefinedNames & SourceFile)
+      )
+  )
+  DefinedNames = DefinedNames(SourceFiles)
+  NameEntries = Filtered(AllEntries & IsHidden(Claimant = NameEntry & NameEntries = AllEntries) = False)
+
+TermsText = Text
+TypeShape = ShapeText
+
+Typedef & Types -> TermsText
+  Formals = Formals(Typedef)
+  TermsText = JoinedText(
+    Mark = " "
+    & Texts = List(
+        Substituted(Actuals = NumberedLetters(Length(Formals)) & Formals & Types)
+        & (Type -> Text = "{Int(Exponent(Type))}:{Named(Type)}")
+      )
+  )
+
+Typedef -> ShapeText
+  ShapeText = "&{TermsText(Typedef & Types = Factors)}" when Shape(Typedef) = Factors
+  ShapeText = "|{TermsText(Typedef & Types = Variants)}" when Shape(Typedef) = Variants
+
+WithDefinedName = DefinedNames

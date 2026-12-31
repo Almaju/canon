@@ -1,5 +1,5 @@
 AfterText & Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
 DocBrand -> LibraryPieces
@@ -59,7 +59,7 @@ DocTarget & Target -> PagesFolder
 
 DocTarget & Target -> UpPath
   UpPath = "" when Text(DocFolder(DocTarget)) = Text(Target)
-  UpPath = Joint(
+  UpPath = JoinedText(
     Mark = ""
     & Texts = List(Split(Separator = "/" & Text(DocBrand(DocTarget))) & (Text -> Text = "../"))
   )
@@ -98,7 +98,7 @@ DocTargets & PageLists & Target -> ListedDoc
                 HostCall = "say"
                 & HostWords = List(
                     "{
-                      Joint(
+                      JoinedText(
                         Mark = ""
                         & Texts = Folded(
                             PageLists
@@ -151,7 +151,7 @@ DocTargets & PageLists & Target -> WrittenDoc
                   then "({
                          Packed(
                            Pieces = ("@={NthBrand(DocTargets & SlotNth = Length(Pieces))}"
-                              then "@={Joint(Mark = " " & Texts = PageNames(PageList = Text))}")
+                              then "@={JoinedText(Mark = " " & Texts = PageNames(PageList = Text))}")
                          )
                        }"
             )

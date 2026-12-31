@@ -1,13 +1,13 @@
 Appeal & Decree from solved
-Brief & Ruling from checked
-Bundle & Guide & SiteGuide from guide
 EditorAnswer from editor
-Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
+FaultSpan & FilesRequest & LaidFiles & LayoutRequest & LocatingRequest & Summaries & Survey & SurveyRequest from horizon
 FileLeads from shelf
 FileTitles & SourceWorlds & StampedProgram from canonc.stamped
-Invoice & Requisition from loaded
+Guide & GuideRequest & SiteGuide from guide
 LibraryAnswer from shipping
+LoadAnswer & LoadRequest from loaded
 Rehearsed from rehearsed
+Ruling & RulingAnswer from checked
 SpottedFaults & WitPicks from program
 TurnText from score
 Unread from written
@@ -18,7 +18,7 @@ Feedback = Text
 Phase = Text
 
 Phase & Text -> Feedback
-  Feedback = "!{Text(Unread)}" when Guide(Bundle = Text) = Unread & Phase = "guide"
+  Feedback = "!{Text(Unread)}" when Guide(GuideRequest = Text) = Unread & Phase = "guide"
   Feedback = ""
     when Phase
       != ("bindings"
@@ -46,21 +46,21 @@ Phase & Text -> Feedback
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = EditorAnswer(Sheets(Text)) when Phase = "editor"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
-  Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
+  Feedback = FaultSpan(LocatingRequest = Text) when Phase = "locating"
   Feedback = FileLeads(Sheets(Text)) when Phase = "leads"
   Feedback = FileTitles(Sheets(Text)) when Phase = "titles"
-  Feedback = Guide when Guide(Bundle = Text) = Guide & Phase = "guide"
-  Feedback = Invoice(Requisition = Text) when Phase = "loading"
-  Feedback = Leaflets(Laying = Text) when Phase = "layout"
+  Feedback = Guide when Guide(GuideRequest = Text) = Guide & Phase = "guide"
+  Feedback = LaidFiles(LayoutRequest = Text) when Phase = "layout"
   Feedback = LibraryAnswer(Sheets(Text)) when Phase = "library"
-  Feedback = Locating(Whereat = Text) when Phase = "locating"
+  Feedback = LoadAnswer(LoadRequest = Text) when Phase = "loading"
   Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
-  Feedback = Ruling(Brief = Text) when Phase = "ruling"
+  Feedback = Ruling(RulingAnswer = Text) when Phase = "ruling"
   Feedback = SiteGuide(Sheets(Text)) when Phase = "site"
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = SpottedFaults(Sheets(Text)) when Phase = "spotted"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
-  Feedback = Survey(Manifesto = Text) when Phase = "survey"
+  Feedback = Summaries(FilesRequest = Text) when Phase = "epitomes"
+  Feedback = Survey(SurveyRequest = Text) when Phase = "survey"
   Feedback = TurnText(Sheets(Text)) when Phase = "score"
   Feedback = WitPicks(Sheets(Text)) when Phase = "drawn"
   Feedback = WrappedComponent(Sheets(Text)) when Phase = "wrapped"

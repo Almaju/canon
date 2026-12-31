@@ -1,0 +1,130 @@
+AnswerName & FirstKind & Form & Glossary & Head & InnerKinds & Kind & Kinds & Known & Portion & Root & Simple & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+
+AnswerIndex = Int
+
+AnswerIndex & Nodes & Title -> AnswerIndexFrom | Nothing
+  AnswerIndexFrom = AnswerIndex when First(Nodes) = Node & written.Head(Node) = kinds.Head(Title)
+  AnswerIndexFrom = AnswerIndexFrom(AnswerIndex = AnswerIndex + 1 & Nodes = Skipped(Nodes & 1) & Title)
+    when First(Nodes) = Node & written.Head(Node) != kinds.Head(Title)
+
+AnswerIndexFrom = Int
+AnswerPlace = Int
+GivenLaw = Law
+
+Glossary & Law & Passage & Title -> IsUsed
+  GivenLaw = Law
+  IsUsed = (Length(
+     Filtered(
+       Folded(
+         Laws
+         & List(Node)()
+         & (Law & List(Node) -> List(Node)
+             List = List then ReadNodes(Law)
+           )
+       )
+       & IsAsked(Glossary & Node & State(Passage) & Title)
+     )
+   ) != 0)
+  Laws = Filtered(Laws(Passage) & Law != Law(GivenLaw))
+
+Glossary & Law & Passage & Title -> WordLaw | Fault
+  Fault = Fault(Message = "`{Title}` is a case: write `{AnswerName(Passage)} = {Title}`" & Node = Fact(Law))
+    when AnswerIndex(Passage & Title) = Nothing
+      & IsCase(Glossary & Passage & Title)
+      & Meaning(Law) = Nothing
+  Fault = Fault(Message = "`{Title}` is given: no line says what it is" & Node = Fact(Law))
+    when AnswerIndex(Passage & Title) = Nothing & IsGiven(Passage & Title) & Meaning(Law) != Nothing
+  Fault = Fault(Message = "`{Title}` is said here and nothing speaks of it" & Node = Fact(Law))
+    when AnswerIndex(Passage & Title) = Nothing
+      & IsGiven(Passage & Title) = False
+      & IsUsed(Glossary & Law & Passage & Title) = False
+      & Meaning(Law) != Nothing
+  Fault = NotAnswered(Law)
+    when Acts(Law) = False
+      & AnswerIndex(Passage & Title) = Nothing
+      & IsCase(Glossary & Passage & Title) = False
+      & Meaning(Law) = Nothing
+  WordLaw = RoledLaw(Law & Role = Act)
+    when Acts(Law)
+      & AnswerIndex(Passage & Title) = Nothing
+      & IsCase(Glossary & Passage & Title) = False
+      & Meaning(Law) = Nothing
+  WordLaw = RoledLaw(Law & Role = AnswerPlace(AnswerIndex))
+    when AnswerIndex(Passage & Title) = AnswerIndex
+  WordLaw = RoledLaw(Law & Role = NamedTerm(Title))
+    when AnswerIndex(Passage & Title) = Nothing
+      & IsGiven(Passage & Title) = False
+      & IsUsed(Glossary & Law & Passage & Title)
+      & Meaning(Law) != Nothing
+
+Glossary & Law & Passage -> RoledLaw | Fault
+  Fault = NotAnswered(Law)
+    when (Acts(Law) = False | Meaning(Law) != Nothing) & Fact(Law) != (Moment | Word)
+  Fault = NotAnswered(Law)
+    when (Acts(Law) = False | Meaning(Law) != Nothing) & Fact(Law) = Moment & Word(Moment) != "new"
+  RoledLaw = RoledLaw(Law & Role = Act)
+    when Acts(Law) & Fact(Law) != (Moment | Word) & Meaning(Law) = Nothing
+  RoledLaw = RoledLaw(Law & Role = Act)
+    when Acts(Law) & Fact(Law) = Moment & Meaning(Law) = Nothing & Word(Moment) != "new"
+  RoledLaw = RoledLaw(Law & Role = Act) when Fact(Law) = Moment & Word(Moment) = "new"
+  RoledLaw = WordLaw(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
+
+Glossary & Node & State & Title -> IsAsked
+  IsAsked = (Length(Filtered(Nested(Node) & IsAskedNode(Glossary & Node & State & Title))) != 0)
+
+Glossary & Node & State & Title -> IsAskedNode
+  IsAskedNode
+    = ((IsBound(State & Title = Title(Word)) = False
+            & Length(Portion(Glossary & Kind = Simple(Title) & Title = Title(Word))) != 0)
+         | Title(Word) = Title)
+    when Node = Word
+  IsAskedNode
+    = (Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0 & Title(Word(Asked)) = Title)
+    when Node = Asked
+  IsAskedNode = False when Node != (Asked | Word)
+
+Glossary & Passage & Title -> IsCase
+  IsCase
+    = (Contains(Contained = kinds.Head(Title) & kinds.Head(InnerKinds(Kind = Root)))
+         | Title = "Nothing")
+    when Form(Kind = Root) = "cases"
+  IsCase = False when Form(Kind = Root) != "cases"
+  Root = Root(Glossary & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage))))
+
+IsAsked = Bool
+IsAskedNode = Bool
+IsCase = Bool
+IsGiven = Bool
+IsUsed = Bool
+
+Law -> LawOfTrue
+  LawOfTrue = RoledLaw(Law & Role = AnswerPlace(1)) when Meaning(Law) = Node
+  LawOfTrue = RoledLaw(Law = Law(Law & Meaning = Word("True")) & Role = AnswerPlace(1))
+    when Meaning(Law) = Nothing
+
+Law -> NotAnswered
+  NotAnswered = Fault(
+    Message = "`{FlatText(Node = Fact(Law))}` is not what this passage answers"
+    & Node = Fact(Law)
+  )
+
+Law -> ReadNodes
+  ReadNodes = Clauses(Law) when Fact(Law) != Word
+  ReadNodes = Skipped(Clauses(Law) & 1) when Fact(Law) = Word
+
+LawOfTrue = RoledLaw
+NamedTerm = Title
+NotAnswered = Fault
+
+Passage & Title -> AnswerIndex | Nothing
+  AnswerIndex = AnswerIndexFrom(AnswerIndex = 1 & Nodes = Answers(Passage) & Title)
+
+Passage & Title -> IsGiven
+  IsGiven = Contains(Contained = Node(Word(Title)) & Nodes = Inputs(Passage))
+
+ReadNodes = List(Node)
+Role = Act | AnswerPlace | NamedTerm
+RoledLaw = Law & Role
+RoledLaws = List(RoledLaw)
+WordLaw = RoledLaw

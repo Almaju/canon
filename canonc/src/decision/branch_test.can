@@ -1,4 +1,4 @@
-Declared & Example & Fault & Item & Items & Joint & Law & Laws & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
+Declared & Example & Fault & Item & Items & JoinedText & Law & Laws & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
 Glossary from kinds
 
 Branches & Laws -> Followed | Fault
@@ -17,8 +17,8 @@ Glossary & Items -> Toured | Fault
     when First(Items) = Item & Item = Passage
 
 Glossary & Law & Passage -> Part
-  Part = Message(Fault) when Cased(Glossary & Law & Passage) = Fault
-  Part = Part(Role(Cased)) when Cased(Glossary & Law & Passage) = Cased
+  Part = Message(Fault) when RoledLaw(Glossary & Law & Passage) = Fault
+  Part = Part(Role(RoledLaw)) when RoledLaw(Glossary & Law & Passage) = RoledLaw
 
 Glossary & Laws & Passage -> Played
   Played = "" when First(Laws) = Nothing
@@ -35,8 +35,8 @@ Glossary & Laws & State -> Told | Fault
 
 Glossary & Laws & State -> Toured | Fault
   Puzzled = Filtered(Told(Glossary & Laws & State) & Test = (Verdict -> Bool = IsAsking(Verdict)))
-  Toured = "{Whence(State)}: {
-    Joint(
+  Toured = "{WhereText(State)}: {
+    JoinedText(
       Mark = " "
       & Texts = List(Told(Glossary & Laws & State) & (Verdict -> Text = Judged(Verdict)))
     )
@@ -52,9 +52,9 @@ Played = Text
 Reported = Text
 
 Role -> Part
-  Part = "acts" when Role = Deed
-  Part = "answers {Slot}" when Role = Slot
-  Part = "names {Term}" when Role = Term
+  Part = "acts" when Role = Act
+  Part = "answers {AnswerPlace}" when Role = AnswerPlace
+  Part = "names {NamedTerm}" when Role = NamedTerm
 
 Source -> Played | Unread
   Glossary = Glossary(Items(Parsed(Source)))

@@ -1,39 +1,40 @@
-Answers & Fault & Flat & Head & Law & Message & Node & Passage from written
+Answers & Fault & FlatText & Head & Law & Message & Node & Passage from written
 Arguments from canonc
-Cased & Casts & Decision & State from decision
+Decision & RoledLaw & RoledLaws & State from decision
 
-Bereft = Casts
-
-Casts & Decision & Passage & Setting & State -> Needless
-  Needless = List(
-    Filtered(
-      Laws(Passage)
-      & (IsRestating(Law & Passage)
-           & IsSpare(
-               Decision
-               & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
-             ))
-    )
-    & (Law -> Trace
-        = Trace(
-            Fault(
-              Message = "`{Flat(Node = Fact(Law))}` climbs by itself: this line is not written"
-              & Node = Fact(Law)
-            )
-          )
-      )
-  )
-
-Casts & Forgone -> Bereft
-  Bereft = Filtered(Casts & Law(Cased) != Law(Forgone))
+Bereft = RoledLaws
 
 Decision & Likewise -> IsSpare
   IsSpare
     = (Ended(Arguments = Body(Decision)) = Ended(Arguments = Body(Likewise))
          & Length(Faults(Traces(Likewise))) = 0)
 
+Decision & Passage & RoledLaws & Setting & State -> Needless
+  Needless = List(
+    Filtered(
+      Laws(Passage)
+      & (IsRestating(Law & Passage)
+           & IsSpare(
+               Decision
+               & Likewise = Decision(RoledLaws = Bereft(RoledLaws & Forgone = Law) & Setting & State)
+             ))
+    )
+    & (Law -> Trace
+        = Trace(
+            Fault(
+              Message = "`{FlatText(Node = Fact(Law))}` climbs by itself: this line is not written"
+              & Node = Fact(Law)
+            )
+          )
+      )
+  )
+
 Faults = Traces
 Forgone = Law
+
+Forgone & RoledLaws -> Bereft
+  Bereft = Filtered(RoledLaws & Law(RoledLaw) != Law(Forgone))
+
 IsFault = Bool
 IsRestating = Bool
 IsSpare = Bool

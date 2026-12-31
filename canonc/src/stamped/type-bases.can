@@ -1,12 +1,13 @@
 Type & Types from canonc
 
-Atlas & StepsLeft & Type -> TypeBases
-  TypeBases = List(AliasStep) then TypeBases(Atlas & StepsLeft = StepsLeft - 1 & Type = AliasStep)
-    when AliasStep(Atlas & Type) = AliasStep & StepsLeft > 0
-  TypeBases = List(Type)() when AliasStep(Atlas & Type) = Nothing & StepsLeft > 0
+StampTables & StepsLeft & Type -> TypeBases
+  TypeBases
+    = List(AliasStep) then TypeBases(StampTables & StepsLeft = StepsLeft - 1 & Type = AliasStep)
+    when AliasStep(StampTables & Type) = AliasStep & StepsLeft > 0
+  TypeBases = List(Type)() when AliasStep(StampTables & Type) = Nothing & StepsLeft > 0
   TypeBases = List(Type)() when StepsLeft <= 0
 
-Atlas & Type -> TypeBases
-  TypeBases = TypeBases(Atlas & StepsLeft = 20 & Type)
+StampTables & Type -> TypeBases
+  TypeBases = TypeBases(StampTables & StepsLeft = 20 & Type)
 
 TypeBases = Types

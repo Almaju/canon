@@ -1,13 +1,15 @@
 Applied & Cases & InnerKinds & IsLetter & Kind & Kinds & Mapping & Outcomes & Parts & Title from kinds
 
+AllLetters = List(Title)
+
 Kind -> Letters
-  Letters = Lettering(Kinds = InnerKinds(Kind)) when Kind = (Cases | Mapping | Outcomes | Parts)
-  Letters = Lettering(Kinds(Applied)) when IsLetter(Title(Applied)) = False & Kind = Applied
+  Letters = AllLetters(Kinds = InnerKinds(Kind)) when Kind = (Cases | Mapping | Outcomes | Parts)
+  Letters = AllLetters(Kinds(Applied)) when IsLetter(Title(Applied)) = False & Kind = Applied
   Letters = List() when Kind = (Nil | Unknown)
   Letters = List(Title(Applied)) when IsLetter(Title(Applied)) & Kind = Applied
 
-Kinds -> Lettering
-  Lettering = Unrepeated(
+Kinds -> AllLetters
+  AllLetters = Unrepeated(
     Titles = Sorted(
       Folded(
         Kinds
@@ -19,5 +21,4 @@ Kinds -> Lettering
     )
   )
 
-Lettering = List(Title)
 Letters = List(Title)

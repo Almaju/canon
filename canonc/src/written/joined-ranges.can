@@ -1,0 +1,81 @@
+Node from written
+
+AscendingPair = LowerSide & Operator & UpperSide
+
+AscendingPair & OtherPair -> SplicedRange
+  SplicedRange = List(
+    Node(
+      Comparison(
+        Sides = (Side(Node = UpperSide(AscendingPair) & Operator(AscendingPair))
+           then Side(Node = UpperSide(OtherPair) & Operator(OtherPair)))
+        & Subject = LowerSide(AscendingPair)
+      )
+    )
+  )
+    when LowerSide(AscendingPair) != UpperSide(OtherPair)
+      & UpperSide(AscendingPair) = LowerSide(OtherPair)
+  SplicedRange = List(Node)()
+    when LowerSide(AscendingPair) = UpperSide(OtherPair)
+      | UpperSide(AscendingPair) != LowerSide(OtherPair)
+
+AscendingPairs = List(AscendingPair)
+
+Comparison & Side -> AscendingPair
+  AscendingPair = AscendingPair(LowerSide = Node(Side) & Operator = "<" & UpperSide = Subject(Comparison))
+    when Operator(Side) = ">"
+  AscendingPair = AscendingPair(LowerSide = Node(Side) & Operator = "<=" & UpperSide = Subject(Comparison))
+    when Operator(Side) = ">="
+  AscendingPair = AscendingPair(LowerSide = Subject(Comparison) & Operator(Side) & UpperSide = Node(Side))
+    when Operator(Side) != (">" | ">=")
+
+EarlierNode = Node
+
+EarlierNode & Node -> MergedRange
+  MergedRange = List(Node)()
+    when First(AscendingPairs(Node = EarlierNode)) = Nothing | First(AscendingPairs(Node)) = Nothing
+  MergedRange = Taken(
+    (SplicedRange(AscendingPair & OtherPair)
+       then SplicedRange(AscendingPair = OtherPair & OtherPair = AscendingPair))
+    & 1
+  )
+    when First(AscendingPairs(Node = EarlierNode)) = AscendingPair
+      & First(AscendingPairs(Node)) = OtherPair
+
+IsOrderSign = Bool
+JoinedRanges = List(Node)
+
+JoinedRanges & Node -> WithRange
+  WithRange
+    = List(Node = EarlierNode) then WithRange(JoinedRanges = Skipped(JoinedRanges & 1) & Node)
+    when First(JoinedRanges) = EarlierNode & Length(MergedRange(EarlierNode & Node)) = 0
+  WithRange = List(Node) when First(JoinedRanges) = Nothing
+  WithRange = MergedRange(EarlierNode & Node) then Skipped(JoinedRanges & 1)
+    when First(JoinedRanges) = EarlierNode & Length(MergedRange(EarlierNode & Node)) != 0
+
+LowerSide = Node
+MergedRange = List(Node)
+
+Node -> AscendingPairs
+  AscendingPairs = List(
+    Filtered(Sides(Comparison) & IsOrderSign(Side))
+    & (Side -> AscendingPair = AscendingPair(Comparison & Side))
+  )
+    when Length(Sides(Comparison)) = 1 & Node = Comparison
+  AscendingPairs = List() when Length(Sides(Comparison)) != 1 & Node = Comparison
+  AscendingPairs = List() when Node != Comparison
+
+Nodes -> JoinedRanges
+  JoinedRanges = Folded(
+    Nodes
+    & JoinedRanges = List(Node)()
+    & (JoinedRanges & Node -> JoinedRanges = WithRange(JoinedRanges & Node))
+  )
+
+OtherPair = AscendingPair
+
+Side -> IsOrderSign
+  IsOrderSign = (Operator(Side) = ("<" | "<=" | ">" | ">="))
+
+SplicedRange = List(Node)
+UpperSide = Node
+WithRange = List(Node)

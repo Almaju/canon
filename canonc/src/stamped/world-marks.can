@@ -6,6 +6,17 @@ Arrow -> WorldMark
   WorldMark = "h" when Title(Type = Made(Arrow)) = "Response"
   WorldMark = "r" when Title(Type = Made(Arrow)) != "Response"
 
+BindingItems & RegisteredItems -> WorldMarks
+  EnteringArrows = List(
+    Filtered(RegisteredItems & ItemMark(RegisteredItem) = "e")
+    & (RegisteredItem -> Item = Item(RegisteredItem))
+  )
+  PlainItems = List(BindingItems & (BindingItem -> Item = Item(BindingItem)))
+  WorldMarks = "{WorldMarks(Items = EnteringArrows)}p"
+    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems)
+  WorldMarks = WorldMarks(Items = EnteringArrows)
+    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems) = False
+
 HeldTypedefs = Items
 
 Items -> HeldTypedefs
@@ -38,14 +49,6 @@ Items -> WorldMarks
         WorldMarks = WorldMarks when Item != Arrow
       )
   )
-
-MooredItems & Registrants -> WorldMarks
-  EnteringArrows = List(Filtered(Registrants & ItemMark(Registrant) = "e") & (Registrant -> Item = Item(Registrant)))
-  PlainItems = List(MooredItems & (MooredItem -> Item = Item(MooredItem)))
-  WorldMarks = "{WorldMarks(Items = EnteringArrows)}p"
-    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems)
-  WorldMarks = WorldMarks(Items = EnteringArrows)
-    when IsHostPage(Declarations(Items = PlainItems) & Items = PlainItems) = False
 
 OwnTitles = List(Text)
 

@@ -2,19 +2,17 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 
 Amount = Int
 
-Amount & Holds -> Amounting
-  Amounting = "-{Amounting(Amount = 0 - Amount & Holds)}" when Amount < 0 & Holds != 0
-  Amounting = "{Amount}" when Holds = 0
-  Amounting = "{Quotient(Amount & Holds)}{Tenths(Holds & Magnitude = Remainder(Amount & Holds))}"
+Amount & Holds -> NumberText
+  NumberText = "-{NumberText(Amount = 0 - Amount & Holds)}" when Amount < 0 & Holds != 0
+  NumberText = "{Amount}" when Holds = 0
+  NumberText = "{Quotient(Amount & Holds)}{Fraction(Holds & Magnitude = Remainder(Amount & Holds))}"
     when Amount >= 0 & Holds != 0
 
-Amount & Node -> Counting
-  Counting = "{Amounting(Amount & Holds(Measure))} {Unit(Measure)}" when Node = Measure
-  Counting = "{Amount}" when Node != Measure
+Amount & Node -> AmountText
+  AmountText = "{Amount}" when Node != Measure
+  AmountText = "{NumberText(Amount & Holds(Measure))} {Unit(Measure)}" when Node = Measure
 
-Amounting = Text
-Converted = Int
-Counting = Text
+AmountText = Text
 
 Decimal -> Decimals
   Decimals = "" when At(Split(Separator = "." & Text = Decimal) & 2) = Nothing
@@ -28,6 +26,7 @@ Decimals -> Scale
     when Length(Decimals) != 0
 
 Digits = Text
+Fraction = Text
 
 Holds & Magnitude -> Digits
   Digits = "" when Holds = 0 | Magnitude = 0
@@ -36,44 +35,45 @@ Holds & Magnitude -> Digits
   }"
     when Holds != 0 & Magnitude != 0
 
-Holds & Magnitude -> Tenths
-  Tenths = "" when Magnitude = 0
-  Tenths = ".{Digits(Holds & Magnitude)}" when Magnitude != 0
+Holds & Magnitude -> Fraction
+  Fraction = "" when Magnitude = 0
+  Fraction = ".{Digits(Holds & Magnitude)}" when Magnitude != 0
 
-IsCounted = Bool
+IsExact = Bool
 Magnitude = Int
 
-Magnitude & Measure -> IsCounted
+Magnitude & Measure -> IsExact
   Decimals = Decimals(Decimal(Measure))
-  IsCounted
+  IsExact
     = (Length(Decimals) <= 18
          & Quotient(Magnitude * Holds(Measure) & Holds(Measure)) = Magnitude
          & Remainder(Magnitude * Holds(Measure) & Scale(Decimals)) = 0)
-
-Measure -> Converted | Nothing
-  Converted = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
-    when Holds(Measure) != 0
-      & IsCounted(Magnitude & Measure)
-      & Magnitude(Measure) = Magnitude
-      & Scale(Decimals(Decimal(Measure))) != 0
-  Nothing
-    when Holds(Measure) != 0
-      & IsCounted(Magnitude & Measure)
-      & Magnitude(Measure) = Magnitude
-      & Scale(Decimals(Decimal(Measure))) = 0
-  Nothing
-    when Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False & Magnitude(Measure) = Magnitude
-  Nothing when Holds(Measure) = 0
 
 Measure -> Magnitude | Nothing
   Digits = "{Text(First(Split(Separator = "." & Text = Decimal(Measure))))}{Decimals(Decimal(Measure))}"
   Magnitude = Int(Digits) when Int(Digits) = Int
   Nothing when Int(Digits) = MalformedInt
 
+Measure -> SmallestUnits | Nothing
+  Nothing
+    when Holds(Measure) != 0
+      & IsExact(Magnitude & Measure)
+      & Magnitude(Measure) = Magnitude
+      & Scale(Decimals(Decimal(Measure))) = 0
+  Nothing
+    when Holds(Measure) != 0 & IsExact(Magnitude & Measure) = False & Magnitude(Measure) = Magnitude
+  Nothing when Holds(Measure) = 0
+  SmallestUnits = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
+    when Holds(Measure) != 0
+      & IsExact(Magnitude & Measure)
+      & Magnitude(Measure) = Magnitude
+      & Scale(Decimals(Decimal(Measure))) != 0
+
 Node -> Amount | Nothing
-  Amount = Converted(Measure) when Node = Measure
+  Amount = SmallestUnits(Measure) when Node = Measure
   Amount = Whole when Node = Whole
   Nothing when Node != (Measure | Whole)
 
+NumberText = Text
 Scale = Int
-Tenths = Text
+SmallestUnits = Int

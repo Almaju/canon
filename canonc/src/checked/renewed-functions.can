@@ -1,0 +1,78 @@
+Arrow & Call & Expr & Flattened & Invocations & IsFunctional & Item & Lambdas & Signature & Type & Typedef from canonc
+
+Call & FunctionInputs -> IsRenewing
+  IsRenewing = (Length(
+     Filtered(
+       Lambdas(Call)
+       & Length(Filtered(FunctionInputs & Contains(Contained = Text & Uses(Arrow)))) != 0
+     )
+   ) != 0)
+
+FunctionInputs = List(Text)
+
+Header & Registry -> FunctionInputs
+  FunctionInputs = List(
+    Filtered(Inputs(Arrow) & IsFunctionType(Registry & Title(Type)))
+    & (Type -> Text = Title(Type))
+  )
+    when Item(Header) = Arrow
+  FunctionInputs = List(Text)() when Item(Header) = (Signature | Typedef)
+
+Header & Registry -> RenewedCalls
+  FunctionInputs = FunctionInputs(Header & Registry)
+  RenewedCalls = Folded(
+    Flattened(Arrow)
+    & RenewedCalls = List(RenewedCall)()
+    & (Expr & RenewedCalls -> RenewedCalls
+        = RenewedCalls
+            then List(
+                   Filtered(Invocations(Expr) & IsRenewing(Call & FunctionInputs))
+                   & (Call -> RenewedCall = RenewedCall(Goal = Title(Type(Call)) & Header))
+                 )
+      )
+  )
+    when Item(Header) = Arrow & Length(FunctionInputs) != 0
+  RenewedCalls = List(RenewedCall)() when Item(Header) = (Signature | Typedef)
+  RenewedCalls = List(RenewedCall)() when Item(Header) = Arrow & Length(FunctionInputs) = 0
+
+IsComingBack = Bool
+IsFunctionType = Bool
+IsRenewing = Bool
+
+Program & Registry -> RenewedFunctions
+  RenewedCalls = Folded(
+    Headers(Program)
+    & RenewedCalls = List(RenewedCall)()
+    & (Header & RenewedCalls -> RenewedCalls = RenewedCalls then RenewedCalls(Header & Registry))
+  )
+  RenewedFunctions = List(
+    Filtered(RenewedCalls & IsComingBack(UsesByItem = UsesOf(Program) & RenewedCall))
+    & (RenewedCall -> Fault
+        = Fault(
+            Message = "`{ItemKey(Item(Header(RenewedCall)))}` hands `{Goal(RenewedCall)}` a function made from the one it receives, and comes back to itself: the code generator does not implement a function made anew at each turn of a recursion yet, so this program cannot build. Hand the function on as it is, and what changes as a value. Tracked in docs/src/reference/codegen-gaps.md"
+            & Place = HeaderPlace(Header(RenewedCall))
+          )
+      )
+  )
+
+Registry & Title -> IsFunctionType
+  IsFunctionType = False
+    when Item = (Arrow | Typedef) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  IsFunctionType = False when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  IsFunctionType = IsFunctional(Signature)
+    when Item = Signature & Value(Key = Title & Map = Declarations(Registry)) = Item
+
+RenewedCall = Goal & Header
+
+RenewedCall & UsesByItem -> IsComingBack
+  IsComingBack = Contains(
+    Key = ItemKey(Item(Header(RenewedCall)))
+    & Map = AllReached(
+        ReachedTitles = Map(Text & Bool)()
+        & TitlesToVisit = List(Goal(RenewedCall))
+        & UsesByItem
+      )
+  )
+
+RenewedCalls = List(RenewedCall)
+RenewedFunctions = Faults

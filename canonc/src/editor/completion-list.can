@@ -1,4 +1,4 @@
-Joint & Mark & Texts from written
+JoinedText & Mark & Texts from written
 
 CompletionList = Text
 GivenOffer = Offer
@@ -10,12 +10,12 @@ Offer & Offers & Text -> Offers
   Offers = Offers when Value(Key = Text & Map = Offers) != Nothing
 
 OfferDetail -> OneLine
-  OneLine = Joint(
+  OneLine = JoinedText(
     Mark = " "
     & Texts = Filtered(
         Split(
           Separator = " "
-          & Text = Joint(Mark = " " & Texts = Split(Separator = "\n" & Text = OfferDetail))
+          & Text = JoinedText(Mark = " " & Texts = Split(Separator = "\n" & Text = OfferDetail))
         )
         & Text != ""
       )
@@ -59,7 +59,7 @@ OfferPlace & SightRow -> RowSources
 OfferPlace & SightRows -> CompletionList
   CompletionList = "{{\"isIncomplete\":false,\"items\":[]}}" when OfferPlace = "!"
   CompletionList = "{{\"isIncomplete\":false,\"items\":[{
-    Joint(
+    JoinedText(
       Mark = ","
       & Texts = OfferItems(
           OfferNames = OfferNames(OfferNames = Keys(Offers) & Sources = Sources(OfferPlace & SightRows))
@@ -73,7 +73,7 @@ OfferPlace & SightRows -> CompletionList
 
 OfferPlace & SightRows -> Sources
   Sources = "" when OfferPlace = ""
-  Sources = Joint(
+  Sources = JoinedText(
     Mark = ""
     & Texts = List(SightRows & (SightRow -> Text = RowSources(OfferPlace & SightRow)))
   )

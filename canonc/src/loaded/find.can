@@ -1,86 +1,18 @@
 Cored from core
-Joint & Mark & Message & Node & Path & Texts & Word from written
+JoinedText & Mark & Message & Node & Path & Texts & Word from written
 Title from kinds
 
 Ambiguity = Fault
-Chosen = Volumes
-Cited = Find
+ElsewhereFind = Find
 
-Depot & Heard & Marks & Title & Volume -> Find | Fault
-  Find = Cited(Depot & Path = Value & Title & Volume)
-    when IsQualified(Title) = False
-      & IsUnseen(Title) = False
-      & Value(Key = Title & Routes(Volume)) = Value
-  Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title)
-  Find = Inner(Depot & Marks & Title & Volume)
-    when IsQualified(Title) = False
-      & IsUnseen(Title) = False
-      & Origin(Lodging(Volume)) = "canon"
-      & Value(Key = Title & Routes(Volume)) = Nothing
-  Find = Outer(Depot & Heard & Marks & Title & Volume)
-    when IsQualified(Title) = False
-      & IsUnseen(Title) = False
-      & Origin(Lodging(Volume)) != "canon"
-      & Value(Key = Title & Routes(Volume)) = Nothing
-  Find = Pointed(Depot & Heard & Path = TitlePath(Title) & Title = OwnTitle(Title) & Volume)
-    when IsQualified(Title) & IsUnseen(Title) = False
-
-Depot & Heard & Marks & Title & Volume -> Outer | Fault
-  Fault = Ambiguity(Paths & Title & Volume)
-    when IsBare = False & IsKnown = False & Length(Paths) > 1
-  IsBare = IsBare(Depot & Title & Volume)
-  IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
-  IsUsurped
-    = (IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume))
-         & IsTyped(Title & Volumes = List(Volume)) = False)
-  Nearest = List() when IsHeard(Heard & Title) | IsKnown
-  Nearest = Nearest(Depot & Heard & Title & Volume)
-    when IsHeard(Heard & Title) = False & IsKnown = False
-  Outer = Find(
-    IsStray = False
-    & Path = ""
-    & Volumes = Filtered(Nearest & Contains(Entries(Volume) & Key = Title))
-  )
-    when IsBare = False & IsKnown = False & Length(Paths) = 1
-  Outer = Find(IsStray = False & Path = "" & Volumes = List()) when IsBare & IsKnown = False
-  Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
-    when IsKnown & IsUsurped = False
-  Outer = Referred(Depot & Title & Volume)
-    when (IsBare = False & IsKnown = False & Length(Paths) = 0) | (IsKnown & IsUsurped)
-  Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
-
-Depot & Heard & Path & Title & Volume -> Pointed | Fault
-  Fault = Ownership(Path & Title & Volume)
-    when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn
-  Fault = Unfound(Path & Title & Volume) when IsOwn = False & Length(Modular) = 0
-  IsOwn = (Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume)))
-  Modular = Modular(Depot & Lodging(Volume) & Path & Title)
-  Pointed = Find(IsStray = False & Path & Volumes = Modular)
-    when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn = False & Length(Modular) != 0
-  Pointed = Find(IsStray = False & Path = "" & Volumes = Modular)
-    when (IsOwn | Length(Modular) != 0) & Contains(Heard & Key = "{Path}.{Cored(Title)}") = False
-
-Depot & IsWithin & Title & Volume -> Elsewhere | Fault
-  Beside = Filtered(Foreign(Volumes = Known) & Lodging(Volume) = Lodging)
-  Elsewhere = Find(IsStray = False & Path = "" & Volumes = List())
-    when First(Paths) = Nothing & Length(Beside) = 0
-  Elsewhere = Find(IsStray = False & Path = Text & Volumes = Known)
-    when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) <= 1
-  Elsewhere = Find(IsStray = True & Path = "" & Volumes = Beside) when Length(Beside) != 0
-  Fault = Ambiguity(Paths & Title & Volume)
-    when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) > 1
-  Known = Filtered(Authors(Depot & Title) & (IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging)))
-  Lodging = Lodging(Volume)
-  Paths = Paths(Depot & Lodging & Volumes = Rivalled(Depot & Title & Volume & Volumes = Known))
-
-Depot & Lodging & Volumes -> Paths
-  Paths = Struck(
+FileIndex & Home & SourceFiles -> Paths
+  Paths = DistinctTexts(
     Folded(
-      Volumes
+      SourceFiles
       & Marks = Map(Text & Bool)()
-      & (Marks & Volume -> Marks
+      & (Marks & SourceFile -> Marks
           = Inserted(
-              Key = Text(Route(Depot & Lodging & There = Lodging(Volume)))
+              Key = Text(Route(FileIndex & Home & TargetHome = Home(SourceFile)))
               & Map = Marks
               & Value = True
             )
@@ -88,172 +20,275 @@ Depot & Lodging & Volumes -> Paths
     )
   )
 
-Depot & Marks & Title & Volume -> Inner | Fault
-  Inner = Find(IsStray = False & Path = "" & Volumes = List())
-    when Contains(Marks & Key = "{Berth(Volume)} {Title}")
-  Inner = Singled(
-    Depot
-    & Title
-    & Volume
-    & Volumes = Chosen(Title & Volume & Volumes = Tier(Depot & IsBinding(Lodging(Volume)) & Title))
+FileIndex & IsWithin & SourceFile & Title -> ElsewhereFind | Fault
+  ElsewhereFind = Find(IsUnloaded = False & Path = "" & SourceFiles = List())
+    when First(Paths) = Nothing & Length(SameFolder) = 0
+  ElsewhereFind = Find(IsUnloaded = False & Path = Text & SourceFiles = Known)
+    when First(Paths) = Text & Length(Paths) <= 1 & Length(SameFolder) = 0
+  ElsewhereFind = Find(IsUnloaded = True & Path = "" & SourceFiles = SameFolder)
+    when Length(SameFolder) != 0
+  Fault = Ambiguity(Paths & Title & SourceFile)
+    when First(Paths) = Text & Length(Paths) > 1 & Length(SameFolder) = 0
+  Home = Home(SourceFile)
+  Known = Filtered(
+    DeclaringFiles(FileIndex & Title)
+    & (IsWithin = False | Origin(Home(SourceFile)) = Origin(Home))
   )
-    when Contains(Marks & Key = "{Berth(Volume)} {Title}") = False
+  Paths = Paths(
+    FileIndex
+    & Home
+    & SourceFiles = WithBareCaseFiles(FileIndex & Title & SourceFile & SourceFiles = Known)
+  )
+  SameFolder = Filtered(ProjectFiles(SourceFiles = Known) & Home(SourceFile) = Home)
 
-Depot & Marks & Title & Volume -> Namesakes
+FileIndex & Marks & SourceFile & Title & WrittenNames -> Find | Fault
+  Find = Find(IsUnloaded = False & Path = "" & SourceFiles = List()) when IsCoreName(Title)
+  Find = ImportedFind(FileIndex & Path = Value & Title & SourceFile)
+    when IsCoreName(Title) = False
+      & IsQualified(Title) = False
+      & Value(Key = Title & Routes(SourceFile)) = Value
+  Find = LibraryFind(FileIndex & Marks & Title & SourceFile)
+    when IsCoreName(Title) = False
+      & IsQualified(Title) = False
+      & Origin(Home(SourceFile)) = "canon"
+      & Value(Key = Title & Routes(SourceFile)) = Nothing
+  Find = ProjectFind(FileIndex & WrittenNames & Marks & Title & SourceFile)
+    when IsCoreName(Title) = False
+      & IsQualified(Title) = False
+      & Origin(Home(SourceFile)) != "canon"
+      & Value(Key = Title & Routes(SourceFile)) = Nothing
+  Find = QualifiedFind(
+    FileIndex
+    & WrittenNames
+    & Path = TitlePath(Title)
+    & Title = OwnTitle(Title)
+    & SourceFile
+  )
+    when IsCoreName(Title) = False & IsQualified(Title)
+
+FileIndex & Marks & SourceFile & Title & WrittenNames -> ProjectFind | Fault
+  Fault = Ambiguity(Paths & Title & SourceFile)
+    when IsBare = False & IsKnown = False & Length(Paths) > 1
+  IsBare = IsBare(FileIndex & Title & SourceFile)
+  IsKnown = Contains(Marks & Key = HomeKey(Home(SourceFile) & Title))
+  IsReplaced
+    = (DeclaresType(Title & SourceFiles = List(SourceFile)) = False
+         & IsReplacing(
+             FileIndex
+             & Title
+             & SourceFiles = ImpliedFiles(FileIndex & Title & SourceFile)
+           ))
+  Nearest = List() when IsKnown | IsWrittenName(WrittenNames & Title)
+  Nearest = Nearest(FileIndex & WrittenNames & Title & SourceFile)
+    when IsKnown = False & IsWrittenName(WrittenNames & Title) = False
+  Paths = Paths(FileIndex & Home(SourceFile) & SourceFiles = Nearest)
+  ProjectFind = Find(
+    IsUnloaded = False
+    & Path = ""
+    & SourceFiles = Filtered(Nearest & Contains(Entries(SourceFile) & Key = Title))
+  )
+    when IsBare = False & IsKnown = False & Length(Paths) = 1
+  ProjectFind = Find(
+    IsUnloaded = False
+    & Path = ""
+    & SourceFiles = Namesakes(FileIndex & Marks & Title & SourceFile)
+  )
+    when IsKnown & IsReplaced = False
+  ProjectFind = Find(IsUnloaded = False & Path = "" & SourceFiles = List())
+    when IsBare & IsKnown = False
+  ProjectFind = ImpliedFind(FileIndex & Title & SourceFile)
+    when (IsBare = False & IsKnown = False & Length(Paths) = 0) | (IsKnown & IsReplaced)
+
+FileIndex & Marks & SourceFile & Title -> LibraryFind | Fault
+  LibraryFind = Find(IsUnloaded = False & Path = "" & SourceFiles = List())
+    when Contains(Marks & Key = "{Location(SourceFile)} {Title}")
+  LibraryFind = SingleFind(
+    FileIndex
+    & Title
+    & SourceFile
+    & SourceFiles = OwnOrAll(
+        Title
+        & SourceFile
+        & SourceFiles = LibraryFiles(FileIndex & IsBinding(Home(SourceFile)) & Title)
+      )
+  )
+    when Contains(Marks & Key = "{Location(SourceFile)} {Title}") = False
+
+FileIndex & Marks & SourceFile & Title -> Namesakes
+  Home = Home(SourceFile)
   Known
-    = Volume
+    = SourceFile
         then Filtered(
-               Holding(Index(Depot) & Title)
-               & (Contains(Key = Text(Berth(Volume)) & Marks) & Lodging(Volume) = Lodging)
+               HoldingFiles(FilesByName(FileIndex) & Title)
+               & (Contains(Key = Text(Location(SourceFile)) & Marks) & Home(SourceFile) = Home)
              )
-  Lodging = Lodging(Volume)
   Namesakes = Filtered(
-    Foreign(Volumes = Implied(Depot & Title & Volume))
-    & Length(Shapes(Title & Volumes = (Known then Volume))) <= 1
+    ProjectFiles(SourceFiles = ImpliedFiles(FileIndex & Title & SourceFile))
+    & Length(Shapes(Title & SourceFiles = (Known then SourceFile))) <= 1
   )
 
-Depot & Path & Title & Volume -> Cited | Fault
-  BarePlaces = BarePlaces(Depot & Lodging(Volume) & Path & Title)
-  Cited = Find(IsStray = False & Path & Volumes = BarePlaces)
-    when Length(BarePlaces) != 0 & Length(Modular) = 0
-  Cited = Find(IsStray = False & Path & Volumes = Modular)
-    when (IsAlike(Others = Implied & Volumes = Modular) = False
-         | IsOusting(Depot & Title & Volumes = Implied)
-         | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
-      & Length(Modular) != 0
-  Cited = Find(IsStray = False & Path = "" & Volumes = Modular)
-    when IsAlike(Others = Implied & Volumes = Modular)
-      & IsOusting(Depot & Title & Volumes = Implied) = False
-      & Length(Modular) != 0
-      & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
-  Fault = Unfound(Path & Title & Volume) when Length(BarePlaces) = 0 & Length(Modular) = 0
-  Implied = Implied(Depot & Title & Volume)
-  Modular = Modular(Depot & Lodging(Volume) & Path & Title)
+FileIndex & Path & SourceFile & Title & WrittenNames -> QualifiedFind | Fault
+  Fault = NotFound(Path & Title & SourceFile) when IsOwn = False & Length(ModuleFiles) = 0
+  Fault = Ownership(Path & Title & SourceFile)
+    when Contains(WrittenNames & Key = "{Path}.{Cored(Title)}") & IsOwn
+  IsOwn = (Path = Route(FileIndex & Home(SourceFile) & TargetHome = Home(SourceFile)))
+  ModuleFiles = ModuleFiles(FileIndex & Home(SourceFile) & Path & Title)
+  QualifiedFind = Find(IsUnloaded = False & Path & SourceFiles = ModuleFiles)
+    when Contains(WrittenNames & Key = "{Path}.{Cored(Title)}")
+      & IsOwn = False
+      & Length(ModuleFiles) != 0
+  QualifiedFind = Find(IsUnloaded = False & Path = "" & SourceFiles = ModuleFiles)
+    when (IsOwn | Length(ModuleFiles) != 0)
+      & Contains(WrittenNames & Key = "{Path}.{Cored(Title)}") = False
 
-Depot & Title & Volume & Volumes -> Rivalled
-  Rivalled = Volumes then BareHomes(Depot & Origin(Lodging(Volume)) & Title)
-    when Length(Volumes) != 0
-  Rivalled = Volumes when Length(Volumes) = 0
+FileIndex & Path & SourceFile & Title -> ImportedFind | Fault
+  BareCaseFilesAt = BareCaseFilesAt(FileIndex & Home(SourceFile) & Path & Title)
+  Fault = NotFound(Path & Title & SourceFile)
+    when Length(BareCaseFilesAt) = 0 & Length(ModuleFiles) = 0
+  ImpliedFiles = ImpliedFiles(FileIndex & Title & SourceFile)
+  ImportedFind = Find(IsUnloaded = False & Path & SourceFiles = BareCaseFilesAt)
+    when Length(BareCaseFilesAt) != 0 & Length(ModuleFiles) = 0
+  ImportedFind = Find(IsUnloaded = False & Path & SourceFiles = ModuleFiles)
+    when (IsAlike(OtherFiles = ImpliedFiles & SourceFiles = ModuleFiles) = False
+         | IsReplacing(FileIndex & Title & SourceFiles = ImpliedFiles)
+         | Length(Competitors(FileIndex & Title & SourceFile & SourceFiles = ImpliedFiles)) != 0)
+      & Length(ModuleFiles) != 0
+  ImportedFind = Find(IsUnloaded = False & Path = "" & SourceFiles = ModuleFiles)
+    when IsAlike(OtherFiles = ImpliedFiles & SourceFiles = ModuleFiles)
+      & IsReplacing(FileIndex & Title & SourceFiles = ImpliedFiles) = False
+      & Length(Competitors(FileIndex & Title & SourceFile & SourceFiles = ImpliedFiles)) = 0
+      & Length(ModuleFiles) != 0
+  ModuleFiles = ModuleFiles(FileIndex & Home(SourceFile) & Path & Title)
 
-Depot & Title & Volume & Volumes -> Singled | Fault
-  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title & Volume)
-    when IsOneFamily = False & Length(Shapes(Title & Volumes)) > 1
-  IsOneFamily = (Length(Filtered(Volumes & IsCommon(Lodging(Volume)) = False)) = 0)
-  Singled = Find(IsStray = False & Path = "" & Volumes)
-    when IsOneFamily | Length(Shapes(Title & Volumes)) <= 1
+FileIndex & SourceFile & SourceFiles & Title -> SingleFind | Fault
+  Fault = Ambiguity(Paths = Paths(FileIndex & Home(SourceFile) & SourceFiles) & Title & SourceFile)
+    when IsAllLibrary = False & Length(Shapes(Title & SourceFiles)) > 1
+  IsAllLibrary = (Length(Filtered(SourceFiles & IsLibraryModule(Home(SourceFile)) = False)) = 0)
+  SingleFind = Find(IsUnloaded = False & Path = "" & SourceFiles)
+    when IsAllLibrary | Length(Shapes(Title & SourceFiles)) <= 1
 
-Depot & Title & Volume & Volumes -> Unrivalled | Fault
+FileIndex & SourceFile & SourceFiles & Title -> UncontestedFind | Fault
+  Competitors = Competitors(FileIndex & Title & SourceFile & SourceFiles)
   Fault = Ambiguity(
-    Paths = Paths(Depot & Lodging(Volume) & Volumes = (Volumes then Rivals))
+    Paths = Paths(FileIndex & Home(SourceFile) & SourceFiles = (SourceFiles then Competitors))
     & Title
-    & Volume
+    & SourceFile
   )
-    when Length(Rivals) != 0
-  Rivals = Rivals(Depot & Title & Volume & Volumes)
-  Unrivalled = Singled(Depot & Title & Volume & Volumes) when Length(Rivals) = 0
+    when Length(Competitors) != 0
+  UncontestedFind = SingleFind(FileIndex & Title & SourceFile & SourceFiles)
+    when Length(Competitors) = 0
 
-Depot & Title & Volume -> Referred | Fault
-  Implied = Implied(Depot & Title & Volume)
+FileIndex & SourceFile & SourceFiles & Title -> WithBareCaseFiles
+  WithBareCaseFiles = SourceFiles then BareCaseFiles(FileIndex & Origin(Home(SourceFile)) & Title)
+    when Length(SourceFiles) != 0
+  WithBareCaseFiles = SourceFiles when Length(SourceFiles) = 0
+
+FileIndex & SourceFile & Title -> ImpliedFind | Fault
+  ImpliedFiles = ImpliedFiles(FileIndex & Title & SourceFile)
+  ImpliedFind = ElsewhereFind(FileIndex & IsWithin = (Length(ImpliedFiles) != 0) & Title & SourceFile)
+    when IsOwn | Length(ImpliedFiles) = 0
+  ImpliedFind = Find(
+    IsUnloaded = False
+    & Path = Route(FileIndex & Home(SourceFile) & TargetHome = Home(SourceFile))
+    & SourceFiles(UncontestedFind(FileIndex & Title & SourceFile & SourceFiles = ImpliedFiles))
+  )
+    when IsOwn = False
+      & IsReplacing(FileIndex & Title & SourceFiles = ImpliedFiles)
+      & Length(ImpliedFiles) != 0
+  ImpliedFind = UncontestedFind(FileIndex & Title & SourceFile & SourceFiles = ImpliedFiles)
+    when IsOwn = False
+      & IsReplacing(FileIndex & Title & SourceFiles = ImpliedFiles) = False
+      & Length(ImpliedFiles) != 0
   IsOwn
-    = (IsShadowing(Depot & Title)
-         & Length(Beside(Depot & Lodging(Volume) & Title)) = 0
-         & Length(Foreign(Volumes = Implied)) = 0
-         & Origin(Lodging(Volume)) = "")
-  Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
-    when IsOwn | Length(Implied) = 0
-  Referred = Find(
-    IsStray = False
-    & Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume))
-    & Volumes(Unrivalled(Depot & Title & Volume & Volumes = Implied))
-  )
-    when IsOusting(Depot & Title & Volumes = Implied) & IsOwn = False & Length(Implied) != 0
-  Referred = Unrivalled(Depot & Title & Volume & Volumes = Implied)
-    when IsOusting(Depot & Title & Volumes = Implied) = False & IsOwn = False & Length(Implied) != 0
+    = (IsShadowing(FileIndex & Title)
+         & Length(ProjectFiles(SourceFiles = ImpliedFiles)) = 0
+         & Length(SameFolder(FileIndex & Home(SourceFile) & Title)) = 0
+         & Origin(Home(SourceFile)) = "")
 
-Elsewhere = Find
-Find = IsStray & Path & Volumes
+Find = IsUnloaded & Path & SourceFiles
 
-Heard & Title -> IsHeard
-  IsHeard = Bool when Value(Key = Text(Cored(Title)) & Map = Heard) = Bool
-  IsHeard = False when Value(Key = Text(Cored(Title)) & Map = Heard) = Nothing
+Home & Title -> HomeKey
+  HomeKey = "{Origin(Home)} {Module(Home)} {Title}"
 
-Homed = Text
-Inner = Find
+Home -> IsLibraryModule
+  IsLibraryModule = (IsBinding(Home) = False & Origin(Home) = "canon")
+
+HomeKey = Text
+ImpliedFind = Find
+ImportedFind = Find
 IsAlike = Bool
-IsCommon = Bool
-IsHeard = Bool
+IsAllLibrary = Bool
+IsCoreName = Bool
 IsKnown = Bool
-IsOneFamily = Bool
+IsLibraryModule = Bool
 IsOwn = Bool
-IsStray = Bool
-IsUnseen = Bool
-IsUsurped = Bool
+IsReplaced = Bool
+IsUnloaded = Bool
 IsWithin = Bool
-Known = Volumes
+IsWrittenName = Bool
+Known = SourceFiles
+LibraryFind = Find
 Lines = List(Text)
+Namesakes = SourceFiles
+NotFound = Fault
+OtherFiles = SourceFiles
 
-Lodging & Title -> Homed
-  Homed = "{Origin(Lodging)} {Module(Lodging)} {Title}"
+OtherFiles & SourceFiles -> IsAlike
+  IsAlike = (Sorted(Locations(SourceFiles = OtherFiles)) = Sorted(Locations(SourceFiles)))
 
-Lodging -> IsCommon
-  IsCommon = (IsBinding(Lodging) = False & Origin(Lodging) = "canon")
-
-Namesakes = Volumes
-Others = Volumes
-
-Others & Volumes -> IsAlike
-  IsAlike = (Sorted(Berths(Volumes = Others)) = Sorted(Berths(Volumes)))
-
-Outer = Find
-Own = Volumes
+OwnFiles = SourceFiles
+OwnOrAll = SourceFiles
 Ownership = Fault
 
-Path & Title & Volume -> Ownership
-  Ownership = Fault(
-    Berth(Volume)
-    & Message = "`{Path}` is this file's own folder: write `{Cored(Title)}`"
-    & Node = Word("{Path}.{Cored(Title)}")
-  )
-
-Path & Title & Volume -> Unfound
-  Unfound = Fault(
-    Berth(Volume)
+Path & SourceFile & Title -> NotFound
+  NotFound = Fault(
+    Location(SourceFile)
     & Message = "`{Cored(Title)} from {Path}`: no module `{Path}` declares `{Cored(Title)}` — a path names a folder from its package's root, behind the package's name when it is another package"
     & Node = Word(Cored(Title))
   )
 
+Path & SourceFile & Title -> Ownership
+  Ownership = Fault(
+    Location(SourceFile)
+    & Message = "`{Path}` is this file's own folder: write `{Cored(Title)}`"
+    & Node = Word("{Path}.{Cored(Title)}")
+  )
+
 Paths = List(Text)
 
-Paths & Title & Volume -> Ambiguity
+Paths & SourceFile & Title -> Ambiguity
   Ambiguity = Fault(
-    Berth(Volume)
+    Location(SourceFile)
     & Message = "`{Cored(Title)}` is ambiguous: more than one module declares it — import the one meant (`{
-        Joint(Mark = "` or `" & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}")))
+        JoinedText(
+          Mark = "` or `"
+          & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}"))
+        )
       }`)"
     & Node = Word(Cored(Title))
   )
 
-Pointed = Find
-Referred = Find
-Rivalled = Volumes
+ProjectFind = Find
+QualifiedFind = Find
 Shapes = List(Text)
-Singled = Find
+SingleFind = Find
 
-Title & Volume & Volumes -> Chosen
-  Chosen = Own when IsTyped(Title & Volumes = Own) & Length(Shapes(Title & Volumes)) > 1
-  Chosen = Volumes
-    when IsTyped(Title & Volumes = Own) = False | Length(Shapes(Title & Volumes)) <= 1
-  Lodging = Lodging(Volume)
-  Own = Filtered(Volumes & Lodging(Volume) = Lodging)
+SourceFile & SourceFiles & Title -> OwnOrAll
+  Home = Home(SourceFile)
+  OwnFiles = Filtered(SourceFiles & Home(SourceFile) = Home)
+  OwnOrAll = OwnFiles
+    when DeclaresType(Title & SourceFiles = OwnFiles) & Length(Shapes(Title & SourceFiles)) > 1
+  OwnOrAll = SourceFiles
+    when DeclaresType(Title & SourceFiles = OwnFiles) = False | Length(Shapes(Title & SourceFiles)) <= 1
 
-Title & Volumes -> Shapes
-  Shapes = Struck(
+SourceFiles & Title -> Shapes
+  Shapes = DistinctTexts(
     Folded(
-      Volumes
+      SourceFiles
       & Marks = Map(Text & Bool)()
-      & (Marks & Volume -> Marks
+      & (Marks & SourceFile -> Marks
           = Folded(
-              Renderings(Title & Volume)
+              Renderings(Title & SourceFile)
               & Marks
               & (Marks & Text -> Marks = Inserted(Key = Text & Map = Marks & Value = True))
             )
@@ -261,8 +296,12 @@ Title & Volumes -> Shapes
     )
   )
 
-Title -> IsUnseen
-  IsUnseen = (Title
+Title & WrittenNames -> IsWrittenName
+  IsWrittenName = Bool when Value(Key = Text(Cored(Title)) & Map = WrittenNames) = Bool
+  IsWrittenName = False when Value(Key = Text(Cored(Title)) & Map = WrittenNames) = Nothing
+
+Title -> IsCoreName
+  IsCoreName = (Title
      = ("Bool"
            | "Err"
            | "False"
@@ -283,6 +322,6 @@ Title -> IsUnseen
            | "True"
            | "Unit"))
 
-Unfound = Fault
-Unrivalled = Find
-Within = Volumes
+UncontestedFind = Find
+WithBareCaseFiles = SourceFiles
+Within = SourceFiles
