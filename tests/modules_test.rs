@@ -1124,3 +1124,57 @@ fn a_record_named_like_a_capability_keeps_its_parts() {
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     assert_eq!(printed(&root), "3 b\n");
 }
+
+/// A name that a folder declares in a file of another name, and the prelude
+/// too, is not taken for that of a third folder whose file has its name.
+#[test]
+fn a_file_of_another_folder_does_not_take_a_name_of_the_prelude() {
+    let root = package(
+        "prelude_name",
+        &[
+            (
+                "main.can",
+                r#"Arrow & Item & Name from tree
+Size from wrapped
+
+Item -> Told
+  Told = "none" when Item = Arrow
+  Told = Text(Name) when Item = Name
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Told(Item("a"))}{Size("abc")}"
+
+Told = Text
+"#,
+            ),
+            (
+                "tree/expr.can",
+                r#"Body = List(Expr)
+Expr = Text
+"#,
+            ),
+            (
+                "tree/item.can",
+                r#"Arrow = Body & Name
+Item = Arrow | Name
+Name = Text
+
+Text -> Item
+  Item = Name(Text)
+"#,
+            ),
+            (
+                "wrapped/body.can",
+                r#"Body = Text
+Size = Int
+
+Text -> Size
+  Size = Length(Text)
+"#,
+            ),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "a3\n");
+}

@@ -145,6 +145,7 @@ Depot & Title & Volume -> Referred | Fault
   Implied = Implied(Depot & Title & Volume)
   IsOwn
     = (IsShadowing(Depot & Title)
+         & Length(Beside(Depot & Lodging(Volume) & Title)) = 0
          & Length(Foreign(Volumes = Implied)) = 0
          & Origin(Lodging(Volume)) = "")
   Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
