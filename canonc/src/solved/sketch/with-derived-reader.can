@@ -1,0 +1,169 @@
+Arms & Expr & Items & Stem & Type from canonc
+FailureKind & FaultTitle & KeptTitle & KeptValue & PartTitles & PieceList & ReadingWay & Rule & Rules from solved.grammar
+FirstType & IsMentioning & Matched & NoInputCall & PackedTerms & Rank & Ranks & Refusal & RootType & Rulebook & Task & TaskItem & Titles & TypeArm & TypeNamed & Wrapped & WrapperCase from solved
+PartExpr & WordExpr from core
+Title from kinds
+
+DerivedFault = Text
+
+Expr & OtherwiseLaws & Task -> RepeatsInput
+  RepeatsInput
+    = (InputTitle(Task) != "String"
+         & IsMentioning(Expr & Title = "String")
+         & Length(OtherwiseLaws) != 0)
+
+HasShapes = Bool
+
+HasShapes & OtherwiseLaws & RefusalTitle & Task -> ReaderBody
+  ReaderBody = ParseOutcome(
+    Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = "{Title(Task)}Whole")
+    & WhenNotRead = RefusalAnswer(OtherwiseLaws & Title = "ParseFail" & RefusalTitle)
+    & WhenRead = Wrapped(Expr = WordExpr(Title = "String") & Title = SuccessTitle(Task))
+  )
+    when HasShapes
+  ReaderBody = ReadOutcome(
+    Expr = Wrapped(Expr = InputExpr(Task) & Title = "{Title(Task)}Read")
+    & FaultTitle = "{Title(Task)}Refused"
+    & KeptTitle = "{Title(Task)}Read"
+    & WhenNotRead = WhenUnread(OtherwiseLaws & Task & RefusalTitle)
+    & WhenRead = AsEach(
+        Expr = WordExpr(Title = "{Title(Task)}Read")
+        & Titles = Filtered((List(Title(Task)) then WrapperCase(Task)) & Title != "")
+      )
+  )
+    when HasShapes = False
+
+InheritedTitles = List(Title)
+InputExpr = Expr
+
+LawsByTitle & Title -> WrittenShapes
+  WrittenShapes = List() when Value(Key = Text(Title) & Map = LawsByTitle) = Nothing
+  WrittenShapes = List(Value & (NumberedLaw -> Text = PatternKey(Sketch(NumberedLaw))))
+    when Value(Key = Text(Title) & Map = LawsByTitle) = Value
+
+OtherwiseLaws & RefusalTitle & Rulebook & Task & TextTables & Workshop
+    -> WithDerivedReader | Refusal
+  DerivedFault = DerivedFault(OtherwiseLaws & Task & RefusalTitle & TextTables)
+  HasShapes = (Value(Key = Text(Title(Task)) & Map = ShapesByTitle(TextTables)) != Nothing)
+  Refusal = "{Label(Task)}: {DerivedFault}" when DerivedFault != ""
+  WithDerivedReader = Workshop(
+    Workshop
+    & Items = (Items(Workshop)
+         then TaskItem(Expr = ReaderBody(HasShapes & OtherwiseLaws & Task & RefusalTitle) & Task))
+    & Ranks = (Ranks(Workshop) then List(OtherwiseLaws & (OtherwiseLaw -> Rank = Rank(OtherwiseLaw))))
+    & Rules = (Rules(Workshop) then ReadRules(Rulebook & Task & TextTables))
+    & TellsWhy = (RefusalTitle != "" | TellsWhy(Workshop))
+  )
+    when DerivedFault = ""
+
+OtherwiseLaws & RefusalTitle & Task & TextTables -> DerivedFault
+  DerivedFault = "" when HasNoRefusal = False | Text(WrapperCase(Task)) != ("" | "Ok")
+  DerivedFault = "no law speaks of any other {InputTitle(Task)}"
+    when HasNoRefusal = True
+      & Text(WrapperCase(Task)) = ""
+      & Value(Key = InputTitle(Task) & Map = ShapesByTitle(TextTables)) = Nothing
+  DerivedFault = "no law speaks of any other {InputTitle(Task)}"
+    when HasNoRefusal = True & Text(WrapperCase(Task)) = "Ok"
+  DerivedFault = DerivedFault(
+    PackedTerms = WrittenShapes(LawsByTitle(TextTables) & Title(Task))
+    & Sketches = Value
+  )
+    when HasNoRefusal = True
+      & Text(WrapperCase(Task)) = ""
+      & Value(Key = InputTitle(Task) & Map = ShapesByTitle(TextTables)) = Value
+  HasNoRefusal = (Length(OtherwiseLaws) = 0 & RefusalTitle = "")
+
+OtherwiseLaws & RefusalTitle & Task -> WhenUnread
+  RefusalAnswer = RefusalAnswer(OtherwiseLaws & Title = "{Title(Task)}Refused" & RefusalTitle)
+  WhenUnread = Expr(OtherwiseLaw)
+    when First(OtherwiseLaws) = OtherwiseLaw & Text(WrapperCase(Task)) = ""
+  WhenUnread = Matched(
+    Arms = List(TypeArm(Expr = RefusalAnswer & Type = TypeNamed(Title = "String")))
+    & Expr = InputExpr(Task)
+  )
+    when RepeatsInput(Expr = RefusalAnswer & OtherwiseLaws & Task) & Text(WrapperCase(Task)) != ""
+  WhenUnread = RefusalAnswer
+    when RepeatsInput(Expr = RefusalAnswer & OtherwiseLaws & Task) = False
+      & Text(WrapperCase(Task)) != ""
+  WhenUnread = Wrapped(Expr = NoInputCall(Title = "List") & Title(Task))
+    when First(OtherwiseLaws) = Nothing & Text(WrapperCase(Task)) = ""
+
+OtherwiseLaws & RefusalTitle & Title -> RefusalAnswer
+  RefusalAnswer = AsEach(
+    Expr = PartExpr(Expr = WordExpr(Title) & Title = "String")
+    & Titles = (List(Text(RefusalTitle)) then "Err")
+  )
+    when First(OtherwiseLaws) = Nothing & RefusalTitle != ""
+  RefusalAnswer = Expr(OtherwiseLaw) when First(OtherwiseLaws) = OtherwiseLaw
+  RefusalAnswer = NoInputCall(Title = "None")
+    when First(OtherwiseLaws) = Nothing & RefusalTitle = ""
+
+PackedTerms & Sketches -> DerivedFault
+  DerivedFault = "" when First(ShapesNotIn(PackedTerms & Sketches)) = Nothing
+  DerivedFault = "no law speaks of {SketchText(Sketch)}"
+    when First(ShapesNotIn(PackedTerms & Sketches)) = Sketch
+
+ParentTitle = Title
+ReadRules = Rules
+ReaderBody = Expr
+RefusalAnswer = Expr
+RepeatsInput = Bool
+
+Rulebook & Task & TextTables & Workshop -> WithDerivedReader | Refusal
+  WithDerivedReader = WithDerivedReader(
+    Workshop
+    & OtherwiseLaws = OtherwiseLaws(Laws(Rulebook) & Task)
+    & Rulebook
+    & Task
+    & RefusalTitle = RefusalTitle(
+        KnownShapes = List()
+        & OtherwiseLaws = OtherwiseLaws(Laws(Rulebook) & Task)
+        & Rulebook
+        & Task
+      )
+    & TextTables
+  )
+
+Rulebook & Task & TextTables -> ReadRules | Refusal
+  ReadRules = List(
+    Rule(
+      FailureKind = ToldEmpty
+      & PieceList = ListForm(Rulebook & Title(Task) & TextTables)
+      & ReadingWay = KeptValue(
+          FaultTitle = "{Title(Task)}Refused"
+          & KeptTitle = ParentTitle(Rulebook & Task)
+          & PartTitles = InheritedTitles(Rulebook & Title = ParentTitle(Rulebook & Task))
+        )
+      & Title = "{Title(Task)}Read"
+    )
+  )
+    when Value(Key = Text(Title(Task)) & Map = ShapesByTitle(TextTables)) = Nothing
+  ReadRules = List()
+    when Value(Key = Text(Title(Task)) & Map = ShapesByTitle(TextTables)) != Nothing
+
+Rulebook & Task -> ParentTitle
+  ParentTitle = Stem(
+    Named(
+      Type = FirstType(Types = Types(Type = RootType(Lexicon(Rulebook) & Type = TypeNamed(Title(Task)))))
+    )
+  )
+
+Rulebook & Title -> InheritedTitles
+  InheritedTitles = List() when Length(PartsOf(Rulebook & Title)) <= 1
+  InheritedTitles = List(PartsOf(Rulebook & Title) & (Type -> Title = Stem(Named(Type))))
+    when Length(PartsOf(Rulebook & Title)) > 1
+
+SuccessTitle = Title
+
+Task -> InputExpr
+  InputExpr = WordExpr(Title = InputTitle(Task)) when InputTitle(Task) = "String"
+  InputExpr = Wrapped(Expr = WordExpr(Title = InputTitle(Task)) & Title = "String")
+    when InputTitle(Task) != "String"
+
+Task -> SuccessTitle
+  SuccessTitle = "Some" when Text(WrapperCase(Task)) = ""
+  SuccessTitle = WrapperCase(Task) when Text(WrapperCase(Task)) != ""
+
+WhenUnread = Expr
+WithDerivedReader = Workshop
+WrittenShapes = PackedTerms

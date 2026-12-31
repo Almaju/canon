@@ -1,4 +1,4 @@
-Actuals & Arguments & Arm & Arrow & Body & Call & Code & Cursor & Expr & Hexed & Inputs & Item & Items & Leb & Mark & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Raw & Returned & Sign & Stem & Step & Steps & Succeeded & Type & Types & Variant from canonc
+Arguments & Arm & Arrow & Body & Call & Code & Cursor & Expr & FirstArgument & HexText & Inputs & Item & Items & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & PlainType & PrintedExpr & Returned & ScannedText & SignByte & SignPlace & Stem & Step & Steps & Type & TypeArguments & Types & UnsignedCode & Variant from canonc
 Arms & Form & Payloads & Shape & Shapes from interfaces
 OrderedTypes & Registry & WitInputs from checked
 Written from bound
@@ -31,7 +31,7 @@ Arguments & Export & Expr -> TaskReturn
   TaskReturn = WasmCall(
     Arguments
     & Expr
-    & HexCode = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Export)))}4100"
+    & HexCode = "10{HexText(Code = UnsignedCode(Int = 2000000 + Nth(Export)))}4100"
     & Named = WrapperName(Export)
   )
 
@@ -57,7 +57,7 @@ Arguments & Export & IsLate & OutputTypes -> HandedResult
     when FlatCount(FlatTypes = OutputTypes) > 16
 
 Body & Inputs & Named -> FunctionItem
-  FunctionItem = Item(Arrow(Body & Inputs & Parameters = List(Parameter)() & Type = Plain(Text = Named)))
+  FunctionItem = Item(Arrow(Body & Inputs & Parameters = List(Parameter)() & Type = PlainType(Text = Named)))
 
 EncodedCall = Expr
 Ending = Body
@@ -70,8 +70,8 @@ Ending & Expr & Named -> WithPointer
                 Match = List(
                   Arm(
                     Body = Ending
-                    & Patterns = List(Pattern(Variant = Plain("Wasm@")))
-                    & Returned = Plain(Text = Named)
+                    & Patterns = List(Pattern(Variant = PlainType("Wasm@")))
+                    & Returned = PlainType(Text = Named)
                   )
                 )
               ))
@@ -113,7 +113,7 @@ Export & Layout -> LoweringItems
                    & Named = "{ExportPrefix(Export)}/0"
                  )
                )
-               & Inputs = List(Plain(Text = ExportPrefix(Export)))
+               & Inputs = List(PlainType(Text = ExportPrefix(Export)))
                & Named = "{ExportPrefix(Export)}/0"
              )
 
@@ -133,8 +133,8 @@ Export & Type -> LiftedInput
   )
 
 Export -> Ending
-  EncodedCall = Printing(
-    Expr = Printing(Expr = InnerCall(Export) & Named = ExportPrefix(Export))
+  EncodedCall = PrintedExpr(
+    Expr = PrintedExpr(Expr = InnerCall(Export) & Named = ExportPrefix(Export))
     & Named = "{ExportPrefix(Export)}/0"
   )
   Ending = InnerCall(Export) then Cast(Expr = UnitExpr() & Named = WrapperName(Export))
@@ -211,13 +211,13 @@ Export -> HasManyInputs
   HasManyInputs = (FlatCount(FlatTypes = FlatTypes(Layouts = SlotLayouts(Slots(Placed(Export))))) > 16)
 
 Export -> InnerCall
-  Callee = Named(Type(Arrow(Export))) when Stem(Named(Type(Arrow(Export)))) != ("Option" | "Result")
-  Callee = Succeeded(Actuals(Named(Type(Arrow(Export)))))
+  Callee = FirstArgument(TypeArguments(Named(Type(Arrow(Export)))))
     when Stem(Named(Type(Arrow(Export)))) = ("Option" | "Result")
+  Callee = Named(Type(Arrow(Export))) when Stem(Named(Type(Arrow(Export)))) != ("Option" | "Result")
   InnerCall = Folded(
     Taken(LiftedInputs & 1)
     & InnerCall = Expr(
-        Operand(Call(Arguments = List(Expr)() & Type = Plain(Text = Callee)))
+        Operand(Call(Arguments = List(Expr)() & Type = PlainType(Text = Callee)))
         & Steps = List(Step)()
       )
     & (Expr & InnerCall -> InnerCall
@@ -258,7 +258,7 @@ Export -> ResultHolder
 
 Export -> ReturnImports
   FunctionName = Substring(WrapperName(Export) & From = HashPlace + 1 & To = Length(WrapperName(Export)))
-  HashPlace = Mark(Cursor = 1 & Raw = WrapperName(Export) & Sign = 35)
+  HashPlace = SignPlace(Cursor = 1 & ScannedText = WrapperName(Export) & SignByte = 35)
   ReturnImports = List(
     Import(
       Address = "[export]{Substring(WrapperName(Export) & From = 18 & To = HashPlace)}[task-return]{FunctionName}"

@@ -1,0 +1,41 @@
+Asked & Called & Fault & Law & Message & Moment & Node & Nodes & Word from written
+Clauses & Nested from decision
+
+IsGiving = Bool
+IsRenewing = Bool
+IsTouching = Bool
+
+Law & TouchedNodes -> IsTouching
+  IsTouching
+    = (IsRenewing(Node = Fact(Law))
+         | Length(
+             Filtered(
+               Nested(Nodes = Clauses(Law))
+               & Contains(Contained = Node & Nodes = TouchedNodes)
+             )
+           ) != 0)
+
+Law & TouchedNodes -> WorldMarkFault
+  IsTouching = IsTouching(Law & TouchedNodes)
+  WorldMarkFault = Fault(
+    Message = "this line touches nothing of the world: it does not start with `!`"
+    & Node = Fact(Law)
+  )
+    when Acts(Law) & IsGiving(Law) & IsTouching = False
+  WorldMarkFault = Fault(Message = "this line touches the world: it starts with `!`" & Node = Fact(Law))
+    when Acts(Law) = False & IsTouching
+  WorldMarkFault = Nothing
+    when (Acts(Law) & IsGiving(Law) = False & IsTouching = False)
+      | (Acts(Law) & IsTouching)
+      | (Acts(Law) = False & IsTouching = False)
+
+Law -> IsGiving
+  IsGiving = False when Fact(Law) != Word & Meaning(Law) = Nothing
+  IsGiving = True when Fact(Law) = Word | Meaning(Law) = Node
+
+Node -> IsRenewing
+  IsRenewing = (Word(Moment) = "new") when Node = Moment
+  IsRenewing = False when Node != Moment
+
+TouchedNodes = Nodes
+WorldMarkFault = Fault | Nothing

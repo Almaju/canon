@@ -1,5 +1,5 @@
 Message & Place & Title from checked
-Named & Type & Types from canonc
+Named & PlainType & Type & Types from canonc
 
 AppliedType = StampedType
 BareArgument = Text

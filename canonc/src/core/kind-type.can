@@ -1,0 +1,58 @@
+Applied & Cases & FirstKind & Kind & Kinds & Mapping & Outcomes & Parts & Title & Wanted from kinds
+Exponent & Type & Types from canonc
+
+Actual = List(Kind)
+CountedTypes = Types
+
+Kind -> KindType
+  KindType = Plain(
+    Title = Cored(Title(Applied))
+    & Types = List(Kinds(Applied) & (Kind -> Type = KindType(Kind)))
+  )
+    when Kind = Applied
+  KindType = Plain(Title = "Unit" & Types = List())
+    when Kind = (Cases | Mapping | Nil | Parts | Unknown)
+  KindType = ResultType(Outcomes) when Kind = Outcomes
+
+Kind -> PartTypes
+  PartTypes = CountedTypes(Kinds = Parts) when Kind = Parts
+  PartTypes = List(KindType(Kind)) when Kind != Parts
+
+KindType = Type
+
+Kinds & Wanted -> OtherKinds
+  OtherKinds = Filtered(Kinds & Kind != Kind(Wanted))
+
+Kinds & Wanted -> SameKinds
+  SameKinds = Filtered(Kinds & (Kind = Kind(Wanted)))
+
+Kinds -> CountedTypes
+  CountedTypes
+    = List(Type(Type = KindType(Kind) & Exponent = Length(SameKinds)))
+        then CountedTypes(Kinds = OtherKinds)
+    when First(Kinds) = Kind
+  CountedTypes = List() when First(Kinds) = Nothing
+  OtherKinds = List() when First(Kinds) = Nothing
+  OtherKinds = OtherKinds(Kinds & Wanted = Kind) when First(Kinds) = Kind
+  SameKinds = List() when First(Kinds) = Nothing
+  SameKinds = SameKinds(Kinds & Wanted = Kind) when First(Kinds) = Kind
+
+Kinds -> OptionType
+  OptionType = KindType(Kind = FirstKind(Kinds)) when IsMissing(Kinds) = False
+  OptionType = Plain(Title = "Option" & Types = List(KindType(Kind = FirstKind(Kinds))))
+    when IsMissing(Kinds)
+
+Kinds -> ResultType
+  ResultType = OptionType(Kinds) when Length(Refusals(Kinds)) = 0
+  ResultType = Plain(
+    Title = "Result"
+    & Types = (OptionType(Kinds)
+         then Plain(Title = Cored(Title = RefusalTitle(Kinds = Refusals(Kinds))) & Types = List()))
+  )
+    when Length(Refusals(Kinds)) != 0
+
+OptionType = Type
+OtherKinds = List(Kind)
+PartTypes = Types
+ResultType = Type
+SameKinds = List(Kind)

@@ -1,0 +1,212 @@
+Arguments & Expr & Items & Number & Type & Types from canonc
+JoinedText & Mark & Texts from written
+NumberExpr & Packed & Piped & WordExpr from core
+Title from kinds
+
+Bool -> ShapeDigit
+  ShapeDigit = "0" when Bool = False
+  ShapeDigit = "1" when Bool
+
+Expr & PieceText & SearchedExpr -> PieceAtPlace
+  LastPlace = WithNumber(
+    Expr = Piped(Arguments = List(Wrapped(Expr = PieceText & Title = "Length")) & Expr & Title = "Sum")
+    & Number = 1
+    & Title = "Difference"
+  )
+  PieceAtPlace = Piped(
+    Arguments = List(PieceText)
+    & Expr = Piped(
+        Arguments = (Wrapped(Expr & Title = "From") then Wrapped(Expr = LastPlace & Title = "To"))
+        & Expr = SearchedExpr
+        & Title = "Substring"
+      )
+    & Title = "Eq"
+  )
+
+Expr & PieceText & SearchedExpr -> UnlessLonger
+  UnlessLonger = Conditional(
+    Expr = Piped(
+      Arguments = List(Wrapped(Expr = SearchedExpr & Title = "Length"))
+      & Expr = Wrapped(Expr = PieceText & Title = "Length")
+      & Title = "Gt"
+    )
+    & Otherwise = Expr
+    & Then = NoInputCall(Title = "False")
+  )
+
+Index & Task -> InputAt
+  InputAt = Expr when At(InputExprs(Task) & Index) = Expr
+  InputAt = WordExpr(Title = "") when At(InputExprs(Task) & Index) = Nothing
+
+Index & Task -> PieceInput
+  IsSameTypes = (Named(Type = FirstType(Types = InputTypes(Task))) = Named(Type = FirstType(Types = Skipped(InputTypes(Task) & 1))))
+  PieceInput = 2 when IsSameTypes
+  PieceInput = Index when IsSameTypes = False
+
+InputAt = Expr
+IsFoldLaw = Bool
+IsRepeated = Bool
+IsSameTypes = Bool
+JoinedTerms = Terms
+LastPlace = Expr
+
+Law & Rulebook & Task -> PieceSearch | Refusal
+  IsFoldLaw
+    = (IsRepeated(PackedTerms = PackedTerms(Terms = JoinedTerms)) = False
+         & IsTrue(Term = Answer(Law))
+         & Length(Filtered(InputTypes(Task) & Text(RootTitle(Rulebook & Type)) != "String")) = 0
+         & Length(Filtered(JoinedTerms & (TermKind(Term) != NameKind & TermKind(Term) != PartKind)))
+             = 0
+         & Length(Terms(Term = Claim(Law))) = 2)
+  JoinedTerms = JoinedTerms(Term = FirstTerm(Terms(Term = Claim(Law))))
+  PieceInputPlace = PieceInput(
+    Index = FirstIndex(
+      Indexes = Filtered(
+        Indexes(Index = 2)
+        & Packed(Expr = InputAt(Index & Task)) = Packed(Expr(Term = SoughtTerm))
+      )
+    )
+    & Task
+  )
+  PieceSearch = PieceSearch(
+    PieceText = InputAt(Index = PieceInputPlace & Task)
+    & SearchedExpr = InputAt(Index = 3 - PieceInputPlace & Task)
+    & PieceShape
+    & Task
+  )
+    when IsFoldLaw & PieceInputPlace != 0 & PieceShape = ("01" | "010" | "10")
+  PieceShape = JoinedText(
+    Mark = ""
+    & Texts = List(JoinedTerms & (Term -> Text = ShapeDigit(Bool = IsSameTerm(Term & SoughtTerm))))
+  )
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when (PieceShape != "01" & PieceShape != "010" & PieceShape != "10")
+      | IsFoldLaw = False
+      | PieceInputPlace = 0
+  SoughtTerm = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))
+
+Laws & Rulebook & Task -> PieceSearch | Refusal
+  PieceSearch = PieceSearch(Law & Rulebook & Task) when First(Laws) = Law & Length(Laws) = 1
+  Refusal = "{Label(Task)}: one law has to say when it is True"
+    when First(Laws) = Nothing | Length(Laws) != 1
+
+NextWalk = Expr
+
+PackedTerms -> IsRepeated
+  IsRepeated
+    = Contains(Contained = Text & Skipped(PackedTerms & 1))
+        | IsRepeated(PackedTerms = Skipped(PackedTerms & 1))
+    when First(PackedTerms) = Text
+  IsRepeated = False when First(PackedTerms) = Nothing
+
+PastEnd = Expr
+PieceAtPlace = Expr
+PieceInput = Index
+PieceInputPlace = Index
+PieceSearch = Items
+PieceShape = Text
+
+PieceShape & PieceText & SearchedExpr & Task -> PieceSearch
+  PieceSearch = List(
+    TaskItem(
+      Expr = UnlessLonger(
+        SearchedExpr
+        & Expr = PieceAtPlace(
+            SearchedExpr
+            & Expr = WithNumber(
+                Expr = Piped(
+                  Arguments = List(Wrapped(Expr = PieceText & Title = "Length"))
+                  & Expr = Wrapped(Expr = SearchedExpr & Title = "Length")
+                  & Title = "Difference"
+                )
+                & Number = 1
+                & Title = "Sum"
+              )
+            & PieceText
+          )
+        & PieceText
+      )
+      & Task
+    )
+  )
+    when PieceShape = "01"
+  PieceSearch = List(
+    TaskItem(
+      Expr = UnlessLonger(
+        SearchedExpr
+        & Expr = PieceAtPlace(SearchedExpr & Expr = NumberExpr(Number = 1) & PieceText)
+        & PieceText
+      )
+      & Task
+    )
+  )
+    when PieceShape = "10"
+  PieceSearch = WalkItems(SearchedExpr & PieceText & Task)
+    when PieceShape != "01" & PieceShape != "10"
+
+PieceText = Expr
+
+PieceText & SearchedExpr & Task -> WalkItems
+  NextWalk = Piped(
+    Arguments = (SearchedExpr then PieceText)
+    & Expr = Wrapped(
+        Expr = WithNumber(Expr = WordExpr(Title = StartTitle) & Number = 1 & Title = "Sum")
+        & Title = StartTitle
+      )
+    & Title = "{Title(Task)}Found"
+  )
+  PastEnd = Piped(
+    Arguments = List(Wrapped(Expr = SearchedExpr & Title = "Length"))
+    & Expr = WithNumber(
+        Expr = Piped(
+          Arguments = List(Wrapped(Expr = PieceText & Title = "Length"))
+          & Expr = WordExpr(Title = StartTitle)
+          & Title = "Sum"
+        )
+        & Number = 1
+        & Title = "Difference"
+      )
+    & Title = "Gt"
+  )
+  StartTitle = "{Title(Task)}Start"
+  WalkItems
+    = HelperType(Title = "{Title(Task)}Found" & Type = TypeNamed(Title(Task)))
+        then HelperType(Title = StartTitle & Type = TypeNamed(Title = "Int"))
+        then TaskItem(
+               Expr = Piped(
+                 Arguments = (SearchedExpr then PieceText)
+                 & Expr = Wrapped(Expr = NumberExpr(Number = 1) & Title = StartTitle)
+                 & Title = "{Title(Task)}Found"
+               )
+               & Task
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = PastEnd
+                 & Otherwise = Conditional(
+                     Expr = PieceAtPlace(SearchedExpr & Expr = WordExpr(Title = StartTitle) & PieceText)
+                     & Otherwise = NextWalk
+                     & Then = NoInputCall(Title = "True")
+                   )
+                 & Then = NoInputCall(Title = "False")
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Found")
+               & Types = (TypeNamed(Title = StartTitle) then GroupedTypes(InputTypes(Task)))
+             )
+
+SearchedExpr = Expr
+ShapeDigit = Text
+SoughtTerm = Term
+StartTitle = Title
+
+Term -> JoinedTerms
+  JoinedTerms = Folded(
+    Terms(Term)
+    & JoinedTerms = List(Term)()
+    & (JoinedTerms & Term -> JoinedTerms = JoinedTerms then JoinedTerms(Term))
+  )
+    when TermKind(Term) = CallKind & Title(Term) = "Joined"
+  JoinedTerms = List(Term) when TermKind(Term) != CallKind | Title(Term) != "Joined"
+
+UnlessLonger = Expr
+WalkItems = Items

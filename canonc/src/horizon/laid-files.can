@@ -1,5 +1,5 @@
 Import & ImportsText & JoinedText & LayoutDraft & LayoutResult & Mark & Named & Parsed & Source & Texts & Unique & Unread from written
-Nth & Sheet & Sheets & Sleeved from canonc
+Nth & Sheet & Sheets & SizedText from canonc
 
 FileFault = Text
 ImportFixes = List(Text)
@@ -52,8 +52,8 @@ NeededImports & Path -> ImportedNames
 
 NeededImports & ShorterText & WrittenText -> LaidFile
   ImportFixes = ImportFixes(ImportLines = Sorted(ImportLines(Source = ShorterText)) & NeededImports)
-  LaidFile = "{Sleeved(Text = LaidText(LayoutResult))}{Sleeved(Text = ReadingError(LayoutResult))}{
-    Sleeved(Text = FileFault(ImportFixes & LayoutResult & WrittenText))
+  LaidFile = "{SizedText(Text = LaidText(LayoutResult))}{SizedText(Text = ReadingError(LayoutResult))}{
+    SizedText(Text = FileFault(ImportFixes & LayoutResult & WrittenText))
   }"
   LayoutResult = LayoutResult(LayoutDraft(ImportsText(NeededImports) & Source = ShorterText))
 
@@ -77,7 +77,7 @@ ReadingError = Text
 
 Sheets -> LaidFiles
   LaidFiles = "" when First(Sheets) = Nothing
-  LaidFiles = "{Sleeved(Text = LaidFile(NeededImports(Sheets) & ShorterText(Sheets) & WrittenText = Text))}{
+  LaidFiles = "{SizedText(Text = LaidFile(NeededImports(Sheets) & ShorterText(Sheets) & WrittenText = Text))}{
     LaidFiles(Sheets = Skipped(Sheets & 3))
   }"
     when First(Sheets) = Text

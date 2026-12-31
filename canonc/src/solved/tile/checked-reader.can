@@ -1,0 +1,352 @@
+Arguments & Arm & Arms & Body & Expr & Hole & Item & Items & Number & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Types & Words from canonc
+AsEach & HelperTitle & InputTitle & WithDefault from solved.sketch
+Conditional & HelperPassage & HelperType & Index & Indexes & Matched & NoInputCall & Otherwise & Task & TaskItem & Then & Titles & TypeArm & TypeNamed & WhenNone & WithNumber & Wrapped & WrapperCase from solved
+EachExpectedBytes & ExpectedBytes & LowestByte & Scrawled from solved.grammar
+FirstBytes & IsOneByte & JoinedPieces & PlaceRules & RuleChoice & Suffixes from solved.tile
+NumberExpr & Piped & WordExpr from core
+Title from kinds
+
+BlocksRead = Expr
+CaseTitle = Title
+CheckedReader = Items
+
+EachExpectedBytes & Index & RefusalTitle & Suffix & Task -> SuffixItems
+  BaseTitle = Title(Task)
+  CaseTitle = "{Title(Task)}Case{Index}"
+  PlaceRules = PlaceRules(Suffix & EachExpectedBytes & Title(Task))
+  SuffixItems
+    = HelperType(Title = CaseTitle & Type(Arrow(Task)))
+        then HelperType(Title = "{CaseTitle}Built" & Type = TypeNamed(Title = "String"))
+        then HelperType(Title = "{CaseTitle}Wrong" & Type = TypeNamed(Title = "String"))
+        then HelperPassage(
+               Expr = JoinedPieces(
+                 Pieces = List(Piece(Hole = ReadBody(Suffix & EachExpectedBytes & Title(Task))))
+               )
+               & Type = TypeNamed(Title = "{CaseTitle}Built")
+               & Types = List(TypeNamed(Title = "String"))
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(LengthExpr())
+                   & Expr = WordExpr(Title = "{Title(Task)}At")
+                   & Title = "Gt"
+                 )
+                 & Otherwise = Conditional(
+                     Expr = Piped(
+                       Arguments = (PlaceCall(Index = Length(EachExpectedBytes(Suffix)) & Title(Task))
+                          then WordExpr(Title = "{Title(Task)}At"))
+                       & Expr = Wrapped(
+                           Expr = Piped(
+                             Arguments = List(WordExpr(Title = "{Title(Task)}At"))
+                             & Expr = WordExpr(Title = "String")
+                             & Title = "ByteAt"
+                           )
+                           & Title = "{Title(Task)}Byte"
+                         )
+                       & Title = "{Title(Task)}Right{Index}"
+                     )
+                     & Otherwise = JoinedPieces(
+                         Pieces = (Piece(Words = "expected ")
+                            then Piece(
+                                   Hole = Piped(
+                                     Arguments = List(WordExpr(Title = "{Title(Task)}At"))
+                                     & Expr = PlaceCall(
+                                         Index = Length(EachExpectedBytes(Suffix))
+                                         & Title(Task)
+                                       )
+                                     & Title = "{Title(Task)}Wanted{Index}"
+                                   )
+                                 )
+                            then Piece(Words = " at ")
+                            then Piece(Hole = WordExpr(Title = "{Title(Task)}At")))
+                       )
+                     & Then = Piped(
+                         Arguments = List(WordExpr(Title = "String"))
+                         & Expr = Wrapped(
+                             Expr = WithNumber(
+                               Expr = WordExpr(Title = "{Title(Task)}At")
+                               & Number = 1
+                               & Title = "Sum"
+                             )
+                             & Title = "{Title(Task)}At"
+                           )
+                         & Title = "{CaseTitle}Wrong"
+                       )
+                   )
+                 & Then = Conditional(
+                     Expr = WithNumber(
+                       Expr = WithNumber(
+                         Expr = LengthMinus(Number = Length(EachExpectedBytes(Suffix)))
+                         & Number = Length(EachExpectedBytes)
+                         & Title = "Remainder"
+                       )
+                       & Number = 0
+                       & Title = "Eq"
+                     )
+                     & Otherwise = JoinedPieces(
+                         Pieces = (Piece(Words = "expected more at ")
+                            then Piece(Hole = WordExpr(Title = "{Title(Task)}At")))
+                       )
+                     & Then = Scrawled(Text = "")
+                   )
+               )
+               & Type = TypeNamed(Title = "{CaseTitle}Wrong")
+               & Types = (TypeNamed(Title = "{Title(Task)}At") then TypeNamed(Title = "String"))
+             )
+        then HelperType(Title = "{Title(Task)}Right{Index}" & Type = TypeNamed(Title = "Bool"))
+        then HelperType(Title = "{Title(Task)}Wanted{Index}" & Type = TypeNamed(Title = "String"))
+        then HelperPassage(
+               Expr = RuleChoice(
+                 BaseTitle
+                 & PlaceRules
+                 & ExpectedBytes = FirstBytes(EachExpectedBytes)
+                 & Title = "{Title(Task)}Right{Index}"
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Right{Index}")
+               & Types = (TypeNamed(Title = "{Title(Task)}At")
+                    then TypeNamed(Title = "{Title(Task)}Byte")
+                    then TypeNamed(Title = "{Title(Task)}Place"))
+             )
+        then HelperPassage(
+               Expr = RuleChoice(
+                 BaseTitle
+                 & PlaceRules
+                 & ExpectedBytes = FirstBytes(EachExpectedBytes)
+                 & Title = ""
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Wanted{Index}")
+               & Types = (TypeNamed(Title = "{Title(Task)}At") then TypeNamed(Title = "{Title(Task)}Place"))
+             )
+        then HelperPassage(
+               Expr = Matched(
+                 Arms = (Arm(
+                      Body = List(
+                        Piped(
+                          Arguments = List(WordExpr(Title = "String"))
+                          & Expr = AsEach(
+                              Expr = WordExpr(Title = "String")
+                              & Titles = (List("{CaseTitle}Built") then "{Title(Task)}Built")
+                            )
+                          & Title = "{Title(Task)}Checked"
+                        )
+                      )
+                      & Patterns = List(Pattern(Quoted = ""))
+                      & Returned = Nothing
+                    )
+                    then TypeArm(
+                           Expr = RefusalExpr(Expr = WordExpr(Title = "String") & RefusalTitle)
+                           & Type = TypeNamed(Title = "String")
+                         ))
+                 & Expr = Wrapped(
+                     Expr = Piped(
+                       Arguments = List(WordExpr(Title = "String"))
+                       & Expr = Wrapped(Expr = NumberExpr(Number = 1) & Title = "{Title(Task)}At")
+                       & Title = "{CaseTitle}Wrong"
+                     )
+                     & Title = "String"
+                   )
+               )
+               & Type = TypeNamed(Title = CaseTitle)
+               & Types = List(TypeNamed(Title = "String"))
+             )
+
+EachExpectedBytes & RefusalTitle & Suffixes & Task & Tiling -> CheckedReader
+  CheckedReader
+    = Folded(
+          Reversed(Indexes(Index = Length(Suffixes)))
+          & Items = List(Item)()
+          & (Index & Items -> Items
+              Items
+                = Items then SuffixItems(Index & Suffix & EachExpectedBytes & Task & RefusalTitle)
+                when At(Suffixes & Index) = Suffix
+              Items = Items when At(Suffixes & Index) = Nothing
+            )
+        )
+        then HelperType(Title = "{Title(Task)}Built" & Type = TypeNamed(Title = "String"))
+        then HelperType(Title = "{Title(Task)}Byte" & Type = TypeNamed(Title = "Int"))
+        then HelperType(Title = "{Title(Task)}Place" & Type = TypeNamed(Title = "Int"))
+        then WithDefault(
+               HelperTitle = "{Title(Task)}Byte"
+               & Title = "Byte"
+               & WhenNone = NumberExpr(Number = 0)
+             )
+        then SpanItems(
+               Expr = JoinedPieces(
+                 Pieces = List(
+                   Piece(
+                     Hole = Piped(
+                       Arguments = List(WordExpr(Title = "String"))
+                       & Expr = WordExpr(Title = "{Title(Task)}At")
+                       & Title = "{Title(Task)}Block"
+                     )
+                   )
+                 )
+               )
+               & Number = Length(EachExpectedBytes)
+               & Title(Task)
+             )
+        then HelperType(Title = "{Title(Task)}Checked" & Type(Arrow(Task)))
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "String"))
+                   & Expr = AsEach(
+                       Expr = WordExpr(Title = "{Title(Task)}Built")
+                       & Titles = (List(Title(Task(Tiling))) then "String")
+                     )
+                   & Title = "Eq"
+                 )
+                 & Otherwise = RefusalExpr(Expr = Scrawled(Text = "no text is written this way") & RefusalTitle)
+                 & Then = AsEach(
+                     Expr = WordExpr(Title = "{Title(Task)}Built")
+                     & Titles = (List(Title(Task)) then WrapperCase(Task))
+                   )
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Checked")
+               & Types = (TypeNamed(Title = "{Title(Task)}Built") then TypeNamed(Title = "String"))
+             )
+        then HelperType(Title = "{Title(Task)}Unwritten" & Type(Arrow(Task)))
+        then Folded(
+               SuffixChoices(Suffixes & EachExpectedBytes & Task)
+               & Items = List(Item)()
+               & (Expr & Items -> Items
+                   = Items
+                       then HelperPassage(
+                              Expr
+                              & Type = TypeNamed(Title = "{Title(Task)}Unwritten")
+                              & Types = List(TypeNamed(Title = "String"))
+                            )
+                 )
+             )
+        then TaskItem(
+               Expr = AsEach(
+                 Expr = WordExpr(Title = InputTitle(Task))
+                 & Titles = (List("String") then "{Title(Task)}Unwritten")
+               )
+               & Task
+             )
+
+EachExpectedBytes & Suffix & Title -> ReadBody
+  BlocksRead = WholeSpan(
+    Expr = WithNumber(
+      Expr = LengthMinus(Number = Length(EachExpectedBytes(Suffix)))
+      & Number = Length(EachExpectedBytes)
+      & Title = "Quotient"
+    )
+    & Title
+  )
+  ReadBody = BlocksRead when Length(EachExpectedBytes(Suffix)) = 0
+  ReadBody = Piped(
+    Arguments = List(
+      Piped(
+        Arguments = List(WordExpr(Title = "String"))
+        & Expr = Wrapped(
+            Expr = LengthMinus(Number = Length(EachExpectedBytes(Suffix)) - 1)
+            & Title = "{Title}At"
+          )
+        & Title(Suffix)
+      )
+    )
+    & Expr = BlocksRead
+    & Title = "Joined"
+  )
+    when Length(EachExpectedBytes(Suffix)) != 0
+
+EachExpectedBytes & Suffix & Title -> SuffixTest
+  SuffixTest = Folded(
+    Indexes(Index = Length(EachExpectedBytes(Suffix)))
+    & SuffixTest = WithNumber(
+        Expr = WithNumber(Expr = LengthExpr() & Number = Length(EachExpectedBytes) & Title = "Remainder")
+        & Number = Remainder(Length(EachExpectedBytes(Suffix)) & Length(EachExpectedBytes))
+        & Title = "Eq"
+      )
+    & (Index & SuffixTest -> SuffixTest
+        SuffixTest = Piped(
+          Arguments = List(
+            WithNumber(
+              Expr = Wrapped(
+                Expr = Piped(
+                  Arguments = List(LengthMinus(Number = Length(EachExpectedBytes(Suffix)) - Index))
+                  & Expr = WordExpr(Title = "String")
+                  & Title = "ByteAt"
+                )
+                & Title = "{Title}Byte"
+              )
+              & Number = LowestByte(ExpectedBytes)
+              & Title = "Eq"
+            )
+          )
+          & Expr = SuffixTest
+          & Title = "And"
+        )
+          when At(EachExpectedBytes(Suffix) & Index) = ExpectedBytes & IsOneByte(ExpectedBytes)
+        SuffixTest = SuffixTest
+          when At(EachExpectedBytes(Suffix) & Index) = ExpectedBytes & IsOneByte(ExpectedBytes) = False
+        SuffixTest = SuffixTest when At(EachExpectedBytes(Suffix) & Index) = Nothing
+      )
+  )
+    when Length(EachExpectedBytes) != 0
+  SuffixTest = LengthExpr() when Length(EachExpectedBytes) = 0
+
+EachExpectedBytes & Suffixes & Task -> SuffixChoices
+  SuffixChoices = Folded(
+    Reversed(Indexes(Index = Length(Suffixes)))
+    & SuffixChoices = List(Expr)()
+    & (Index & SuffixChoices -> SuffixChoices
+        SuffixChoices = List(
+          AsEach(
+            Expr = WordExpr(Title = "String")
+            & Titles = (List("{Title(Task)}Case{Index}") then "{Title(Task)}Unwritten")
+          )
+        )
+          when First(SuffixChoices) = Nothing
+        SuffixChoices = List(
+          Conditional(
+            Expr = SuffixTest(Suffix & EachExpectedBytes & Title(Task))
+            & Otherwise = Expr
+            & Then = AsEach(
+                Expr = WordExpr(Title = "String")
+                & Titles = (List("{Title(Task)}Case{Index}") then "{Title(Task)}Unwritten")
+              )
+          )
+        )
+          when At(Suffixes & Index) = Suffix & First(SuffixChoices) = Expr
+        SuffixChoices = SuffixChoices
+          when At(Suffixes & Index) = Nothing & First(SuffixChoices) = Expr
+      )
+  )
+
+Expr & RefusalTitle -> RefusalExpr
+  RefusalExpr = AsEach(Expr & Titles = (List(RefusalTitle) then "Err")) when RefusalTitle != ""
+  RefusalExpr = NoInputCall(Title = "None") when RefusalTitle = ""
+
+Index & Title -> PlaceCall
+  PlaceCall = Wrapped(
+    Expr = WithNumber(
+      Expr = Piped(
+        Arguments = List(LengthExpr())
+        & Expr = WordExpr(Title = "{Title}At")
+        & Title = "Difference"
+      )
+      & Number = Index
+      & Title = "Sum"
+    )
+    & Title = "{Title}Place"
+  )
+
+LengthExpr = Expr
+LengthMinus = Expr
+
+Nothing -> LengthExpr
+  LengthExpr = Wrapped(Expr = WordExpr(Title = "String") & Title = "Length")
+
+Number -> LengthMinus
+  LengthMinus = WithNumber(Expr = LengthExpr() & Number & Title = "Difference")
+
+PlaceCall = Expr
+ReadBody = Expr
+RefusalExpr = Expr
+SuffixChoices = Arguments
+SuffixItems = Items
+SuffixTest = Expr

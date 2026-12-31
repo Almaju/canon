@@ -1,0 +1,341 @@
+Arguments & Call & Expr & Field & Items & Match & Method & Named & Stem & Step & Steps & Type from canonc
+NumberTasks from solved.numeral
+Packed & Piped & WordExpr from core
+Title from kinds
+
+AimClue = SearchClue
+
+AimClue & Betweens & Fallback & Rank & Rulebook & SearchClue & Task -> FoundExtreme | Refusal
+  FoundExtreme = SearchedExtreme(
+    Ranks = (Ranks(Between) then Rank then Rank(Law(SearchClue)) then Rank(Law(SearchClue = AimClue)))
+    & SearchPlan = SearchPlan(
+        Comparison = Comparison(
+          Expr(SearchClue)
+          & KnownTerms = List(
+              (InputTypes(Task) then TypeNamed(Title(Task)))
+              & (Type -> Term = NameTerm(Title = Stem(Named(Type))))
+            )
+          & Rulebook
+        )
+        & Expr(SearchClue)
+        & Fallback
+        & Between
+        & IsBinarySearch = IsBinarySearch(
+            Expr(SearchClue)
+            & IsGreatest = (ClueKind(SearchClue = AimClue) = "greatest")
+            & LowestExpr(Between)
+            & Rulebook
+            & Title(Task)
+          )
+        & IsGreatest = (ClueKind(SearchClue = AimClue) = "greatest")
+        & Task
+      )
+    & Rulebook
+  )
+    when First(Betweens) = Between & Packed(Expr(SearchClue = AimClue)) = Packed(Expr(SearchClue))
+  Refusal = "{Label(Task)}: one law has to say the least {Title(Task)}, one the greatest"
+    when First(Betweens) = Nothing & Packed(Expr(SearchClue = AimClue)) = Packed(Expr(SearchClue))
+  Refusal = "{Label(Task)}: {LawMark(Law(SearchClue = AimClue))} is not about what {Title(Task)} obeys"
+    when Packed(Expr(SearchClue = AimClue)) != Packed(Expr(SearchClue))
+
+AimClues = List(AimClue)
+AimExprs = Arguments
+AimedExtreme = Extreme
+AnswerExpr = Expr
+
+AnswerExpr & CallExpr & Expr & OtherSide & Title -> TestedExpr
+  TestedExpr = List()
+    when Asking(Expr & Title = "Not") = Asking
+      & IsAskingOther(OtherSide & AnswerExpr & Title & CallExpr) = False
+  TestedExpr = List() when Asking(Expr & Title = "Not") = Nothing
+  TestedExpr = List(Expr(Asking))
+    when Asking(Expr & Title = "Not") = Asking & IsAskingOther(OtherSide & AnswerExpr & Title & CallExpr)
+
+AnswerExpr & CallExpr & Expr & Title -> AimExprs
+  AimExprs
+    = TestedExpr(
+          OtherSide = HeadExpr(Arguments(Asking))
+          & Expr(Asking)
+          & AnswerExpr
+          & Title
+          & CallExpr
+        )
+        then TestedExpr(
+               Expr = Reworded(Expr = HeadExpr(Arguments(Asking)))
+               & OtherSide = Reworded(Expr(Asking))
+               & AnswerExpr
+               & Title
+               & CallExpr
+             )
+    when Asking(Expr & Title = "Or") = Asking
+  AimExprs = List() when Asking(Expr & Title = "Or") = Nothing
+
+AnswerExpr & CallExpr & Expr -> TestExprs
+  TestExprs = List()
+    when Packed(Expr = Replaced(Expr & Original = CallExpr & Replacement = AnswerExpr)) = Packed(Expr)
+  TestExprs = List(Replaced(Expr & Original = CallExpr & Replacement = AnswerExpr))
+    when Packed(Expr = Replaced(Expr & Original = CallExpr & Replacement = AnswerExpr)) != Packed(Expr)
+
+AnswerExpr & CallExpr & Law -> SearchClues
+  SearchClues
+    = CluesOf(
+          Arguments = AimExprs(Expr = LeftExpr(Equation(Law)) & AnswerExpr & Title = "Ge" & CallExpr)
+          & Law
+          & ClueKind = "greatest"
+        )
+        then CluesOf(
+               Arguments = AimExprs(Expr = LeftExpr(Equation(Law)) & AnswerExpr & Title = "Le" & CallExpr)
+               & Law
+               & ClueKind = "least"
+             )
+        then CluesOf(
+               Arguments = BoundExprs(Expr = LeftExpr(Equation(Law)) & AnswerExpr & Title = "Ge")
+               & Law
+               & ClueKind = "low"
+             )
+        then CluesOf(
+               Arguments = BoundExprs(Expr = LeftExpr(Equation(Law)) & AnswerExpr & Title = "Le")
+               & Law
+               & ClueKind = "high"
+             )
+        then CluesOf(
+               Arguments = TestExprs(Expr = LeftExpr(Equation(Law)) & AnswerExpr & CallExpr)
+               & Law
+               & ClueKind = "test"
+             )
+    when IsTrue(Term = Answer(Law))
+  SearchClues = List() when IsTrue(Term = Answer(Law)) = False
+
+AnswerExpr & CallExpr & OtherSide & Title -> IsAskingOther
+  IsAskingOther
+    = (Length(Arguments(Asking)) = 1
+         & Packed(Expr = HeadExpr(Arguments(Asking))) = Packed(Expr = AnswerExpr)
+         & Packed(Expr(Asking)) = Packed(Expr = CallExpr))
+    when Asking(Expr = OtherSide & Title) = Asking
+  IsAskingOther = False when Asking(Expr = OtherSide & Title) = Nothing
+
+AnswerExpr & Expr & Title -> BoundExprs
+  BoundExprs = Arguments(Asking)
+    when Asking(Expr & Title) = Asking
+      & Length(Arguments(Asking)) = 1
+      & Packed(Expr(Asking)) = Packed(Expr = AnswerExpr)
+  BoundExprs = List()
+    when (Length(Arguments(Asking)) != 1 | Packed(Expr(Asking)) != Packed(Expr = AnswerExpr))
+      & Asking(Expr & Title) = Asking
+  BoundExprs = List() when Asking(Expr & Title) = Nothing
+
+Arguments & ClueKind & Law -> CluesOf
+  CluesOf = List(Arguments & (Expr -> SearchClue = SearchClue(Expr & Law & ClueKind)))
+
+Arguments -> HeadExpr
+  HeadExpr = Expr when First(Arguments) = Expr
+  HeadExpr = WordExpr(Title = "Unit") when First(Arguments) = Nothing
+
+Asking = Arguments & Expr
+BareLaws = Laws
+Between = HighestExpr & LowestExpr & Ranks
+Betweens = List(Between)
+BoundExprs = Arguments
+CallExpr = Expr
+CheckedExtreme = Extreme
+ClueKind = Text
+
+ClueKind & SearchClues -> CluesOfKind
+  CluesOfKind = Filtered(SearchClues & ClueKind(SearchClue) = ClueKind)
+
+CluesOf = SearchClues
+CluesOfKind = SearchClues
+EarlierRepeated = SearchClues
+
+Expr & Title -> Asking | Nothing
+  Asking = Asking(
+    Arguments = StepArguments(Step)
+    & Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & StepTitle(Step) = Text(Title)
+  Nothing when At(Steps(Expr) & Length(Steps(Expr))) = Step & StepTitle(Step) != Text(Title)
+
+Expr -> OppositeExpr
+  OppositeExpr = Piped(
+    Arguments = StepArguments(Step)
+    & Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+    & Title = OppositeTitle(StepTitle(Step))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & StepTitle(Step) = ("Ge" | "Gt" | "Le" | "Lt")
+  OppositeExpr = Piped(Arguments = List() & Expr & Title = "Not")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  OppositeExpr = Piped(Arguments = List() & Expr & Title = "Not")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & StepTitle(Step) != ("Ge" | "Gt" | "Le" | "Lt")
+
+Expr -> Reworded
+  Reworded = OppositeExpr(Expr(Asking)) when Asking(Expr & Title = "Not") = Asking
+  Reworded = Piped(Arguments = List() & Expr = OppositeExpr(Expr) & Title = "Not")
+    when Asking(Expr & Title = "Not") = Nothing
+
+Extreme = Items & NumberTasks & Ranks
+
+Fallback & Rank & Rulebook & SearchClue & SearchClues & Task -> AimedExtreme | Refusal
+  AimClues = AimClues(SearchClues)
+  AimedExtreme = FoundExtreme(
+    SearchClue
+    & Fallback
+    & Betweens = Betweens(SearchClues)
+    & AimClue
+    & Rank
+    & Rulebook
+    & Task
+  )
+    when At(AimClues & Length(AimClues)) = AimClue
+  Refusal = "{Label(Task)}: several {Title(Task)} may obey these laws, none says which"
+    when At(AimClues & Length(AimClues)) = Nothing
+
+Fallback & Rank & Rulebook & SearchClues & Task -> CheckedExtreme | Refusal
+  CheckedExtreme = AimedExtreme(SearchClue & SearchClues & Fallback & Rank & Rulebook & Task)
+    when First(CluesOfKind(SearchClues & ClueKind = "test")) = SearchClue
+      & First(Repeated(SearchClues)) = Nothing
+  CheckedExtreme = Extreme()
+    when First(CluesOfKind(SearchClues & ClueKind = "test")) = Nothing
+      & First(Repeated(SearchClues)) = Nothing
+  Refusal = "{Label(Task)}: {LawMark(Law(SearchClue))} says it a second time"
+    when First(Repeated(SearchClues)) = SearchClue
+
+FoundExtreme = Extreme
+GripOf = Betweens
+HeadExpr = Expr
+HighestExpr = Expr
+IsAmong = Bool
+IsAskingOther = Bool
+IsBareCall = Bool
+IsNumeric = Bool
+
+Laws & Task -> BareLaws
+  BareLaws = Taken(Filtered(Laws & IsBareCall(Task & Term = Claim(Law))) & 1)
+
+LowestExpr = Expr
+MostExpr = Expr
+
+MostExpr & Rank & SearchClues -> GripOf
+  GripOf = List(
+    Between(
+      HighestExpr = MostExpr
+      & LowestExpr = Expr(SearchClue)
+      & Ranks = (Rank then Rank(Law(SearchClue)))
+    )
+  )
+    when First(SearchClues) = SearchClue
+  GripOf = List() when First(SearchClues) = Nothing
+
+Nothing -> Extreme
+  Extreme = Extreme(Items = List() & NumberTasks = List() & Ranks = List())
+
+OppositeExpr = Expr
+OppositeTitle = Title
+OtherSide = Expr
+
+Ranks & Rulebook & Task -> Extreme | Refusal
+  CallExpr = LeftExpr(Equation(Law)) when First(BareLaws(Laws(Rulebook) & Task)) = Law
+  Extreme = CheckedExtreme(
+    Fallback = RightExpr(Equation(Law))
+    & SearchClues = Folded(
+        Filtered(Laws(Rulebook) & Contains(Contained = Rank(Law) & Ranks) = False)
+        & SearchClues = List(SearchClue)()
+        & (Law & SearchClues -> SearchClues
+            = SearchClues
+                then Taken(SearchClues(Law & AnswerExpr = WordExpr(Title(Task)) & CallExpr) & 1)
+          )
+      )
+    & Rank(Law)
+    & Rulebook
+    & Task
+  )
+    when First(BareLaws(Laws(Rulebook) & Task)) = Law & IsNumeric(Rulebook & Task)
+  Extreme = Extreme() when IsNumeric(Rulebook & Task) = False
+  Extreme = LastTrue(Ranks & Rulebook & Task)
+    when First(BareLaws(Laws(Rulebook) & Task)) = Nothing & IsNumeric(Rulebook & Task)
+
+Repeated = SearchClues
+
+Repeated & SearchClue -> EarlierRepeated
+  EarlierRepeated = List(SearchClue)
+    when Length(
+      Filtered(
+        List(Repeated & (SearchClue -> Rank = Rank(Law(SearchClue))))
+        & Rank < Rank(Law(SearchClue))
+      )
+    ) = 0
+  EarlierRepeated = Repeated
+    when Length(
+      Filtered(
+        List(Repeated & (SearchClue -> Rank = Rank(Law(SearchClue))))
+        & Rank < Rank(Law(SearchClue))
+      )
+    ) != 0
+
+Reworded = Expr
+
+Rulebook & Task -> IsNumeric
+  IsNumeric
+    = (Distinct(List(InputTypes(Task) & (Type -> Named = Named(Type))))
+         & Length(Filtered(InputTypes(Task) & Length(Types(Type)) != 0)) = 0
+         & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "Int")
+
+SearchClue = ClueKind & Expr & Law
+SearchClues = List(SearchClue)
+
+SearchClues -> AimClues
+  AimClues = List(
+    Filtered(SearchClues & (ClueKind(SearchClue) = "greatest" | ClueKind(SearchClue) = "least"))
+    & (SearchClue -> AimClue = SearchClue)
+  )
+
+SearchClues -> Betweens
+  Betweens = GripOf(
+    MostExpr = Expr(SearchClue)
+    & SearchClues = CluesOfKind(SearchClues & ClueKind = "low")
+    & Rank(Law(SearchClue))
+  )
+    when First(CluesOfKind(SearchClues & ClueKind = "high")) = SearchClue
+  Betweens = List() when First(CluesOfKind(SearchClues & ClueKind = "high")) = Nothing
+
+SearchClues -> Repeated
+  Repeated = Folded(
+    (Skipped(CluesOfKind(SearchClues & ClueKind = "high") & 1)
+       then Skipped(CluesOfKind(SearchClues & ClueKind = "low") & 1)
+       then Skipped(CluesOfKind(SearchClues & ClueKind = "test") & 1))
+    & Repeated = List(SearchClue)()
+    & (Repeated & SearchClue -> Repeated = EarlierRepeated(SearchClue & Repeated))
+  )
+
+Step -> StepArguments
+  StepArguments = Arguments(Call) when Step = Call
+  StepArguments = Arguments(Method) when Step = Method
+  StepArguments = List() when Step = (Field | Match | Try)
+
+Step -> StepTitle
+  StepTitle = "" when Step = (Field | Match | Try)
+  StepTitle = "{Named(Method)}" when Step = Method
+  StepTitle = "{Stem(Named(Type(Call)))}" when Step = Call
+
+StepArguments = Arguments
+StepTitle = Text
+
+StepTitle -> OppositeTitle
+  OppositeTitle = "Ge" when StepTitle = "Lt"
+  OppositeTitle = "Gt" when StepTitle = "Le"
+  OppositeTitle = "Le" when StepTitle = "Gt"
+  OppositeTitle = "Lt" when StepTitle != ("Gt" | "Le" | "Lt")
+
+Task & Term -> IsBareCall
+  IsBareCall
+    = (Length(
+           Filtered(InputTypes(Task) & IsAmong(Terms(Term) & Title = Stem(Named(Type))) = False)
+         ) = 0
+         & Length(Terms(Term)) = Length(InputTypes(Task))
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
+
+Terms & Title -> IsAmong
+  IsAmong = (Length(Filtered(Terms & IsNamed(Term & Title))) != 0)
+
+TestExprs = Arguments
+TestedExpr = Arguments

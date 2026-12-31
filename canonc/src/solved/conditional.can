@@ -1,0 +1,14 @@
+Arms & Expr from canonc
+Title from kinds
+
+Conditional = Expr
+
+Expr & Otherwise & Then -> Conditional
+  Conditional = Matched(
+    Arms = (TypeArm(Expr = Otherwise & Type = TypeNamed(Title = "False"))
+       then TypeArm(Expr = Then & Type = TypeNamed(Title = "True")))
+    & Expr
+  )
+
+Otherwise = Expr
+Then = Expr

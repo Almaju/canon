@@ -1,0 +1,84 @@
+AsFloat = Float
+BigAbsolute = BigInt
+BigInt = HighPart & LowPart
+
+BigInt & OtherNumber -> BigProduct
+  BigProduct = Carried(
+    HighPart = HighPart(BigInt) * LowPart(BigInt = OtherNumber)
+      + LowPart(BigInt) * HighPart(BigInt = OtherNumber)
+      + HighPart(BigInt) * HighPart(BigInt = OtherNumber) * 1152921504606846976
+      + UpperHalf(BigInt) * UpperHalf(BigInt = OtherNumber)
+      + Quotient(MiddlePart & 1073741824)
+    & LowPart = Remainder(MiddlePart & 1073741824) * 1073741824
+        + LowerHalf(BigInt) * LowerHalf(BigInt = OtherNumber)
+  )
+  MiddlePart = UpperHalf(BigInt) * LowerHalf(BigInt = OtherNumber)
+    + LowerHalf(BigInt) * UpperHalf(BigInt = OtherNumber)
+
+BigInt & OtherNumber -> BigSum
+  BigSum = Carried(
+    HighPart = HighPart(BigInt) + HighPart(BigInt = OtherNumber)
+    & LowPart = LowPart(BigInt) + LowPart(BigInt = OtherNumber)
+  )
+
+BigInt & OtherNumber -> IsLess
+  IsLess
+    = ((HighPart(BigInt) = HighPart(BigInt = OtherNumber)
+            & LowPart(BigInt) < LowPart(BigInt = OtherNumber))
+         | HighPart(BigInt) < HighPart(BigInt = OtherNumber))
+
+BigInt -> AsFloat
+  AsFloat = Float(Int = HighPart(BigInt)) * 1152921504606847000.0 + Float(Int = LowPart(BigInt))
+    when IsBeyondInt(BigInt)
+  AsFloat = Float(Int = NearestInt(BigInt)) when IsBeyondInt(BigInt) = False
+
+BigInt -> BigAbsolute
+  BigAbsolute = BigInt when IsBelowZero(BigInt) = False
+  BigAbsolute = BigProduct(BigInt & OtherNumber = BigIntOf(-1)) when IsBelowZero(BigInt)
+
+BigInt -> IsBelowZero
+  IsBelowZero = (HighPart(BigInt) < 0)
+
+BigInt -> IsBeyondInt
+  IsBeyondInt = (HighPart(BigInt) < -8 | HighPart(BigInt) > 7)
+
+BigInt -> IsZero
+  IsZero = (HighPart(BigInt) = 0 & LowPart(BigInt) = 0)
+
+BigInt -> LowerHalf
+  LowerHalf = Remainder(LowPart(BigInt) & 1073741824)
+
+BigInt -> NearestInt
+  NearestInt = -9223372036854775807 when HighPart(BigInt) < -8
+  NearestInt = 9223372036854775807 when HighPart(BigInt) > 7
+  NearestInt = HighPart(BigInt) * 1152921504606846976 + LowPart(BigInt)
+    when -8 <= HighPart(BigInt) <= 7
+
+BigInt -> UpperHalf
+  UpperHalf = Quotient(LowPart(BigInt) & 1073741824)
+
+BigIntOf = BigInt
+BigProduct = BigInt
+BigSum = BigInt
+Carried = BigInt
+HighPart = Int
+
+HighPart & LowPart -> Carried
+  Carried = BigInt(
+    HighPart = HighPart + RoundedDown(Base = 1152921504606846976 & LeftNumber = LowPart)
+    & LowPart = LowPart - RoundedDown(Base = 1152921504606846976 & LeftNumber = LowPart) * 1152921504606846976
+  )
+
+Int -> BigIntOf
+  BigIntOf = Carried(HighPart = 0 & LowPart = Int)
+
+IsBelowZero = Bool
+IsBeyondInt = Bool
+IsLess = Bool
+IsZero = Bool
+LowPart = Int
+LowerHalf = Int
+MiddlePart = Int
+NearestInt = Int
+OtherNumber = BigInt
+UpperHalf = Int

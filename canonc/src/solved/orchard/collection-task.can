@@ -1,0 +1,118 @@
+FirstType & Index & Ranks & Refusal & Rulebook & Task from solved
+Plain from core
+Stem & Type & Types from canonc
+Title from kinds
+
+CheckedFacts = TypeFacts
+CollectionTask = CollectionLaws & TypeFacts
+
+EntryWords & Types -> IsInOrder
+  IsInOrder = False when First(EntryWords) = Text & First(Types) = Nothing
+  IsInOrder = IsInOrder(EntryWords = Skipped(EntryWords & 1) & Types = Skipped(Types & 1))
+    when First(EntryWords) = Text & First(Types) = Type & IsInSlot(Text & Type)
+  IsInOrder = IsInOrder(Types = Skipped(Types & 1) & EntryWords)
+    when First(EntryWords) = Text & First(Types) = Type & IsInSlot(Text & Type) = False
+  IsInOrder = True when First(EntryWords) = Nothing
+
+GoalFacts = TypeFacts
+ImageType = Type
+ImageWord = Text
+
+Index & Type & TypeFacts -> IsSameType
+  IsSameType = (TypeToken(
+     Type = Plain(Title = "" & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type))))
+   ) = TypeToken(Type = Plain(Title = "" & Types = EntryTypes(TypeFacts))))
+    when Index = 0
+  IsSameType = (TypeToken(Type) = TypeToken(Type = FirstType(Types = Skipped(EntryTypes(TypeFacts) & Index - 1))))
+    when Index != 0
+
+IsInOrder = Bool
+IsInSlot = Bool
+IsMisplaced = Bool
+IsSameType = Bool
+IsUncached = Bool
+LabelledFacts = TypeFacts
+Misplaced = TaskGoals
+
+Ranks & Rulebook & Task -> CollectionTask | Refusal
+  CollectionLaws = CollectionLaws(Ranks & Rulebook & Task)
+  CollectionTask = CollectionTask(CollectionLaws & TypeFacts) when First(Misplaced) = Nothing
+  Misplaced = Filtered(TaskGoals(CollectionLaws) & IsMisplaced(TaskGoal & TypeFacts))
+  Refusal = "{Label(Task(TaskGoal))}: the result may be out of order or hold a key twice"
+    when First(Misplaced) = TaskGoal
+  TypeFacts = CheckedFacts(
+    TaskGoals(CollectionLaws)
+    & TypeFacts = TypeFacts(CollectionLaws & Lexicon(Rulebook))
+  )
+
+TaskGoal & TypeFacts -> GoalFacts | Refusal
+  GoalFacts = TypeFacts
+    when (ImageWord = "Int" & MeaningKind(Goal(TaskGoal)) = "count")
+      | (IsSameType(Index(Goal(TaskGoal)) & Type = ImageType & TypeFacts)
+           & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(TaskGoal))))))
+               = 1
+           & MeaningKind(Goal(TaskGoal)) = "list")
+      | MeaningKind(Goal(TaskGoal)) != ("count" | "list" | "measure")
+  GoalFacts = TypeFacts(
+    TypeFacts
+    & CaseSizes(Goal(TaskGoal))
+    & MeasureBase = Index(Goal(TaskGoal))
+    & MeasureName = Stem(Named(Type(Arrow(Task(TaskGoal)))))
+  )
+    when IsUncached = False & MeaningKind(Goal(TaskGoal)) = "measure" & MeasureName(TypeFacts) = ""
+  ImageType = FirstType(Types = Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(TaskGoal))))))
+  ImageWord = Stem(Named(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(TaskGoal))))))
+  IsUncached = (Length(
+     Filtered(
+       CaseSizes(Goal(TaskGoal))
+       & Contains(
+           Contained = TypeToken(Type(Arrow(Task(TaskGoal))))
+           & List(
+               FieldTypes(Lexicon(TypeFacts) & Title(CaseSize))
+               & (Type -> Text = TypeToken(Type))
+             )
+         ) = False
+     )
+   ) != 0)
+  Refusal = "a count needs an integer"
+    when ImageWord != "Int" & MeaningKind(Goal(TaskGoal)) = "count"
+  Refusal = "a measure must be cached by its type"
+    when IsUncached & MeaningKind(Goal(TaskGoal)) = "measure"
+  Refusal = "expected a list"
+    when Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(TaskGoal)))))) != 1
+      & MeaningKind(Goal(TaskGoal)) = "list"
+  Refusal = "the image must match the element type"
+    when IsSameType(Index(Goal(TaskGoal)) & Type = ImageType & TypeFacts) = False
+      & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(TaskGoal)))))) = 1
+      & MeaningKind(Goal(TaskGoal)) = "list"
+  Refusal = "two measures of one type"
+    when IsUncached = False & MeaningKind(Goal(TaskGoal)) = "measure" & MeasureName(TypeFacts) != ""
+
+TaskGoal & TypeFacts -> IsMisplaced
+  IsMisplaced
+    = (Length(EntryWords(Meaning(Goal(TaskGoal)))) > 1
+         & Length(
+             Filtered(
+               CarrierViews(TypeFacts)
+               & IsInOrder(Types(CarrierView) & EntryWords(Meaning(Goal(TaskGoal))))
+             )
+           ) = 0
+         & MeaningKind(Goal(TaskGoal)) = "word"
+         & SortPlace(TypeFacts) != 0)
+
+TaskGoal & TypeFacts -> LabelledFacts | Refusal
+  LabelledFacts = GoalFacts when GoalFacts(TaskGoal & TypeFacts) = GoalFacts
+  Refusal = "{Label(Task(TaskGoal))}: {Refusal}" when GoalFacts(TaskGoal & TypeFacts) = Refusal
+
+TaskGoals & TypeFacts -> CheckedFacts | Refusal
+  CheckedFacts = CheckedFacts(TaskGoals = Skipped(TaskGoals & 1) & TypeFacts = LabelledFacts(TaskGoal & TypeFacts))
+    when First(TaskGoals) = TaskGoal
+  CheckedFacts = TypeFacts
+    when (MeasureName(TypeFacts) != "" | SizeGap(TypeFacts) < 0) & First(TaskGoals) = Nothing
+  Refusal = "a gap needs a measure"
+    when First(TaskGoals) = Nothing & MeasureName(TypeFacts) = "" & SizeGap(TypeFacts) >= 0
+
+Text & Type -> IsInSlot
+  IsInSlot
+    = (IsGroup(Text) & Stem(Named(Type)) = "")
+        | (IsGroup(Text) = False & Stem(Named(Type)) != "" & Text(Stem(Named(Type))) = Text)

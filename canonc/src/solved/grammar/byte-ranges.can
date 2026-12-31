@@ -1,0 +1,108 @@
+JoinedTexts & PackedTerms from solved
+Mark from written
+
+AddedRanges = ByteRanges
+
+AddedRanges & ByteRanges -> RangeOverlap
+  RangeOverlap = Folded(
+    ByteRanges
+    & RangeOverlap = List(ByteRange)()
+    & (ByteRange & RangeOverlap -> RangeOverlap
+        = RangeOverlap then RangeOverlap(ByteRanges = AddedRanges & OtherRange = ByteRange)
+      )
+  )
+
+AddedRanges & ByteRanges -> RangeUnion
+  RangeUnion = Folded(
+    AddedRanges
+    & RangeUnion = ByteRanges
+    & (ByteRange & RangeUnion -> RangeUnion
+        = RangeUnion(ByteRanges = RangeUnion & OtherRange = ByteRange)
+      )
+  )
+
+AnyByte = ByteRanges
+ByteCount = Int
+ByteRange = Highest & Lowest
+ByteRanges = List(ByteRange)
+
+ByteRanges & OtherRange -> RangeOverlap
+  RangeOverlap = Filtered(
+    List(
+      ByteRanges
+      & (ByteRange -> ByteRange
+          = ByteRange(
+              Highest = Minimum(Highest(ByteRange) & Highest(OtherRange))
+              & Lowest = Maximum(Lowest(ByteRange) & Lowest(OtherRange))
+            )
+        )
+    )
+    & Lowest(ByteRange) <= Highest(ByteRange)
+  )
+
+ByteRanges & OtherRange -> RangeUnion
+  RangeUnion
+    = Filtered(ByteRanges & Highest(ByteRange) + 1 < Lowest(OtherRange))
+        then ByteRange(
+               Highest = Folded(
+                 TouchingRanges
+                 & Highest = Highest(OtherRange)
+                 & (ByteRange & Highest -> Highest = Maximum(Highest & Highest(ByteRange)))
+               )
+               & Lowest = Folded(
+                   TouchingRanges
+                   & Lowest = Lowest(OtherRange)
+                   & (ByteRange & Lowest -> Lowest = Minimum(Lowest & Lowest(ByteRange)))
+                 )
+             )
+        then Filtered(ByteRanges & Highest(OtherRange) + 1 < Lowest(ByteRange))
+  TouchingRanges = Filtered(
+    ByteRanges
+    & (Highest(ByteRange) + 1 >= Lowest(OtherRange) & Highest(OtherRange) + 1 >= Lowest(ByteRange))
+  )
+
+ByteRanges -> ByteCount
+  ByteCount = Folded(
+    ByteRanges
+    & ByteCount = 0
+    & (ByteCount & ByteRange -> ByteCount = ByteCount + Highest(ByteRange) - Lowest(ByteRange) + 1)
+  )
+
+ByteRanges -> OtherBytes
+  OtherBytes = Folded(
+    ByteRanges
+    & AnyByte = AnyByte()
+    & (AnyByte & ByteRange -> AnyByte
+        = AnyByte(
+              RangeOverlap(
+                ByteRanges = AnyByte
+                & OtherRange = ByteRange(Highest = Lowest(ByteRange) - 1 & Lowest = 0)
+              )
+            )
+            then AnyByte(
+                   RangeOverlap(
+                     ByteRanges = AnyByte
+                     & OtherRange = ByteRange(Highest = 255 & Lowest = Highest(ByteRange) + 1)
+                   )
+                 )
+      )
+  )
+
+ByteRanges -> PatternKey
+  PatternKey = JoinedTexts(
+    Mark = ","
+    & PackedTerms = List(ByteRanges & (ByteRange -> Text = "{Lowest(ByteRange)}-{Highest(ByteRange)}"))
+  )
+
+Highest = Int
+Lowest = Int
+
+Nothing -> AnyByte
+  AnyByte = List(ByteRange)() then ByteRange(Highest = 255 & Lowest = 0)
+
+OtherBytes = ByteRanges
+OtherRange = ByteRange
+PatternKey = Text
+RangeOverlap = ByteRanges
+RangeUnion = ByteRanges
+TouchingRanges = ByteRanges

@@ -1,5 +1,5 @@
 Arm & Arrow & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Number & Operand & PackedRow & PackedRows & Piece & Pieces & Quoted & Signature & Step & Steps & Template & Type & Typedef & Types & Variants & Word & Words from canonc
-Holdings from solved
+HeldExprs from solved
 Packed from core
 
 Arrow & PlaceSteps -> FaultPieces
@@ -34,9 +34,9 @@ Expr & PlaceSteps -> InnerTrail
 
 Expr -> InnerExprs
   InnerExprs
-    = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))) then Holdings(Step)
+    = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))) then HeldExprs(Step)
     when At(Steps(Expr) & Length(Steps(Expr))) = Step
-  InnerExprs = Holdings(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  InnerExprs = HeldExprs(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
 ExprPieces = List(Text)
 ExprTrail = List(Expr)

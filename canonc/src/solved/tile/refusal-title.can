@@ -1,0 +1,10 @@
+FirstType & Rulebook & Task & WrapperCase from solved
+Stem & Types from canonc
+Title from kinds
+
+RefusalTitle = Title
+
+Rulebook & Task -> RefusalTitle
+  RefusalTitle = "" when WrapperCase(Task) != "Ok"
+  RefusalTitle = Stem(Named(Type = FirstType(Types = Skipped(Types(Type(Arrow(Task))) & 1))))
+    when WrapperCase(Task) = "Ok"

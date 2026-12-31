@@ -1,78 +1,65 @@
-Gathered & Mark from canonc
-
-Actuals = List(Named)
-
-Actuals & Formals & Named -> Instantiated
-  Instantiated = "{Stem(Named)}<{
-    Commas(
-      Actuals = List(Actuals(Named) & (Named -> Named = Instantiated(Actuals & Formals & Named)))
-    )
-  }>"
-    when Length(Actuals(Named)) != 0 & Position = 0
-  Instantiated = At(Actuals & Position) when At(Actuals & Position) != Nothing & Position != 0
-  Instantiated = Named when At(Actuals & Position) = Nothing & Position != 0
-  Instantiated = Named(Capital(Named)) when Length(Actuals(Named)) = 0 & Position = 0
-  Position = Position(Expected = Named & Formals & Gathered = 1)
-
-Actuals & Formals & Types -> Substituted
-  Substituted = List(Types & (Type -> Type = Retyped(Actuals & Formals & Type)))
-
-Actuals -> Commas
-  Commas = Folded(
-    Actuals
-    & Commas = ""
-    & (Commas & Named -> Commas
-        Commas = "{Commas},{Named}" when Length(Commas) != 0
-        Commas = Named when Length(Commas) = 0
-      )
-  )
+Nth from canonc
 
 Capital = Named
-Commas = Text
+CommaText = Text
 
-Cursor & Depth & Named & Start -> Actuals
-  Actuals
+Cursor & Depth & Named & Start -> TypeArguments
+  TypeArguments
     = Substring(Named & From = Start & To = Cursor - 1)
-        then Actuals(Cursor = Cursor + 1 & Depth & Named & Start = Cursor + 1)
-    when Byte = 44 & ByteAt(Raw = Named & Cursor) = Byte & Depth = 0
-  Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
-    when Byte != (44 | 60 | 62) & ByteAt(Raw = Named & Cursor) = Byte
-  Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
-    when Byte = 44 & ByteAt(Raw = Named & Cursor) = Byte & Depth != 0
-  Actuals = Actuals(Cursor = Cursor + 1 & Depth = Depth + 1 & Named & Start)
-    when Byte = 60 & ByteAt(Raw = Named & Cursor) = Byte
-  Actuals = Actuals(Cursor = Cursor + 1 & Depth = Depth - 1 & Named & Start)
-    when Byte = 62 & ByteAt(Raw = Named & Cursor) = Byte & Depth != 0
-  Actuals = List() when ByteAt(Raw = Named & Cursor) = Nothing
-  Actuals = List(Substring(Named & From = Start & To = Cursor - 1))
-    when Byte = 62 & ByteAt(Raw = Named & Cursor) = Byte & Depth = 0
+        then TypeArguments(Cursor = Cursor + 1 & Depth & Named & Start = Cursor + 1)
+    when Byte = 44 & ByteAt(ScannedText = Named & Cursor) = Byte & Depth = 0
+  TypeArguments = List() when ByteAt(ScannedText = Named & Cursor) = Nothing
+  TypeArguments = List(Substring(Named & From = Start & To = Cursor - 1))
+    when Byte = 62 & ByteAt(ScannedText = Named & Cursor) = Byte & Depth = 0
+  TypeArguments = TypeArguments(Cursor = Cursor + 1 & Depth & Named & Start)
+    when Byte != (44 | 60 | 62) & ByteAt(ScannedText = Named & Cursor) = Byte
+  TypeArguments = TypeArguments(Cursor = Cursor + 1 & Depth & Named & Start)
+    when Byte = 44 & ByteAt(ScannedText = Named & Cursor) = Byte & Depth != 0
+  TypeArguments = TypeArguments(Cursor = Cursor + 1 & Depth = Depth + 1 & Named & Start)
+    when Byte = 60 & ByteAt(ScannedText = Named & Cursor) = Byte
+  TypeArguments = TypeArguments(Cursor = Cursor + 1 & Depth = Depth - 1 & Named & Start)
+    when Byte = 62 & ByteAt(ScannedText = Named & Cursor) = Byte & Depth != 0
 
 Depth = Int
-Erased = Named
+ErasedName = Named
 Expected = Named
 
-Expected & Formals & Gathered -> Position
-  Position = 0 when At(Formals & Gathered) = Nothing
-  Position = Gathered when At(Formals & Gathered) = Named & Named = Expected
-  Position = Position(Expected & Formals & Gathered = Gathered + 1)
-    when At(Formals & Gathered) = Named & Named != Expected
+Expected & NameList & Nth -> Position
+  Position = 0 when At(NameList & Nth) = Nothing
+  Position = Nth when At(NameList & Nth) = Named & Named = Expected
+  Position = Position(Expected & NameList & Nth = Nth + 1)
+    when At(NameList & Nth) = Named & Named != Expected
 
-Formals = List(Named)
-Generic = Bool
-Instantiated = Named
+FilledName = Named
+FilledTypes = Types
+IsGeneric = Bool
 Mangled = Named
+NameList = List(Named)
 
-Mark & Named -> Actuals
-  Actuals = Actuals(Cursor = Mark + 1 & Depth = 0 & Named & Start = Mark + 1)
-    when Length(Named) >= Mark
-  Actuals = List() when Length(Named) < Mark
+NameList & Named & TypeArguments -> FilledName
+  FilledName = "{Stem(Named)}<{
+    CommaText(
+      TypeArguments = List(TypeArguments(Named) & (Named -> Named = FilledName(TypeArguments & NameList & Named)))
+    )
+  }>"
+    when Length(TypeArguments(Named)) != 0 & Position = 0
+  FilledName = At(TypeArguments & Position)
+    when At(TypeArguments & Position) != Nothing & Position != 0
+  FilledName = Named when At(TypeArguments & Position) = Nothing & Position != 0
+  FilledName = Named(Capital(Named)) when Length(TypeArguments(Named)) = 0 & Position = 0
+  Position = Position(Expected = Named & NameList & Nth = 1)
+
+NameList & TypeArguments & Types -> FilledTypes
+  FilledTypes = List(Types & (Type -> Type = FilledType(TypeArguments & NameList & Type)))
+
+Named & SignPlace -> TypeArguments
+  TypeArguments = List() when Length(Named) < SignPlace
+  TypeArguments = TypeArguments(Cursor = SignPlace + 1 & Depth = 0 & Named & Start = SignPlace + 1)
+    when Length(Named) >= SignPlace
 
 Named & Types -> Mangled
-  Mangled = "{Named}<{Commas(Actuals = Named(Types))}>" when Length(Types) != 0
+  Mangled = "{Named}<{CommaText(TypeArguments = Named(Types))}>" when Length(Types) != 0
   Mangled = Named when Length(Types) = 0
-
-Named -> Actuals
-  Actuals = Actuals(Mark(Cursor = 1 & Raw = Named & Sign = 60) & Named)
 
 Named -> Capital
   Capital = "" when ByteAt(Named & 1) = Nothing
@@ -80,26 +67,39 @@ Named -> Capital
     when Byte > 96 & ByteAt(Named & 1) = Byte & Contains(Named & ".") = False
   Capital = Named when (Byte <= 96 | Contains(Named & ".")) & ByteAt(Named & 1) = Byte
 
-Named -> Erased
-  Erased = "List" when Stem(Named) = "List"
-  Erased = "Option" when Stem(Named) = "Option"
-  Erased = "Result" when Stem(Named) = "Result"
-  Erased = "Stream" when Stem(Named) = "Stream"
-  Erased = Named when Stem(Named) != ("List" | "Option" | "Result" | "Stream")
+Named -> ErasedName
+  ErasedName = "List" when Stem(Named) = "List"
+  ErasedName = "Option" when Stem(Named) = "Option"
+  ErasedName = "Result" when Stem(Named) = "Result"
+  ErasedName = "Stream" when Stem(Named) = "Stream"
+  ErasedName = Named when Stem(Named) != ("List" | "Option" | "Result" | "Stream")
 
-Named -> Generic
-  Generic = (Byte = 62) when ByteAt(Named & Length(Named)) = Byte
-  Generic = False when ByteAt(Named & Length(Named)) = Nothing
+Named -> IsGeneric
+  IsGeneric = (Byte = 62) when ByteAt(Named & Length(Named)) = Byte
+  IsGeneric = False when ByteAt(Named & Length(Named)) = Nothing
 
 Named -> Stem
-  Stem = Named when Generic(Named) = False
-  Stem = Substring(Named & From = 1 & To = Mark(Cursor = 1 & Raw = Named & Sign = 60) - 1)
-    when Generic(Named)
+  Stem = Named when IsGeneric(Named) = False
+  Stem = Substring(Named & From = 1 & To = SignPlace(Cursor = 1 & ScannedText = Named & SignByte = 60) - 1)
+    when IsGeneric(Named)
+
+Named -> TypeArguments
+  TypeArguments = TypeArguments(SignPlace(Cursor = 1 & ScannedText = Named & SignByte = 60) & Named)
 
 Position = Int
 Start = Int
 Stem = Text
-Substituted = Types
+TypeArguments = List(Named)
 
-Typedef -> Formals
-  Formals = Named(Types(Type(Typedef)))
+TypeArguments -> CommaText
+  CommaText = Folded(
+    TypeArguments
+    & CommaText = ""
+    & (CommaText & Named -> CommaText
+        CommaText = "{CommaText},{Named}" when Length(CommaText) != 0
+        CommaText = Named when Length(CommaText) = 0
+      )
+  )
+
+Typedef -> NameList
+  NameList = Named(Types(Type(Typedef)))

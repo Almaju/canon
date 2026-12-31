@@ -1,0 +1,16 @@
+AnswerPlace from decision
+Expr from canonc
+Head & Kind & Kinds & Title & Wanted from kinds
+Node from written
+
+AnswerPlace & Expr & Kind & Node & Setting & Wanted -> UncheckedAnswer
+  IsUnchecked
+    = (AnswerPlace = 1
+         & FitName(Glossary(Setting) & Kind & Wanted) != "outright"
+         & Head(Kind = Wanted) != "")
+  UncheckedAnswer = List() when IsUnchecked = False
+  UncheckedAnswer = UnaskedFaults(Expr & Kinds = List() & Node & Setting & Title(Head(Kind = Wanted)))
+    when IsUnchecked
+
+IsUnchecked = Bool
+UncheckedAnswer = Traces

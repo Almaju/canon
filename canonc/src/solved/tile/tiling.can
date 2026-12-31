@@ -1,0 +1,195 @@
+Arguments & Arrow & Expr & Hole & Method & Operand & Piece & Pieces & Quoted & Stem & Step & Steps & Template & Types & Words from canonc
+FirstType & Index & Indexes & JoinedTexts & LoneArgument & PackedTerms & Rank & Ranks & Refusal & RootTitle & Rulebook & Task from solved
+HoleNumber & NamedHole & NamedHoles & ShapeLaw & ShapeLaws & Sketch & SketchPart & SketchText from solved.sketch
+Mark from written
+Packed & WordExpr from core
+Title from kinds
+
+BeforeJoin = Arguments
+Block = Expr & Sketch
+
+Block & Blocks -> SortedBlocks
+  SketchSize = Length(Sketch(Block))
+  SortedBlocks
+    = Filtered(Blocks & Length(Sketch(Block)) <= SketchSize)
+        then Block
+        then Filtered(Blocks & Length(Sketch(Block)) > SketchSize)
+
+BlockExprs = Arguments
+BlockSize = Int
+
+BlockSize & Endings & Index -> MissingEnding
+  MissingEnding = "" when At(Endings & Index) = Nothing & Index > BlockSize
+  MissingEnding = "no law speaks of {SketchText(Sketch = SampleSketch(Index = Index - 1))}"
+    when ((At(Endings & Index) = Block & Length(Sketch(Block)) != Index - 1)
+         | At(Endings & Index) = Nothing)
+      & Index <= BlockSize
+  MissingEnding = "two laws speak of {SketchText(Sketch(Block))}"
+    when At(Endings & Index) = Block & Index > BlockSize
+  MissingEnding = MissingEnding(Index = Index + 1 & Endings & BlockSize)
+    when At(Endings & Index) = Block & Index <= BlockSize & Length(Sketch(Block)) = Index - 1
+
+Blocks = List(Block)
+Endings = Blocks
+EndsWithRest = Bool
+
+Expr & Step & Task -> BeforeJoin
+  BeforeJoin = List()
+    when (Length(Arguments(Method)) != 1
+         | Length(Filtered(Arguments(Method) & IsRecursiveCall(Expr & Task))) != 1
+         | Stem(Named(Method)) != "Joined")
+      & Step = Method
+  BeforeJoin = List() when Step != Method
+  BeforeJoin = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+    when Length(Arguments(Method)) = 1
+      & Length(Filtered(Arguments(Method) & IsRecursiveCall(Expr & Task))) = 1
+      & Stem(Named(Method)) = "Joined"
+      & Step = Method
+
+Expr & Task -> BlockExprs
+  BlockExprs = BeforeJoin(Expr & Step & Task) when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  BlockExprs = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & At(Template & Length(Template)) = Nothing
+      & Operand(Expr) = Template
+  BlockExprs = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & At(Template & Length(Template)) = Piece
+      & IsRecursiveCall(Expr = Hole & Task) = False
+      & Operand(Expr) = Template
+      & Piece = Hole
+  BlockExprs = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & At(Template & Length(Template)) = Piece
+      & Operand(Expr) = Template
+      & Piece = Words
+  BlockExprs = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Template
+  BlockExprs = List(JoinedPieces(Pieces = Taken(Template & Length(Template) - 1)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & At(Template & Length(Template)) = Piece
+      & IsRecursiveCall(Expr = Hole & Task)
+      & Operand(Expr) = Template
+      & Piece = Hole
+
+Expr & Task -> IsRecursiveCall
+  IsRecursiveCall = (Packed(Expr = LoneArgument) = Packed(Expr = WordExpr(Title = "String")))
+    when LoneArgument(Expr & Title(Task)) = LoneArgument
+  IsRecursiveCall = False when LoneArgument(Expr & Title(Task)) = Nothing
+
+Index -> SampleSketch
+  SampleSketch = List(
+    Indexes(Index)
+    & (Index -> SketchPart = SketchPart(NamedHole(HoleNumber = "{Index}" & Title = "Byte")))
+  )
+    when Index != 1
+  SampleSketch = List(SketchPart(NamedHole(HoleNumber = "" & Title = "Byte"))) when Index = 1
+
+IsAllBytes = Bool
+IsComplete = Bool
+IsRecursiveCall = Bool
+IsTextToText = Bool
+JoinedPieces = Expr
+MissingEnding = Text
+
+Pieces -> JoinedPieces
+  JoinedPieces = Expr(Operand(Quoted = "") & Steps = List()) when First(Pieces) = Nothing
+  JoinedPieces = Expr(Operand(Quoted = Words) & Steps = List())
+    when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Words
+  JoinedPieces = Expr(Operand(Template = Pieces) & Steps = List())
+    when (Length(Pieces) != 1 | Piece = Hole) & First(Pieces) = Piece
+
+RepeatedBlocks = Blocks
+
+Rulebook & Task -> IsTextToText
+  IsTextToText
+    = (Length(InputTypes(Task)) = 1
+         & Named(Type = FirstType(Types = InputTypes(Task))) = "String"
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "String")
+
+Rulebook & Task -> Tilings | Refusal
+  Tilings = List() when IsTextToText(Rulebook & Task) = False
+  Tilings = Tilings(ShapeLaws = ShapeLaws(Laws(Rulebook) & Task) & Task)
+    when IsTextToText(Rulebook & Task)
+
+SampleSketch = Sketch
+
+ShapeLaws & Task -> RepeatedBlocks
+  RepeatedBlocks = Folded(
+    Filtered(ShapeLaws & EndsWithRest(Sketch(ShapeLaw)))
+    & RepeatedBlocks = List(Block)()
+    & (RepeatedBlocks & ShapeLaw -> RepeatedBlocks
+        = RepeatedBlocks
+            then List(
+                   BlockExprs(Expr = StatedAnswer(ShapeLaw) & Task)
+                   & (Expr -> Block = Block(Expr & Sketch = WithoutRest(Sketch(ShapeLaw))))
+                 )
+      )
+  )
+
+ShapeLaws & Task -> Tilings | Refusal
+  IsComplete
+    = (Length(Filtered(RepeatedBlocks & Length(Sketch(Block)) != 0)) = 1
+         & Length(Filtered(ShapeLaws & EndsWithRest(Sketch(ShapeLaw)))) = 1
+         & Length(Filtered(ShapeLaws & IsAllBytes(Sketch = WithoutRest(Sketch(ShapeLaw))) = False))
+             = 0)
+  MissingEnding = JoinedTexts(
+    Mark = ""
+    & PackedTerms = List(
+        Taken(RepeatedBlocks & 1)
+        & (Block -> Text
+            = MissingEnding(
+                BlockSize = Length(Sketch(Block))
+                & Endings = Endings(ShapeLaws)
+                & Index = 1
+              )
+          )
+      )
+  )
+  Refusal = "{Label(Task)}: {MissingEnding}" when IsComplete & MissingEnding != ""
+  RepeatedBlocks = RepeatedBlocks(ShapeLaws & Task)
+  Tilings = List(
+    Taken(RepeatedBlocks & 1)
+    & (Block -> Tiling
+        = Tiling(
+            Endings = Endings(ShapeLaws)
+            & Ranks = List(ShapeLaws & (ShapeLaw -> Rank = Rank(ShapeLaw)))
+            & Block
+            & Task
+          )
+      )
+  )
+    when IsComplete & MissingEnding = ""
+  Tilings = List() when IsComplete = False
+
+ShapeLaws -> Endings
+  Endings = Folded(
+    Filtered(ShapeLaws & EndsWithRest(Sketch(ShapeLaw)) = False)
+    & Endings = List(Block)()
+    & (Endings & ShapeLaw -> Endings
+        = SortedBlocks(
+            Block = Block(Expr = StatedAnswer(ShapeLaw) & Sketch(ShapeLaw))
+            & Blocks = Endings
+          )
+      )
+  )
+
+Sketch -> EndsWithRest
+  EndsWithRest = (HoleNumber(NamedHole) = "" & Text(Title(NamedHole)) = "String")
+    when At(Sketch & Length(Sketch)) = SketchPart & SketchPart = NamedHole
+  EndsWithRest = False when At(Sketch & Length(Sketch)) = Nothing
+  EndsWithRest = False when At(Sketch & Length(Sketch)) = SketchPart & SketchPart != NamedHole
+
+Sketch -> IsAllBytes
+  IsAllBytes = (Length(Filtered(NamedHoles(Sketch) & Text(Title(NamedHole)) = "Byte")) = Length(Sketch))
+
+Sketch -> WithoutRest
+  WithoutRest = Sketch when EndsWithRest(Sketch) = False
+  WithoutRest = Taken(Sketch & Length(Sketch) - 1) when EndsWithRest(Sketch)
+
+SketchSize = Int
+SortedBlocks = Blocks
+Tiling = Block & Endings & Ranks & Task
+Tilings = List(Tiling)
+WithoutRest = Sketch

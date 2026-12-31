@@ -1,0 +1,92 @@
+Arguments & Expr & Number from canonc
+Index & NoInputCall & Refusal & WithNumber & Wrapped from solved
+Piped & WordExpr from core
+Title from kinds
+
+AllParts = Arguments
+
+AllParts & Title -> PartsBuilt
+  PartsBuilt = NoInputCall(Title) when First(AllParts) = Nothing
+  PartsBuilt = Piped(Arguments = Skipped(AllParts & 1) & Expr & Title) when First(AllParts) = Expr
+
+GrammarContext & KeptSoFar & KeptText & KeptValue & PieceList & Place -> KeepBody | Refusal
+  AllParts
+    = KeptParts(KeptSoFar)
+        then Wrapped(
+               Expr = KeptText
+               & Title = PartTitle(Index = Length(KeptParts(KeptSoFar)) + 1 & PartTitles(KeptValue))
+             )
+  KeepBody = ReadStep(
+    KeptSoFar = KeptSoFar(
+      KeptList = WithKept(
+        KeptList(KeptSoFar)
+        & KeptText = PartsBuilt(AllParts & Title = KeptTitle(KeptValue))
+        & Title(Rule(GrammarContext))
+      )
+      & KeptParts = List(Expr)()
+    )
+    & GrammarContext
+    & Place
+    & PieceList
+  )
+    when Length(AllParts) >= Length(PartTitles(KeptValue)) & Length(PartTitles(KeptValue)) != 0
+  KeepBody = ReadStep(
+    KeptSoFar = KeptSoFar(
+      KeptList = WithKept(
+        KeptList(KeptSoFar)
+        & KeptText = Wrapped(Expr = KeptText & Title = "{Title(Rule(GrammarContext))}Entry")
+        & Title(Rule(GrammarContext))
+      )
+      & KeptParts = List(Expr)()
+    )
+    & GrammarContext
+    & Place
+    & PieceList
+  )
+    when Length(AllParts) >= Length(PartTitles(KeptValue)) & Length(PartTitles(KeptValue)) = 0
+  KeepBody = ReadStep(
+    KeptSoFar = KeptSoFar(KeptSoFar & KeptParts = AllParts)
+    & GrammarContext
+    & Place
+    & PieceList
+  )
+    when Length(AllParts) < Length(PartTitles(KeptValue))
+
+GrammarContext & Place & Stop -> KeepBody | Refusal
+  KeepBody = KeepBody(
+    KeptSoFar = KeptSoFar(Rule & PartCount(StopState(Stop)))
+    & KeptValue
+    & GrammarContext
+    & Place
+    & PieceList(StopState(Stop))
+    & KeptText = Piped(
+        Arguments = (Wrapped(Expr = WordExpr(Title = "{Title(Rule)}Start") & Title = "From")
+           then Wrapped(
+                  Expr = WithNumber(Expr = Place & Number = 1 & Title = "Difference")
+                  & Title = "To"
+                ))
+        & Expr = WordExpr(Title = "String")
+        & Title = "Substring"
+      )
+  )
+    when ReadingWay(Rule) = KeptValue
+  Refusal = "{Title(Rule)}: nothing says what to do with what is kept"
+    when ReadingWay(Rule) != KeptValue
+  Rule = Rule(GrammarContext)
+
+Index & PartTitles -> PartTitle
+  PartTitle = "" when At(PartTitles & Index) = Nothing
+  PartTitle = Title when At(PartTitles & Index) = Title
+
+KeepBody = Expr
+
+KeptList & KeptText & Title -> WithKept
+  WithKept = Wrapped(
+    Expr = Piped(Arguments = List(KeptText) & Expr = KeptList & Title = "Append")
+    & Title = "{Title}Kept"
+  )
+
+KeptText = Expr
+PartTitle = Title
+PartsBuilt = Expr
+WithKept = Expr

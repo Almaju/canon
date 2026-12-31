@@ -1,6 +1,6 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & FlatText & Head & JoinedText & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
 Binding & Bindings & Divisors & IsEntry & IsLenient & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
-Cored & Parted & Worded from core
+Cored & PartExpr & WordExpr from core
 Expr from canonc
 
 AnswerKinds = Kinds
@@ -53,7 +53,7 @@ IsOne = Bool
 IsTrue = Bool
 
 Kind & State & Title -> WithTitle
-  WithTitle = WithReading(Reading(Expr = Worded(Title = Cored(Title)) & Kind & Title) & State)
+  WithTitle = WithReading(Reading(Expr = WordExpr(Title = Cored(Title)) & Kind & Title) & State)
 
 Like = Node
 
@@ -75,7 +75,7 @@ Node & State & Title -> WithTelling
   WithTelling = State(
     State
     & Tellings = (Tellings(State)
-         then Telling(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Node))
+         then Telling(Expr = WordExpr(Title = Cored(Title)) & Kind = Simple(Title) & Node))
   )
     when Node != Word
 
@@ -93,7 +93,7 @@ Node & State -> WithInput
   WithInput = State when Head(Node) = "" | Node = Word("Nothing")
   WithInput = WithReading(
     Reading(
-      Expr = Parted(Expr = Worded(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")
+      Expr = PartExpr(Expr = WordExpr(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")
       & Kind(Node)
       & Title = "{Head(Node)} {Which(Numbered)}"
     )

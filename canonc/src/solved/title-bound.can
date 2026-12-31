@@ -1,0 +1,62 @@
+Highest & Least & Span from solved.numeral
+Title from kinds
+
+FurthestBound = Int
+
+Law -> LawBounds
+  LawBounds = List(
+    Filtered(
+      Limits(Claim(Law) & Title = Title(Term = FirstTerm(Terms(Term = Claim(Law)))) & Answer(Law))
+      & (IsHeld(Limit) & Text(Sign(Limit)) = ("Ge" | "Le"))
+    )
+    & (Limit -> TitleBound
+        = TitleBound(Limit & Rank(Law) & Title = Title(Term = FirstTerm(Terms(Term = Claim(Law)))))
+      )
+  )
+
+LawBounds = TitleBounds
+
+Laws -> TitleBounds
+  TitleBounds = Folded(
+    Laws
+    & TitleBounds = List(TitleBound)()
+    & (Law & TitleBounds -> TitleBounds = TitleBounds then LawBounds(Law))
+  )
+
+Sign & Start & Title & TitleBounds -> FurthestBound
+  FurthestBound = Folded(
+    Filtered(
+      TitleBounds
+      & (Text(Sign(Limit(TitleBound))) = Text(Sign) & Text(Title(TitleBound)) = Text(Title))
+    )
+    & FurthestBound = Start
+    & (FurthestBound & TitleBound -> FurthestBound = Bound(Limit(TitleBound)))
+  )
+
+Start = Int
+TitleBound = Limit & Rank & Title
+TitleBounds = List(TitleBound)
+
+TitleBounds -> TitleSpans
+  TitleSpans = List(
+    TitleBounds
+    & (TitleBound -> TitleSpan
+        = TitleSpan(
+            Span = Span(
+              Highest = FurthestBound(
+                TitleBounds
+                & Sign = "Le"
+                & Start = 9223372036854775806
+                & Title(TitleBound)
+              )
+              & Least = FurthestBound(
+                  TitleBounds
+                  & Sign = "Ge"
+                  & Start = 0 - 9223372036854775806
+                  & Title(TitleBound)
+                )
+            )
+            & Title(TitleBound)
+          )
+      )
+  )

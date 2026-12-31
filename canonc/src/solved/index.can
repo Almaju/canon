@@ -1,0 +1,12 @@
+FirstIndex = Index
+Index = Int
+
+Index -> Indexes
+  Indexes = Indexes(Index = Index - 1) then Index when Index > 0
+  Indexes = List() when Index <= 0
+
+Indexes = List(Index)
+
+Indexes -> FirstIndex
+  FirstIndex = 0 when First(Indexes) = Nothing
+  FirstIndex = Index when First(Indexes) = Index

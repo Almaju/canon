@@ -1,4 +1,4 @@
-Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & Plain & Returned & Step & Steps from canonc
+Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & PlainType & Returned & Step & Steps from canonc
 
 FlatTypes & Layout & Name & Nth & Offset -> StoredParameters
   ParameterArms = Folded(
@@ -10,7 +10,7 @@ FlatTypes & Layout & Name & Nth & Offset -> StoredParameters
                    Body = (StoredParameters(Offset & FlatTypes & Name & Nth = Nth + 1 & Slot)
                       then UnitExpr())
                    & Patterns = List(TagPattern(Nth = Length(ParameterArms) + 1 & Slots(Layout)))
-                   & Returned = Plain("Unit")
+                   & Returned = PlainType("Unit")
                  )
       )
   )

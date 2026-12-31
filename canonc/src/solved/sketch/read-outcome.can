@@ -1,0 +1,20 @@
+Arms & Expr & Types from canonc
+FaultTitle & KeptTitle from solved.grammar
+Matched & TypeArm & TypeNamed from solved
+Plain from core
+Title from kinds
+
+Expr & FaultTitle & KeptTitle & WhenNotRead & WhenRead -> ReadOutcome
+  ReadOutcome = Matched(
+    Arms = (TypeArm(
+         Expr = WhenNotRead
+         & Type = Plain(Title = "Err" & Types = List(TypeNamed(Title = FaultTitle)))
+       )
+       then TypeArm(
+              Expr = WhenRead
+              & Type = Plain(Title = "Ok" & Types = List(TypeNamed(Title = KeptTitle)))
+            ))
+    & Expr
+  )
+
+ReadOutcome = Expr

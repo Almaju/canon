@@ -1,0 +1,9 @@
+ConditionExpr & EasedNode & State from decision
+Kind & Simple & Title from kinds
+Node from written
+
+FactValue = Translated
+
+Node & Setting & State -> FactValue
+  ConditionExpr = ConditionExpr(Node = EasedNode(Glossary(Setting) & Node & Title(Setting)) & Setting & State)
+  FactValue = Translated(Expr(ConditionExpr) & Kind = Simple(Title = "Bool") & Traces(ConditionExpr))

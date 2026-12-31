@@ -1,0 +1,560 @@
+Arguments & Arm & Arrow & Body & Expr & Factors & Hole & Inputs & Item & Items & Match & Number & Parameter & Piece & Pieces & Stem & Step & Steps & Template & Type & Types & Words from canonc
+Built & Packed & PartExpr & Piped & Plain & WordExpr from core
+Title from kinds
+
+AllPieces = WalkedPieces
+AllowedPieces = Arguments
+DepthLeft = Expr
+EdgeItem = Expr
+EdgeItems = Items
+EdgeTurn = Expr
+EmptyValue = Expr
+
+EmptyValue & Expr & WalkPlan -> WalkItemsMade
+  DepthLeft = DepthLeft(WalkPlan)
+  EdgeItems
+    = PartsType(
+          Factors = List(ElementType)
+          & Title = "{Title(Task(WalkInput(WalkPlan)))}Edge"
+          & Types = Lettering(Task(WalkInput(WalkPlan)))
+        )
+        then TurnPassage(
+               Expr = OptionMatch(
+                 Expr = PieceAt(Number = 2 & WalkPlan)
+                 & Type = ElementType
+                 & WhenNone = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+                 & WhenSome = NextTurn
+               )
+               & WalkPlan
+               & Types = List(
+                   Plain(
+                     Title = "{Title(Task(WalkInput(WalkPlan)))}Edge"
+                     & Types = Lettering(Task(WalkInput(WalkPlan)))
+                   )
+                 )
+             )
+    when PiecesApart(WalkPlan) != 1
+  EdgeItems = List() when PiecesApart(WalkPlan) = 1
+  EdgeTurn = NextTurn when PiecesApart(WalkPlan) = 1
+  EdgeTurn = Piped(
+    Arguments = (WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+       then DepthLeft
+       then InputExprs(Task(WalkInput(WalkPlan))))
+    & Expr = Wrapped(
+        Expr = WordExpr(Title = PieceTitle(WalkInput(WalkPlan)))
+        & Title = "{Title(Task(WalkInput(WalkPlan)))}Edge"
+      )
+    & Title(Task(WalkInput(WalkPlan)))
+  )
+    when PiecesApart(WalkPlan) != 1
+  ElementType = PieceType(WalkInput(WalkPlan))
+  FirstTurn = Conditional(
+    Expr = WithNumber(Expr = DepthLeft & Number = 1 & Title = "Lt")
+    & Otherwise = OptionMatch(
+        Expr = PieceAt(Number = 1 & WalkPlan)
+        & Type = ElementType
+        & WhenNone = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+        & WhenSome = EdgeTurn
+      )
+    & Then = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+  )
+  MiddleCall = WithNumber(Expr = WalkedLength & Number = 2 & Title = "Quotient")
+  NextTurn = TurnOfEachArm(
+    Expr = StepBody(
+      Expr(Term = Answer(Law(WalkPlan)))
+      & Term = NameTerm(Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+      & WalkPlan
+    )
+    & StepsLeft = WithNumber(Expr = DepthLeft & Number = 1 & Title = "Difference")
+    & WalkPlan
+  )
+  WalkItemsMade
+    = WalkStart
+        then PartsType(
+               Factors = List(Type(Arrow(Task(WalkInput(WalkPlan)))))
+               & Title = "{Title(Task(WalkInput(WalkPlan)))}Carved"
+               & Types = Lettering(Task(WalkInput(WalkPlan)))
+             )
+        then HelperType(
+               Title = "{Title(Task(WalkInput(WalkPlan)))}Depth"
+               & Type = TypeNamed(Title = "Int")
+             )
+        then TurnPassage(Expr = FirstTurn & WalkPlan & Types = List())
+        then EdgeItems
+  WalkStart = TaskItem(
+    Expr = Conditional(
+      Expr = WithNumber(
+        Expr = WithNumber(Expr = WalkedLength & Number = 2 & Title = "Remainder")
+        & Number = 0
+        & Title = "Eq"
+      )
+      & Otherwise = OptionMatch(
+          Expr = ItemAt(
+            Expr = WithNumber(
+              Expr = WithNumber(Expr = MiddleCall & Number = PiecesBefore(WalkPlan) & Title = "Product")
+              & Number = 1
+              & Title = "Sum"
+            )
+            & WalkInput(WalkPlan)
+          )
+          & Type = ElementType
+          & WhenNone = TurnOfEachArm(Expr = EmptyValue & StepsLeft = MiddleCall & WalkPlan)
+          & WhenSome = TurnOfEachArm(Expr & StepsLeft = MiddleCall & WalkPlan)
+        )
+      & Then = TurnOfEachArm(Expr = EmptyValue & StepsLeft = MiddleCall & WalkPlan)
+    )
+    & Task(WalkInput(WalkPlan))
+  )
+    when PiecesApart(WalkPlan) != 1
+  WalkStart = TaskItem(
+    Expr = TurnOfEachArm(Expr = EmptyValue & StepsLeft = WalkedLength & WalkPlan)
+    & Task(WalkInput(WalkPlan))
+  )
+    when PiecesApart(WalkPlan) = 1
+  WalkedLength = Wrapped(Expr = WalkedExpr(WalkInput(WalkPlan)) & Title = "Length")
+
+Expr & StepsLeft & WalkPlan -> TurnCall
+  TurnCall = Piped(
+    Arguments = (Wrapped(Expr = StepsLeft & Title = "{Title(Task(WalkInput(WalkPlan)))}Depth")
+       then InputExprs(Task(WalkInput(WalkPlan))))
+    & Expr = Wrapped(Expr & Title = "{Title(Task(WalkInput(WalkPlan)))}Carved")
+    & Title(Task(WalkInput(WalkPlan)))
+  )
+
+Expr & StepsLeft & WalkPlan -> TurnOfEachArm
+  TurnOfEachArm = Expr(
+    Expr
+    & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
+         then Step(
+                Match = List(
+                  Match
+                  & (Arm -> Arm
+                      = Arm(
+                          Arm
+                          & Body = List(TurnOfEachArm(Expr = OnlyExpr(Body(Arm)) & StepsLeft & WalkPlan))
+                        )
+                    )
+                )
+              ))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+  TurnOfEachArm = TurnCall(Expr & StepsLeft & WalkPlan)
+    when (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+      | At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Expr & Task & Term -> WithResultFor
+  WithResultFor = Replaced(
+    Expr = Replaced(
+      Expr
+      & Original = Built(Arguments = InputExprs(Task) & Title(Task))
+      & Replacement = Expr(Term)
+    )
+    & Original = Piped(
+        Arguments = Skipped(InputExprs(Task) & 1)
+        & Expr = InputAt(Index = 1 & Task)
+        & Title(Task)
+      )
+    & Replacement = Expr(Term)
+  )
+
+Expr & Term & WalkPlan -> StepBody
+  StepBody = WithRestCut(
+    Expr = Replaced(
+      Expr = Replaced(
+        Expr = WithResultFor(Expr & Term & Task(WalkInput(WalkPlan)))
+        & Original = LawPiece(Number = 1 & WalkPlan)
+        & Replacement = EdgeItem(WalkPlan)
+      )
+      & Original = LawPiece(Number = 2 & WalkPlan)
+      & Replacement = WordExpr(Title = PieceTitle(WalkInput(WalkPlan)))
+    )
+    & WalkPlan
+  )
+    when PiecesApart(WalkPlan) != 1
+  StepBody = WithRestCut(
+    Expr = Replaced(
+      Expr = WithResultFor(Expr & Term & Task(WalkInput(WalkPlan)))
+      & Original = LawPiece(Number = 1 & WalkPlan)
+      & Replacement = WordExpr(Title = PieceTitle(WalkInput(WalkPlan)))
+    )
+    & WalkPlan
+  )
+    when PiecesApart(WalkPlan) = 1
+
+Expr & Types & WalkPlan -> TurnPassage
+  TurnPassage = Item(
+    Arrow = Arrow(
+      Arrow(Task(WalkInput(WalkPlan)))
+      & Body = List(Expr)
+      & Inputs = (Types
+           then Plain(
+                  Title = "{Title(Task(WalkInput(WalkPlan)))}Carved"
+                  & Types = Lettering(Task(WalkInput(WalkPlan)))
+                )
+           then TypeNamed(Title = "{Title(Task(WalkInput(WalkPlan)))}Depth")
+           then Inputs(Arrow(Task(WalkInput(WalkPlan)))))
+    )
+  )
+
+Expr & WalkInput -> IsAllowedPiece
+  IsAllowedPiece = Contains(Contained = Text(Packed(Expr)) & PackedExprs(Arguments = AllowedPieces(WalkInput)))
+
+Expr & WalkInput -> IsAskingAgain
+  IsAskingAgain
+    = (IsMentioning(Expr & Title(Task(WalkInput)))
+         | Length(Filtered(InnerExprs(Expr) & IsInnerUse(Expr & WalkInput))) != 0)
+
+Expr & WalkInput -> IsInnerUse
+  IsInnerUse
+    = Contains(Contained = Text(CallTitle(Expr = WalkedExpr(WalkInput))) & ExprMentions(Expr))
+        | Contains(Contained = Text(Title(Task(WalkInput))) & ExprMentions(Expr))
+    when Operand(Expr) = Arrow
+  IsInnerUse = False when Operand(Expr) != Arrow
+
+Expr & WalkInput -> IsUsingWhole
+  IsUsingWhole = Contains(
+    Contained = Text(Packed(Expr = WalkedExpr(WalkInput)))
+    & PackedExprs(Arguments = InnerExprs(Expr))
+  )
+
+Expr & WalkInput -> ItemAt
+  ItemAt = Piped(
+    Arguments = List(Expr)
+    & Expr = WalkedExpr(WalkInput)
+    & Title = ElementAt(WalkedTitle = WalkedTitle(CallTitle(Expr = WalkedExpr(WalkInput))))
+  )
+
+Expr & WalkPlan -> WithRestCut
+  DepthLeft = DepthLeft(WalkPlan)
+  WalkedExpr = WalkedExpr(WalkInput(WalkPlan))
+  WithRestCut = Replaced(
+    Expr
+    & Original = WalkedExpr
+    & Replacement = Piped(
+        Arguments = (Wrapped(
+             Expr = WithNumber(
+               Expr = WithNumber(Expr = DepthLeft & Number = PiecesBefore(WalkPlan) & Title = "Product")
+               & Number = 1
+               & Title = "Sum"
+             )
+             & Title = "From"
+           )
+           then Wrapped(Expr = PiecesEnd(WalkPlan) & Title = "To"))
+        & Expr = WalkedExpr
+        & Title = "Substring"
+      )
+  )
+    when PieceTitle(WalkInput(WalkPlan)) = "Byte"
+  WithRestCut = Replaced(
+    Expr
+    & Original = WalkedExpr
+    & Replacement = Piped(
+        Arguments = List(WithNumber(Expr = DepthLeft & Number = PiecesBefore(WalkPlan) & Title = "Product"))
+        & Expr = Piped(Arguments = List(PiecesEnd(WalkPlan)) & Expr = WalkedExpr & Title = "Take")
+        & Title = "Skip"
+      )
+  )
+    when PieceTitle(WalkInput(WalkPlan)) != "Byte"
+
+FirstTurn = Expr
+
+Index & Law & WalkInput -> IsOtherInput
+  IsOtherInput = (Packed(Expr(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & Index - 1)))) = Packed(Expr = InputAt(Index & Task(WalkInput))))
+
+IsAllowedPiece = Bool
+IsAskingAgain = Bool
+IsInnerUse = Bool
+IsOtherInput = Bool
+IsUsingWhole = Bool
+IsWalkLaw = Bool
+IsWalkable = Bool
+ItemAt = Expr
+
+Law & WalkInput -> IsWalkLaw
+  Claim = Claim(Law)
+  IsWalkLaw
+    = (IsRepeated(PackedTerms = PackedExprs(Arguments = WalkedPieces(WalkInput & Law))) = False
+         & Length(
+             Filtered(
+               Indexes(Index = Length(Terms(Term = Claim)))
+               & (Index != WalkedPlace(WalkInput) & IsOtherInput(Index & WalkInput & Law) = False)
+             )
+           ) = 0
+         & Length(
+             Filtered(WalkedPieces(WalkInput & Law) & IsAllowedPiece(Expr & WalkInput) = False)
+           ) = 0
+         & Length(Terms(Term = Claim)) = Length(InputTypes(Task(WalkInput)))
+         & TermKind(Term = Claim) = CallKind
+         & Text(Title(Term = Claim)) = Text(Title(Task(WalkInput))))
+
+Law & WalkInput -> RestPlace
+  RestPlace = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(WalkedPieces(WalkInput & Law)))
+      & PackedTerm(Index & PackedTerms = PackedExprs(Arguments = WalkedPieces(WalkInput & Law))) = Packed(Expr = WalkedExpr(WalkInput))
+    )
+  )
+
+Law & WalkInput -> WalkedPieces
+  WalkedPieces = WalkedPieces(
+    Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & WalkedPlace(WalkInput) - 1))
+  )
+
+LawPiece = Expr
+
+Laws & PiecesApart & WalkInput -> LawsOfSize
+  LawsOfSize = Filtered(
+    Laws
+    & (Length(WalkedPieces(WalkInput & Law)) = PiecesApart & RestPlace(WalkInput & Law) = 0)
+  )
+
+Laws & PiecesApart & WalkPlan -> ValueOfSize
+  ValueOfSize = Folded(
+    LawsOfSize(PiecesApart & WalkInput(WalkPlan) & Laws)
+    & ValueOfSize = WordExpr(Title = "List")
+    & (Law & ValueOfSize -> ValueOfSize = Expr(Term = Answer(Law)))
+  )
+
+Laws & Ranks & Task -> Walk | Refusal
+  UnusedLaws = Filtered(
+    Laws
+    & (Contains(Contained = Rank(Law) & Ranks) = False
+         & IsMentioning(Expr(Term = Claim(Law)) & Title(Task)))
+  )
+  Walk = Finding(
+    Items = WalkBodies(Laws = UnusedLaws & WalkPlan)
+    & Ranks = List(UnusedLaws & (Law -> Rank = Rank(Law)))
+  )
+    when IsWalkable(Laws = UnusedLaws & WalkPlan)
+      & WalkPlan(WalkInput(Task) & RestLaws(WalkInput(Task) & Laws = UnusedLaws)) = WalkPlan
+  Walk = Finding(Items = List() & Ranks = List())
+    when IsWalkable(Laws = UnusedLaws & WalkPlan) = False
+      & WalkPlan(WalkInput(Task) & RestLaws(WalkInput(Task) & Laws = UnusedLaws)) = WalkPlan
+  Walk = Finding(Items = List() & Ranks = List())
+    when WalkPlan(WalkInput(Task) & RestLaws(WalkInput(Task) & Laws = UnusedLaws)) = Nothing
+
+Laws & WalkInput -> RestLaws
+  RestLaws = Filtered(Laws & RestPlace(WalkInput & Law) != 0)
+
+Laws & WalkPlan -> IsWalkable
+  IsWalkable
+    = (((PiecesApart(WalkPlan) = 2 & PiecesBefore(WalkPlan) = 1)
+            | PieceTitle(WalkInput) != "Byte")
+         & (PiecesApart(WalkPlan) = 1 | PiecesApart(WalkPlan) = 2)
+         & IsAskingAgain(
+             Expr = WithResultFor(
+               Expr(Term = Answer(Law(WalkPlan)))
+               & Term = NameTerm(Title = "")
+               & Task(WalkInput)
+             )
+             & WalkInput
+           ) = False
+         & Length(
+             Filtered(
+               (LawsOfSize(PiecesApart = 0 & WalkInput & Laws)
+                  then LawsOfSize(PiecesApart = 1 & WalkInput & Laws))
+               & (IsAskingAgain(Expr(Term = Answer(Law)) & WalkInput)
+                    | IsUsingWhole(Expr(Term = Answer(Law)) & WalkInput))
+             )
+           ) = 0
+         & Length(Filtered(Laws & IsWalkLaw(WalkInput & Law) = False)) = 0
+         & Length(LawsOfSize(PiecesApart = 0 & WalkInput & Laws))
+             + Length(LawsOfSize(PiecesApart = 1 & WalkInput & Laws))
+             + 1 = Length(Laws)
+         & Length(LawsOfSize(PiecesApart = 0 & WalkInput & Laws)) <= 1
+         & Length(LawsOfSize(PiecesApart = 1 & WalkInput & Laws)) < PiecesApart(WalkPlan)
+         & Length(RestLaws(WalkInput & Laws)) = 1
+         & WrapperCase(Task(WalkInput)) = "")
+  WalkInput = WalkInput(WalkPlan)
+
+Laws & WalkPlan -> WalkBodies | Refusal
+  LawsOfSize = LawsOfSize(PiecesApart = 0 & WalkInput(WalkPlan) & Laws)
+  Refusal = "{Label(Task(WalkInput(WalkPlan)))}: no law speaks of a {WalkedWord(WalkInput(WalkPlan))} of one"
+    when Length(LawsOfSize(PiecesApart = 1 & WalkInput(WalkPlan) & Laws)) = 0
+      & Length(LawsOfSize) != 0
+      & PiecesApart(WalkPlan) != 1
+  Refusal = "{Label(Task(WalkInput(WalkPlan)))}: no law speaks of an empty {WalkedWord(WalkInput(WalkPlan))}"
+    when Length(LawsOfSize) = 0
+  WalkBodies = WalkItemsMade(
+    EmptyValue = ValueOfSize(PiecesApart = 0 & Laws & WalkPlan)
+    & Expr = ValueOfSize(PiecesApart = 1 & Laws & WalkPlan)
+    & WalkPlan
+  )
+    when (Length(LawsOfSize(PiecesApart = 1 & WalkInput(WalkPlan) & Laws)) != 0
+         | PiecesApart(WalkPlan) = 1)
+      & Length(LawsOfSize) != 0
+
+LawsOfSize = Laws
+Lettering = Types
+MiddleCall = Expr
+NextTurn = Expr
+
+Number & WalkPlan -> LawPiece
+  Index = Number + 1 when Number > PiecesBefore(WalkPlan)
+  Index = Number when Number <= PiecesBefore(WalkPlan)
+  LawPiece = Expr when At(WalkedPieces(WalkInput(WalkPlan) & Law(WalkPlan)) & Index) = Expr
+  LawPiece = WordExpr(Title = "")
+    when At(WalkedPieces(WalkInput(WalkPlan) & Law(WalkPlan)) & Index) = Nothing
+
+Number & WalkPlan -> PieceAt
+  PieceAt = ItemAt(
+    Expr = WithNumber(
+      Expr = PiecesEnd(WalkPlan)
+      & Number = Number - PiecesBefore(WalkPlan)
+      & Title = "Sum"
+    )
+    & WalkInput(WalkPlan)
+  )
+    when Number > PiecesBefore(WalkPlan)
+  PieceAt = ItemAt(
+    Expr = WithNumber(
+      Expr = WithNumber(
+        Expr = WithNumber(
+          Expr = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Depth")
+          & Number = 1
+          & Title = "Difference"
+        )
+        & Number = PiecesBefore(WalkPlan)
+        & Title = "Product"
+      )
+      & Number
+      & Title = "Sum"
+    )
+    & WalkInput(WalkPlan)
+  )
+    when Number <= PiecesBefore(WalkPlan)
+
+PieceAt = Expr
+PieceTitle = Title
+PieceType = Type
+PieceTypeOf = Type
+
+Pieces -> AllPieces
+  AllPieces = Folded(
+    Pieces
+    & AllPieces = List(Expr)()
+    & (AllPieces & Piece -> AllPieces
+        AllPieces = AllPieces then WalkedPieces(Term(Expr(Hole))) when Piece = Hole
+        AllPieces = AllPieces then WordExpr(Title = "") when Piece = Words
+      )
+  )
+
+PiecesApart = Int
+PiecesBefore = Int
+PiecesEnd = Expr
+RestLaws = Laws
+
+RestLaws & WalkInput -> WalkPlan | Nothing
+  WalkPlan = WalkPlan(
+    PiecesApart = Length(WalkedPieces(WalkInput & Law)) - 1
+    & WalkInput
+    & Law
+    & PiecesBefore = RestPlace(WalkInput & Law) - 1
+  )
+    when First(Laws = RestLaws) = Law
+
+RestPlace = Index
+StepBody = Expr
+StepsLeft = Expr
+
+Task -> Lettering
+  Lettering = List(Parameters(Arrow(Task)) & (Parameter -> Type = TypeNamed(Title = Title(Named(Parameter)))))
+
+Task -> WalkInput
+  WalkInput = WalkInput(
+    PieceType = PieceTypeOf(Type = FirstType(Types = Skipped(InputTypes(Task) & WalkedPlace - 1)))
+    & WalkedExpr = InputAt(Index = WalkedPlace & Task)
+    & WalkedPlace
+    & Task
+  )
+  WalkedPlace = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(InputTypes(Task)))
+      & Stem(Named(Type = FirstType(Types = Skipped(InputTypes(Task) & Index - 1))))
+          = ("List" | "String")
+    )
+  )
+
+Term -> WalkedPieces
+  WalkedPieces = AllPieces(Pieces = Template)
+    when Operand(Expr(Term)) = Template & TermKind(Term) = UnknownKind
+  WalkedPieces = AllPieces(Terms(Term))
+    when TermKind(Term) = CallKind & Title(Term) = ("Append" | "Joined" | "List" | "String")
+  WalkedPieces = List() when TermKind(Term) = LiteralKind & TermText(Term) = "\"\""
+  WalkedPieces = List(Expr(Term))
+    when (Operand(Expr(Term)) != Template & TermKind(Term) = UnknownKind)
+      | (TermKind(Term) = CallKind & Title(Term) != ("Append" | "Joined" | "List" | "String"))
+      | (TermKind(Term) = LiteralKind & TermText(Term) != "\"\"")
+      | TermKind(Term) = (MatchKind | NameKind | NumberKind | PartKind | PassageKind)
+
+Terms -> AllPieces
+  AllPieces = Folded(
+    Terms
+    & AllPieces = List(Expr)()
+    & (AllPieces & Term -> AllPieces = AllPieces then WalkedPieces(Term))
+  )
+
+TurnCall = Expr
+TurnOfEachArm = Expr
+TurnPassage = Item
+
+Type -> PieceTypeOf
+  PieceTypeOf = FirstType(Types(Type)) when Stem(Named(Type)) = "List"
+  PieceTypeOf = TypeNamed(Title = "Byte") when Stem(Named(Type)) != "List"
+
+UnusedLaws = Laws
+ValueOfSize = Expr
+Walk = Finding
+WalkBodies = Items
+WalkInput = PieceType & Task & WalkedExpr & WalkedPlace
+
+WalkInput -> AllowedPieces
+  AllowedPieces
+    = List(WalkedExpr(WalkInput))
+        then WordExpr(Title = PieceTitle(WalkInput))
+        then PartExpr(Expr = WordExpr(Title = PieceTitle(WalkInput)) & Title = "1")
+        then PartExpr(Expr = WordExpr(Title = PieceTitle(WalkInput)) & Title = "2")
+
+WalkInput -> PieceTitle
+  PieceTitle = Title(Stem(Named(Type = PieceType(WalkInput))))
+
+WalkInput -> WalkedWord
+  WalkedWord = "list" when PieceTitle(WalkInput) != "Byte"
+  WalkedWord = "text" when PieceTitle(WalkInput) = "Byte"
+
+WalkItemsMade = Items
+WalkPlan = Law & PiecesApart & PiecesBefore & WalkInput
+
+WalkPlan -> DepthLeft
+  DepthLeft = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Depth")
+
+WalkPlan -> EdgeItem
+  EdgeItem = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Edge")
+    when Length(Lettering(Task(WalkInput(WalkPlan)))) != 0
+  EdgeItem = Wrapped(
+    Expr = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Edge")
+    & Title = PieceTitle(WalkInput(WalkPlan))
+  )
+    when Length(Lettering(Task(WalkInput(WalkPlan)))) = 0
+
+WalkPlan -> PiecesEnd
+  PiecesEnd = Piped(
+    Arguments = List(
+      WithNumber(
+        Expr = WordExpr(Title = "{Title(Task(WalkInput(WalkPlan)))}Depth")
+        & Number = PiecesApart(WalkPlan) - PiecesBefore(WalkPlan)
+        & Title = "Product"
+      )
+    )
+    & Expr = Wrapped(Expr = WalkedExpr(WalkInput(WalkPlan)) & Title = "Length")
+    & Title = "Difference"
+  )
+
+WalkStart = Item
+WalkedExpr = Expr
+WalkedLength = Expr
+WalkedPieces = Arguments
+WalkedPlace = Index
+WalkedWord = Text
+WithRestCut = Expr
+WithResultFor = Expr

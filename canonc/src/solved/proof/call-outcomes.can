@@ -1,0 +1,233 @@
+FirstIndex & Index & Indexes from solved
+FixedText & LiftLine & SearchOp & WordAnswer & WordPart from solved.search
+IsOpenType & MeaningKind & MeasureName from solved.orchard
+Stem from canonc
+Title from kinds
+
+AnswerAtom = Index
+AnswerOutcomes = Outcomes
+AnswerSample = Sample
+CallOutcomes = Outcomes
+
+Cutting & LiftLine & ProofTask & Samples & SearchOp -> CuttingOutcomes
+  CuttingOutcomes = AnswerOutcomes(
+    World(Cutting)
+    & Samples
+    & LiftLine
+    & PieceWords = CallNames(
+        Samples
+        & HeadWord = NthWord(Index = 1 & PieceWords(Cutting))
+        & HitWord = List(WordPiece)()
+        & RestWord = NthWord(Index = 3 & PieceWords(Cutting))
+      )
+    & ProofTask
+    & WordAnswer = MissAnswer(WordRule(SearchOp))
+    & SearchOp
+  )
+    when IsBroken(World(Cutting)) = False
+      & Length(PieceWord = NthWord(Index = 2 & PieceWords(Cutting))) = 0
+  CuttingOutcomes = AnswerOutcomes(
+    World(Cutting)
+    & Samples
+    & LiftLine
+    & PieceWords = CallNames(
+        Samples
+        & HeadWord = NthWord(Index = 1 & PieceWords(Cutting))
+        & HitWord = NthWord(Index = 2 & PieceWords(Cutting))
+        & RestWord = NthWord(Index = 3 & PieceWords(Cutting))
+      )
+    & ProofTask
+    & WordAnswer = HitAnswer(WordRule(SearchOp))
+    & SearchOp
+  )
+    when IsBroken(World(Cutting)) = False
+      & Length(PieceWord = NthWord(Index = 2 & PieceWords(Cutting))) != 0
+  CuttingOutcomes = List(BrokenOutcome(World(Cutting))) when IsBroken(World(Cutting))
+
+Cutting & LiftLine & ProofTask & Samples & SearchOp -> TipOutcomes
+  IsSpent = (Length(PieceWords(Cutting)) = 0)
+  TipOutcomes = List(
+    Outcome(
+      World(Cutting)
+      & Sample = RecordSample(
+          Indexes(
+            WordPiece = NthPiece(Index = 1 & PieceWord = NthWord(Index = 1 & PieceWords(Cutting)))
+          )
+        )
+    )
+  )
+    when IsSpent = False & MeaningKind(Goal(SearchOp)) = "first"
+  TipOutcomes = List(BrokenOutcome(World(Cutting)))
+    when IsSpent & MeaningKind(Goal(SearchOp)) = "first"
+  TipOutcomes = WordOutcomes(
+    World(Cutting)
+    & Samples
+    & LiftLine
+    & PieceWord = NthWord(Index = 2 & PieceWords(Cutting))
+    & ProofTask
+  )
+    when MeaningKind(Goal(SearchOp)) != "first"
+
+CuttingOutcomes = Outcomes
+EndOutcomes = Outcomes
+
+Index -> MaybeSample
+  MaybeSample = Sample(Sample(MeaningKind = "maybe") & PieceWord = List(SolidPiece(Indexes = List(Index))))
+
+Indexes & PieceWords -> AnswerAtom
+  AnswerAtom = PieceAtom(
+    Index = FirstIndex(Indexes = Skipped(Indexes & 1))
+    & WordPiece = NthPiece(Index = 1 & PieceWord = NthWord(Index = FirstIndex(Indexes) & PieceWords))
+  )
+
+IsLoneEntry = Bool
+IsSpent = Bool
+LawfulOutcomes = Outcomes
+
+LiftLine & PieceWord & ProofTask & Samples & SearchOp & World -> EndOutcomes
+  EndOutcomes = Folded(
+    HeadCuttings(World & PieceWord)
+    & EndOutcomes = List(Outcome)()
+    & (Cutting & EndOutcomes -> EndOutcomes
+        = EndOutcomes then TipOutcomes(Cutting & Samples & LiftLine & ProofTask & SearchOp)
+      )
+  )
+
+LiftLine & PieceWord & ProofTask & Samples & SearchOp & World -> QueryOutcomes
+  QueryOutcomes = Folded(
+    LocatedCuttings(
+      Index = 1
+      & World
+      & IsOrderly = IsSorting(SearchOp)
+      & PieceWord
+      & ProofTask
+      & SoughtKey = KeyAtom(Samples & SortPlace(TypeFacts(ProofTask)))
+    )
+    & QueryOutcomes = List(Outcome)()
+    & (Cutting & QueryOutcomes -> QueryOutcomes
+        = QueryOutcomes then CuttingOutcomes(Cutting & Samples & LiftLine & ProofTask & SearchOp)
+      )
+  )
+
+LiftLine & PieceWord & ProofTask & Samples & World -> WordOutcomes
+  FullParts = FullWord(World & PieceWord)
+  WordOutcomes = Folded(
+    TreeOutcomes(World & PieceWord = FullParts)
+    & WordOutcomes = List(Outcome)()
+    & (Outcome & WordOutcomes -> WordOutcomes
+        = WordOutcomes then LiftedOutcomes(World(Outcome) & Sample(Outcome) & Samples & LiftLine)
+      )
+  )
+    when IsInOrder(World & PieceWord = FullParts & ProofTask)
+      & LiftLine != ""
+      & MeasureName(TypeFacts(ProofTask)) != ""
+  WordOutcomes = List(BrokenOutcome(World))
+    when IsInOrder(World & PieceWord = FullParts & ProofTask) = False
+  WordOutcomes = TreeOutcomes(World & PieceWord = FullParts)
+    when (LiftLine = "" | MeasureName(TypeFacts(ProofTask)) = "")
+      & IsInOrder(World & PieceWord = FullParts & ProofTask)
+
+LiftLine & PieceWords & ProofTask & Samples & SearchOp & WordAnswer & World -> AnswerOutcomes
+  AnswerOutcomes = List(
+    Outcome(
+      World
+      & Sample = RecordSample(Indexes(WordPiece = NthPiece(Index = 1 & PieceWord = FullParts)))
+    )
+  )
+    when IsLoneEntry & MeaningKind(WordAnswer) = "word"
+  AnswerOutcomes = List(Outcome(World & Sample = AnswerSample(PieceWords & WordAnswer)))
+    when MeaningKind(WordAnswer) != "word"
+  AnswerOutcomes = WordOutcomes(World & Samples & LiftLine & PieceWord = FullParts & ProofTask)
+    when IsLoneEntry = False & MeaningKind(WordAnswer) = "word"
+  FullParts = FullWord(World & PieceWord = SpelledWord(PieceWords & WordParts(WordAnswer)))
+  IsLoneEntry
+    = (HasSolid(PieceWord = FullParts)
+         & IsOpenType(Title = Stem(Named(Type(Arrow(Task(SearchOp))))) & TypeFacts(ProofTask))
+             = False
+         & Length(PieceWord = FullParts) = 1)
+
+LiftLine & ProofTask & Samples & SearchOp & World -> CallOutcomes
+  CallOutcomes = LawfulOutcomes(World & Samples & LiftLine & ProofTask & SearchOp)
+    when IsSorting(SearchOp) = False | IsSorting(SelfOp(ProofTask))
+  CallOutcomes = List(BrokenOutcome(World))
+    when IsSorting(SearchOp) & IsSorting(SelfOp(ProofTask)) = False
+
+LiftLine & ProofTask & Samples & SearchOp & World -> LawfulOutcomes
+  FullParts = FullWord(World & PieceWord = SampleWord(Samples = ChildSamples(Samples)))
+  LawfulOutcomes = AnswerOutcomes(
+    World
+    & Samples
+    & LiftLine
+    & PieceWords = CallNames(
+        Samples
+        & HeadWord = List(WordPiece)()
+        & HitWord = List(WordPiece)()
+        & RestWord = List(WordPiece)()
+      )
+    & ProofTask
+    & WordAnswer = MissAnswer(WordRule(SearchOp))
+    & SearchOp
+  )
+    when MeaningKind(Goal(SearchOp))
+      != ("count" | "first" | "list" | "make" | "measure" | "query" | "rest")
+  LawfulOutcomes = EndOutcomes(World & Samples & LiftLine & PieceWord = FullParts & ProofTask & SearchOp)
+    when MeaningKind(Goal(SearchOp)) = ("first" | "rest")
+  LawfulOutcomes = List(
+    Outcome(
+      World
+      & Sample = ListSample(
+          PieceWord = List(
+            FullParts
+            & (WordPiece -> WordPiece = PieceImage(Index = Index(Goal(SearchOp)) & WordPiece))
+          )
+        )
+    )
+  )
+    when MeaningKind(Goal(SearchOp)) = "list"
+  LawfulOutcomes = List(
+    Outcome(
+      World
+      & Sample = NumberSample(LinearSize(NthSample(Index = 1 & Samples = ChildSamples(Samples))))
+    )
+  )
+    when MeaningKind(Goal(SearchOp)) = "measure"
+  LawfulOutcomes = List(Outcome(World & Sample = NumberSample(LinearSize = WordLength(PieceWord = FullParts))))
+    when MeaningKind(Goal(SearchOp)) = "count"
+  LawfulOutcomes = MadeOutcomes(
+    World
+    & Samples = NamedSamples(Samples & SearchOp & Title = MadeTitle(SearchOp) & TypeFacts(ProofTask))
+    & ProofTask
+    & Title = MadeTitle(SearchOp)
+  )
+    when MeaningKind(Goal(SearchOp)) = "make"
+  LawfulOutcomes = QueryOutcomes(World & Samples & LiftLine & PieceWord = FullParts & ProofTask & SearchOp)
+    when MeaningKind(Goal(SearchOp)) = "query"
+
+ListSample = Sample
+MaybeSample = Sample
+
+PieceWord -> ListSample
+  ListSample = Sample(Sample(MeaningKind = "list") & PieceWord)
+
+PieceWords & WordAnswer -> AnswerSample
+  AnswerSample = MaybeSample(
+    Index = AnswerAtom(
+      Indexes = Folded(
+        WordParts(WordAnswer)
+        & Indexes = List(Index)()
+        & (Indexes & WordPart -> Indexes = Indexes then Indexes(WordPart))
+      )
+      & PieceWords
+    )
+  )
+    when MeaningKind(WordAnswer) != "fixed"
+  AnswerSample = Sample(MeaningKind = "false")
+    when FixedText(WordAnswer) = "$" & MeaningKind(WordAnswer) = "fixed"
+  AnswerSample = Sample(MeaningKind = "maybe")
+    when FixedText(WordAnswer) != ("$" | "%") & MeaningKind(WordAnswer) = "fixed"
+  AnswerSample = Sample(MeaningKind = "true")
+    when FixedText(WordAnswer) = "%" & MeaningKind(WordAnswer) = "fixed"
+
+QueryOutcomes = Outcomes
+TipOutcomes = Outcomes
+WordOutcomes = Outcomes

@@ -1,0 +1,380 @@
+Nth from canonc
+
+Arguments & Arrow & Code & Named & Scope & Type -> LoopCall | Failure
+  Failure = "a Folded without a start" when FoldStart(Arguments) = Nothing & Named(Type) = "Folded"
+  LoopCall = LoopCode(
+    Arrow
+    & Code
+    & Named
+    & Locals = LoopLocals(Arrow & Scope)
+    & Scope
+    & StartCode = List()
+    & Type
+  )
+    when FoldStart(Arguments) = Nothing & Named(Type) != "Folded"
+  LoopCall = LoopCode(Arrow & Code & Named & Locals(Lowered) & Scope & StartCode = Code(Lowered) & Type)
+    when FoldStart(Arguments) = Expr & Lowered(Expr & Scope(Scope & LoopLocals(Arrow & Scope))) = Lowered
+
+Arguments -> FoldStart | Nothing
+  FoldStart = Expr
+    when First(Arguments) = Expr
+      & Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  FoldStart = FoldStart(Arguments = Skipped(Arguments & 1))
+    when First(Arguments) = Expr & Operand(Expr) = Arrow
+
+Arguments -> Lambda | Nothing
+  Lambda = Arrow when First(Arguments) = Expr & Operand(Expr) = Arrow
+  Lambda = Lambda(Arguments = Skipped(Arguments & 1))
+    when First(Arguments) = Expr
+      & Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+
+Arrow & Bindings & Code & ElementCode & Lowered & Scope & StartCode -> UniformFold | Failure
+  Failure = "a Folded lambda without a {Named(Type(Arrow))} input"
+    when NamedBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Nothing
+  UniformFold = Lowered(
+    Lowered
+    & Code = (StartCode
+         then SetCode(Binding & Catalog(Scope) & Items(Scope))
+         then Code
+         then HoldCode(Local = Params(Scope) + Length(Locals(Scope)))
+         then ElementCode
+         then Code(Lowered)
+         then SetCode(Binding & Catalog(Scope) & Items(Scope))
+         then LoopFooter(Local = Params(Scope) + Length(Locals(Scope)))
+         then GetCode(Binding & Catalog(Scope) & Items(Scope)))
+    & Named = Named(Type(Arrow))
+  )
+    when NamedBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Binding
+
+Arrow & Code & Locals & Named & Scope & StartCode & Type -> LoopCode | Failure
+  Failure = "a lambda handed to {Named(Type)}" when Stem != ("Filter" | "Folded" | "List")
+  LoopCode = ChangingFold(Arrow & Code & Lowered & Scope & StartCode)
+    when Stem = "Folded" & UnderlyingName(Catalog(Scope) & Items(Scope) & Named) = "Stream<String>"
+  LoopCode = FilterLoop(Arrow & Code & Lowered & Scope) when Stem = "Filter"
+  LoopCode = FoldLoop(Arrow & Code & Lowered & Scope & StartCode)
+    when Stem = "Folded" & UnderlyingName(Catalog(Scope) & Items(Scope) & Named) != "Stream<String>"
+  LoopCode = MapLoop(Arrow & Code & Lowered & Scope) when Stem = "List"
+  Lowered = Lowered(
+    Body(Arrow)
+    & Scope(
+        Scope
+        & Bindings = (Bindings(Scope)
+             then Bindings(
+                    Catalog(Scope)
+                    & Nth = 1
+                    & Inputs(Arrow)
+                    & Items(Scope)
+                    & Params = Params(Scope) + Length(Locals(Scope)) + 5
+                  ))
+        & Locals
+        & ResultName = Named(Type(Arrow))
+      )
+  )
+  Stem = Stem(Named(Type))
+
+Arrow & Code & Lowered & Scope & StartCode -> ChangingFold | Failure
+  Bindings = Bindings(
+    Catalog(Scope)
+    & Nth = 1
+    & Inputs(Arrow)
+    & Items(Scope)
+    & Params = Params(Scope) + Length(Locals(Scope)) + 5
+  )
+  ChangingFold = UniformFold(
+    Arrow
+    & Bindings
+    & Code
+    & ElementCode = (2
+         then 64
+         then 3
+         then 64
+         then Code(Lowered = Dripped)
+         then 34
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 2)
+         then 40
+         then 2
+         then 0
+         then 69
+         then 13
+         then 1
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 2)
+         then 40
+         then 2
+         then 8
+         then 33
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 2)
+         then LoadCode(
+                Catalog(Scope)
+                & Items(Scope)
+                & Local = Params(Scope) + Length(Locals(Scope)) + 2
+                & Named(Binding)
+                & Offset = 4
+              )
+         then SetCode(Binding & Catalog(Scope) & Items(Scope))
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 2)
+         then 40
+         then 2
+         then 0
+         then 33
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope))))
+    & Lowered = Lowered(Lowered & Locals(Dripped))
+    & Scope
+    & StartCode
+  )
+    when OtherBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Binding
+  Dripped = Lowered(
+    Code = (32 then UnsignedCode(Params(Scope) + Length(Locals(Scope))))
+    & Named = "Stream<String>"
+    & Scope(Scope & Locals(Lowered))
+    & Steps = List(
+        Step(
+          Call(Arguments = List(Expr)() & Type(Exponent = 1 & Named = "Flow@Step" & Types = List()))
+        )
+      )
+  )
+  Failure = "a Folded lambda without an element input"
+    when OtherBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Nothing
+
+Arrow & Code & Lowered & Scope & StartCode -> FoldLoop | Failure
+  Bindings = Bindings(
+    Catalog(Scope)
+    & Nth = 1
+    & Inputs(Arrow)
+    & Items(Scope)
+    & Params = Params(Scope) + Length(Locals(Scope)) + 5
+  )
+  Failure = "a Folded lambda without an element input"
+    when OtherBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Nothing
+  FoldLoop = UniformFold(
+    Arrow
+    & Bindings
+    & Code
+    & ElementCode = (LoopHeader(Local = Params(Scope) + Length(Locals(Scope)))
+         then ElementCode(
+                Binding
+                & Catalog(Scope)
+                & Items(Scope)
+                & Local = Params(Scope) + Length(Locals(Scope))
+              ))
+    & Lowered
+    & Scope
+    & StartCode
+  )
+    when OtherBinding(Bindings & Nth = 1 & Named(Type(Arrow))) = Binding
+
+Arrow & Code & Lowered & Scope -> FilterLoop | Failure
+  Failure = "a Filter lambda without an input" when First(Inputs(Arrow)) = Nothing
+  FilterLoop = Lowered(
+    Lowered
+    & Code = (Code
+         then HoldCode(Local = Params(Scope) + Length(Locals(Scope)))
+         then ReserveCode(Local = Params(Scope) + Length(Locals(Scope)))
+         then 65
+         then 0
+         then 33
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+         then LoopHeader(Local = Params(Scope) + Length(Locals(Scope)))
+         then ElementCode(
+                Binding(Local = Params(Scope) + Length(Locals(Scope)) + 5 & Named(Type))
+                & Catalog(Scope)
+                & Items(Scope)
+                & Local = Params(Scope) + Length(Locals(Scope))
+              )
+         then Code(Lowered)
+         then 4
+         then 64
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 4)
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 65
+         then 3
+         then 116
+         then 106
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 2)
+         then 41
+         then 3
+         then 8
+         then 55
+         then 3
+         then 8
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 65
+         then 1
+         then 106
+         then 33
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 11
+         then LoopFooter(Local = Params(Scope) + Length(Locals(Scope)))
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 4)
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 54
+         then 2
+         then 0
+         then 32
+         then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 4))
+    & Named = "List<{Named(Type)}>"
+  )
+    when First(Inputs(Arrow)) = Type
+
+Arrow & Code & Lowered & Scope -> MapLoop | Failure
+  Failure = "a List lambda without an input" when First(Inputs(Arrow)) = Nothing
+  MapLoop = Lowered(
+    Code = (Code
+       then HoldCode(Local = Params(Scope) + Length(Locals(Scope)))
+       then ReserveCode(Local = Params(Scope) + Length(Locals(Scope)))
+       then LoopHeader(Local = Params(Scope) + Length(Locals(Scope)))
+       then ElementCode(
+              Binding(Local = Params(Scope) + Length(Locals(Scope)) + 5 & Named(Type))
+              & Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope))
+            )
+       then 32
+       then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 4)
+       then 32
+       then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 1)
+       then 65
+       then 3
+       then 116
+       then 106
+       then 33
+       then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 3)
+       then Code(Lowered)
+       then SetCode(
+              Binding(Local = Params(Scope) + Length(Locals(Lowered)) & Named(Lowered))
+              & Catalog(Scope)
+              & Items(Scope)
+            )
+       then WriteCode(
+              Binding(Local = Params(Scope) + Length(Locals(Lowered)) & Named(Lowered))
+              & Catalog(Scope)
+              & Items(Scope)
+              & Local = Params(Scope) + Length(Locals(Scope)) + 3
+              & Offset = 8
+            )
+       then LoopFooter(Local = Params(Scope) + Length(Locals(Scope)))
+       then 32
+       then UnsignedCode(Params(Scope) + Length(Locals(Scope)) + 4))
+    & Locals = (Locals(Lowered) then ValueTypes(Catalog(Scope) & Items(Scope) & Named(Lowered)))
+    & Named = "List<{Named(Lowered)}>"
+  )
+    when First(Inputs(Arrow)) = Type
+
+Arrow & Scope -> LoopLocals
+  LoopLocals
+    = Locals(Scope)
+        then 127
+        then 127
+        then 127
+        then 127
+        then 127
+        then LaneTypes(Catalog(Scope) & Nth = 1 & Inputs(Arrow) & Items(Scope))
+
+Binding & Catalog & Items & Local -> ElementCode
+  ElementCode
+    = LoadCode(Catalog & Items & Local = Local + 2 & Named(Binding) & Offset = 8)
+        then SetCode(Binding & Catalog & Items)
+
+Binding & Catalog & Items -> SetCode
+  SetCode = 33 then UnsignedCode(Local(Binding) + 1) then 33 then UnsignedCode(Local(Binding))
+    when Length(ValueTypes) != (0 | 1)
+  SetCode = 33 then UnsignedCode(Local(Binding)) when Length(ValueTypes) = 1
+  SetCode = List() when Length(ValueTypes) = 0
+  ValueTypes = ValueTypes(Catalog & Items & Named(Binding))
+
+Bindings & Named & Nth -> OtherBinding | Nothing
+  OtherBinding = Binding when At(Bindings & Nth) = Binding & Named(Binding) != Named
+  OtherBinding = OtherBinding(Bindings & Nth = Nth + 1 & Named)
+    when At(Bindings & Nth) = Binding & Named(Binding) = Named
+
+ChangingFold = Lowered
+Dripped = Lowered
+ElementCode = Code
+FilterLoop = Lowered
+FoldLoop = Lowered
+FoldStart = Expr
+HoldCode = Code
+Kernel = Lowered
+Lambda = Arrow
+
+Local -> HoldCode
+  HoldCode = 33 then UnsignedCode(Local)
+
+Local -> LoopFooter
+  LoopFooter
+    = 32
+        then UnsignedCode(Local + 1)
+        then 65
+        then 1
+        then 106
+        then 33
+        then UnsignedCode(Local + 1)
+        then 12
+        then 0
+        then 11
+        then 11
+
+Local -> LoopHeader
+  LoopHeader
+    = 65
+        then 0
+        then 33
+        then UnsignedCode(Local + 1)
+        then 2
+        then 64
+        then 3
+        then 64
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 40
+        then 2
+        then 0
+        then 79
+        then 13
+        then 1
+        then 32
+        then UnsignedCode(Local)
+        then 40
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local + 1)
+        then 65
+        then 3
+        then 116
+        then 106
+        then 33
+        then UnsignedCode(Local + 2)
+
+Local -> ReserveCode
+  ReserveCode
+    = 32
+        then UnsignedCode(Local)
+        then 40
+        then 2
+        then 0
+        then 16
+        then 19
+        then 33
+        then UnsignedCode(Local + 4)
+
+LoopCall = Lowered
+LoopCode = Lowered
+LoopFooter = Code
+LoopHeader = Code
+LoopLocals = Locals
+MapLoop = Lowered
+OtherBinding = Binding
+ReserveCode = Code
+SetCode = Code
+StartCode = Code
+UniformFold = Lowered

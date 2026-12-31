@@ -1,0 +1,90 @@
+Index from solved
+SortPlace from solved.orchard
+
+FarKey & KeySide & NearKey & ProofTask & World -> PlacedWorlds
+  IsTold = ((KeySide = "apart" & StoodSide != "equal") | StoodSide = KeySide)
+  PlacedWorlds = List() when IsTold = False & StoodSide != ""
+  PlacedWorlds = List(BrokenWorld(World))
+    when FarKey != QueryAtom(ProofTask) & NearKey != QueryAtom(ProofTask) & StoodSide = ""
+  PlacedWorlds = List(World) when IsTold & StoodSide != ""
+  PlacedWorlds = MarkedWorlds(Index = FarKey & World & KeySide = TurnedSide(KeySide) & ProofTask)
+    when FarKey != QueryAtom(ProofTask) & NearKey = QueryAtom(ProofTask) & StoodSide = ""
+  PlacedWorlds = MarkedWorlds(Index = NearKey & World & KeySide & ProofTask)
+    when FarKey = QueryAtom(ProofTask) & StoodSide = ""
+  StoodSide = StoodSide(World & FarKey & NearKey & ProofTask)
+
+Index & KeySide & MarkSpot & PieceWord & ProofTask & Worlds -> SpreadWorlds
+  SpreadWorlds = SpreadWorlds(
+    Index = Index + 1
+    & Worlds = TaggedWorlds(
+        World
+        & KeySide = MarkSide(Index & KeySide & MarkSpot & ProofTask)
+        & WordPiece = NthPiece(Index & PieceWord)
+      )
+    & KeySide
+    & MarkSpot
+    & PieceWord
+    & ProofTask
+  )
+    when First(Worlds) = World & Index <= Length(PieceWord)
+  SpreadWorlds = Worlds when First(Worlds) = Nothing | Index > Length(PieceWord)
+
+Index & KeySide & MarkSpot & ProofTask -> MarkSide
+  MarkSide = ""
+    when (((KeySide != "equal" | SortPlace(TypeFacts(ProofTask)) = 0)
+            & IsSorting(SelfOp(ProofTask)) = False)
+         | (Index < MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide != ("before" | "equal"))
+         | (Index > MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide != ("after" | "equal")))
+      & Index != MarkSpot
+  MarkSide = "after"
+    when Index > MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide = ("after" | "equal")
+  MarkSide = "apart"
+    when Index != MarkSpot
+      & IsSorting(SelfOp(ProofTask)) = False
+      & KeySide = "equal"
+      & SortPlace(TypeFacts(ProofTask)) != 0
+  MarkSide = "before"
+    when Index < MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide = ("before" | "equal")
+  MarkSide = KeySide when Index = MarkSpot
+
+Index & KeySide & ProofTask & World -> MarkedWorlds
+  BaseParts = FullWord(World & PieceWord = BaseWord(ProofTask))
+  MarkSpot = KeySpot(Index & World & PieceWord = BaseParts)
+  MarkedWorlds = List() when MarkSpot = 0
+  MarkedWorlds = SpreadWorlds(
+    Index = 1
+    & PieceWord = BaseParts
+    & KeySide
+    & MarkSpot
+    & Worlds = List(World)
+    & ProofTask
+  )
+    when MarkSpot != 0
+
+IsTold = Bool
+
+KeySide & WordPiece & World -> TaggedWorlds
+  OldSide = KeySide(Index = PieceKey(World & WordPiece) & World)
+  SidedWorld = World(
+    World
+    & KeySides = Inserted(Key = PieceKey(World & WordPiece) & Map = KeySides(World) & Value = Text(KeySide))
+  )
+  TaggedWorlds = BoundWorlds(
+    Index = PieceAtom(Index = 1 & WordPiece)
+    & PieceWord = List(WordPiece)()
+    & World = SidedWorld
+  )
+    when IsOpenPiece(WordPiece) & KeySide != "" & OldSide != "" & OldSide != KeySide
+  TaggedWorlds = List()
+    when IsOpenPiece(WordPiece) = False & KeySide != "" & OldSide != "" & OldSide != KeySide
+  TaggedWorlds = List(SidedWorld) when (OldSide = "" | OldSide = KeySide) & KeySide != ""
+  TaggedWorlds = List(World) when KeySide = ""
+
+MarkSide = KeySide
+MarkSpot = Index
+MarkedWorlds = Worlds
+OldSide = KeySide
+PlacedWorlds = Worlds
+SidedWorld = World
+SpreadWorlds = Worlds
+TaggedWorlds = Worlds

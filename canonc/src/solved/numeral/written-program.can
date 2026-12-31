@@ -1,0 +1,389 @@
+Arguments & Arms & Expr & Items & Number from canonc
+Built & NumberExpr & Packed & PartExpr & Piped & WordExpr from core
+Conditional & HelperType & Matched & NoInputCall & OptionMatch & Otherwise & Then & TypeArm & TypeNamed & WhenNone & WhenSome & WithNumber & Wrapped from solved
+Title from kinds
+
+AddedItems = Items
+
+AddedItems & Branch & ReadDigits & RenamedRank & WritingContext -> WithDigitRenamed
+  WithDigitRenamed = WithDigitNamed(
+    DigitAlias = DigitAlias(AddedItems & WritingContext)
+    & WrittenProgram = WithListMatched(
+        AddedItems = (AddedItems
+           then HelperType(
+                  Title = DigitAlias(AddedItems & WritingContext)
+                  & Type = TypeNamed(Title = "Int")
+                ))
+        & Branch
+        & ReadDigits = List(
+            ReadDigits
+            & (ReadDigit -> ReadDigit
+                = RenamedDigit(
+                    DigitAlias = DigitAlias(AddedItems & WritingContext)
+                    & ReadDigit
+                    & RenamedRank
+                  )
+              )
+          )
+        & WritingContext
+      )
+  )
+
+AddedItems & Branch & ReadDigits & WritingContext -> WithListMatched
+  WithListMatched = WrittenListMatch(
+    Branch
+    & ReadDigits
+    & WritingContext
+    & WrittenProgram = WrittenProgram(Program = WhenFalse(Branch) & AddedItems & ReadDigits & WritingContext)
+  )
+
+AddedItems & Branch & ReadDigits & WritingContext -> WrittenListBranch
+  WrittenListBranch = WithDigitRenamed(
+    AddedItems
+    & Branch
+    & ReadDigits
+    & RenamedRank = InputRank(ReadDigit)
+    & WritingContext
+  )
+    when First(HiddenDigits(Branch & ReadDigits)) = ReadDigit
+  WrittenListBranch = WithListMatched(AddedItems & Branch & ReadDigits & WritingContext)
+    when First(HiddenDigits(Branch & ReadDigits)) = Nothing
+
+AddedItems & Program & ReadDigits & WritingContext -> WrittenProgram
+  WrittenProgram = WrittenListBranch(AddedItems & Branch & ReadDigits & WritingContext)
+    when Form(Formula(Branch)) = InputForm & Program = Branch
+  WrittenProgram = WrittenProgram(
+    Expr = WithAnswerName(
+      Expr = WrittenFormula(Formula(Answer) & ReadDigits & WritingContext)
+      & Formula(Answer)
+      & WritingContext
+    )
+    & AddedItems
+  )
+    when Program = Answer
+  WrittenProgram = WrittenTestBranch(
+    Branch
+    & ReadDigits
+    & WritingContext
+    & WrittenProgram = WrittenProgram(Program = WhenFalse(Branch) & AddedItems & ReadDigits & WritingContext)
+  )
+    when Form(Formula(Branch)) != InputForm & Program = Branch
+
+AddedItems & WritingContext -> DigitAlias
+  DigitAlias = "{DigitTitle(WritingContext)}Digit" when Length(AddedItems) = 0
+  DigitAlias = "{DigitTitle(WritingContext)}Digit{Length(AddedItems) + 1}"
+    when Length(AddedItems) != 0
+
+ArgumentOf = Expr
+
+Arguments & Formulas & Signature & WritingContext -> WrittenCall
+  WrittenCall = CallOnFirst(
+    Arguments = Folded(
+      RanksUpTo(Last = Length(Arguments))
+      & WrittenArguments = List(Expr)()
+      & (InputRank & WrittenArguments -> WrittenArguments
+          = WrittenArguments
+              then WithSlotName(
+                     Expr = ArgumentOf(Arguments & InputRank)
+                     & Formula = FirstFormula(Formulas = Skipped(Formulas & InputRank - 1))
+                     & WritingContext
+                     & Slot = SlotAt(InputRank & Slots(Signature))
+                   )
+        )
+    )
+    & SignatureName(Signature)
+  )
+    when OwnInputRank(Signature) = 0
+  WrittenCall = Piped(
+    Arguments = List(ArgumentOf(Arguments & InputRank = 3 - OwnInputRank(Signature)))
+    & Expr = ArgumentOf(Arguments & InputRank = OwnInputRank(Signature))
+    & Title = SignatureName(SlotAt(InputRank = 3 - OwnInputRank(Signature) & Slots(Signature)))
+  )
+    when OwnInputRank(Signature) != 0
+
+Arguments & InputRank -> ArgumentOf
+  ArgumentOf = Expr when At(Arguments & InputRank) = Expr
+  ArgumentOf = NoInputCall(Title = "Unison") when At(Arguments & InputRank) = Nothing
+
+Arguments & SignatureName -> CallOnFirst
+  CallOnFirst = Piped(
+    Arguments = Skipped(Arguments & 1)
+    & Expr = ArgumentOf(Arguments & InputRank = 1)
+    & Title = SignatureName
+  )
+
+Branch & ReadDigits & WritingContext & WrittenProgram -> WrittenListMatch
+  WrittenListMatch = WrittenMatch(
+    Expr = FirstDigitExpr(
+      Expr = InputExpr(InputRank = FormulaNumber(Formula(Branch)) & WritingContext)
+      & IsFront(WritingContext)
+    )
+    & WrittenProgram
+    & WhenTrueProgram = WrittenProgram(
+        Program = WhenTrue(Branch)
+        & AddedItems(WrittenProgram)
+        & ReadDigits = (ReadDigits
+             then ReadDigit(
+                    Expr = WordExpr(Title = "Int")
+                    & InputRank = FormulaNumber(Formula(Branch))
+                  ))
+        & WritingContext
+      )
+  )
+
+Branch & ReadDigits & WritingContext & WrittenProgram -> WrittenTestBranch
+  WrittenTestBranch = WrittenChoice(
+    Expr = WrittenFormula(Formula(Branch) & ReadDigits & WritingContext)
+    & WrittenProgram
+    & WhenTrueProgram = WrittenProgram(
+        Program = WhenTrue(Branch)
+        & AddedItems(WrittenProgram)
+        & ReadDigits
+        & WritingContext
+      )
+  )
+
+Branch & ReadDigits -> HiddenDigits
+  HiddenDigits = Taken(
+    Filtered(
+      ReadDigits
+      & (IsMentioned(
+             Program = WhenTrue(Branch)
+             & SumText = FormulaText(
+                 Formula = LeafFormula(Form = FirstDigitForm & FormulaNumber = InputRank(ReadDigit))
+               )
+           )
+           & Packed(Expr(ReadDigit)) = Packed(Expr = WordExpr(Title = "Int")))
+    )
+    & 1
+  )
+
+CallOnFirst = Expr
+CalledSignature = Signature
+DigitAlias = Text
+
+DigitAlias & ReadDigit & RenamedRank -> RenamedDigit
+  RenamedDigit = ReadDigit when InputRank(ReadDigit) != RenamedRank
+  RenamedDigit = ReadDigit(ReadDigit & Expr = WordExpr(Title = DigitAlias))
+    when InputRank(ReadDigit) = RenamedRank
+
+DigitAlias & WrittenProgram -> WithDigitNamed
+  WithDigitNamed = WrittenProgram(
+    WrittenProgram
+    & Expr = Matched(
+        Arms = List(TypeArm(Expr(WrittenProgram) & Type = TypeNamed(Title = DigitAlias)))
+        & Expr = Wrapped(Expr = WordExpr(Title = "Int") & Title = DigitAlias)
+      )
+  )
+
+DigitExpr = Expr
+DigitPutAhead = Expr
+DigitTitle = Text
+
+Expr & Formula & Slot & WritingContext -> WithSlotName
+  WithSlotName = Built(Arguments = List(Expr) & Title = SignatureName(Slot))
+    when (Form(Formula) != InputForm
+         | SignatureName(
+             SlotAt(InputRank = FormulaNumber(Formula) & Slots(Signature(WritingContext)))
+           ) != SignatureName(Slot))
+      & SignatureName(Slot) != "Int"
+  WithSlotName = Expr
+    when (Form(Formula) = InputForm
+         & SignatureName(
+             SlotAt(InputRank = FormulaNumber(Formula) & Slots(Signature(WritingContext)))
+           ) = SignatureName(Slot))
+      | SignatureName(Slot) = "Int"
+
+Expr & Formula & WritingContext -> WithAnswerName
+  WithAnswerName = Expr when IsNamedAnswer(Formula & WritingContext)
+  WithAnswerName = Wrapped(Expr & Title = SignatureName(Signature(WritingContext)))
+    when IsNamedAnswer(Formula & WritingContext) = False
+
+Expr & IsFront -> FirstDigitExpr
+  FirstDigitExpr = Piped(Arguments = List(Wrapped(Expr & Title = "Length")) & Expr & Title = "At")
+    when IsFront = False
+  FirstDigitExpr = Wrapped(Expr & Title = "First") when IsFront
+
+Expr & IsFront -> OtherDigitsExpr
+  OtherDigitsExpr = Piped(
+    Arguments = List(WithNumber(Expr = Wrapped(Expr & Title = "Length") & Number = 1 & Title = "Difference"))
+    & Expr
+    & Title = "Take"
+  )
+    when IsFront = False
+  OtherDigitsExpr = WithNumber(Expr & Number = 1 & Title = "Skip") when IsFront
+
+Expr & WhenTrueProgram & WrittenProgram -> WrittenChoice
+  WrittenChoice = WrittenProgram(
+    WrittenProgram = WhenTrueProgram
+    & Expr = Conditional(
+        Otherwise = Expr(WrittenProgram)
+        & Expr
+        & Then = Expr(WrittenProgram = WhenTrueProgram)
+      )
+  )
+
+Expr & WhenTrueProgram & WrittenProgram -> WrittenMatch
+  WrittenMatch = WrittenProgram(
+    WrittenProgram = WhenTrueProgram
+    & Expr = OptionMatch(
+        Expr
+        & Type = TypeNamed(Title = "Int")
+        & WhenNone = Expr(WrittenProgram)
+        & WhenSome = Expr(WrittenProgram = WhenTrueProgram)
+      )
+  )
+
+FirstDigitExpr = Expr
+
+Form -> OperationTitle
+  OperationTitle = "" when Form != (DivideForm | LeftoverForm | MinusForm | PlusForm | TimesForm)
+  OperationTitle = "Difference" when Form = MinusForm
+  OperationTitle = "Product" when Form = TimesForm
+  OperationTitle = "Quotient" when Form = DivideForm
+  OperationTitle = "Remainder" when Form = LeftoverForm
+  OperationTitle = "Sum" when Form = PlusForm
+
+Formula & ReadDigits & WritingContext -> WrittenFormula
+  WrittenFormula = DigitExpr(ReadDigits & InputRank = FormulaNumber(Formula))
+    when Form(Formula) = FirstDigitForm
+  WrittenFormula = DigitPutAhead(
+    IsFront(WritingContext)
+    & Prefix = WrittenFormula(Formula = FirstFormula(Formulas(Formula)) & ReadDigits & WritingContext)
+    & Suffix = WrittenFormula(Formula = SecondFormula(Formulas(Formula)) & ReadDigits & WritingContext)
+  )
+    when Form(Formula) = DigitAhead
+  WrittenFormula = InputExpr(InputRank = FormulaNumber(Formula) & WritingContext)
+    when Form(Formula) = InputForm
+  WrittenFormula = NoInputCall(Title = "False")
+    when Form(Formula) = TruthForm & FormulaNumber(Formula) = 0
+  WrittenFormula = NoInputCall(Title = "List") when Form(Formula) = (NoDigits | PowerForm)
+  WrittenFormula = NoInputCall(Title = "True")
+    when Form(Formula) = TruthForm & FormulaNumber(Formula) != 0
+  WrittenFormula = NumberExpr(Number = FormulaNumber(Formula)) when Form(Formula) = NumberForm
+  WrittenFormula = OtherDigitsExpr(
+    Expr = InputExpr(InputRank = FormulaNumber(Formula) & WritingContext)
+    & IsFront(WritingContext)
+  )
+    when Form(Formula) = OtherDigitsForm
+  WrittenFormula = Piped(
+    Arguments = List(WrittenFormula(Formula = SecondFormula(Formulas(Formula)) & ReadDigits & WritingContext))
+    & Expr = WrittenFormula(Formula = FirstFormula(Formulas(Formula)) & ReadDigits & WritingContext)
+    & Title = OperationTitle(Form(Formula))
+  )
+    when Form(Formula) = (DivideForm | LeftoverForm | MinusForm | PlusForm | TimesForm)
+  WrittenFormula = WithNumber(
+    Expr = WrittenFormula(Formula = FirstFormula(Formulas(Formula)) & ReadDigits & WritingContext)
+    & Number = FormulaNumber(Formula)
+    & Title = "Lt"
+  )
+    when Form(Formula) = LessThanForm
+  WrittenFormula = WrittenCall(
+    Arguments = List(
+      Formulas(Formula)
+      & (Formula -> Expr = WrittenFormula(Formula & ReadDigits & WritingContext))
+    )
+    & Signature = CalledSignature(InputRank = FormulaNumber(Formula) & WritingContext)
+    & Formulas(Formula)
+    & WritingContext
+  )
+    when Form(Formula) = CallForm
+
+Formula & WritingContext -> IsNamedAnswer
+  IsNamedAnswer = (SignatureName(CalledSignature(InputRank = FormulaNumber(Formula) & WritingContext)) = SignatureName(Signature(WritingContext)))
+    when Form(Formula) = CallForm
+  IsNamedAnswer = (SignatureName(SlotAt(InputRank = FormulaNumber(Formula) & Slots(Signature(WritingContext)))) = SignatureName(Signature(WritingContext)))
+    when Form(Formula) = InputForm
+  IsNamedAnswer = IsTest(Signature(WritingContext)) when Form(Formula) != (CallForm | InputForm)
+
+HiddenDigits = ReadDigits
+InputExpr = Expr
+
+InputRank & ReadDigits -> DigitExpr
+  DigitExpr = Expr(ReadDigit)
+    when First(Filtered(ReadDigits & InputRank(ReadDigit) = InputRank)) = ReadDigit
+  DigitExpr = WordExpr(Title = "Int")
+    when First(Filtered(ReadDigits & InputRank(ReadDigit) = InputRank)) = Nothing
+
+InputRank & WritingContext -> CalledSignature
+  CalledSignature = Signature(Passage) when At(Passages(WritingContext) & InputRank) = Passage
+  CalledSignature = Signature(WritingContext)
+    when At(Passages(WritingContext) & InputRank) = Nothing
+
+InputRank & WritingContext -> InputExpr
+  InputExpr = PartExpr(
+    Expr = WordExpr(Title = SignatureName(SlotAt(InputRank & Slots(Signature(WritingContext)))))
+    & Title = "{
+        SameNameCount(
+          SignatureName = SignatureName(SlotAt(InputRank & Slots(Signature(WritingContext))))
+          & Slots = Taken(Slots(Signature(WritingContext)) & InputRank)
+        )
+      }"
+  )
+    when SameNameCount(
+      Slots(Signature(WritingContext))
+      & SignatureName = SignatureName(SlotAt(InputRank & Slots(Signature(WritingContext))))
+    ) != 1
+  InputExpr = WordExpr(Title = SignatureName(SlotAt(InputRank & Slots(Signature(WritingContext)))))
+    when SameNameCount(
+      Slots(Signature(WritingContext))
+      & SignatureName = SignatureName(SlotAt(InputRank & Slots(Signature(WritingContext))))
+    ) = 1
+
+IsFront & Prefix & Suffix -> DigitPutAhead
+  DigitPutAhead = Piped(
+    Arguments = List(Suffix)
+    & Expr = Built(Arguments = List(Prefix) & Title = "List")
+    & Title = "Joined"
+  )
+    when IsFront
+  DigitPutAhead = Piped(Arguments = List(Prefix) & Expr = Suffix & Title = "Append")
+    when IsFront = False
+
+IsNamedAnswer = Bool
+OperationTitle = Text
+OtherDigitsExpr = Expr
+OwnInputRank = Int
+Prefix = Expr
+ReadDigit = Expr & InputRank
+ReadDigits = List(ReadDigit)
+RenamedDigit = ReadDigit
+RenamedRank = InputRank
+SameNameCount = Int
+
+Signature -> OwnInputRank
+  OwnInputRank = 0
+    when First(
+      Filtered(
+        RanksUpTo(Last = Length(Slots(Signature)))
+        & SignatureName(SlotAt(InputRank & Slots(Signature))) = SignatureName(Signature)
+      )
+    ) = Nothing
+  OwnInputRank = InputRank
+    when First(
+      Filtered(
+        RanksUpTo(Last = Length(Slots(Signature)))
+        & SignatureName(SlotAt(InputRank & Slots(Signature))) = SignatureName(Signature)
+      )
+    ) = InputRank
+
+SignatureName & Slots -> SameNameCount
+  SameNameCount = Length(Filtered(Slots & SignatureName(Slot) = SignatureName))
+
+Suffix = Expr
+WhenTrueProgram = WrittenProgram
+WithAnswerName = Expr
+WithDigitNamed = WrittenProgram
+WithDigitRenamed = WrittenProgram
+WithListMatched = WrittenProgram
+WithSlotName = Expr
+WritingContext = DigitTitle & IsFront & Passages & Signature
+WrittenArguments = Arguments
+WrittenCall = Expr
+WrittenChoice = WrittenProgram
+WrittenFormula = Expr
+WrittenListBranch = WrittenProgram
+WrittenListMatch = WrittenProgram
+WrittenMatch = WrittenProgram
+WrittenProgram = AddedItems & Expr
+WrittenTestBranch = WrittenProgram

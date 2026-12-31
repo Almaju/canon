@@ -1,21 +1,17 @@
 Arguments & Expr & Number & Stem & Type & Types from canonc
-Bay & Lead & Titles & Turned & Wrought from solved
-Built & Counted & Piped & Worded from core
-CachePlace & Genre & GivenTypes & Stair & Stairs & TypeFacts & VariantSlots from solved.orchard
-Funneled from solved.sketch
+Built & NumberExpr & Piped & WordExpr from core
+CachePlace & GivenTypes & MeaningKind & SizeTerm & SizeTerms & TypeFacts & VariantSlots from solved.orchard
+CallOnAll from solved.sketch
+FirstType & Index & NoInputCall & Titles & Wrapped from solved
 Title from kinds
-
-Arguments & Bay -> NthArgument
-  NthArgument = Expr when At(Arguments & Bay) = Expr
-  NthArgument = Worded(Title = "") when At(Arguments & Bay) = Nothing
 
 Arguments & CachePlace & TaggedArguments & Title & TypeFacts -> CachedArguments
   CachedArguments
     = Taken(TaggedArguments & CachePlace - 1)
-        then Turned(
-               Expr = PiledExpr(
+        then Wrapped(
+               Expr = FoldedExpr(
                  Arguments
-                 & Stairs = VariantStairs(Growths(TypeFacts) & Title)
+                 & SizeTerms = VariantSteps(CaseSizes(TypeFacts) & Title)
                  & Title
                  & TypeFacts
                )
@@ -25,44 +21,53 @@ Arguments & CachePlace & TaggedArguments & Title & TypeFacts -> CachedArguments
     when CachePlace != 0
   CachedArguments = TaggedArguments when CachePlace = 0
 
+Arguments & Index -> NthArgument
+  NthArgument = Expr when At(Arguments & Index) = Expr
+  NthArgument = WordExpr(Title = "") when At(Arguments & Index) = Nothing
+
 Arguments & SearchOp & SearchTerms & TypeFacts -> CalledExpr
-  CalledExpr = Funneled(
+  CalledExpr = CallOnAll(
     Arguments = TaggedArguments(
       Arguments
       & SearchTerms
-      & Titles = List(Intake(Task(SearchOp)) & (Type -> Title = LooseTitle(Type & TypeFacts)))
+      & Titles = List(InputTypes(Task(SearchOp)) & (Type -> Title = LooseTitle(Type & TypeFacts)))
     )
     & Title = OpName(SearchOp)
   )
     when MessagePlace = 0
   CalledExpr = Piped(
     Arguments = Taken(Skipped(Arguments & 2 - MessagePlace) & 1)
-    & Expr = NthArgument(Arguments & Bay = MessagePlace)
-    & Title = InputStem(Bay = 3 - MessagePlace & Task(SearchOp))
+    & Expr = NthArgument(Arguments & Index = MessagePlace)
+    & Title = InputStem(Index = 3 - MessagePlace & Task(SearchOp))
   )
     when MessagePlace != 0
-  MessagePlace = TypeSpot(Type(Arrow(Task(SearchOp))) & Types = Intake(Task(SearchOp)))
+  MessagePlace = TypeSpot(Type(Arrow(Task(SearchOp))) & Types = InputTypes(Task(SearchOp)))
 
-Arguments & SearchTask & SearchTerm -> FeatExpr
-  FeatExpr = Built(Arguments & Title = "List") when Genre(Feat(SearchTerm)) = "one"
-  FeatExpr = CalledExpr(
+Arguments & SearchTask & SearchTerm -> HeadExpr
+  HeadExpr = Built(Arguments & Title = "List") when MeaningKind(TermHead(SearchTerm)) = "one"
+  HeadExpr = CallOnAll(Arguments & Title = "Joined") when MeaningKind(TermHead(SearchTerm)) = "join"
+  HeadExpr = CallOnAll(Arguments & Title = "Some") when MeaningKind(TermHead(SearchTerm)) = "some"
+  HeadExpr = CallOnAll(Arguments & Title = "Sum") when MeaningKind(TermHead(SearchTerm)) = "sum"
+  HeadExpr = CalledExpr(
     Arguments
-    & SearchOp = ServingOp(Bay(Feat(SearchTerm)) & SearchTask)
+    & SearchOp = ServingOp(Index(TermHead(SearchTerm)) & SearchTask)
     & SearchTerms(SearchTerm)
     & TypeFacts(SearchTask)
   )
-    when Genre(Feat(SearchTerm)) = ("call" | "op")
-  FeatExpr = Funneled(Arguments & Title = "Joined") when Genre(Feat(SearchTerm)) = "join"
-  FeatExpr = Funneled(Arguments & Title = "Some") when Genre(Feat(SearchTerm)) = "some"
-  FeatExpr = Funneled(Arguments & Title = "Sum") when Genre(Feat(SearchTerm)) = "sum"
-  FeatExpr = LiteralExpr(Feat(SearchTerm))
-    when Genre(Feat(SearchTerm))
+    when MeaningKind(TermHead(SearchTerm)) = ("call" | "op")
+  HeadExpr = LiteralExpr(TermHead(SearchTerm))
+    when MeaningKind(TermHead(SearchTerm))
       != ("call" | "join" | "one" | "op" | "record" | "some" | "sum" | "variant")
-  FeatExpr = MadeExpr(Arguments & SearchTerms(SearchTerm) & Title(Feat(SearchTerm)) & TypeFacts(SearchTask))
-    when Genre(Feat(SearchTerm)) = ("record" | "variant")
+  HeadExpr = MadeExpr(
+    Arguments
+    & SearchTerms(SearchTerm)
+    & Title(TermHead(SearchTerm))
+    & TypeFacts(SearchTask)
+  )
+    when MeaningKind(TermHead(SearchTerm)) = ("record" | "variant")
 
 Arguments & SearchTerms & Title & TypeFacts -> MadeExpr
-  MadeExpr = Funneled(
+  MadeExpr = CallOnAll(
     Arguments = CachedArguments(
       Arguments
       & CachePlace(Title & TypeFacts)
@@ -89,47 +94,38 @@ Arguments & SearchTerms & Titles -> TaggedArguments
   TaggedArguments = List()
     when First(Arguments) = Nothing | First(SearchTerms) = Nothing | First(Titles) = Nothing
 
-Arguments & Stair & Title & TypeFacts -> StairExpr
+Arguments & SizeTerm & Title & TypeFacts -> StepExpr
   ChildSlots = Filtered(VariantSlots(Title & TypeFacts) & Stem(Named(Type)) != "")
-  StairExpr = Counted(Number(Stair)) when Bay(Stair) = 0
-  StairExpr = Turned(
+  StepExpr = NumberExpr(Number(SizeTerm)) when Index(SizeTerm) = 0
+  StepExpr = Wrapped(
     Expr = NthArgument(
       Arguments
-      & Bay = TypeSpot(
-          Type = Lead(Types = Skipped(ChildSlots & Bay(Stair) - 1))
+      & Index = TypeSpot(
+          Type = FirstType(Types = Skipped(ChildSlots & Index(SizeTerm) - 1))
           & Types = GivenTypes(Title & TypeFacts)
         )
     )
     & Title = MeasureName(TypeFacts)
   )
-    when Bay(Stair) != 0
+    when Index(SizeTerm) != 0
 
-Arguments & Stairs & Title & TypeFacts -> PiledExpr
-  LeadStair = Taken(Stairs & 1)
-  PiledExpr = Folded(
-    Skipped(Stairs & 1)
-    & PiledExpr = StairsExpr(Arguments & Stairs = LeadStair & Title & TypeFacts)
-    & (PiledExpr & Stair -> PiledExpr
+Arguments & SizeTerms & Title & TypeFacts -> FoldedExpr
+  FoldedExpr = Folded(
+    Skipped(SizeTerms & 1)
+    & FoldedExpr = StepsExpr(Arguments & SizeTerms = LeadStep & Title & TypeFacts)
+    & (FoldedExpr & SizeTerm -> FoldedExpr
         = Piped(
-            Arguments = List(StairExpr(Arguments & Stair & Title & TypeFacts))
-            & Expr = PiledExpr
-            & Title = PileName(Stair)
+            Arguments = List(StepExpr(Arguments & SizeTerm & Title & TypeFacts))
+            & Expr = FoldedExpr
+            & Title = FoldTitle(SizeTerm)
           )
       )
   )
+  LeadStep = Taken(SizeTerms & 1)
 
-Arguments & Stairs & Title & TypeFacts -> StairsExpr
-  StairsExpr = Counted(Number = 0) when First(Stairs) = Nothing
-  StairsExpr = StairExpr(Arguments & Stair & Title & TypeFacts) when First(Stairs) = Stair
-
-Bay & KnownNames -> PlaceName
-  PlaceName = KnownName when At(KnownNames & Bay) = KnownName
-  PlaceName = KnownName(Expr = Worded(Title = "") & IsShown = False)
-    when At(KnownNames & Bay) = Nothing
-
-Bay & SearchTask -> ServingOp
-  ServingOp = SearchOp when At(SearchOps(SearchTask) & Bay) = SearchOp & Bay != 0
-  ServingOp = SelfOp(SearchTask) when At(SearchOps(SearchTask) & Bay) = Nothing | Bay = 0
+Arguments & SizeTerms & Title & TypeFacts -> StepsExpr
+  StepsExpr = NumberExpr(Number = 0) when First(SizeTerms) = Nothing
+  StepsExpr = StepExpr(Arguments & SizeTerm & Title & TypeFacts) when First(SizeTerms) = SizeTerm
 
 CachedArguments = Arguments
 CalledExpr = Expr
@@ -139,11 +135,19 @@ Expr & Title & Type -> LooseExpr
   LooseExpr = Expr when Title = ""
   LooseExpr = TaggedExpr(Expr & Title & Type) when Title != ""
 
-Feat -> LiteralExpr
-  LiteralExpr = Counted(Number = Bay(Feat)) when Title(Feat) = ""
-  LiteralExpr = Wrought(Title(Feat)) when Title(Feat) != ""
+FoldTitle = Title
+FoldedExpr = Expr
+HeadExpr = Expr
 
-FeatExpr = Expr
+Index & KnownNames -> PlaceName
+  PlaceName = KnownName when At(KnownNames & Index) = KnownName
+  PlaceName = KnownName(Expr = WordExpr(Title = "") & IsShown = False)
+    when At(KnownNames & Index) = Nothing
+
+Index & SearchTask -> ServingOp
+  ServingOp = SearchOp when At(SearchOps(SearchTask) & Index) = SearchOp & Index != 0
+  ServingOp = SelfOp(SearchTask) when At(SearchOps(SearchTask) & Index) = Nothing | Index = 0
+
 IsShown = Bool
 KnownName = Expr & IsShown
 
@@ -155,15 +159,16 @@ KnownNames = List(KnownName)
 
 KnownNames & SearchTask & SearchTerm -> TermExpr
   TermExpr = KnownName(
-    Expr = FeatExpr(
+    Expr = HeadExpr(
       Arguments = TermExprs(KnownNames & SearchTask & SearchTerms(SearchTerm))
       & SearchTask
       & SearchTerm
     )
     & IsShown = (Length(TermExprs(KnownNames & SearchTask & SearchTerms(SearchTerm))) = Length(SearchTerms(SearchTerm)))
   )
-    when Genre(Feat(SearchTerm)) != "var"
-  TermExpr = PlaceName(Bay(Feat(SearchTerm)) & KnownNames) when Genre(Feat(SearchTerm)) = "var"
+    when MeaningKind(TermHead(SearchTerm)) != "var"
+  TermExpr = PlaceName(Index(TermHead(SearchTerm)) & KnownNames)
+    when MeaningKind(TermHead(SearchTerm)) = "var"
 
 KnownNames & SearchTask & SearchTerms -> TermExprs
   TermExprs = Folded(
@@ -174,20 +179,18 @@ KnownNames & SearchTask & SearchTerms -> TermExprs
       )
   )
 
-LeadStair = Stairs
+LeadStep = SizeTerms
 LiteralExpr = Expr
 LooseExpr = Expr
 LooseTitle = Title
 MadeExpr = Expr
-MessagePlace = Bay
+MessagePlace = Index
 NthArgument = Expr
 OpName = Title
-PileName = Title
-PiledExpr = Expr
 PlaceName = KnownName
 
 SearchOp -> OpName
-  OpName = Stem(Named(Type = Lead(Types(Type = Type(Arrow(Task(SearchOp)))))))
+  OpName = Stem(Named(Type = FirstType(Types(Type = Type(Arrow(Task(SearchOp)))))))
     when Stem(Named(Type(Arrow(Task(SearchOp))))) = "Option"
   OpName = Stem(Named(Type(Arrow(Task(SearchOp)))))
     when Stem(Named(Type(Arrow(Task(SearchOp))))) != "Option"
@@ -195,20 +198,24 @@ SearchOp -> OpName
 ServingOp = SearchOp
 ShownExprs = Arguments
 
-Stair -> PileName
-  PileName = "Maximum" when IsPiled(Stair) = False
-  PileName = "Sum" when IsPiled(Stair)
+SizeTerm -> FoldTitle
+  FoldTitle = "Maximum" when IsAdded(SizeTerm) = False
+  FoldTitle = "Sum" when IsAdded(SizeTerm)
 
-StairExpr = Expr
-StairsExpr = Expr
+StepExpr = Expr
+StepsExpr = Expr
 TaggedArguments = Arguments
 TermExpr = KnownName
 TermExprs = Arguments
 
+TermHead -> LiteralExpr
+  LiteralExpr = NoInputCall(Title(TermHead)) when Title(TermHead) != ""
+  LiteralExpr = NumberExpr(Number = Index(TermHead)) when Title(TermHead) = ""
+
 Type & TypeFacts -> LooseTitle
   LooseTitle = ""
-    when Stem(Named(Type)) = Text(Anchor(TypeFacts))
+    when Stem(Named(Type)) = Text(CollectionName(TypeFacts))
       | Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(TypeFacts)) = Nothing
   LooseTitle = Stem(Named(Type))
-    when Stem(Named(Type)) != Text(Anchor(TypeFacts))
+    when Stem(Named(Type)) != Text(CollectionName(TypeFacts))
       & Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(TypeFacts)) != Nothing

@@ -3,7 +3,7 @@ Item from canonc
 Statement = Equation | Item
 
 Statement -> Packed
-  Packed = "={Packed(Expr = Tenor(Equation))}{Packed(Expr = Upshot(Equation))}"
+  Packed = "={Packed(Expr = LeftExpr(Equation))}{Packed(Expr = RightExpr(Equation))}"
     when Statement = Equation
   Packed = Packed(Item) when Statement = Item
 

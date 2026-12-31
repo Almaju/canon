@@ -1,0 +1,189 @@
+Arguments & Arms & Expr & Item & Items & Number & Type & Types from canonc
+HelperPassage & HelperType & Matched & NoInputCall & Refusal & TypeArm & TypeNamed & Wrapped from solved
+NumberExpr & PartExpr & Piped & Plain & WordExpr from core
+Title from kinds
+
+AfterCallItems = Items
+AnswerItems = Items
+AnswerType = Type
+DirectItems = Items
+
+Expr & GrammarContext & Stop & Title -> ReaderItem
+  ReaderItem = HelperPassage(
+    Expr
+    & Type = ReaderAnswer(Rule(GrammarContext) & Title = ReaderTitle(GrammarContext & StopState(Stop)))
+    & Types = (TypeNamed(Title) then InputTypes(Rule(GrammarContext) & StopState(Stop)))
+  )
+
+FailureExpr = Expr
+FirstReader = Items
+FirstStep = Expr
+
+GrammarContext & Place & Stop -> StopBody | Refusal
+  StopBody = KeepBody(GrammarContext & Place & Stop) when IsKeptRead(StopState(Stop))
+  StopBody = ReadBody(GrammarContext & Place & Stop) when IsKeptRead(StopState(Stop)) = False
+
+GrammarContext & Place & Stop -> StopEntry | Refusal
+  StopEntry = Piped(
+    Arguments = List(
+      InputTypes(Rule(GrammarContext) & StopState(Stop))
+      & (Type -> Expr = WordExpr(Title = Named(Type)))
+    )
+    & Expr = Place
+    & Title = ReaderTitle(GrammarContext & StopState(Stop))
+  )
+    when IsReachedDirectly(Stop)
+  StopEntry = StopBody(GrammarContext & Place & Stop) when IsReachedDirectly(Stop) = False
+
+GrammarContext & Rule -> FirstReader | Refusal
+  FirstReader
+    = HelperType(Title = FaultTitle(KeptValue) & Type = TypeNamed(Title = "String"))
+        then HelperType(
+               Title(Rule)
+               & Type = Plain(Title = "List" & Types = List(TypeNamed(Title = KeptTitle(KeptValue))))
+             )
+        then HelperPassage(
+               Expr = FirstStep
+               & Type = ReaderAnswer(Rule & Title(Rule))
+               & Types = List(TypeNamed(Title = "String"))
+             )
+        then KeptItems(KeptValue & Title(Rule))
+    when IsPlaceOnly(Rule) = False & ReadingWay(Rule) = KeptValue
+  FirstReader
+    = HelperType(Title(Rule) & Type = AnswerType(Rule))
+        then HelperPassage(
+               Expr = Wrapped(Expr = FirstStep & Title(Rule))
+               & Type = TypeNamed(Title(Rule))
+               & Types = List(TypeNamed(Title = "String"))
+             )
+    when IsPlaceOnly(Rule) = False & ReadingWay(Rule) != KeptValue
+  FirstReader = List(HelperType(Title(Rule) & Type = AnswerType(Rule))) when IsPlaceOnly(Rule)
+  FirstStep = ReadStep(
+    KeptSoFar = KeptSoFar(
+      KeptList = Wrapped(Expr = NoInputCall(Title = "List") & Title = "{Title(Rule)}Kept")
+      & KeptParts = List(Expr)()
+    )
+    & GrammarContext
+    & Place = NumberExpr(Number = 1)
+    & PieceList(Rule)
+  )
+    when IsPlaceOnly(Rule) = False
+
+GrammarContext & Stop -> AfterCallItems | Refusal
+  AfterCallItems = List(
+    ReaderItem(
+      Expr = Matched(
+        Arms = (TypeArm(Expr = FailureExpr(Rule(GrammarContext)) & Type = TypeNamed(Title = "ParseFail"))
+           then TypeArm(
+                  Expr = StopEntry(
+                    GrammarContext
+                    & Place = PartExpr(Expr = WordExpr(Title = "ParsePos") & Title = "Int")
+                    & Stop
+                  )
+                  & Type = TypeNamed(Title = "ParsePos")
+                ))
+        & Expr = WordExpr(Title = "ParseStep")
+      )
+      & GrammarContext
+      & Stop
+      & Title = "ParseStep"
+    )
+  )
+    when IsReachedByCall(Stop)
+  AfterCallItems = List() when IsReachedByCall(Stop) = False
+
+GrammarContext & Stop -> AnswerItems
+  AnswerItems = List() when Text(ReaderTitle) = Text(Title(Rule(GrammarContext)))
+  AnswerItems = List(HelperType(Title = ReaderTitle & Type = AnswerType(Rule(GrammarContext))))
+    when Text(ReaderTitle) != Text(Title(Rule(GrammarContext)))
+  ReaderTitle = ReaderTitle(GrammarContext & StopState(Stop))
+
+GrammarContext & Stop -> DirectItems | Refusal
+  DirectItems = List(
+    ReaderItem(
+      Expr = StopBody(GrammarContext & Place = WordExpr(Title = PlaceTitle(Rule(GrammarContext))) & Stop)
+      & GrammarContext
+      & Stop
+      & Title = PlaceTitle(Rule(GrammarContext))
+    )
+  )
+    when IsReachedDirectly(Stop)
+  DirectItems = List() when IsReachedDirectly(Stop) = False
+
+GrammarContext & Stop -> StopReaders | Refusal
+  StopReaders
+    = AnswerItems(GrammarContext & Stop)
+        then DirectItems(GrammarContext & Stop)
+        then AfterCallItems(GrammarContext & Stop)
+
+InputTypes = Types
+KeptItems = Items
+
+KeptValue & Title -> KeptItems
+  KeptItems
+    = HelperType(
+          Title = "{Title}Kept"
+          & Type = Plain(Title = "List" & Types = List(TypeNamed(Title = KeptTitle(KeptValue))))
+        )
+        then HelperType(Title = "{Title}Start" & Type = TypeNamed(Title = "Int"))
+    when Length(PartTitles(KeptValue)) != 0
+  KeptItems
+    = HelperType(Title = "{Title}Entry" & Type = TypeNamed(Title = KeptTitle(KeptValue)))
+        then HelperType(
+               Title = "{Title}Kept"
+               & Type = Plain(Title = "List" & Types = List(TypeNamed(Title = "{Title}Entry")))
+             )
+        then HelperType(Title = "{Title}Start" & Type = TypeNamed(Title = "Int"))
+    when Length(PartTitles(KeptValue)) = 0
+
+PlaceTitle = Title
+ReaderAnswer = Type
+ReaderItem = Item
+
+Rule & StopState -> InputTypes
+  InputTypes
+    = TypeNamed(Title = "String")
+        then TypeNamed(Title = "{Title(Rule)}Kept")
+        then List(
+               Taken(PartTitles(Rule) & PartCount(StopState))
+               & (Title -> Type = TypeNamed(Title))
+             )
+        then StartType(Rule & StopState)
+    when ReadingWay(Rule) = KeptValue
+  InputTypes = List(TypeNamed(Title = "String")) when ReadingWay(Rule) != KeptValue
+
+Rule & StopState -> StartType
+  StartType = List() when IsKeptRead(StopState) = False
+  StartType = List(TypeNamed(Title = "{Title(Rule)}Start")) when IsKeptRead(StopState)
+
+Rule & Title -> ReaderAnswer
+  ReaderAnswer = Plain(Title = "Result" & Types = (TypeNamed(Title) then TypeNamed(Title = FaultTitle(KeptValue))))
+    when ReadingWay(Rule) = KeptValue
+  ReaderAnswer = TypeNamed(Title) when ReadingWay(Rule) != KeptValue
+
+Rule -> AnswerType
+  AnswerType = TypeNamed(Title = "Int")
+    when FailureKind(Rule) = NeverFails & ReadingWay(Rule) != KeptValue
+  AnswerType = TypeNamed(Title = "ParseStep")
+    when FailureKind(Rule) != NeverFails & ReadingWay(Rule) != KeptValue
+  AnswerType = TypeNamed(Title(Rule)) when ReadingWay(Rule) = KeptValue
+
+Rule -> FailureExpr
+  FailureExpr = WordExpr(Title = "ParseFail") when ReadingWay(Rule) != KeptValue
+  FailureExpr = Wrapped(
+    Expr = Wrapped(
+      Expr = PartExpr(Expr = WordExpr(Title = "ParseFail") & Title = "String")
+      & Title = FaultTitle(KeptValue)
+    )
+    & Title = "Err"
+  )
+    when ReadingWay(Rule) = KeptValue
+
+Rule -> PlaceTitle
+  PlaceTitle = "Int" when IsRearward(Rule) = False
+  PlaceTitle = "Position" when IsRearward(Rule)
+
+StartType = Types
+StopBody = Expr
+StopEntry = Expr
+StopReaders = Items

@@ -1,0 +1,11 @@
+Cursor = Int
+
+Cursor & ScannedText & SignByte -> SignPlace
+  SignPlace = Cursor when Byte = SignByte & ByteAt(ScannedText & Cursor) = Byte
+  SignPlace = Cursor when ByteAt(ScannedText & Cursor) = Nothing
+  SignPlace = SignPlace(Cursor = Cursor + 1 & ScannedText & SignByte)
+    when Byte != SignByte & ByteAt(ScannedText & Cursor) = Byte
+
+ScannedText = Text
+SignByte = Int
+SignPlace = Int

@@ -55,6 +55,22 @@ Glossary & Node & State & Title -> IsReadHere
   IsReadHere = False when Node != Word
   IsReadHere = IsPartOfTitle(ReadTitle = Title(Word) & Glossary & State & Title) when Node = Word
 
+Glossary & Node & State & Title -> OtherOwners
+  OtherOwners
+    = List(
+          Filtered(Tellings(State) & (IsRead(Expr(Telling) & Title) & Node(Telling) != Node))
+          & (Telling -> Node = Node(Telling))
+        )
+        then List(
+               Filtered(Loans(State) & (Node(Loan) != Node & Title(Loan) = Title))
+               & (Loan -> Node = Node(Loan))
+             )
+    when (IsAlias(Glossary & Node & State & Title) = False | Node != Word)
+      & Contains(Contained = Word(Title) & Nested(Node)) = False
+  OtherOwners = List()
+    when (IsAlias(Glossary & Node & State & Title) & Node = Word)
+      | Contains(Contained = Word(Title) & Nested(Node))
+
 Glossary & OtherOwners & RoledLaw & State & Title -> IsKeepingTitle
   IsKeepingTitle
     = (IsReadInLaw(Glossary & Law(RoledLaw) & State & Title)
@@ -115,25 +131,12 @@ Node & RoledLaws & Setting & State & Titles -> SeparatedLaws | Fault
       )
   )
     when First(Titles) = Title
-  OtherOwners = OtherOwners(Node & State & Title) when First(Titles) = Title
+  OtherOwners = OtherOwners(Glossary(Setting) & Node & State & Title) when First(Titles) = Title
   SeparatedLaws = RoledLaws when First(Titles) = Nothing
   SeparatedLaws = SeparatedLaws(RoledLaws & Node & Setting & State & Titles = Skipped(Titles & 1))
     when First(Titles) = Title & Length(OtherOwners) = 0
   SeparatedLaws = SeparatedLaws(RoledLaws = LawsReplaced & Node & Setting & State & Titles = Skipped(Titles & 1))
     when First(ConflictingLaws) = Nothing & First(Titles) = Title & Length(OtherOwners) != 0
-
-Node & State & Title -> OtherOwners
-  OtherOwners
-    = List(
-          Filtered(Tellings(State) & (IsRead(Expr(Telling) & Title) & Node(Telling) != Node))
-          & (Telling -> Node = Node(Telling))
-        )
-        then List(
-               Filtered(Loans(State) & (Node(Loan) != Node & Title(Loan) = Title))
-               & (Loan -> Node = Node(Loan))
-             )
-    when Contains(Contained = Word(Title) & Nested(Node)) = False
-  OtherOwners = List() when Contains(Contained = Word(Title) & Nested(Node))
 
 Node & Title & ValueNode -> TitleReplaced
   TitleReplaced = Node when Node = (Emptied | Passage)

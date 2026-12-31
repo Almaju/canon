@@ -1,0 +1,62 @@
+Declared & HeaderText & JoinedText & Mark & Texts from written
+Glossary & Head & InputKinds & Kind & KindText & Kinds & Known & Pass & Passes & Success & Title from kinds
+
+Glossary & HeaderTexts & Title -> Hint
+  Hint = ""
+    when Kind(Node(Declared)) = Nil
+      & Length(HeaderTexts) = 0
+      & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+  Hint = "" when Length(HeaderTexts) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+  Hint = ": a `{Title}` is a `{KindText(Kind(Node(Declared)))}`"
+    when Kind(Node(Declared)) != Nil
+      & Length(HeaderTexts) = 0
+      & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+  Hint = ": there is `{JoinedText(Mark = "` and `" & Texts = Taken(HeaderTexts & 4))}`"
+    when Length(HeaderTexts) != 0
+
+Glossary & Kind & Title -> TakingHeaders
+  TakingHeaders = List() when Head(Kind) = ""
+  TakingHeaders = PassHeaders(
+    Passes = Filtered(
+      Passes(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary)))
+      & Contains(Contained = Head(Title) & Head(InputKinds(Passage(Pass))))
+    )
+  )
+    when Head(Kind) != ""
+
+Glossary & Kinds & Title -> HeaderHint
+  HeaderHint = Hint(Glossary & HeaderTexts = HeaderTexts(Glossary & Kinds & Title) & Title)
+
+Glossary & Kinds & Title -> HeaderTexts
+  HeaderTexts = Folded(
+    (PassHeaders(Passes(Known(Title & Vocabulary(Glossary))))
+       then Folded(
+              Kinds
+              & TakingHeaders = List(Text)()
+              & (Kind & TakingHeaders -> TakingHeaders
+                  = TakingHeaders then TakingHeaders(Glossary & Kind = Success(Kind) & Title)
+                )
+            ))
+    & HeaderTexts = List(Text)()
+    & (HeaderTexts & Text -> HeaderTexts = WithHeader(HeaderTexts & Text))
+  )
+
+HeaderHint = Text
+HeaderTexts = List(Text)
+
+HeaderTexts & Text -> WithHeader
+  WithHeader = HeaderTexts
+    when At(HeaderTexts & Length(HeaderTexts)) = LastHeader & LastHeader = Text
+  WithHeader = HeaderTexts then Text
+    when At(HeaderTexts & Length(HeaderTexts)) = LastHeader & LastHeader != Text
+  WithHeader = HeaderTexts then Text when At(HeaderTexts & Length(HeaderTexts)) = Nothing
+
+Hint = Text
+LastHeader = Text
+PassHeaders = HeaderTexts
+
+Passes -> PassHeaders
+  PassHeaders = List(Passes & (Pass -> Text = HeaderText(Passage(Pass))))
+
+TakingHeaders = HeaderTexts
+WithHeader = HeaderTexts

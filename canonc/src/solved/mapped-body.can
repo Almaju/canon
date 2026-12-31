@@ -1,0 +1,242 @@
+Arguments & Arrow & Body & Expr & Inputs & Items & Number & Operand & Parameters & Stem & Steps & Types from canonc
+FirstTerm & FirstType & PackedTerm & TaskItem from solved
+JoinedText & Mark & Texts from written
+Piped & WordExpr from core
+Title from kinds
+
+Answer & Claim & Task -> Direction
+  Direction = "" when (HalfOrder != "1 2" & HalfOrder != "2 1") | IsJoinedHalves = False
+  Direction = "backwards" when HalfOrder = "2 1" & IsJoinedHalves
+  Direction = "forwards" when HalfOrder = "1 2" & IsJoinedHalves
+  HalfOrder = "{HalfPlace(Claim & Task & Term = FirstTerm(Terms = Halves))} {
+    HalfPlace(Claim & Task & Term = FirstTerm(Terms = Skipped(Halves & 1)))
+  }"
+  Halves = Terms(Term = Answer)
+  IsJoinedHalves
+    = (Length(Halves) = 2 & TermKind(Term = Answer) = CallKind & Title(Term = Answer) = "Joined")
+
+Answer & KnownTerm -> IsFiltering
+  BranchTerms = Skipped(Terms(Term = Answer) & 1)
+  IsFiltering
+    = (IsApplied(KnownTerm & Term = FirstTerm(Terms = Skipped(BranchTerms & 1)) & Title = "List")
+         & IsApplied(
+             KnownTerm
+             & Term = FirstTerm(Terms(Term = Answer))
+             & Title = Title(Term = FirstTerm(Terms(Term = Answer)))
+           )
+         & IsBlank(Term = FirstTerm(Terms = BranchTerms))
+         & JoinedText(
+             Mark = " "
+             & Texts = List(Titles(Term = Answer) & (Title -> Text = Text(Title)))
+           ) = "False True"
+         & TermKind(Term = Answer) = MatchKind)
+
+Answer & KnownTerm -> ItemImage
+  InnerTerm = FirstTerm(Terms(Term = Answer))
+  IsWrapped
+    = (Length(Terms(Term = Answer)) = 1
+         & TermKind(Term = Answer) = CallKind
+         & Title(Term = Answer) = "List")
+  ItemImage = ""
+    when IsApplied(KnownTerm & Term = InnerTerm & Title(Term = InnerTerm)) = False
+      & IsSameTerm(KnownTerm & InnerTerm) = False
+      & IsWrapped
+  ItemImage = "" when IsFiltering(KnownTerm & Answer) = False & IsWrapped = False
+  ItemImage = "each {Title(Term = InnerTerm)}"
+    when IsApplied(KnownTerm & Term = InnerTerm & Title(Term = InnerTerm))
+      & IsSameTerm(KnownTerm & InnerTerm) = False
+      & IsWrapped
+  ItemImage = "itself" when IsSameTerm(KnownTerm & InnerTerm) & IsWrapped
+  ItemImage = "kept {Title(Term = InnerTerm)}"
+    when IsFiltering(KnownTerm & Answer) & IsWrapped = False
+
+Arguments -> WithItem
+  WithItem = Piped(Arguments & Expr = WordExpr(Title = "List") & Title = "Append")
+
+BranchTerms = Terms
+
+Claim & Task & Term -> HalfPlace
+  HalfPlace = 0 when IsSameCall = False
+  HalfPlace = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(JoinedWholes))
+      & PackedTerm(Index & PackedTerms = JoinedWholes) = PackedTerm(Index = 1 & PackedTerms = PackedTerms(Terms(Term)))
+    )
+  )
+    when IsSameCall
+  IsSameCall
+    = (LaterTexts(PackedTerms(Terms(Term))) = LaterTexts(PackedTerms(Terms(Term = Claim)))
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
+  JoinedWholes = PackedTerms(Terms = Terms(Term = FirstTerm(Terms(Term = Claim))))
+
+Direction = Text
+
+Direction & Task -> HalvesExpr
+  FirstHalf = HalfCall(Task & Title = "Take")
+  HalvesExpr = Conditional(
+    Expr = WithNumber(
+      Expr = Wrapped(Expr = WordExpr(Title = "List") & Title = "Length")
+      & Number = 2
+      & Title = "Lt"
+    )
+    & Otherwise = Otherwise
+    & Then = WordExpr(Title = "List")
+  )
+  Otherwise = Piped(Arguments = List(FirstHalf) & Expr = SecondHalf & Title = "Joined")
+    when Direction = "backwards"
+  Otherwise = Piped(Arguments = List(SecondHalf) & Expr = FirstHalf & Title = "Joined")
+    when Direction != "backwards"
+  SecondHalf = HalfCall(Task & Title = "Skip")
+
+FirstHalf = Expr
+HalfCall = Expr
+HalfOrder = Text
+HalfPlace = Int
+Halves = Terms
+HalvesExpr = Expr
+ImageExpr = Expr
+ImageOfLaws = ListImage
+ImageTitle = Title
+ImageWith = ListImage
+InnerTerm = Term
+IsApplied = Bool
+IsBinarySearch = Bool
+IsFiltering = Bool
+IsFolding = Bool
+IsJoinedHalves = Bool
+IsSameCall = Bool
+IsWrapped = Bool
+ItemExpr = Expr
+ItemImage = Text
+
+ItemImage -> ImageTitle
+  ImageTitle = Substring(ItemImage & From = 6 & To = Length(ItemImage))
+
+ItemImage -> ItemExpr
+  ItemExpr = Conditional(
+    Expr = Wrapped(Expr = WordExpr(Title = "T") & Title = ImageTitle(ItemImage))
+    & Otherwise = WordExpr(Title = "List")
+    & Then = WithItem(Arguments = List(WordExpr(Title = "T")))
+  )
+    when ItemImage != "itself" & StartsWith(ItemImage & "each ") = False
+  ItemExpr = WithItem(Arguments = List(WordExpr(Title = "T"))) when ItemImage = "itself"
+  ItemExpr = WithItem(Arguments = List(Wrapped(Expr = WordExpr(Title = "T") & Title = ImageTitle(ItemImage))))
+    when ItemImage != "itself" & StartsWith(ItemImage & "each ")
+
+JoinedWholes = PackedTerms
+KnownTerm = Term
+
+KnownTerm & Term & Title -> IsApplied
+  IsApplied
+    = (IsSameTerm(KnownTerm & FirstTerm(Terms(Term)))
+         & Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title))
+
+LaterTexts = Text
+
+Law & ListImage & Task -> ImageWith | Refusal
+  Direction = Direction(Claim(Law) & Task & Answer(Law))
+  ImageWith = ListImage
+    when IsBlank(Term = Answer(Law))
+      & Length(Terms(Term = InnerCall)) = 0
+      & Title(Term = InnerCall) = "List"
+  ImageWith = ListImage(ListImage & Direction)
+    when Direction != "" & Direction(ListImage) = ("" | Direction) & Title(Term = InnerCall) = "Joined"
+  ImageWith = ListImage(ListImage & ItemImage)
+    when ItemImage != ""
+      & ItemImage(ListImage) = ("" | ItemImage)
+      & Length(Terms(Term = InnerCall)) != 0
+      & Title(Term = InnerCall) = "List"
+  InnerCall = FirstTerm(Terms(Term = Claim(Law)))
+  ItemImage = ItemImage(KnownTerm = FirstTerm(Terms(Term = InnerCall)) & Answer(Law))
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when (Direction = "" & Title(Term = InnerCall) = "Joined")
+      | (ItemImage = "" & Length(Terms(Term = InnerCall)) != 0 & Title(Term = InnerCall) = "List")
+      | (Title(Term = InnerCall) != "Joined" & Title(Term = InnerCall) != "List")
+  Refusal = "{Label(Task)}: {LawMark(Law)} contradicts another law"
+    when (Direction != ""
+         & Direction(ListImage) != ""
+         & Direction(ListImage) != Direction
+         & Title(Term = InnerCall) = "Joined")
+      | (ItemImage != ""
+           & ItemImage(ListImage) != ""
+           & ItemImage(ListImage) != ItemImage
+           & Length(Terms(Term = InnerCall)) != 0
+           & Title(Term = InnerCall) = "List")
+  Refusal = "{Label(Task)}: {LawMark(Law)} contradicts the law of a concatenation, whose image of an empty list is empty"
+    when IsBlank(Term = Answer(Law)) = False
+      & Length(Terms(Term = InnerCall)) = 0
+      & Title(Term = InnerCall) = "List"
+
+Laws & ListImage & Task -> ImageOfLaws | Refusal
+  ImageOfLaws = ImageOfLaws(Laws = Skipped(Laws & 1) & ListImage = ImageWith(ListImage & Law & Task) & Task)
+    when First(Laws) = Law
+  ImageOfLaws = ListImage when First(Laws) = Nothing
+
+Laws & Task -> MappedBody | Refusal
+  ListImage = ImageOfLaws(ListImage = ListImage(Direction = "" & ItemImage = "") & Laws & Task)
+  MappedBody = List(TaskItem(Expr = ImageExpr(ListImage & Task) & Task))
+    when Direction(ListImage) != "" & ItemImage(ListImage) != ""
+  Refusal = "{Label(Task)}: no law gives the image of a concatenation"
+    when Direction(ListImage) = "" & ItemImage(ListImage) != ""
+  Refusal = "{Label(Task)}: no law gives the image of one entry" when ItemImage(ListImage) = ""
+
+ListImage = Direction & ItemImage
+
+ListImage & Task -> ImageExpr | Refusal
+  ImageExpr = HalvesExpr(Task & Direction(ListImage)) when IsBinarySearch
+  ImageExpr = Piped(
+    Arguments = (NoInputCall(Title = "List")
+       then Expr(
+              Operand(
+                Arrow = Arrow(
+                  Arrow(Task)
+                  & Body = List(ItemExpr(ItemImage(ListImage)))
+                  & Inputs = (Type(Arrow(Task)) then TypeNamed(Title = "T"))
+                  & Parameters = List()
+                )
+              )
+              & Steps = List()
+            ))
+    & Expr = WordExpr(Title = "List")
+    & Title = "Folded"
+  )
+    when IsBinarySearch = False & IsFolding
+  IsBinarySearch = (ItemImage(ListImage) = "itself" & Length(InputTypes(Task)) = 1)
+  IsFolding
+    = (Direction(ListImage) = "forwards"
+         & Length(InputTypes(Task)) = 2
+         & Stem(Named(Type = FirstType(Types = Skipped(InputTypes(Task) & 1)))) = "List")
+  Refusal = "{Label(Task)}: unsupported combination of word carrier and singleton"
+    when IsBinarySearch = False & IsFolding = False
+
+MappedBody = Items
+
+PackedTerms -> LaterTexts
+  LaterTexts = Folded(
+    Skipped(PackedTerms & 1)
+    & LaterTexts = ""
+    & (LaterTexts & Text -> LaterTexts = "{LaterTexts} {Text}")
+  )
+
+SecondHalf = Expr
+
+Task & Title -> HalfCall
+  HalfCall = Wrapped(
+    Expr = Piped(
+      Arguments = List(
+        WithNumber(
+          Expr = Wrapped(Expr = WordExpr(Title = "List") & Title = "Length")
+          & Number = 2
+          & Title = "Quotient"
+        )
+      )
+      & Expr = WordExpr(Title = "List")
+      & Title
+    )
+    & Title(Task)
+  )
+
+WithItem = Expr

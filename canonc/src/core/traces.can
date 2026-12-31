@@ -2,11 +2,11 @@ Expr from canonc
 Fault & Node & Nodes from written
 Kind & Kinds & Title from kinds
 
-Baring = Kind & Title
-Escaping = Kinds
-Giving = Kinds
-Provenance = Expr & Node
-Shelved = Kind & Title
-Touching = Node & Nodes
-Trace = Baring | Escaping | Fault | Giving | Provenance | Shelved | Touching
+Bypass = Kind & Title
+Climbing = Kinds
+Handed = Kinds
+KeptType = Kind & Title
+Origin = Expr & Node
+Touch = Node & Nodes
+Trace = Bypass | Climbing | Fault | Handed | KeptType | Origin | Touch
 Traces = List(Trace)

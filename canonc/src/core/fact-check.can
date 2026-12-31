@@ -1,0 +1,63 @@
+Comparison & Node & Operator & Side & Sides & Subject & Together & Word from written
+
+Assertions = List(Node)
+CheckedFact = Node
+Claims = List(Node)
+FactCheck = CheckedFact & Truth
+FactChecks = List(FactCheck)
+Flipped = Node
+FlippedSign = Text
+
+Node -> Assertions
+  Assertions = Claims(Node) when Node != Together
+  Assertions = Folded(
+    Together
+    & Assertions = List(Node)()
+    & (Assertions & Node -> Assertions = Assertions then Claims(Node))
+  )
+    when Node = Together
+
+Node -> Claims
+  Claims = List(Node) when Node != Comparison
+  Claims = SplitComparison(Sides(Comparison) & Subject(Comparison)) when Node = Comparison
+
+Node -> FactCheck
+  FactCheck = FactCheck(
+    CheckedFact = Comparison(
+      Sides = List(Sides(Comparison) & (Side -> Side = Side(Side & Operator = "=")))
+      & Subject(Comparison)
+    )
+    & Truth = False
+  )
+    when Node = Comparison & Operator(Sides(Comparison)) = List("!=")
+  FactCheck = FactCheck(CheckedFact = Node & Truth = True)
+    when Node = Comparison & Operator(Sides(Comparison)) != List("!=")
+  FactCheck = FactCheck(CheckedFact = Node & Truth = True) when Node != Comparison
+
+Node -> FactChecks
+  FactChecks = List(Assertions(Node) & (Node -> FactCheck = FactCheck(Node)))
+
+Operator -> FlippedSign
+  FlippedSign = "<" when Operator = ">"
+  FlippedSign = "<=" when Operator = ">="
+  FlippedSign = ">" when Operator = "<"
+  FlippedSign = ">=" when Operator = "<="
+  FlippedSign = Operator when Operator != ("<" | "<=" | ">" | ">=")
+
+Side & Subject -> Flipped
+  Flipped = Comparison(
+    Sides = List(Side(Node = Subject & Operator = FlippedSign(Operator(Side))))
+    & Subject = Node(Side)
+  )
+    when Node(Side) = Word
+  Flipped = Comparison(Sides = List(Side) & Subject) when Node(Side) != Word
+
+Sides & Subject -> SplitComparison
+  SplitComparison
+    = List(Flipped(Side & Subject))
+        then SplitComparison(Sides = Skipped(Sides & 1) & Subject = Node(Side))
+    when First(Sides) = Side
+  SplitComparison = List() when First(Sides) = Nothing
+
+SplitComparison = List(Node)
+Truth = Bool

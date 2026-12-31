@@ -1,41 +1,42 @@
-Bay from solved
-
-Bay & ItemSpan & SymbolWord -> WordItem
-  WordItem = Substring(From = Bay & Text = SymbolWord & To = Bay + ItemSpan - 1)
+Index from solved
 
 BlockItem = Text
 EndCode = Int
 
-EndCode & LeftItem & RightItem -> IsMended
-  IsMended
+EndCode & LeftItem & RightItem -> IsRepaired
+  IsRepaired
     = (StartsWith(LeftItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 1)
          & StartsWith(RightItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 2)
          & Substring(From = 2 & Text = LeftItem & To = Length(LeftItem)) = Substring(From = 2 & Text = RightItem & To = Length(RightItem)))
 
 HealedItem = Text
-IsHealing = Bool
-IsMended = Bool
+
+Index & ItemSpan & SymbolWord -> WordItem
+  WordItem = Substring(From = Index & Text = SymbolWord & To = Index + ItemSpan - 1)
+
+IsRepaired = Bool
+IsRepairing = Bool
 ItemSpan = Int
 
 ItemSpan & LeftWord & RightWord -> SymbolWord
-  EndCode = SignCode(Bay = Length(LeftWord) & Text = LeftWord)
+  EndCode = SignCode(Index = Length(LeftWord) & Text = LeftWord)
   HealedItem = BlockItem(ItemSpan & SignCode = WholeCode(SignCode = EndCode))
-  IsHealing
-    = (EndCode = SignCode(Bay = 2 & Text = RightWord)
-         & IsMended(
+  IsRepairing
+    = (EndCode = SignCode(Index = 2 & Text = RightWord)
+         & IsRepaired(
              EndCode
-             & LeftItem = WordItem(Bay = Length(LeftWord) - ItemSpan + 1 & ItemSpan & SymbolWord = LeftWord)
-             & RightItem = WordItem(Bay = 1 & ItemSpan & SymbolWord = RightWord)
+             & LeftItem = WordItem(Index = Length(LeftWord) - ItemSpan + 1 & ItemSpan & SymbolWord = LeftWord)
+             & RightItem = WordItem(Index = 1 & ItemSpan & SymbolWord = RightWord)
            )
          & WholeCode(SignCode = EndCode) != EndCode)
-  SymbolWord = "{LeftWord}{RightWord}" when IsHealing = False
+  SymbolWord = "{LeftWord}{RightWord}" when IsRepairing = False
   SymbolWord = "{Substring(From = 1 & Text = LeftWord & To = Length(LeftWord) - ItemSpan)}{HealedItem}{
     Substring(From = ItemSpan + 1 & Text = RightWord & To = Length(RightWord))
   }"
-    when IsHealing
+    when IsRepairing
 
 ItemSpan & SignCode -> BlockItem
-  BlockItem = "!{SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = SignCode - 40))}"
+  BlockItem = "!{SignText(Index = ItemSpan - 1 & Text = Sign(Index = SignCode - 40))}"
 
 LeftItem = Text
 LeftWord = Text

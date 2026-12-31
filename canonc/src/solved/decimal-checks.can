@@ -1,0 +1,83 @@
+Arguments & Expr from canonc
+Piped & WordExpr from core
+Title from kinds
+
+BoundTerm = Term
+DecimalBound = DecimalValue & Expr & Sign
+DecimalBounds = List(DecimalBound)
+
+DecimalBounds & Sign -> DecimalValues
+  DecimalValues = List(
+    Filtered(DecimalBounds & Text(Sign(DecimalBound)) = Text(Sign))
+    & (DecimalBound -> DecimalValue = DecimalValue(DecimalBound))
+  )
+
+DecimalBounds -> IsContrary
+  IsContrary = (Greatest(DecimalValues = LowerNumbers) + Greatest(DecimalValues = UpperNumbers) > 0.0)
+    when First(LowerNumbers) != Nothing & First(UpperNumbers) != Nothing
+  IsContrary = False when First(LowerNumbers) = Nothing | First(UpperNumbers) = Nothing
+  LowerNumbers = DecimalValues(DecimalBounds & Sign = "Ge")
+  UpperNumbers = List(
+    DecimalValues(DecimalBounds & Sign = "Le")
+    & (DecimalValue -> DecimalValue = 0.0 - DecimalValue)
+  )
+
+DecimalChecks = Arguments
+DecimalValues = List(DecimalValue)
+
+DecimalValues -> Greatest
+  Greatest = 0.0 when First(DecimalValues) = Nothing
+  Greatest = Folded(
+    DecimalValues
+    & Greatest = Float(DecimalValue)
+    & (DecimalValue & Greatest -> Greatest
+        Greatest = Float(DecimalValue) when (Greatest >= Float(DecimalValue)) = False
+        Greatest = Greatest when Greatest >= Float(DecimalValue)
+      )
+  )
+    when First(DecimalValues) = DecimalValue
+
+Greatest = Float
+IsContrary = Bool
+IsDecimalBound = Bool
+
+Law & Task -> DecimalBound | Refusal
+  BoundTerm = FirstTerm(Terms = Skipped(Terms(Term = Claim) & 1))
+  Claim = Claim(Law)
+  DecimalBound = DecimalBound(Expr(Term = BoundTerm) & DecimalValue & Sign = Title(Term = Claim))
+    when DecimalValue(Expr(Term = BoundTerm)) = DecimalValue & IsDecimalBound(Law & Task)
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when DecimalValue(Expr(Term = BoundTerm)) = Nothing | IsDecimalBound(Law & Task) = False
+
+Law & Task -> IsDecimalBound
+  IsDecimalBound
+    = (IsNamed(Term = FirstTerm(Terms(Term = Claim(Law))) & Title(Task))
+         & IsTrue(Term = Answer(Law))
+         & Length(Terms(Term = Claim(Law))) = 2
+         & TermKind(Term = Claim(Law)) = CallKind
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))) = LiteralKind
+         & Title(Term = Claim(Law)) = ("Ge" | "Le"))
+
+Laws & Task -> DecimalBounds | Refusal
+  DecimalBounds = DecimalBound(Law & Task) then DecimalBounds(Laws = Skipped(Laws & 1) & Task)
+    when First(Laws) = Law
+  DecimalBounds = List() when First(Laws) = Nothing
+
+Laws & Task -> DecimalChecks | Refusal
+  DecimalBounds = DecimalBounds(Laws & Task)
+  DecimalChecks = List(
+    DecimalBounds
+    & (DecimalBound -> Expr
+        = Piped(
+            Arguments = List(Expr(DecimalBound))
+            & Expr = WordExpr(Title = "Float")
+            & Title = Text(Sign(DecimalBound))
+          )
+      )
+  )
+    when IsContrary(DecimalBounds) = False
+  Refusal = "{Label(Task)}: the laws contradict each other, no {Title(Task)} exists"
+    when IsContrary(DecimalBounds)
+
+LowerNumbers = DecimalValues
+UpperNumbers = DecimalValues

@@ -1,0 +1,47 @@
+FirstKind & Glossary & Inferences & IsConversion & IsList & Kind & Kinds & Scope & Taker & Takers & Title & Wanted from kinds
+Node & Nodes from written
+State from decision
+
+CallValue = Translated
+ChosenCall = Translated
+GatheredValue = Translated
+
+Glossary & Kind & Translated -> GatheredValue
+  GatheredValue = Translated(Translated & Expr = PassedTo(Expr(Translated) & Title = "Gathered") & Kind)
+    when IsList(Glossary & Kind) = False
+  GatheredValue = Translated(Translated & Kind) when IsList(Glossary & Kind)
+
+IsConversionCall = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> CallValue
+  CallValue = Translated(Resolved & Traces = (UnitFaults then Traces(Resolved)))
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  Resolved = Resolved(Kind & Node & Nodes & Setting & State & Title)
+  UnitFaults = List() when Length(Nodes) != 1 | Title != "Int"
+  UnitFaults = UnitFaults(
+    UnitComplaint = UnitComplaint(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences)) & Wanted = Kind)
+    & Node
+  )
+    when Length(Nodes) = 1 & Title = "Int"
+
+Kind & Node & Nodes & Setting & State & Title -> ChosenCall
+  ChosenCall = PassageCall(Kind & Node & Nodes & Setting & State & Taker & Title)
+    when IsConversionCall = False & Takers = Taker
+  ChosenCall = Translated(Unwrapped & Expr = PartExpr(Expr(Unwrapped) & Title = Cored(Title)) & Kind)
+    when IsConversionCall
+  ChosenCall = TypeCall(Kind & Node & Nodes & Setting & State & Title)
+    when IsConversionCall = False & Takers = Nobody
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsConversionCall
+    = (IsConversion(Glossary(Setting) & Kinds(Inferences) & Title) & IsLaw(Setting) = False)
+  Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title)
+  Unwrapped = Unwrapped(Node = OnlyNode(Nodes) & Setting & State)
+
+Kind & Node & Nodes & Setting & State & Title -> Resolved
+  Resolved = ChosenCall(Kind & Node & Nodes & Setting & State & Title)
+    when MappedList(Nodes & Setting & State) = Nothing & Title = "List"
+  Resolved = ChosenCall(Kind & Node & Nodes & Setting & State & Title) when Title != "List"
+  Resolved = GatheredValue(Glossary(Setting) & Kind & Translated = MappedList)
+    when MappedList(Nodes & Setting & State) = MappedList & Title = "List"
+
+Resolved = Translated

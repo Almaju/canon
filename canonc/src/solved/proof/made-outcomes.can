@@ -1,0 +1,48 @@
+MeaningKind from solved.orchard
+Title from kinds
+
+IsBalanced = Bool
+MadeOutcomes = Outcomes
+
+ProofTask & Samples & Title & World -> MadeOutcomes
+  IsBalanced = (Length(
+     Filtered(
+       ChildGaps(
+         Samples = SlotChildren(Samples & Title & TypeFacts(ProofTask))
+         & SizeGap(TypeFacts(ProofTask))
+       )
+       & IsProvable(World & LinearSize) = False
+     )
+   ) = 0)
+  MadeOutcomes = List(
+    SizedOutcomes(
+      World
+      & Samples = SlotChildren(Samples & Title & TypeFacts(ProofTask))
+      & Title
+      & TypeFacts(ProofTask)
+    )
+    & (Outcome -> Outcome
+        = Outcome(
+            Outcome
+            & Sample = Sample(
+                Sample(Outcome)
+                & MeaningKind = "tree"
+                & NodeSize = NodeSum(Samples = SlotChildren(Samples & Title & TypeFacts(ProofTask)))
+                & PieceWord = JoinedWord(Samples & Title & TypeFacts(ProofTask))
+              )
+          )
+      )
+  )
+    when IsBalanced
+      & IsInOrder(
+          World
+          & PieceWord = JoinedWord(Samples & Title & TypeFacts(ProofTask))
+          & ProofTask
+        )
+  MadeOutcomes = List(BrokenOutcome(World))
+    when IsBalanced = False
+      | IsInOrder(
+          World
+          & PieceWord = JoinedWord(Samples & Title & TypeFacts(ProofTask))
+          & ProofTask
+        ) = False

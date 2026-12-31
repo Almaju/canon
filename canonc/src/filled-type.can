@@ -1,0 +1,8 @@
+FilledType = Type
+
+NameList & Type & TypeArguments -> FilledType
+  FilledType = Type(
+    Type
+    & Named = FilledName(TypeArguments & NameList & Named(Type))
+    & FilledTypes(TypeArguments & NameList & Types(Type))
+  )

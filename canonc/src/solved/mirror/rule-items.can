@@ -1,0 +1,10 @@
+GrammarItems & Rules from solved.grammar
+Items from canonc
+Label & Refusal from solved
+
+Label & Rules -> RuleItems | Refusal
+  Refusal = "{Label}: two values may be written alike ({Refusal})"
+    when GrammarItems(Rules) = Refusal
+  RuleItems = GrammarItems when GrammarItems(Rules) = GrammarItems
+
+RuleItems = Items

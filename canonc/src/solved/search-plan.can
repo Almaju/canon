@@ -1,0 +1,433 @@
+Arguments & Arrow & Expr & Inputs & Item & Items & Number & Stem & Type & Types from canonc
+Definition & HelperName & Highest & IsDigits & IsNeverNegative & IsTest & Least & NumberTask & NumberTasks & Signature & SignatureName & Slot & Slots & Span & TermSum from solved.numeral
+Piped & WordExpr from core
+Title from kinds
+
+Between -> Gamut
+  Gamut = Span(
+    Highest = NumberOf(Term = Term(Expr = HighestExpr(Between)))
+    & Least = NumberOf(Term = Term(Expr = LowestExpr(Between)))
+  )
+    when TermKind(Term(Expr = HighestExpr(Between))) = NumberKind
+      & TermKind(Term(Expr = LowestExpr(Between))) = NumberKind
+  Gamut = WholeSpan()
+    when TermKind(Term(Expr = HighestExpr(Between))) != NumberKind
+      | TermKind(Term(Expr = LowestExpr(Between))) != NumberKind
+
+Comparison = Summation
+ComparisonOf = Comparison
+Distance = Expr
+EndGuess = Expr
+EndSuffix = Suffix
+
+Expr & IsGreatest & LowestExpr & Rulebook & Title -> IsBinarySearch
+  IsBinarySearch = IsLimit(
+    Queries = (Queries(Expr & Title = "Ge") then Queries(Expr & Title = "Gt"))
+    & Rulebook
+    & Title
+  )
+    when IsGreatest = False
+  IsBinarySearch = IsLimit(
+    Queries = (Queries(Expr & Title = "Le") then Queries(Expr & Title = "Lt"))
+    & Rulebook
+    & Title
+  )
+    when IsGreatest & QuotientTest(Expr & IsGreatest & LowestExpr & Title) = Nothing
+  IsBinarySearch = True
+    when IsGreatest & QuotientTest(Expr & IsGreatest & LowestExpr & Title) = QuotientTest
+
+Expr & KnownTerms & Rulebook -> Comparison
+  Comparison = Folded(
+    Tasks(Rulebook)
+    & Comparison = Summation(IsKnownSum = False & TermSum = List())
+    & (Comparison & Task -> Comparison
+        Comparison = Comparison when IsKnownSum(Comparison)
+        Comparison = ComparisonOf(KnownTerms & Rulebook & Task & Term(Expr))
+          when IsKnownSum(Comparison) = False
+      )
+  )
+
+Expr & Title -> Queries
+  Queries = List() when Asking(Expr & Title) = Nothing
+  Queries = List(Asking) when Asking(Expr & Title) = Asking
+
+Gamut = Span
+HigherSearch = Expr
+
+HighestExpr & LowestExpr & SearchPlan -> SearchCall
+  SearchCall = Piped(
+    Arguments = (InputExprs(Task(SearchPlan))
+       then Wrapped(Expr = HighestExpr & Title = "{Title(Task(SearchPlan))}High"))
+    & Expr = Wrapped(Expr = LowestExpr & Title = "{Title(Task(SearchPlan))}Low")
+    & Title = "{Title(Task(SearchPlan))}Found"
+  )
+
+IsBinarySearch = Bool
+IsComparing = Bool
+
+IsDigital & Title & TitleSpans -> NumberSpan
+  NumberSpan = Span(Highest = 9223372036854775807 & Least = 0) when IsDigital
+  NumberSpan = WholeSpan() when IsDigital = False & Text(Title) = "Int"
+  NumberSpan = WithinSpan(TitleSpans = Filtered(TitleSpans & Text(Title(TitleSpan)) = Text(Title)))
+    when IsDigital = False & Text(Title) != "Int"
+
+IsEmptySpan = Expr
+IsGreatest = Bool
+IsLimit = Bool
+
+KnownTerms & Rulebook & Task & Term -> ComparisonOf
+  ComparisonOf = Summation(IsKnownSum = False & TermSum = List())
+    when IsComparing(Rulebook & Task & Term) = False
+  ComparisonOf = WrittenDifference(
+    LeftSum = Summation(KnownTerms & Rulebook & FoldTitle = Title(Task) & Term = FirstTerm(Terms(Term)))
+    & Title(Term)
+    & Summation = Summation(
+        KnownTerms
+        & Rulebook
+        & FoldTitle = Title(Task)
+        & Term = FirstTerm(Terms = Skipped(Terms(Term) & 1))
+      )
+  )
+    when IsComparing(Rulebook & Task & Term)
+
+LeftSum & Summation & Title -> WrittenDifference
+  WrittenDifference = CombinedSum(LeftSum & Title = "Difference" & Summation) when Title = "Ge"
+  WrittenDifference = CombinedSum(LeftSum = Summation & Summation = LeftSum & Title = "Difference")
+    when Title != "Ge"
+
+LowerSearch = Expr
+MiddleCall = Expr
+MiddleTest = Expr
+NextGuess = Expr
+
+Nothing -> WholeSpan
+  WholeSpan = Span(Highest = 9223372036854775806 & Least = 0 - 9223372036854775806)
+
+NumberSpan = Span
+PastCount = Int
+PastDuty = NumberTask
+Queries = List(Asking)
+
+Queries & Rulebook & Title -> IsLimit
+  IsLimit
+    = (Length(Filtered(Arguments(Asking) & IsMentioning(Expr & Title))) = 0
+         & Length(Filtered(Slopes(Rulebook & Term(Expr(Asking)) & Title) & Least(Slope) >= 0)) != 0)
+    when First(Queries) = Asking
+  IsLimit = False when First(Queries) = Nothing
+
+Ranks & Rulebook & SearchPlan -> SearchedExtreme
+  SearchedExtreme = Extreme(
+    Items = SearchLoopItems(SearchPlan)
+    & NumberTasks = Taken(List(PastDuty(SearchPlan & Rulebook)) & PastCount(SearchPlan))
+    & Ranks
+  )
+
+Rulebook & SearchPlan -> PastDuty
+  PastDuty = NumberTask(
+    HelperName = "{Title(Task(SearchPlan))}Past"
+    & IsNeverNegative = True
+    & Label(Task(SearchPlan))
+    & Signature = Signature(
+        Definition = TermSum(Comparison(SearchPlan))
+        & IsTest = True
+        & SignatureName = "{Title(Task(SearchPlan))}Past"
+        & Slots = List(
+            SearchInputs(SearchPlan & Types = List(TypeNamed(Title(Task(SearchPlan)))))
+            & (Type -> Slot
+                = SlotOf(
+                    TitleSpans = List(TitleSpan(Span = Gamut(Between(SearchPlan)) & Title(Task(SearchPlan))))
+                    & Rulebook
+                    & Type
+                  )
+              )
+          )
+      )
+    & Task = Task(
+        Task(SearchPlan)
+        & Arrow = Arrow(
+            Arrow(Task(SearchPlan))
+            & Inputs = SearchInputs(SearchPlan & Types = List(TypeNamed(Title(Task(SearchPlan)))))
+            & Type = TypeNamed(Title = "{Title(Task(SearchPlan))}Past")
+          )
+      )
+  )
+
+Rulebook & Task & Term -> IsComparing
+  IsComparing
+    = (IsDigital(Rulebook & Type = FirstType(Types = InputTypes(Task)))
+         & IsMentioning(Expr(Term) & Title(Task))
+         & Length(InputTypes(Task)) = 1
+         & Length(Terms(Term)) = 2
+         & TermKind(Term) = CallKind
+         & Title(Term) = ("Ge" | "Le"))
+
+Rulebook & TitleSpans & Type -> SlotOf
+  SlotOf = Slot(
+    IsDigits = IsDigital(Rulebook & Type)
+    & SignatureName = "{Stem(Named(Type))}"
+    & Span = NumberSpan(TitleSpans & IsDigital(Rulebook & Type) & Title = Title(Stem(Named(Type))))
+  )
+
+Search = Items
+SearchCall = Expr
+SearchInputs = Types
+SearchLoopItems = Items
+SearchPlan = Between & Comparison & Expr & Fallback & IsBinarySearch & IsGreatest & Task
+
+SearchPlan & Suffix -> Variable
+  Variable = WordExpr(Title = "{Title(Task(SearchPlan))}{Suffix}")
+
+SearchPlan & Title -> TestAt
+  TestAt = Replaced(
+    Expr(SearchPlan)
+    & Original = WordExpr(Title(Task(SearchPlan)))
+    & Replacement = WordExpr(Title)
+  )
+    when IsKnownSum(Comparison(SearchPlan)) = False
+  TestAt = Wrapped(
+    Expr = Piped(
+      Arguments = InputExprs(Task(SearchPlan))
+      & Expr = Wrapped(Expr = WordExpr(Title) & Title(Task(SearchPlan)))
+      & Title = "{Title(Task(SearchPlan))}Past"
+    )
+    & Title = "Not"
+  )
+    when IsKnownSum(Comparison(SearchPlan))
+
+SearchPlan & Types -> SearchInputs
+  SearchInputs = InputTypes(Task(SearchPlan)) then Types
+
+SearchPlan -> Distance
+  Distance = Piped(
+    Arguments = List(Variable(SearchPlan & Suffix = "Low"))
+    & Expr = Variable(SearchPlan & Suffix = "High")
+    & Title = "Difference"
+  )
+    when IsGreatest(SearchPlan) = False
+  Distance = WithNumber(
+    Expr = Piped(
+      Arguments = List(Variable(SearchPlan & Suffix = "Low"))
+      & Expr = Variable(SearchPlan & Suffix = "High")
+      & Title = "Difference"
+    )
+    & Number = 1
+    & Title = "Sum"
+  )
+    when IsGreatest(SearchPlan)
+
+SearchPlan -> EndGuess
+  EndGuess = Variable(SearchPlan & Suffix = EndSuffix(SearchPlan))
+
+SearchPlan -> EndSuffix
+  EndSuffix = "High" when IsGreatest(SearchPlan)
+  EndSuffix = "Low" when IsGreatest(SearchPlan) = False
+
+SearchPlan -> HigherSearch
+  HigherSearch = SearchCall(
+    SearchPlan
+    & HighestExpr = Variable(SearchPlan & Suffix = "At")
+    & LowestExpr = Variable(SearchPlan & Suffix = "Low")
+  )
+    when IsGreatest(SearchPlan) = False
+  HigherSearch = SearchCall(
+    SearchPlan
+    & HighestExpr = Variable(SearchPlan & Suffix = "High")
+    & LowestExpr = Variable(SearchPlan & Suffix = "At")
+  )
+    when IsGreatest(SearchPlan)
+
+SearchPlan -> IsEmptySpan
+  IsEmptySpan = Piped(
+    Arguments = List(Variable(SearchPlan & Suffix = "High"))
+    & Expr = Variable(SearchPlan & Suffix = "Low")
+    & Title = "Gt"
+  )
+
+SearchPlan -> LowerSearch
+  LowerSearch = SearchCall(
+    SearchPlan
+    & HighestExpr = Variable(SearchPlan & Suffix = "High")
+    & LowestExpr = WithNumber(Expr = Variable(SearchPlan & Suffix = "At") & Number = 1 & Title = "Sum")
+  )
+    when IsGreatest(SearchPlan) = False
+  LowerSearch = SearchCall(
+    SearchPlan
+    & HighestExpr = WithNumber(Expr = Variable(SearchPlan & Suffix = "At") & Number = 1 & Title = "Difference")
+    & LowestExpr = Variable(SearchPlan & Suffix = "Low")
+  )
+    when IsGreatest(SearchPlan)
+
+SearchPlan -> MiddleCall
+  MiddleCall = Piped(
+    Arguments = (InputExprs(Task(SearchPlan))
+       then Variable(SearchPlan & Suffix = "High")
+       then Variable(SearchPlan & Suffix = "Low"))
+    & Expr = Wrapped(
+        Expr = Piped(
+          Arguments = List(WithNumber(Expr = Distance(SearchPlan) & Number = 2 & Title = "Quotient"))
+          & Expr = Variable(SearchPlan & Suffix = "Low")
+          & Title = "Sum"
+        )
+        & Title = "{Title(Task(SearchPlan))}At"
+      )
+    & Title = "{Title(Task(SearchPlan))}Tried"
+  )
+
+SearchPlan -> MiddleTest
+  MiddleTest = Replaced(
+    Expr = QuotientTest
+    & Original = WordExpr(Title(Task(SearchPlan)))
+    & Replacement = Variable(SearchPlan & Suffix = "At")
+  )
+    when QuotientTest(
+      Expr(SearchPlan)
+      & IsGreatest(SearchPlan)
+      & LowestExpr(Between(SearchPlan))
+      & Title(Task(SearchPlan))
+    ) = QuotientTest
+  MiddleTest = TestAt(SearchPlan & Title = "{Title(Task(SearchPlan))}At")
+    when QuotientTest(
+      Expr(SearchPlan)
+      & IsGreatest(SearchPlan)
+      & LowestExpr(Between(SearchPlan))
+      & Title(Task(SearchPlan))
+    ) = Nothing
+
+SearchPlan -> NextGuess
+  NextGuess = SearchCall(
+    SearchPlan
+    & HighestExpr = Variable(SearchPlan & Suffix = "High")
+    & LowestExpr = WithNumber(Expr = Variable(SearchPlan & Suffix = "Low") & Number = 1 & Title = "Sum")
+  )
+    when IsGreatest(SearchPlan) = False
+  NextGuess = SearchCall(
+    SearchPlan
+    & HighestExpr = WithNumber(Expr = Variable(SearchPlan & Suffix = "High") & Number = 1 & Title = "Difference")
+    & LowestExpr = Variable(SearchPlan & Suffix = "Low")
+  )
+    when IsGreatest(SearchPlan)
+
+SearchPlan -> PastCount
+  PastCount = 0 when IsKnownSum(Comparison(SearchPlan)) = False
+  PastCount = 1 when IsKnownSum(Comparison(SearchPlan))
+
+SearchPlan -> Search
+  Search
+    = HelperType(
+          Title = "{Title(Task(SearchPlan))}Tried"
+          & Type = TypeNamed(Title(Task(SearchPlan)))
+        )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(Variable(SearchPlan & Suffix = "High"))
+                   & Expr = Variable(SearchPlan & Suffix = "Low")
+                   & Title = "Lt"
+                 )
+                 & Otherwise = Conditional(
+                     Expr = IsEmptySpan(SearchPlan)
+                     & Otherwise = Conditional(
+                         Expr = TestAt(SearchPlan & Title = "{Title(Task(SearchPlan))}Low")
+                         & Otherwise = Fallback(SearchPlan)
+                         & Then = Variable(SearchPlan & Suffix = "Low")
+                       )
+                     & Then = Fallback(SearchPlan)
+                   )
+                 & Then = MiddleCall(SearchPlan)
+               )
+               & Type = TypeNamed(Title = "{Title(Task(SearchPlan))}Found")
+               & Types = SearchInputs(
+                   SearchPlan
+                   & Types = (TypeNamed(Title = "{Title(Task(SearchPlan))}High")
+                        then TypeNamed(Title = "{Title(Task(SearchPlan))}Low"))
+                 )
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = MiddleTest(SearchPlan)
+                 & Otherwise = LowerSearch(SearchPlan)
+                 & Then = HigherSearch(SearchPlan)
+               )
+               & Type = TypeNamed(Title = "{Title(Task(SearchPlan))}Tried")
+               & Types = SearchInputs(
+                   SearchPlan
+                   & Types = (TypeNamed(Title = "{Title(Task(SearchPlan))}At")
+                        then TypeNamed(Title = "{Title(Task(SearchPlan))}High")
+                        then TypeNamed(Title = "{Title(Task(SearchPlan))}Low"))
+                 )
+             )
+    when IsBinarySearch(SearchPlan)
+  Search = List(
+    HelperPassage(
+      Expr = Conditional(
+        Expr = IsEmptySpan(SearchPlan)
+        & Otherwise = Conditional(
+            Expr = TestAt(SearchPlan & Title = "{Title(Task(SearchPlan))}{EndSuffix(SearchPlan)}")
+            & Otherwise = NextGuess(SearchPlan)
+            & Then = EndGuess(SearchPlan)
+          )
+        & Then = Fallback(SearchPlan)
+      )
+      & Type = TypeNamed(Title = "{Title(Task(SearchPlan))}Found")
+      & Types = SearchInputs(
+          SearchPlan
+          & Types = (TypeNamed(Title = "{Title(Task(SearchPlan))}High")
+               then TypeNamed(Title = "{Title(Task(SearchPlan))}Low"))
+        )
+    )
+  )
+    when IsBinarySearch(SearchPlan) = False
+
+SearchPlan -> SearchLoopItems
+  SearchLoopItems
+    = List(
+          Suffixes(SearchPlan)
+          & (Suffix -> Item
+              = HelperType(
+                  Title = "{Title(Task(SearchPlan))}{Suffix}"
+                  & Type = TypeNamed(Title(Task(SearchPlan)))
+                )
+            )
+        )
+        then Taken(
+               List(
+                 HelperType(
+                   Title = "{Title(Task(SearchPlan))}Past"
+                   & Type = TypeNamed(Title = "Bool")
+                 )
+               )
+               & PastCount(SearchPlan)
+             )
+        then TaskItem(
+               Expr = SearchCall(
+                 SearchPlan
+                 & LowestExpr(Between(SearchPlan))
+                 & HighestExpr(Between(SearchPlan))
+               )
+               & Task(SearchPlan)
+             )
+        then Search(SearchPlan)
+
+SearchPlan -> Suffixes
+  Suffixes = "At" then "Found" then "High" then "Low"
+
+SearchedExtreme = Extreme
+SlotOf = Slot
+Suffix = Text
+Suffixes = List(Suffix)
+TestAt = Expr
+TitleSpan = Span & Title
+TitleSpans = List(TitleSpan)
+
+TitleSpans -> WithinSpan
+  WithinSpan = Span(
+    Highest = Minimum(Highest(Span(TitleSpan)) & 9223372036854775806)
+    & Least = Maximum(Least(Span(TitleSpan)) & 0 - 9223372036854775806)
+  )
+    when First(TitleSpans) = TitleSpan
+  WithinSpan = WholeSpan() when First(TitleSpans) = Nothing
+
+Variable = Expr
+WholeSpan = Span
+WithinSpan = Span
+WrittenDifference = Comparison

@@ -1,197 +1,212 @@
-Closing & Combined & Form & Hull & Most & Nethermost & Opening & Reach & Scaled & Span & Spans & Stretch & Totted from solved.numeral
+CappedProduct & CappedSum & Form & Highest & Least & LeftNumber & LeftSpan & RightNumber & RightSpan & Span & SpanOfBoth & Spans & WidestSpan from solved.numeral
 Title from kinds
 Type & Types from canonc
 
-Actual = Notion
+CombinedSlopes = Slopes
+Definitions = Laws
 
-Actual & Notion & Title -> IsPlaceable
-  IsPlaceable
-    = ((IsNamed(Notion & Title) & IsNamed(Notion = Actual & Title))
-         | IsSaying(Expr(Notion = Actual) & Title) = False)
+Definitions & Rulebook & Term & Title -> SlopesThroughLaw
+  SlopesThroughLaw = List()
+    when (IsAcceptedCall(Law & Term & Title) = False | Length(Definitions) != 1)
+      & First(Definitions) = Law
+  SlopesThroughLaw = List() when First(Definitions) = Nothing
+  SlopesThroughLaw = Slopes(Rulebook & Term = Answer(Law) & Title)
+    when First(Definitions) = Law & IsAcceptedCall(Law & Term & Title) & Length(Definitions) = 1
 
-Ascent = Int
-Definitions = Precepts
+GivenTerm = Term
 
-Definitions & Notion & Rulebook & Title -> Pursued
-  Pursued = List()
-    when (IsCompliant(Precept & Notion & Title) = False | Length(Definitions) != 1)
-      & First(Definitions) = Precept
-  Pursued = List() when First(Definitions) = Nothing
-  Pursued = Slopes(Rulebook & Notion = Worth(Precept) & Title)
-    when First(Definitions) = Precept & IsCompliant(Precept & Notion & Title) & Length(Definitions) = 1
+GivenTerm & Term & Title -> IsAcceptedInput
+  IsAcceptedInput
+    = ((IsNamed(Term & Title) & IsNamed(Term = GivenTerm & Title))
+         | IsMentioning(Expr(Term = GivenTerm) & Title) = False)
 
-Elevation = Int
-Follower = Notion
-IsCompliant = Bool
-IsGuise = Bool
-IsJoint = Bool
-IsMeasuring = Bool
-IsNominal = Bool
-IsPlaceable = Bool
-IsShare = Bool
-IsShifted = Bool
-IsSteep = Bool
-IsTimes = Bool
-Knoll = Slopes
-Listing = Int
-Mingled = Slopes
+GrowingCount = Int
+IsAcceptedCall = Bool
+IsAcceptedInput = Bool
+IsGrowingCount = Int
+IsMeasureTask = Bool
+IsMeasuredCount = Int
+IsNumberWrapper = Bool
+IsPlainWrapper = Bool
+IsPowerCall = Bool
+IsQuotient = Bool
+IsSumOrDifference = Bool
+IsTimesCall = Bool
+IsTimesNumber = Bool
 
-Notion & Precept & Title -> IsCompliant
-  IsCompliant = (Length(
+Law & Term & Title -> IsAcceptedCall
+  IsAcceptedCall = (Length(
      Filtered(
-       Bays(Bay = Length(Notions(Notion)))
-       & IsPlaceable(
-           Actual = Leading(Notions = Skipped(Notions(Notion) & Bay - 1))
-           & Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & Bay - 1))
+       Indexes(Index = Length(Terms(Term)))
+       & IsAcceptedInput(
+           GivenTerm = FirstTerm(Terms = Skipped(Terms(Term) & Index - 1))
+           & Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & Index - 1))
            & Title
          ) = False
      )
    ) = 0)
 
-Notion & Precepts -> Definitions
+Laws & Term -> Definitions
   Definitions = Filtered(
-    Precepts
-    & (Length(Filtered(Notions(Notion = Claim(Precept)) & Stripe(Notion) != Naming)) = 0
-         & Length(Notions(Notion = Claim(Precept))) = Length(Notions(Notion))
-         & Stripe(Notion = Claim(Precept)) = Invoking
-         & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion)))
+    Laws
+    & (Length(Filtered(Terms(Term = Claim(Law)) & TermKind(Term) != NameKind)) = 0
+         & Length(Terms(Term = Claim(Law))) = Length(Terms(Term))
+         & TermKind(Term = Claim(Law)) = CallKind
+         & Text(Title(Term = Claim(Law))) = Text(Title(Term)))
   )
 
-Notion & Rulebook & Slope & Title -> Ramp
-  Definitions = Definitions(Precepts(Rulebook) & Notion)
-  Follower = Leading(Notions = Skipped(Notions(Notion) & 1))
-  IsJoint = (Length(Notions(Notion)) = 2 & Title(Notion) = ("Difference" | "Sum"))
-  IsNominal = (IsGuise(Rulebook & Title(Notion)) & Length(Notions(Notion)) = 1)
-  IsShare
-    = (Length(Notions(Notion)) = 2
-         & Nethermost(Slope) >= 0
-         & Stripe(Notion = Follower) = Tallying
-         & Tally(Notion = Follower) > 0
-         & Title(Notion) = "Quotient")
-  IsShifted
-    = (IsSaying(Expr(Notion = Follower) & Title) = False
-         & Length(Notions(Notion = Follower)) = 1
-         & Length(Notions(Notion)) = 2
-         & Nethermost(Slope) >= 0
-         & Stripe(Notion = Follower) = Invoking
-         & Title(Notion) = "Product")
-  IsSteep
-    = (Length(Notions(Notion)) = 1
-         & Nethermost(Slope) >= 0
-         & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Float")
-  IsTimes
-    = (0 <= Tally(Notion = Follower) < 1048576
-         & Length(Notions(Notion)) = 2
-         & Stripe(Notion = Follower) = Tallying
-         & Title(Notion) = "Product")
-  Ramp = List(
+Rulebook & Slope & Term & Title -> SlopesOfCall
+  Definitions = Definitions(Laws(Rulebook) & Term)
+  IsPlainWrapper = (IsNumberWrapper(Rulebook & Title(Term)) & Length(Terms(Term)) = 1)
+  IsPowerCall
+    = (Least(Slope) >= 0
+         & Length(Terms(Term)) = 1
+         & Text(RootTitle(Rulebook & Type = TypeNamed(Title(Term)))) = "Float")
+  IsQuotient
+    = (Least(Slope) >= 0
+         & Length(Terms(Term)) = 2
+         & NumberOf(Term = SecondTerm) > 0
+         & TermKind(Term = SecondTerm) = NumberKind
+         & Title(Term) = "Quotient")
+  IsSumOrDifference = (Length(Terms(Term)) = 2 & Title(Term) = ("Difference" | "Sum"))
+  IsTimesCall
+    = (IsMentioning(Expr(Term = SecondTerm) & Title) = False
+         & Least(Slope) >= 0
+         & Length(Terms(Term = SecondTerm)) = 1
+         & Length(Terms(Term)) = 2
+         & TermKind(Term = SecondTerm) = CallKind
+         & Title(Term) = "Product")
+  IsTimesNumber
+    = (0 <= NumberOf(Term = SecondTerm) < 1048576
+         & Length(Terms(Term)) = 2
+         & TermKind(Term = SecondTerm) = NumberKind
+         & Title(Term) = "Product")
+  SecondTerm = FirstTerm(Terms = Skipped(Terms(Term) & 1))
+  SlopesOfCall = CombinedSlopes(Slope & Slopes = Slopes(Rulebook & Term = SecondTerm & Title) & Title(Term))
+    when IsSumOrDifference
+  SlopesOfCall = List(
     Slope(
-      Nethermost = 0
-      & Most = Quotient(
-          Totted(Reach = Most(Slope) & Stretch = Tally(Notion = Follower) - 1)
-          & Tally(Notion = Follower)
+      Least = 0
+      & Highest = Quotient(
+          CappedSum(LeftNumber = Highest(Slope) & RightNumber = NumberOf(Term = SecondTerm) - 1)
+          & NumberOf(Term = SecondTerm)
         )
     )
   )
-    when IsJoint = False & IsNominal = False & IsShare & Tally(Notion = Follower) != 0
-  Ramp = List(
+    when IsPlainWrapper = False
+      & IsQuotient
+      & IsSumOrDifference = False
+      & NumberOf(Term = SecondTerm) != 0
+  SlopesOfCall = List(
     Slope(
-      Nethermost = Scaled(Reach = Nethermost(Slope) & Stretch = Tally(Notion = Follower))
-      & Most = Scaled(Reach = Most(Slope) & Stretch = Tally(Notion = Follower))
+      Least = CappedProduct(LeftNumber = Least(Slope) & RightNumber = NumberOf(Term = SecondTerm))
+      & Highest = CappedProduct(LeftNumber = Highest(Slope) & RightNumber = NumberOf(Term = SecondTerm))
     )
   )
-    when IsJoint = False & IsNominal = False & IsShare = False & IsTimes
-  Ramp = List() when IsJoint = False & IsNominal = False & IsShare & Tally(Notion = Follower) = 0
-  Ramp = List(Slope) when IsJoint = False & IsNominal
-  Ramp = Mingled(Slope & Slopes = Slopes(Rulebook & Notion = Follower & Title) & Title(Notion))
-    when IsJoint
-  Ramp = Pursued(Definitions & Rulebook & Notion & Title)
-    when IsJoint = False
-      & IsNominal = False
-      & IsShare = False
-      & IsShifted = False
-      & IsSteep = False
-      & IsTimes = False
-  Ramp = Taken(
-    List(Slope(Nethermost = 0 & Most = 9223372036854775807))
-    & Listing(Rulebook & Notion = Follower)
+    when IsPlainWrapper = False & IsQuotient = False & IsSumOrDifference = False & IsTimesNumber
+  SlopesOfCall = List()
+    when IsPlainWrapper = False
+      & IsQuotient
+      & IsSumOrDifference = False
+      & NumberOf(Term = SecondTerm) = 0
+  SlopesOfCall = List(Slope) when IsPlainWrapper & IsSumOrDifference = False
+  SlopesOfCall = SlopesThroughLaw(Definitions & Rulebook & Term & Title)
+    when IsPlainWrapper = False
+      & IsPowerCall = False
+      & IsQuotient = False
+      & IsSumOrDifference = False
+      & IsTimesCall = False
+      & IsTimesNumber = False
+  SlopesOfCall = Taken(
+    List(Slope(Least = 0 & Highest = 9223372036854775807))
+    & GrowingCount(Rulebook & Title(Term))
   )
-    when IsJoint = False
-      & IsNominal = False
-      & IsShare = False
-      & IsShifted
-      & IsSteep = False
-      & IsTimes = False
-  Ramp = Taken(List(Slope(Nethermost = 0 & Most = 9223372036854775807)) & Ascent(Rulebook & Title(Notion)))
-    when IsJoint = False & IsNominal = False & IsShare = False & IsSteep & IsTimes = False
+    when IsPlainWrapper = False
+      & IsPowerCall
+      & IsQuotient = False
+      & IsSumOrDifference = False
+      & IsTimesNumber = False
+  SlopesOfCall = Taken(
+    List(Slope(Least = 0 & Highest = 9223372036854775807))
+    & IsMeasuredCount(Rulebook & Term = SecondTerm)
+  )
+    when IsPlainWrapper = False
+      & IsPowerCall = False
+      & IsQuotient = False
+      & IsSumOrDifference = False
+      & IsTimesCall
+      & IsTimesNumber = False
 
-Notion & Rulebook & Slopes & Title -> Knoll
-  Knoll = List() when First(Slopes) = Nothing
-  Knoll = Ramp(Rulebook & Slope & Notion & Title) when First(Slopes) = Slope
+Rulebook & Slopes & Term & Title -> SlopesAfterCall
+  SlopesAfterCall = List() when First(Slopes) = Nothing
+  SlopesAfterCall = SlopesOfCall(Rulebook & Slope & Term & Title) when First(Slopes) = Slope
 
-Notion & Rulebook & Title -> Slopes
-  Slopes = Knoll(
+Rulebook & Task -> IsGrowingCount
+  IsGrowingCount = 0
+    when (DecimalValue(BaseStep(PowerLaws)) >= 1.0) = False & PowerLaws(Rulebook & Task) = PowerLaws
+  IsGrowingCount = 0 when PowerLaws(Rulebook & Task) = Nothing
+  IsGrowingCount = 1
+    when DecimalValue(BaseStep(PowerLaws)) >= 1.0 & PowerLaws(Rulebook & Task) = PowerLaws
+
+Rulebook & Task -> IsMeasureTask
+  IsMeasureTask = (Length(Filtered(InputTypes(Task) & IsDigital(Rulebook & Type) = False)) = 0)
+
+Rulebook & Term & Title -> Slopes
+  Slopes = List()
+    when IsMentioning(Expr(Term) & Title) & TermKind(Term) != CallKind & TermKind(Term) != NameKind
+  Slopes = List(Slope(Least = 0 & Highest = 0)) when IsMentioning(Expr(Term) & Title) = False
+  Slopes = List(Slope(Least = 1 & Highest = 1))
+    when IsMentioning(Expr(Term) & Title) & TermKind(Term) = NameKind
+  Slopes = SlopesAfterCall(
     Rulebook
-    & Slopes = Slopes(Rulebook & Notion = Leading(Notions(Notion)) & Title)
-    & Notion
+    & Slopes = Slopes(Rulebook & Term = FirstTerm(Terms(Term)) & Title)
+    & Term
     & Title
   )
-    when IsSaying(Expr(Notion) & Title) & Stripe(Notion) = Invoking
-  Slopes = List()
-    when IsSaying(Expr(Notion) & Title) & Stripe(Notion) != Invoking & Stripe(Notion) != Naming
-  Slopes = List(Slope(Nethermost = 0 & Most = 0)) when IsSaying(Expr(Notion) & Title) = False
-  Slopes = List(Slope(Nethermost = 1 & Most = 1))
-    when IsSaying(Expr(Notion) & Title) & Stripe(Notion) = Naming
+    when IsMentioning(Expr(Term) & Title) & TermKind(Term) = CallKind
 
-Notion & Rulebook -> Listing
-  Listing = 0
-    when IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = False
-      | Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) = 0
-      | Stripe(Notion = Leading(Notions(Notion))) != Naming
-  Listing = 1
-    when IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion)))))
-      & Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) != 0
-      & Stripe(Notion = Leading(Notions(Notion))) = Naming
+Rulebook & Term -> IsMeasuredCount
+  IsMeasuredCount = 0
+    when IsDigital(Rulebook & Type = TypeNamed(Title(Term = FirstTerm(Terms(Term))))) = False
+      | Length(Filtered(TasksNamed(Rulebook & Title(Term)) & IsMeasureTask(Rulebook & Task))) = 0
+      | TermKind(Term = FirstTerm(Terms(Term))) != NameKind
+  IsMeasuredCount = 1
+    when IsDigital(Rulebook & Type = TypeNamed(Title(Term = FirstTerm(Terms(Term)))))
+      & Length(Filtered(TasksNamed(Rulebook & Title(Term)) & IsMeasureTask(Rulebook & Task))) != 0
+      & TermKind(Term = FirstTerm(Terms(Term))) = NameKind
 
-Pursued = Slopes
-Ramp = Slopes
-Reigning = Tasks
+Rulebook & Title -> GrowingCount
+  GrowingCount = 0 when First(TasksNamed(Rulebook & Title)) = Nothing
+  GrowingCount = IsGrowingCount(Rulebook & Task) when First(TasksNamed(Rulebook & Title)) = Task
 
-Rulebook & Task -> Elevation
-  Elevation = 0 when (Grade(Exemplar(Potency)) >= 1.0) = False & Potency(Rulebook & Task) = Potency
-  Elevation = 0 when Potency(Rulebook & Task) = Nothing
-  Elevation = 1 when Grade(Exemplar(Potency)) >= 1.0 & Potency(Rulebook & Task) = Potency
-
-Rulebook & Task -> IsMeasuring
-  IsMeasuring = (Length(Filtered(Intake(Task) & IsDigital(Rulebook & Type) = False)) = 0)
-
-Rulebook & Title -> Ascent
-  Ascent = 0 when First(Reigning(Rulebook & Title)) = Nothing
-  Ascent = Elevation(Rulebook & Task) when First(Reigning(Rulebook & Title)) = Task
-
-Rulebook & Title -> IsGuise
-  IsGuise
+Rulebook & Title -> IsNumberWrapper
+  IsNumberWrapper
     = (Length(
            Filtered(
              Tasks(Rulebook)
-             & (Length(Intake(Task)) != 0
-                  & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int"
+             & (Length(InputTypes(Task)) != 0
+                  & Text(RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task)))) = "Int"
                   & Text(Title(Task)) = Text(Title))
            )
          ) = 0
-         & Text(Base(Rulebook & Type = Simply(Title))) = "Int"
+         & Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "Int"
          & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) != Nothing)
 
-Rulebook & Title -> Reigning
-  Reigning = Filtered(Tasks(Rulebook) & Text(Title(Task)) = Text(Title))
+Rulebook & Title -> TasksNamed
+  TasksNamed = Filtered(Tasks(Rulebook) & Text(Title(Task)) = Text(Title))
 
+SecondTerm = Term
 Slope = Span
 
-Slope & Slopes & Title -> Mingled
-  Mingled = List() when First(Slopes) = Nothing
-  Mingled = List(Combined(Closing = Hull(Spans = Slopes) & Form = Lessened & Opening = Slope))
+Slope & Slopes & Title -> CombinedSlopes
+  CombinedSlopes = List() when First(Slopes) = Nothing
+  CombinedSlopes = List(SpanOfBoth(Form = MinusForm & LeftSpan = Slope & RightSpan = WidestSpan(Spans = Slopes)))
     when First(Slopes) != Nothing & Title = "Difference"
-  Mingled = List(Combined(Closing = Hull(Spans = Slopes) & Form = Summing & Opening = Slope))
+  CombinedSlopes = List(SpanOfBoth(Form = PlusForm & LeftSpan = Slope & RightSpan = WidestSpan(Spans = Slopes)))
     when First(Slopes) != Nothing & Title != "Difference"
 
 Slopes = List(Slope)
+SlopesAfterCall = Slopes
+SlopesOfCall = Slopes
+SlopesThroughLaw = Slopes
+TasksNamed = Tasks

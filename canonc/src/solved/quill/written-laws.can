@@ -1,0 +1,55 @@
+Item & Items from canonc
+JoinedTexts & PackedTerms & Refusal & Rulebook & Task from solved
+Mark from written
+NumberedLaw & ReadLaws & SketchText from solved.sketch
+Packed from core
+TextForms & WrittenLaw from solved.quill
+
+AllLawsWritten = WrittenLaws
+
+FormRank & ReadLaws & Rulebook & Task & WidthTitle & WrittenLaws -> AllLawsWritten | Refusal
+  AllLawsWritten = AllLawsWritten(
+    ReadLaws
+    & WidthTitle
+    & Rulebook
+    & FormRank = FormRank + 1
+    & Task
+    & WrittenLaws = WithLawWritten(
+        WrittenLaw = WrittenLaw(WidthTitle & Rulebook & FormRank & Task & NumberedLaw)
+        & Task
+        & NumberedLaw
+        & WrittenLaws
+      )
+  )
+    when At(ReadLaws & FormRank) = NumberedLaw
+  AllLawsWritten = WrittenLaws when At(ReadLaws & FormRank) = Nothing
+
+FormsByLength = TextForms
+IsRepeated = Bool
+
+NumberedLaw & Task & WrittenLaw & WrittenLaws -> WithLawWritten | Refusal
+  IsRepeated = (JoinedTexts(Mark = " " & PackedTerms = List(Items(WrittenLaw) & (Item -> Text = Packed(Item)))) = JoinedTexts(Mark = " " & PackedTerms = List(Items(WrittenLaws) & (Item -> Text = Packed(Item)))))
+  Refusal = "{Label(Task)}: cannot write {SketchText(Sketch(NumberedLaw))} back"
+    when IsAnyLength(WrittenLaw) & IsRepeated = False & Length(Items(WrittenLaws)) != 0
+  WithLawWritten = WrittenLaws(
+    Items = (Items(WrittenLaws) then Items(WrittenLaw))
+    & TextForms = FormsByLength(TextForm(WrittenLaw) & TextForms(WrittenLaws))
+  )
+    when (IsAnyLength(WrittenLaw) = False | Length(Items(WrittenLaws)) = 0) & IsRepeated = False
+  WithLawWritten = WrittenLaws(
+    WrittenLaws
+    & TextForms = FormsByLength(TextForm(WrittenLaw) & TextForms(WrittenLaws))
+  )
+    when IsRepeated
+
+SameLength = Int
+
+TextForm & TextForms -> FormsByLength
+  FormsByLength
+    = Filtered(TextForms & TextLength(TextForm) <= SameLength)
+        then TextForm
+        then Filtered(TextForms & TextLength(TextForm) > SameLength)
+  SameLength = TextLength(TextForm)
+
+WithLawWritten = WrittenLaws
+WrittenLaws = Items & TextForms

@@ -1,0 +1,12 @@
+Arms & Expr from canonc
+Matched & TypeArm & TypeNamed from solved
+Title from kinds
+
+Expr & WhenNotRead & WhenRead -> ParseOutcome
+  ParseOutcome = Matched(
+    Arms = (TypeArm(Expr = WhenNotRead & Type = TypeNamed(Title = "ParseFail"))
+       then TypeArm(Expr = WhenRead & Type = TypeNamed(Title = "ParsePos")))
+    & Expr
+  )
+
+ParseOutcome = Expr

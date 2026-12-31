@@ -1,0 +1,38 @@
+Arguments from canonc
+Kind & LetterKind & Owner & PartOf & PartTitle & Replied & Said & Scope & Simple & Title from kinds
+Message & Node & Nodes & Word from written
+ReadExpr & State from decision
+
+Node & Setting & State & Title -> WordValue
+  Said = Said(Glossary(Setting) & Scope(State) & Title)
+  WordValue = AskedValue(
+    Node
+    & Nodes = List(Owners(Replied) & (Owner -> Node = Node(Word = Owner)))
+    & Setting
+    & State
+    & Title
+  )
+    when Said = Replied
+  WordValue = Faulty(Message = "`{Title}` is not known here: nothing the header names has one" & Node)
+    when IsFree(State) = False & Said = Unclear
+  WordValue = Translated(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind = Simple(Title)
+    & Traces = List()
+  )
+    when Said = Constant
+  WordValue = Translated(
+    Expr = PartExpr(
+      Expr = ReadExpr(State & Title = Title(Owner(PartOf)))
+      & Title = Cored(Title = PartTitle(Kind(PartOf) & Title))
+    )
+    & Kind(PartOf)
+    & Traces = List()
+  )
+    when Said = PartOf
+  WordValue = Translated(Expr = ReadExpr(State & Title) & Kind(LetterKind) & Traces = List())
+    when Said = LetterKind
+  WordValue = Translated(Expr = WordExpr(Title = Cored(Title)) & Kind = Simple(Title) & Traces = List())
+    when IsFree(State) & Said = Unclear
+
+WordValue = Translated

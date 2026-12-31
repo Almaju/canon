@@ -1,0 +1,28 @@
+Hole & Piece & Pieces & Words from canonc
+Kind from kinds
+
+FilledPiece = Piece & Traces
+FilledPieces = List(FilledPiece)
+
+FilledPieces & Format & Kind -> FilledText
+  FilledText = Translated(
+    Expr = PiecesExpr(Format & Pieces = List(FilledPieces & (FilledPiece -> Piece = Piece(FilledPiece))))
+    & Kind
+    & Traces = Folded(
+        FilledPieces
+        & GatheredTraces = List(Trace)()
+        & (FilledPiece & GatheredTraces -> GatheredTraces = GatheredTraces then Traces(FilledPiece))
+      )
+  )
+
+FilledText = Translated
+GatheredTraces = Traces
+HolePiece = FilledPiece
+
+Translated -> HolePiece
+  HolePiece = FilledPiece(Piece(Hole = Expr(Translated)) & Traces(Translated))
+
+Words -> WordsPiece
+  WordsPiece = FilledPiece(Piece(Words) & Traces = List())
+
+WordsPiece = FilledPiece

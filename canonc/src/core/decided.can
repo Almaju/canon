@@ -3,18 +3,17 @@ Decision & RoledLaw & RoledLaws & State & WithPassage from decision
 Fault & Law & Laws & Node & Passage from written
 Glossary & Head & Inferred & InputKinds & IsEntry & Kind & Kinds & Parts & Scope & Simple & Title & Wanted from kinds
 
-Avowed = Decision
-Decided = Valued
+Decided = Translated
 
-Decision & Kind & Passage -> Incarnate
-  Incarnate = Valued(
+Decision & Kind & Passage -> DecisionArrow
+  DecisionArrow = Translated(
     Expr(
       Operand(
         Arrow = Arrow(
           Body(Decision)
-          & Inputs = Intake(Kinds = InputKinds(Passage))
+          & Inputs = InputTypes(Kinds = InputKinds(Passage))
           & Parameters = List()
-          & Type = Resulting(Kinds = List(Answers(Passage) & (Node -> Kind = Kind(Node))))
+          & Type = ResultType(Kinds = List(Answers(Passage) & (Node -> Kind = Kind(Node))))
         )
       )
       & Steps = List()
@@ -23,79 +22,82 @@ Decision & Kind & Passage -> Incarnate
     & Traces(Decision)
   )
 
-Decision & Passage & Setting & State -> Avowed
-  Avowed = Decision
+Decision & Passage & Setting & State -> NamedAnswer
+  NamedAnswer = Decision
     when At(Body(Decision) & Length(Body(Decision))) = Nothing
-      & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
-          & Wanted = Gives
+          & Kind = Inferred(Glossary(Setting) & Node = LoneMeaning & Scope(WithPassage(Passage & State)))
+          & Wanted = LoneAnswer
         )
-      & Sole(Passage) = Sole
-  Avowed = Decision
-    when Gives(Passage) = Gives
-      & IsRenamed(
-          Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
-          & Wanted = Gives
-        ) = False
-      & Sole(Passage) = Sole
-  Avowed = Decision when Gives(Passage) = Nothing | Sole(Passage) = Nothing
-  Avowed = Decision(
+      & LoneAnswer(Passage) = LoneAnswer
+      & LoneMeaning(Passage) = LoneMeaning
+  NamedAnswer = Decision
+    when IsRenamed(
+        Glossary(Setting)
+        & Kind = Inferred(Glossary(Setting) & Node = LoneMeaning & Scope(WithPassage(Passage & State)))
+        & Wanted = LoneAnswer
+      ) = False
+      & LoneAnswer(Passage) = LoneAnswer
+      & LoneMeaning(Passage) = LoneMeaning
+  NamedAnswer = Decision when LoneAnswer(Passage) = Nothing | LoneMeaning(Passage) = Nothing
+  NamedAnswer = Decision(
     Body = (Taken(Body(Decision) & Length(Body(Decision)) - 1)
        then Expr(
-              Relabelled(
+              WithName(
                 Expr
                 & Node = Passage
                 & Offered = List()
                 & Setting
-                & Title = Title(Head(Kind = Gives))
+                & Title = Title(Head(Kind = LoneAnswer))
               )
             ))
     & Traces = (Traces(Decision)
          then Traces(
-                Relabelled(
+                WithName(
                   Expr
                   & Node = Passage
                   & Offered = List()
                   & Setting
-                  & Title = Title(Head(Kind = Gives))
+                  & Title = Title(Head(Kind = LoneAnswer))
                 )
               ))
   )
     when At(Body(Decision) & Length(Body(Decision))) = Expr
-      & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
-          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(WithPassage(Passage & State)))
-          & Wanted = Gives
+          & Kind = Inferred(Glossary(Setting) & Node = LoneMeaning & Scope(WithPassage(Passage & State)))
+          & Wanted = LoneAnswer
         )
-      & Sole(Passage) = Sole
+      & LoneAnswer(Passage) = LoneAnswer
+      & LoneMeaning(Passage) = LoneMeaning
 
-Gives = Kind
+DecisionArrow = Translated
 
-Glossary & Laws & Passage -> Heeding | Fault
-  Heeding
-    = RoledLaw(Glossary & Law & Passage) then Heeding(Glossary & Laws = Skipped(Laws & 1) & Passage)
+Glossary & Laws & Passage -> LawRoles | Fault
+  LawRoles
+    = RoledLaw(Glossary & Law & Passage)
+        then LawRoles(Glossary & Laws = Skipped(Laws & 1) & Passage)
     when First(Laws) = Law
-  Heeding = List() when First(Laws) = Nothing
+  LawRoles = List() when First(Laws) = Nothing
 
-Heeding = RoledLaws
-Incarnate = Valued
-Intake = Types
+InputTypes = Types
 
-Kinds -> Intake
-  Intake = Factored(Kind(Parts = Kinds)) when Length(Kinds) != 0
-  Intake = List(Shaped(Kind = Nil)) when Length(Kinds) = 0
+Kinds -> InputTypes
+  InputTypes = List(KindType(Kind = Nil)) when Length(Kinds) = 0
+  InputTypes = PartTypes(Kind(Parts = Kinds)) when Length(Kinds) != 0
+
+LawRoles = RoledLaws
+LoneAnswer = Kind
+LoneMeaning = Node
+NamedAnswer = Decision
 
 Passage & Setting & State -> Decided
-  Decided = Barren(Fault) when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Fault
-  Decided = Incarnate(
-    Decision = Avowed(
+  Decided = DecisionArrow(
+    Decision = NamedAnswer(
       Decision(
-        RoledLaws = Heeding
-        & Setting = Setting(Setting & Goal = Quest(Passage))
+        RoledLaws = LawRoles
+        & Setting = Setting(Setting & Goal = PassageGoal(Passage))
         & State = WithPassage(Passage & State)
       )
       & Passage
@@ -105,24 +107,24 @@ Passage & Setting & State -> Decided
     & Kind = Inferred(Glossary(Setting) & Node = Passage & Scope(State))
     & Passage
   )
-    when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
+    when LawRoles(Glossary(Setting) & Laws(Passage) & Passage) = LawRoles
+  Decided = Faulty(Fault) when LawRoles(Glossary(Setting) & Laws(Passage) & Passage) = Fault
 
-Passage -> Gives | Nothing
-  Gives = Kind(Node) when First(Answers(Passage)) = Node & Length(Answers(Passage)) = 1
+Passage -> LoneAnswer | Nothing
+  LoneAnswer = Kind(Node) when First(Answers(Passage)) = Node & Length(Answers(Passage)) = 1
   Nothing when Length(Answers(Passage)) != 1
 
-Passage -> Quest
-  Quest = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage)
-  Quest = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
-
-Passage -> Sole | Nothing
-  Nothing when Condition(Law) = Node & First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
-  Nothing when Length(Laws(Passage)) != 1
-  Sole = Node
+Passage -> LoneMeaning | Nothing
+  LoneMeaning = Node
     when Condition(Law) = Nothing
       & First(Laws(Passage)) = Law
       & Length(Laws(Passage)) = 1
       & Meaning(Law) = Node
+  Nothing when Condition(Law) = Node & First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
+  Nothing when Length(Laws(Passage)) != 1
 
-Quest = Kinds
-Sole = Node
+Passage -> PassageGoal
+  PassageGoal = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage)
+  PassageGoal = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
+
+PassageGoal = Kinds

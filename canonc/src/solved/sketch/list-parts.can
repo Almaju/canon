@@ -1,0 +1,126 @@
+CallKind & FirstTerm & RootTitle & Rulebook & Term & Terms & TypeNamed from solved
+Factors & Item & Typedef & Types & Variants from canonc
+Title from kinds
+
+BadParts = ListParts
+IsKnownMaker = Bool
+IsListOfTexts = Bool
+IsListPart = Bool
+IsTextWrapper = Bool
+ItemParts = ListParts
+ItemTerms = Terms
+JoinedParts = ListParts
+KeptParts = List(ListPart)
+ListItemParts = ListParts
+ListKind = Text
+ListPart = NamedHole & OwnerTitle
+ListParts = IsListOfTexts & KeptParts
+
+ListParts & NextParts -> JoinedParts
+  JoinedParts = ListParts(
+    IsListOfTexts = (IsListOfTexts(ListParts) & IsListOfTexts(ListParts = NextParts))
+    & KeptParts = (KeptParts(ListParts) then KeptParts(ListParts = NextParts))
+  )
+
+NextParts = ListParts
+
+Nothing -> BadParts
+  BadParts = ListParts(IsListOfTexts = False & KeptParts = List(ListPart)())
+
+OwnerTitle = Title
+PartsOf = Types
+
+Rulebook & Term & TextTables -> ListKind
+  IsListPart
+    = (IsOddHole(Term = FirstTerm(Terms(Term))) = False
+         & Length(Terms(Term)) = 1
+         & Value(Key = Text(Title(Term)) & Map = LawsByTitle(TextTables)) != Nothing)
+  ListKind = "alias"
+    when IsListPart = False
+      & Length(Terms(Term)) = 1
+      & RootTitle(Rulebook & Type = TypeNamed(Title(Term))) = "List"
+      & TermKind(Term) = CallKind
+      & Title(Term) != "List"
+  ListKind = "both"
+    when IsListPart = False
+      & Length(Terms(Term)) = 2
+      & TermKind(Term) = CallKind
+      & Title(Term) = "Joined"
+  ListKind = "list" when TermKind(Term) = CallKind & Title(Term) = "List"
+  ListKind = "none"
+    when ((Length(Terms(Term)) != 1 | RootTitle(Rulebook & Type = TypeNamed(Title(Term))) != "List")
+         & (Length(Terms(Term)) != 2 | Title(Term) != "Joined")
+         & IsListPart = False
+         & Title(Term) != "List")
+      | TermKind(Term) != CallKind
+  ListKind = "sublist" when IsListPart & TermKind(Term) = CallKind & Title(Term) != "List"
+
+Rulebook & Term & TextTables -> ListParts
+  ListParts = BadParts()
+    when ListKind(Term & Rulebook & TextTables) != ("alias" | "both" | "list" | "sublist")
+  ListParts = Folded(
+    Terms(Term)
+    & ListParts = ListParts(IsListOfTexts = True & KeptParts = List(ListPart)())
+    & (ListParts & Term -> ListParts
+        = JoinedParts(NextParts = ListItemParts(Term & Rulebook) & ListParts)
+      )
+  )
+    when ListKind(Term & Rulebook & TextTables) = "list"
+  ListParts = Folded(
+    Terms(Term)
+    & ListParts = ListParts(IsListOfTexts = True & KeptParts = List(ListPart)())
+    & (ListParts & Term -> ListParts
+        = JoinedParts(NextParts = ListParts(Term & Rulebook & TextTables) & ListParts)
+      )
+  )
+    when ListKind(Term & Rulebook & TextTables) = "both"
+  ListParts = ListParts(
+    IsListOfTexts = True
+    & KeptParts = List(ListPart(NamedHole(Term = FirstTerm(Terms(Term))) & OwnerTitle = Title(Term)))
+  )
+    when ListKind(Term & Rulebook & TextTables) = "sublist"
+  ListParts = ListParts(Term = FirstTerm(Terms(Term)) & Rulebook & TextTables)
+    when ListKind(Term & Rulebook & TextTables) = "alias"
+
+Rulebook & Term -> IsKnownMaker
+  IsKnownMaker
+    = (TermKind(Term) != CallKind
+         | Value(Key = Text(Title(Term)) & Map = Lexicon(Rulebook)) != Nothing)
+
+Rulebook & Term -> IsTextWrapper
+  IsTextWrapper
+    = (Length(Terms(Term)) = 1
+         & RootTitle(Rulebook & Type = TypeNamed(Title(Term))) = "String"
+         & TermKind(Term) = CallKind)
+
+Rulebook & Term -> ItemParts
+  ItemParts = BadParts() when IsOddHole(Term) & IsTextWrapper(Term & Rulebook) = False
+  ItemParts = ItemParts(Term = FirstTerm(Terms(Term)) & Rulebook)
+    when IsOddHole(Term) & IsTextWrapper(Term & Rulebook)
+  ItemParts = ListParts(IsListOfTexts = True & KeptParts = List(ListPart(NamedHole(Term) & OwnerTitle = "")))
+    when IsOddHole(Term) = False
+
+Rulebook & Term -> ItemTerms
+  ItemTerms = List(Term)
+    when Length(PartsOf(Rulebook & Title(Term))) <= 1 | TermKind(Term) != CallKind
+  ItemTerms = Terms(Term)
+    when Length(PartsOf(Rulebook & Title(Term))) > 1 & TermKind(Term) = CallKind
+
+Rulebook & Term -> ListItemParts
+  ListItemParts = Folded(
+    ItemTerms(Term & Rulebook)
+    & ListParts = ListParts(IsListOfTexts = IsKnownMaker(Term & Rulebook) & KeptParts = List(ListPart)())
+    & (ListParts & Term -> ListParts
+        = JoinedParts(NextParts = ItemParts(Term & Rulebook) & ListParts)
+      )
+  )
+
+Rulebook & Title -> PartsOf
+  PartsOf = Factors
+    when Item = Typedef
+      & Shape(Typedef) = Factors
+      & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+  PartsOf = List()
+    when ((Item = Typedef & Shape(Typedef) = Variants) | Item != Typedef)
+      & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+  PartsOf = List() when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing

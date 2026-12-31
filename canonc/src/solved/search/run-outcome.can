@@ -1,77 +1,12 @@
-Bay & Bays & Intake & Lead from solved
 FieldTypes & VariantSlots from solved.orchard
+FirstType & Index & Indexes & InputTypes from solved
 Title from kinds
 Types from canonc
-Worded from core
+WordExpr from core
 
 AdmittedGroup = RawGroup
 AdmittedGroups = RawGroups
 AdmittedSeed = ScopeSeed
-
-Bay & FieldTally & RawGroup -> AdmittedGroup
-  AdmittedGroup = RawGroup(
-    GroupRows = List(
-      GroupRows(RawGroup)
-      & (GroupRow -> GroupRow
-          = GroupRow(
-              GroupRow
-              & RowHeights = "{RowHeights(GroupRow)}{
-                  Substring(From = Bay * 2 - 1 & Text = RowHeights(GroupRow) & To = Bay * 2)
-                }{SignText(Bay = FieldTally & Text = "((")}"
-            )
-        )
-    )
-    & RawPlot = WidenedPlot(
-        NewWords = (PlaceWord(Bay & RawPlot(RawGroup))
-           then FieldWordRow(FieldTally & SymbolWord = PlaceWord(Bay & RawPlot(RawGroup))))
-        & RawPlot(RawGroup)
-      )
-  )
-
-Bay & RawGroups & SearchTask -> AdmittedGroups
-  AdmittedGroups = CutGroups(
-    CutShape(
-      AskedPlace = Bay
-      & Title = InputStem(Bay & Task(SelfOp(SearchTask)))
-      & TypeFacts(SearchTask)
-    )
-    & ItemSpan = Length(EntryTypes(TypeFacts(SearchTask))) + 1
-    & Origin = 1
-    & RawGroups
-    & TypeFacts(SearchTask)
-  )
-    when Length(VariantSlots(Title = InputStem(Bay & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask)))
-      != 0
-  AdmittedGroups = List(
-    RawGroups
-    & (RawGroup -> RawGroup
-        = AdmittedGroup(
-            Bay
-            & FieldTally = Length(
-                FieldTypes(
-                  Lexicon(TypeFacts(SearchTask))
-                  & Title = InputStem(Bay & Task(SelfOp(SearchTask)))
-                )
-              )
-            & RawGroup
-          )
-      )
-  )
-    when Length(VariantSlots(Title = InputStem(Bay & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask)))
-      = 0
-
-Bay & ScopeSeed & SearchTask -> AdmittedSeed
-  AdmittedSeed = ScopeSeed(
-    ScopeSeed
-    & RawGroups = AdmittedGroups(Bay & RawGroups(ScopeSeed) & SearchTask)
-    & ScopeVars = RevealedVars(
-        Expr = Worded(Title = InputStem(Bay & Task(SelfOp(SearchTask))))
-        & PartKind = "no"
-        & ScopeVars(ScopeSeed)
-        & Type = Lead(Types = Skipped(Intake(Task(SelfOp(SearchTask))) & Bay - 1))
-        & TypeFacts(SearchTask)
-      )
-  )
 
 DepthLeft & RoundLimit & RowMask & SearchState & SearchTask -> RoundOutcome
   RoundOutcome = NextOutcome(
@@ -96,30 +31,98 @@ DepthLeft & RoundLimit & RowMask & SearchStep & SearchTask -> NextOutcome
   NextOutcome = RunOutcome(Ratings(SearchStep) & SearchState(SearchStep))
     when Length(Ratings(SearchStep)) != 0
 
+FieldTally & Index & RawGroup -> AdmittedGroup
+  AdmittedGroup = RawGroup(
+    GroupRows = List(
+      GroupRows(RawGroup)
+      & (GroupRow -> GroupRow
+          = GroupRow(
+              GroupRow
+              & RowHeights = "{RowHeights(GroupRow)}{
+                  Substring(From = Index * 2 - 1 & Text = RowHeights(GroupRow) & To = Index * 2)
+                }{SignText(Index = FieldTally & Text = "((")}"
+            )
+        )
+    )
+    & RawExample = WidenedExample(
+        NewWords = (PlaceWord(Index & RawExample(RawGroup))
+           then FieldWordRow(FieldTally & SymbolWord = PlaceWord(Index & RawExample(RawGroup))))
+        & RawExample(RawGroup)
+      )
+  )
+
 FieldTally & SymbolWord -> FieldWordRow
-  FieldWordRow = List(Bays(Bay = FieldTally) & (Bay -> SymbolWord = FieldWord(Bay & SymbolWord)))
+  FieldWordRow = List(Indexes(Index = FieldTally) & (Index -> SymbolWord = FieldWord(Index & SymbolWord)))
 
 FieldWordRow = List(SymbolWord)
 GroupTally = Int
+
+Index & RawGroups & SearchTask -> AdmittedGroups
+  AdmittedGroups = CutGroups(
+    CutShape(
+      AskedPlace = Index
+      & Title = InputStem(Index & Task(SelfOp(SearchTask)))
+      & TypeFacts(SearchTask)
+    )
+    & ItemSpan = Length(EntryTypes(TypeFacts(SearchTask))) + 1
+    & Origin = 1
+    & RawGroups
+    & TypeFacts(SearchTask)
+  )
+    when Length(
+      VariantSlots(Title = InputStem(Index & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask))
+    ) != 0
+  AdmittedGroups = List(
+    RawGroups
+    & (RawGroup -> RawGroup
+        = AdmittedGroup(
+            Index
+            & FieldTally = Length(
+                FieldTypes(
+                  Lexicon(TypeFacts(SearchTask))
+                  & Title = InputStem(Index & Task(SelfOp(SearchTask)))
+                )
+              )
+            & RawGroup
+          )
+      )
+  )
+    when Length(
+      VariantSlots(Title = InputStem(Index & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask))
+    ) = 0
+
+Index & ScopeSeed & SearchTask -> AdmittedSeed
+  AdmittedSeed = ScopeSeed(
+    ScopeSeed
+    & RawGroups = AdmittedGroups(Index & RawGroups(ScopeSeed) & SearchTask)
+    & ScopeVars = RevealedVars(
+        Expr = WordExpr(Title = InputStem(Index & Task(SelfOp(SearchTask))))
+        & PartKind = "no"
+        & ScopeVars(ScopeSeed)
+        & Type = FirstType(Types = Skipped(InputTypes(Task(SelfOp(SearchTask))) & Index - 1))
+        & TypeFacts(SearchTask)
+      )
+  )
+
 NextOutcome = RunOutcome
 
 OpeningGroups & SearchTask -> StartSeed
   StartSeed = Folded(
-    Bays(Bay = Length(Intake(Task(SelfOp(SearchTask)))))
+    Indexes(Index = Length(InputTypes(Task(SelfOp(SearchTask)))))
     & StartSeed = ScopeSeed(
         DepthCount = 0
         & OpenedSpots = List()
         & RawGroups = OpeningGroups
         & ScopeVars = List()
       )
-    & (Bay & StartSeed -> StartSeed = AdmittedSeed(Bay & ScopeSeed = StartSeed & SearchTask))
+    & (Index & StartSeed -> StartSeed = AdmittedSeed(Index & ScopeSeed = StartSeed & SearchTask))
   )
 
 RawGroups & RoundLimit & SearchTask -> RunOutcome
   RunOutcome = RoundOutcome(
     DepthLeft = 0
     & RoundLimit
-    & RowMask = SignText(Bay = GroupTally(SearchScope) & Text = "1")
+    & RowMask = SignText(Index = GroupTally(SearchScope) & Text = "1")
     & SearchState(SearchScope)
     & SearchTask
   )

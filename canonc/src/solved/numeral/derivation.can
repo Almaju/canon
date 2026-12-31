@@ -1,279 +1,313 @@
-Arrived = Residue
+Base & BestProgram & DepthLeft & HelperName & Passages & Signature -> DerivationOf
+  DerivationOf = Derivation(DepthLeft = DepthLeft + 1 & Signature & Passages & Base & HelperName)
+    when First(BestProgram) = Nothing
+  DerivationOf = WithoutUnusedHelper(InputRank = Length(Passages) + 1 & Passages = Passages(Candidate))
+    when First(BestProgram) = Candidate
 
-Arrived & Ranked -> Enrolled
-  Enrolled
-    = Filtered(Ranked & Rung(Residue) < Rung(Residue = Arrived))
-        then Arrived
-        then Filtered(Ranked & Rung(Residue) >= Rung(Residue = Arrived))
-
-Attempts = Int
-
-Attempts & Duty & Plans & Radix & Searched -> Rebalanced
-  Rebalanced = Balanced(
-    Attempts = Attempts - 1
-    & Duty = Duty(
-        Duty
-        & Slots = (Broadened(Slot = Slotted(Ordinal = 1 & Slots(Duty)) & Span)
-             then Skipped(Slots(Duty) & 1))
-      )
-    & Plans
-    & Radix
+Base & BestProgram & DepthLeft & HelperSearch & Signature -> WithHelperTried
+  WithHelperTried = HelperSearch when First(BestProgram) = Nothing
+  WithHelperTried = WithBest(
+    BestProgram = BestProgram(SearchResult(DepthLeft & Signature & Passages(Candidate) & Base))
+    & HelperSearch
   )
-    when First(Laureates(Searched)) = Nothing & First(Wider(Searched)) = Span
-  Rebalanced = List() when First(Laureates(Searched)) = Nothing & First(Wider(Searched)) = Nothing
-  Rebalanced = List(Laureate) when First(Laureates(Searched)) = Laureate
+    when First(BestProgram) = Candidate
 
-Attempts & Duty & Plans & Radix -> Balanced
-  Balanced = List() when Attempts = 0
-  Balanced = Rebalanced(
-    Attempts
-    & Duty
-    & Plans
-    & Radix
-    & Searched = Prospect(Breadth = 2 & Duty & Plans & Radix)
-  )
-    when Attempts != 0
-
-Bagged = Pursuit
-Balanced = Laureates
-
-Breadth & Duty & Errand & Marking & Plans & Pursuit & Radix -> Hunted
-  Hunted = Captured(
-    Breadth
-    & Duty
-    & Laureates = Balanced(Attempts = 70 & Duty = Errand & Plans & Radix)
-    & Pursuit = Pursuit(Pursuit & Markings = (Markings(Pursuit) then Marking))
-    & Radix
-  )
-    when Contains(Contained = Marking & Markings(Pursuit)) = False
-  Hunted = Pursuit when Contains(Contained = Marking & Markings(Pursuit))
-
-Breadth & Duty & Errands & Plans & Pursuit & Radix -> Chased
-  Chased = Hunted(
-    Breadth
-    & Duty
-    & Errand
-    & Marking = Written(Polynomial = Statute(Errand))
-    & Plans
-    & Pursuit
-    & Radix
-  )
-    when First(Errands) = Errand
-  Chased = Pursuit when First(Errands) = Nothing
-
-Breadth & Duty & Laureates & Plans & Radix & Tag -> Concluded
-  Concluded = Derivation(Breadth = Breadth + 1 & Duty & Plans & Radix & Tag)
-    when First(Laureates) = Nothing
-  Concluded = Shed(Ordinal = Length(Plans) + 1 & Plans = Plans(Laureate))
-    when First(Laureates) = Laureate
-
-Breadth & Duty & Laureates & Pursuit & Radix -> Captured
-  Captured = Bagged(Laureates = Laureates(Searched(Breadth & Duty & Plans(Laureate) & Radix)) & Pursuit)
-    when First(Laureates) = Laureate
-  Captured = Pursuit when First(Laureates) = Nothing
-
-Breadth & Duty & Plans & Radix & Searched & Tag -> Quarry
-  Quarry = Laureates(
-    Pursuit = Folded(
-      Ranked(Residues(Searched))
-      & Pursuit = Pursuit(Laureates(Searched) & Markings = List(Marking)())
-      & (Pursuit & Residue -> Pursuit
-          = Chased(
-              Breadth
-              & Duty
-              & Errands = Errands(Duty & Residue & Tag)
-              & Plans
-              & Pursuit
-              & Radix
+Base & DepthLeft & HelperName & Passages & SearchResult & Signature -> BestWithHelpers
+  BestWithHelpers = BestProgram(
+    HelperSearch = Folded(
+      RankedLeftovers(Leftovers(SearchResult))
+      & HelperSearch = HelperSearch(BestProgram(SearchResult) & SeenTexts = List(SumText)())
+      & (HelperSearch & Leftover -> HelperSearch
+          = WithFirstHelper(
+              DepthLeft
+              & Signature
+              & HelperSignatures = HelperSignatures(Signature & Leftover & HelperName)
+              & Passages
+              & HelperSearch
+              & Base
             )
         )
     )
   )
 
-Breadth & Duty & Plans & Radix & Searched -> Enlarged
-  Enlarged = Prospect(Breadth = Breadth + 1 & Duty & Plans & Radix)
-    when Breadth < 3 & Length(Laureates(Searched)) = 0 & Length(Wider(Searched)) = 0
-  Enlarged = Searched
-    when Breadth >= 3 | Length(Laureates(Searched)) != 0 | Length(Wider(Searched)) != 0
-
-Breadth & Duty & Plans & Radix & Tag -> Derivation
-  Derivation = Concluded(
-    Breadth
-    & Duty
-    & Laureates = Quarry(
-        Breadth
-        & Duty
-        & Plans
-        & Radix
-        & Searched = Searched(Breadth & Duty & Plans & Radix)
-        & Tag
+Base & DepthLeft & HelperName & Passages & Signature -> Derivation
+  Derivation = DerivationOf(
+    DepthLeft
+    & Signature
+    & BestProgram = BestWithHelpers(
+        DepthLeft
+        & Signature
+        & Passages
+        & Base
+        & SearchResult = SearchResult(DepthLeft & Signature & Passages & Base)
+        & HelperName
       )
-    & Plans
-    & Radix
-    & Tag
+    & Passages
+    & Base
+    & HelperName
   )
-    when Breadth <= 3
-  Derivation = List() when Breadth > 3
+    when DepthLeft <= 3
+  Derivation = List() when DepthLeft > 3
 
-Breadth & Duty & Plans & Radix -> Prospect
-  Prospect = Enlarged(Breadth & Duty & Plans & Radix & Searched = Searched(Breadth & Duty & Plans & Radix))
+Base & DepthLeft & HelperSearch & HelperSignature & Passages & Signature & SumText -> WithHelper
+  WithHelper = HelperSearch when Contains(Contained = SumText & SeenTexts(HelperSearch))
+  WithHelper = WithHelperTried(
+    DepthLeft
+    & Signature
+    & BestProgram = FoundWithinTries(Signature = HelperSignature & TriesLeft = 70 & Passages & Base)
+    & HelperSearch = HelperSearch(HelperSearch & SeenTexts = (SeenTexts(HelperSearch) then SumText))
+    & Base
+  )
+    when Contains(Contained = SumText & SeenTexts(HelperSearch)) = False
 
-Broadened = Slot
-Captured = Pursuit
-Chased = Pursuit
-Concluded = Plans
+Base & DepthLeft & HelperSearch & HelperSignatures & Passages & Signature -> WithFirstHelper
+  WithFirstHelper = HelperSearch when First(HelperSignatures) = Nothing
+  WithFirstHelper = WithHelper(
+    DepthLeft
+    & Signature
+    & HelperSignature
+    & SumText = SumTextOf(TermSum = Definition(HelperSignature))
+    & Passages
+    & HelperSearch
+    & Base
+  )
+    when First(HelperSignatures) = HelperSignature
 
-Course & Marking -> IsUttered
-  IsUttered
-    = Contains(Spelling(Figure(Fork)) & Marking)
-        | IsUttered(Course = Former(Fork) & Marking)
-        | IsUttered(Course = Latter(Fork) & Marking)
-    when Course = Fork
-  IsUttered = Contains(Spelling(Figure(Endpoint)) & Marking) when Course = Endpoint
+Base & DepthLeft & Passages & SearchResult & Signature -> SearchedMore
+  SearchedMore = SearchResult
+    when DepthLeft >= 3 | Length(BestProgram(SearchResult)) != 0 | Length(WiderSpans(SearchResult)) != 0
+  SearchedMore = SearchedDeeper(DepthLeft = DepthLeft + 1 & Signature & Passages & Base)
+    when DepthLeft < 3 & Length(BestProgram(SearchResult)) = 0 & Length(WiderSpans(SearchResult)) = 0
 
-Derivation = Plans
-
-Duty & Polynomial -> Highs
-  Highs = Filtered(
-    Polynomial
-    & Length(
-        Filtered(
-          Figures(Monomial)
-          & ((Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Duty)))
-               | Form(Figure) = Rear)
-        )
-      ) != 0
+Base & DepthLeft & Passages & Signature -> SearchedDeeper
+  SearchedDeeper = SearchedMore(
+    DepthLeft
+    & Signature
+    & Passages
+    & Base
+    & SearchResult = SearchResult(DepthLeft & Signature & Passages & Base)
   )
 
-Duty & Residue & Tag -> Errands
-  Errands = List(
-    Duty(
-      Duty
-      & Slots = (Slot(
-             IsListed = False
-             & Span = Span(
-                 Most = Maximum(Most(Span(Residue)) & 0)
-                 & Nethermost = Minimum(Nethermost(Span(Residue)) & 0)
-               )
-             & Titled = "{Tag}Carry"
-           )
-           then List(
-                  Places(Highs(Duty & Polynomial(Residue)))
-                  & (Ordinal -> Slot = Slotted(Ordinal & Slots(Duty)))
-                ))
-      & Statute = Reframed(Highs(Duty & Polynomial(Residue)) & Places(Highs(Duty & Polynomial(Residue))))
-      & Titled = "{Tag}Carried"
+Base & Passages & SearchResult & Signature & TriesLeft -> TriedWider
+  TriedWider = FoundWithinTries(
+    Signature = Signature(
+      Signature
+      & Slots = (WithSpan(Slot = SlotAt(InputRank = 1 & Slots(Signature)) & Span)
+           then Skipped(Slots(Signature) & 1))
     )
+    & TriesLeft = TriesLeft - 1
+    & Passages
+    & Base
   )
-    when IsReadable(Highs(Duty & Polynomial(Residue)))
-      & Length(Places(Highs(Duty & Polynomial(Residue)))) != 0
-  Errands = List()
-    when IsReadable(Highs(Duty & Polynomial(Residue))) = False
-      | Length(Places(Highs(Duty & Polynomial(Residue)))) = 0
+    when First(BestProgram(SearchResult)) = Nothing & First(WiderSpans(SearchResult)) = Span
+  TriedWider = List()
+    when First(BestProgram(SearchResult)) = Nothing & First(WiderSpans(SearchResult)) = Nothing
+  TriedWider = List(Candidate) when First(BestProgram(SearchResult)) = Candidate
 
-Enlarged = Searched
-Enrolled = Residues
-Errand = Duty
-Errands = Duties
-Highs = Polynomial
+Base & Passages & Signature & TriesLeft -> FoundWithinTries
+  FoundWithinTries = List() when TriesLeft = 0
+  FoundWithinTries = TriedWider(
+    TriesLeft
+    & Signature
+    & Passages
+    & Base
+    & SearchResult = SearchedDeeper(DepthLeft = 2 & Signature & Passages & Base)
+  )
+    when TriesLeft != 0
 
-Highs & Places -> Reframed
-  Reframed = Folded(
-    Highs
-    & Reframed = Elevated(Figure = Leaflet(Form = Incoming & Stake = 1))
-    & (Monomial & Reframed -> Reframed
-        = Swollen(
-            Arrival = Monomial(
-              Coefficient(Monomial)
-              & Figures = List(
-                  Figures(Monomial)
-                  & (Figure -> Figure
-                      = Leaflet(
-                          Form = Incoming
-                          & Stake = 2 + Length(Filtered(Places & Ordinal < Venue(Stake(Figure))))
+BestProgram & HelperSearch -> WithBest
+  WithBest = HelperSearch
+    when First(BestProgram) = Candidate
+      & IsBest(NewCandidate = Candidate & BestProgram(HelperSearch)) = False
+  WithBest = HelperSearch when First(BestProgram) = Nothing
+  WithBest = HelperSearch(HelperSearch & BestProgram)
+    when First(BestProgram) = Candidate & IsBest(NewCandidate = Candidate & BestProgram(HelperSearch))
+
+BestWithHelpers = BestProgram
+Derivation = Passages
+DerivationOf = Passages
+DigitTerms = TermSum
+
+DigitTerms & InputRanks -> RenumberedSum
+  RenumberedSum = Folded(
+    DigitTerms
+    & RenumberedSum = SumOf(Formula = LeafFormula(Form = InputForm & FormulaNumber = 1))
+    & (RenumberedSum & SumTerm -> RenumberedSum
+        = WithTerm(
+            NewTerm = SumTerm(
+              BigInt(SumTerm)
+              & Formulas = List(
+                  Formulas(SumTerm)
+                  & (Formula -> Formula
+                      = LeafFormula(
+                          Form = InputForm
+                          & FormulaNumber = 2
+                              + Length(
+                                  Filtered(InputRanks & InputRank < NewRank(FormulaNumber(Formula)))
+                                )
                         )
                     )
                 )
             )
-            & Polynomial = Reframed
+            & TermSum = RenumberedSum
           )
       )
   )
 
-Highs -> IsReadable
-  IsReadable = (Length(
+DigitTerms -> InputRanks
+  InputRanks = Folded(
+    DigitTerms
+    & InputRanks = List(InputRank)()
+    & (InputRanks & SumTerm -> InputRanks
+        = Folded(
+            Formulas(SumTerm)
+            & InputRanks
+            & (Formula & InputRanks -> InputRanks
+                = WithRank(InputRanks & NewRank = FormulaNumber(Formula))
+              )
+          )
+      )
+  )
+
+DigitTerms -> IsOverDigits
+  IsOverDigits = (Length(
      Filtered(
-       Highs
-       & Length(Filtered(Figures(Monomial) & (Form(Figure) != Incoming & Form(Figure) != Rear)))
-           != 0
+       DigitTerms
+       & Length(
+           Filtered(
+             Formulas(SumTerm)
+             & (Form(Formula) != InputForm & Form(Formula) != OtherDigitsForm)
+           )
+         ) != 0
      )
    ) = 0)
 
-Highs -> Places
-  Places = Folded(
-    Highs
-    & Places = List(Ordinal)()
-    & (Monomial & Places -> Places
-        = Folded(
-            Figures(Monomial)
-            & Places
-            & (Figure & Places -> Places = Settling(Places & Venue = Stake(Figure)))
-          )
+FoundWithinTries = BestProgram
+HelperName = Text
+
+HelperName & Leftover & Signature -> HelperSignatures
+  HelperSignatures = List(
+    Signature(
+      Signature
+      & Definition = RenumberedSum(
+          DigitTerms(Signature & TermSum(Leftover))
+          & InputRanks(DigitTerms(Signature & TermSum(Leftover)))
+        )
+      & SignatureName = "{HelperName}Carried"
+      & Slots = (Slot(
+             IsDigits = False
+             & SignatureName = "{HelperName}Carry"
+             & Span = Span(
+                 Highest = Maximum(Highest(Span(Leftover)) & 0)
+                 & Least = Minimum(Least(Span(Leftover)) & 0)
+               )
+           )
+           then List(
+                  InputRanks(DigitTerms(Signature & TermSum(Leftover)))
+                  & (InputRank -> Slot = SlotAt(InputRank & Slots(Signature)))
+                ))
+    )
+  )
+    when IsOverDigits(DigitTerms(Signature & TermSum(Leftover)))
+      & Length(InputRanks(DigitTerms(Signature & TermSum(Leftover)))) != 0
+  HelperSignatures = List()
+    when IsOverDigits(DigitTerms(Signature & TermSum(Leftover))) = False
+      | Length(InputRanks(DigitTerms(Signature & TermSum(Leftover)))) = 0
+
+HelperSearch = BestProgram & SeenTexts
+HelperSignature = Signature
+HelperSignatures = Signatures
+
+InputRank & Passages -> IsCalled
+  IsCalled = False when At(Passages & Length(Passages)) = Nothing
+  IsCalled = IsMentioned(
+    Program(Passage)
+    & SumText = "{KindLetter(Form = CallForm)}{NumberText(FormulaNumber = InputRank)}"
+  )
+    when At(Passages & Length(Passages)) = Passage
+
+InputRank & Passages -> WithoutUnusedHelper
+  WithoutUnusedHelper = Passages
+    when IsCalled(InputRank & Passages) | Length(Passages) != InputRank + 1
+  WithoutUnusedHelper = Taken(Passages & InputRank - 1) then Skipped(Passages & InputRank)
+    when IsCalled(InputRank & Passages) = False & Length(Passages) = InputRank + 1
+
+InputRanks = RanksUpTo
+
+InputRanks & NewRank -> WithRank
+  WithRank
+    = Filtered(InputRanks & InputRank < NewRank)
+        then NewRank
+        then Filtered(InputRanks & InputRank > NewRank)
+
+IsCalled = Bool
+IsMentioned = Bool
+IsOverDigits = Bool
+
+Leftover -> LeftoverRank
+  LeftoverRank = "{NumberText(FormulaNumber = Length(TermSum(Leftover)))}{SumText(Leftover)}"
+
+LeftoverRank = Text
+
+Leftovers -> RankedLeftovers
+  RankedLeftovers = Folded(
+    Leftovers
+    & RankedLeftovers = List(Leftover)()
+    & (Leftover & RankedLeftovers -> RankedLeftovers
+        = WithLeftover(NewLeftover = Leftover & RankedLeftovers)
       )
   )
 
-Hunted = Pursuit
-IsReadable = Bool
-IsSummoned = Bool
-IsUttered = Bool
+NewLeftover = Leftover
 
-Laureates & Pursuit -> Bagged
-  Bagged = Pursuit
-    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit)) = False
-  Bagged = Pursuit when First(Laureates) = Nothing
-  Bagged = Pursuit(Pursuit & Laureates)
-    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit))
+NewLeftover & RankedLeftovers -> WithLeftover
+  WithLeftover
+    = Filtered(RankedLeftovers & LeftoverRank(Leftover) < LeftoverRank(Leftover = NewLeftover))
+        then NewLeftover
+        then Filtered(
+               RankedLeftovers
+               & LeftoverRank(Leftover) >= LeftoverRank(Leftover = NewLeftover)
+             )
 
-Markings = List(Marking)
+NewRank = InputRank
 
-Ordinal & Plans -> IsSummoned
-  IsSummoned = False when At(Plans & Length(Plans)) = Nothing
-  IsSummoned = IsUttered(Course(Plan) & Marking = "{Rune(Form = Consulting)}{Notch(Stake = Ordinal)}")
-    when At(Plans & Length(Plans)) = Plan
+Program & SumText -> IsMentioned
+  IsMentioned
+    = Contains(FormulaText(Formula(Branch)) & SumText)
+        | IsMentioned(Program = WhenFalse(Branch) & SumText)
+        | IsMentioned(Program = WhenTrue(Branch) & SumText)
+    when Program = Branch
+  IsMentioned = Contains(FormulaText(Formula(Answer)) & SumText) when Program = Answer
 
-Ordinal & Plans -> Shed
-  Shed = Plans when IsSummoned(Ordinal & Plans) | Length(Plans) != Ordinal + 1
-  Shed = Taken(Plans & Ordinal - 1) then Skipped(Plans & Ordinal)
-    when IsSummoned(Ordinal & Plans) = False & Length(Plans) = Ordinal + 1
+RankedLeftovers = Leftovers
+RenumberedSum = TermSum
+SearchedDeeper = SearchResult
+SearchedMore = SearchResult
+SeenTexts = List(SumText)
 
-Places = Ordinals
-
-Places & Venue -> Settling
-  Settling = Filtered(Places & Ordinal < Venue) then Venue then Filtered(Places & Ordinal > Venue)
-
-Prospect = Searched
-Pursuit = Laureates & Markings
-Quarry = Laureates
-Ranked = Residues
-Rebalanced = Laureates
-Reframed = Polynomial
-
-Residue -> Rung
-  Rung = "{Notch(Stake = Length(Polynomial(Residue)))}{Marking(Residue)}"
-
-Residues -> Ranked
-  Ranked = Folded(
-    Residues
-    & Ranked = List(Residue)()
-    & (Ranked & Residue -> Ranked = Enrolled(Arrived = Residue & Ranked))
+Signature & TermSum -> DigitTerms
+  DigitTerms = Filtered(
+    TermSum
+    & Length(
+        Filtered(
+          Formulas(SumTerm)
+          & ((Form(Formula) = InputForm
+                  & IsDigits(InputRank = FormulaNumber(Formula) & Slots(Signature)))
+               | Form(Formula) = OtherDigitsForm)
+        )
+      ) != 0
   )
 
-Rung = Text
-Settling = Places
-Shed = Plans
+Slot & Span -> WithSpan
+  WithSpan = Slot(Slot & Span)
 
-Slot & Span -> Broadened
-  Broadened = Slot(Slot & Span)
-
-Tag = Text
-Venue = Ordinal
+TriedWider = BestProgram
+TriesLeft = Int
+WithBest = HelperSearch
+WithFirstHelper = HelperSearch
+WithHelper = HelperSearch
+WithHelperTried = HelperSearch
+WithLeftover = Leftovers
+WithRank = InputRanks
+WithSpan = Slot
+WithoutUnusedHelper = Passages

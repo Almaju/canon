@@ -1,0 +1,8 @@
+Arguments & Expr from canonc
+Piped from core
+Title from kinds
+
+Expr & Title -> Wrapped
+  Wrapped = Piped(Arguments = List() & Expr & Title)
+
+Wrapped = Expr

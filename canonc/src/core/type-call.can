@@ -1,0 +1,102 @@
+Arguments & Expr from canonc
+Assignment & Builtin & Components & Fill & Filling & Fills & FirstKind & Inferences & IsReadFromJson & IsStated & Kind & Kinds & Known & Offered & PerItem & Scope & Simple & Success & Title & Wanted & WantedKinds from kinds
+Message & Node & Nodes from written
+State from decision
+
+Arguments & Kinds & Title -> PartsExpr
+  PartsExpr = Built(Arguments & Title = Cored(Title)) when Distinct(Kinds)
+  PartsExpr = SentCall(Arguments & Title = Cored(Title)) when Distinct(Kinds) = False
+
+Fills & Kinds & Nodes & Setting & State -> PartValues
+  PartValues
+    = List(
+          TranslatedAs(
+            Node = OnlyNode(Nodes = Skipped(Nodes & Index(Fill) - 1))
+            & Setting
+            & State
+            & Wanted = FirstKind(Kinds)
+          )
+        )
+        then PartValues(
+               Fills = Skipped(Fills & 1)
+               & Kinds = Skipped(Kinds & 1)
+               & Nodes
+               & Setting
+               & State
+             )
+    when First(Fills) = Fill
+  PartValues = List() when First(Fills) = Nothing
+
+IsMadeOfParts = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> OperationCall
+  Builtin = Builtin(Glossary(Setting) & Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))) & Title)
+  OperationCall = Faulty(Message = "a list of several is written `1 then 2`" & Node)
+    when Length(Nodes) >= 2 & Title = "List"
+  OperationCall = FromNodes(
+    Expr = Built(Arguments = Expr(TranslatedNodes) & Title = "List")
+    & Kind
+    & TranslatedNodes
+  )
+    when Length(Nodes) < 2 & Title = "List"
+  OperationCall = LibraryCall(Kind & Node & Nodes & Setting & State & Title)
+    when Length(Builtin) != 0 & Title != "List"
+  OperationCall = OtherCall(Kind & Node & Nodes & Setting & State & Title)
+    when Length(Builtin) = 0 & Title != "List"
+  TranslatedNodes = List(Nodes & (Node -> Translated = Unwrapped(Node & Setting & State)))
+
+Kind & Node & Nodes & Setting & State & Title -> PartsCall
+  Assignment = Assignment(Glossary(Setting) & Offered = Kinds(Inferences) & WantedKinds = PartKinds)
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  PartKinds = Components(Glossary(Setting) & Kind = Simple(Title))
+  PartsCall = EachItem(
+    Kind = FirstKind(Kinds = PerItem)
+    & Node = OnlyNode(Nodes)
+    & Setting
+    & State
+    & Title
+    & Wanted = Kind
+  )
+    when Assignment = Unfilled & Length(PerItem) != 0
+  PartsCall = FromNodes(
+    Expr = PartsExpr(Arguments = Expr(TranslatedNodes) & Kinds = PartKinds & Title)
+    & Kind
+    & TranslatedNodes = (Translated(
+           Expr = WordExpr(Title = "Unit")
+           & Kind
+           & Traces = MatchFaults(
+               Fills(Filling)
+               & Node
+               & Offered = Kinds(Inferences)
+               & Setting
+               & WantedKinds = PartKinds
+               & Title
+             )
+         )
+         then TranslatedNodes)
+  )
+    when Assignment = Filling
+  PartsCall = Rebuilt(Kinds = PartKinds & Node & Nodes & Setting & State & Title)
+    when Assignment = Unfilled & Length(PerItem) = 0
+  PerItem = List() when Length(Nodes) != 1
+  PerItem = PerItem(Glossary(Setting) & Kind = Success(FirstKind(Kinds(Inferences))) & Title)
+    when Length(Nodes) = 1
+  TranslatedNodes = PartValues(Fills(Filling) & Kinds = PartKinds & Nodes & Setting & State)
+    when Assignment = Filling
+
+Kind & Node & Nodes & Setting & State & Title -> TypeCall
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsMadeOfParts
+    = ((IsReadFromJson(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences)) & Title) = False
+            | Length(Nodes) != 1)
+         & IsStated(Known(Title & Vocabulary(Glossary(Setting))))
+         & Length(Components(Glossary(Setting) & Kind = Simple(Title))) != 0)
+  TypeCall = OperationCall(Kind & Node & Nodes & Setting & State & Title) when IsMadeOfParts = False
+  TypeCall = PartsCall(Kind & Node & Nodes & Setting & State & Title) when IsMadeOfParts
+
+OperationCall = Translated
+PartKinds = Kinds
+PartValues = TranslatedNodes
+PartsCall = Translated
+PartsExpr = Expr
+TypeCall = Translated

@@ -4,8 +4,8 @@ IsDigital = Bool
 
 Rulebook & Type -> IsDigital
   IsDigital
-    = (Exponent(Lead(Types(Type = Rooted))) = 1
-         & Length(Types(Type = Rooted)) = 1
-         & Named(Type = Lead(Types(Type = Rooted))) = "Int"
-         & Stem(Named(Type = Rooted)) = "List")
-  Rooted = Rooted(Lexicon(Rulebook) & Type)
+    = (Exponent(FirstType(Types(Type = RootType))) = 1
+         & Length(Types(Type = RootType)) = 1
+         & Named(Type = FirstType(Types(Type = RootType))) = "Int"
+         & Stem(Named(Type = RootType)) = "List")
+  RootType = RootType(Lexicon(Rulebook) & Type)

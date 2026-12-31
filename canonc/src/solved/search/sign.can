@@ -1,10 +1,10 @@
-Bay from solved
+Index from solved
 
-Bay -> Sign
+Index -> Sign
   Sign = Substring(
-    From = Bay + 1
+    From = Index + 1
     & Text = "()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{{|}}~"
-    & To = Bay + 1
+    & To = Index + 1
   )
 
 Sign = Text

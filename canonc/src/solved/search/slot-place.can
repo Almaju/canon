@@ -1,11 +1,12 @@
-Bay & Bays from solved
+Index & Indexes from solved
 
-Bay & GivenSpots -> SlotPlace
+GivenSpots = Indexes
+
+GivenSpots & Index -> SlotPlace
   SlotPlace = 0 when First(GivenSpots) = Nothing
-  SlotPlace = 1 when First(GivenSpots) = SlotSpot & SlotSpot = Bay
-  SlotPlace = SlotPlace(Bay & GivenSpots = Skipped(GivenSpots & 1)) + 1
-    when First(GivenSpots) = SlotSpot & SlotSpot != Bay
+  SlotPlace = 1 when First(GivenSpots) = SlotSpot & SlotSpot = Index
+  SlotPlace = SlotPlace(Index & GivenSpots = Skipped(GivenSpots & 1)) + 1
+    when First(GivenSpots) = SlotSpot & SlotSpot != Index
 
-GivenSpots = Bays
-SlotPlace = Bay
-SlotSpot = Bay
+SlotPlace = Index
+SlotSpot = Index

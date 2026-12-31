@@ -1,36 +1,31 @@
-Bay & Bays from solved
-Genre from solved.orchard
-
-Bay & Bays & SolvedOps -> IsCalled
-  Callee = "{Bay}"
-  IsCalled = (Length(Filtered(Bays & Contains(Contained = Callee & SpotCalls(Bay & SolvedOps)))) != 0)
-
-Bay & SolvedOps -> NthSolved
-  NthSolved = NthSolved(Bay = 1 & SolvedOps) when At(SolvedOps & Bay) = Nothing
-  NthSolved = SolvedOp when At(SolvedOps & Bay) = SolvedOp
-
-Bay & SolvedOps -> SpotCalls
-  SpotCalls = PlanCalls(SearchPlan(FoundProgram(NthSolved(Bay & SolvedOps))))
-
-Bays & SolvedOps -> ServedSpots
-  MoreSpots = Filtered(
-    Bays(Bay = Length(SolvedOps))
-    & (Contains(Contained = Bay & Bays) | IsCalled(Bay & Bays & SolvedOps))
-  )
-  ServedSpots = Bays when Length(Bays = MoreSpots) = Length(Bays)
-  ServedSpots = ServedSpots(Bays = MoreSpots & SolvedOps)
-    when Length(Bays = MoreSpots) != Length(Bays)
+Index & Indexes from solved
+MeaningKind from solved.orchard
 
 Callee = Text
+HeadCalls = OpCalls
 
-Feat -> FeatCalls
-  FeatCalls = List("call") when Genre(Feat) = "call"
-  FeatCalls = List("{Bay(Feat)}") when Genre(Feat) = "op"
-  FeatCalls = List() when Genre(Feat) != ("call" | "op")
+Index & Indexes & SolvedOps -> IsCalled
+  Callee = "{Index}"
+  IsCalled = (Length(Filtered(Indexes & Contains(Contained = Callee & SpotCalls(Index & SolvedOps)))) != 0)
 
-FeatCalls = OpCalls
+Index & SolvedOps -> NthSolved
+  NthSolved = NthSolved(Index = 1 & SolvedOps) when At(SolvedOps & Index) = Nothing
+  NthSolved = SolvedOp when At(SolvedOps & Index) = SolvedOp
+
+Index & SolvedOps -> SpotCalls
+  SpotCalls = PlanCalls(SearchPlan(FoundProgram(NthSolved(Index & SolvedOps))))
+
+Indexes & SolvedOps -> ServedSpots
+  MoreSpots = Filtered(
+    Indexes(Index = Length(SolvedOps))
+    & (Contains(Contained = Index & Indexes) | IsCalled(Index & Indexes & SolvedOps))
+  )
+  ServedSpots = Indexes when Length(Indexes = MoreSpots) = Length(Indexes)
+  ServedSpots = ServedSpots(Indexes = MoreSpots & SolvedOps)
+    when Length(Indexes = MoreSpots) != Length(Indexes)
+
 IsCalled = Bool
-MoreSpots = Bays
+MoreSpots = Indexes
 NthSolved = SolvedOp
 OpCalls = List(Text)
 PlanCalls = OpCalls
@@ -39,7 +34,7 @@ SearchPlan -> PlanCalls
   PlanCalls = Folded(
     PlanArms(SearchPlan)
     & PlanCalls = Folded(
-        SearchTerms(Sounding(SearchPlan))
+        SearchTerms(Question(SearchPlan))
         & PlanCalls = List(Text)()
         & (PlanCalls & SearchTerm -> PlanCalls = PlanCalls then OpCalls(SearchTerm))
       )
@@ -49,9 +44,14 @@ SearchPlan -> PlanCalls
 SearchTerm -> OpCalls
   OpCalls = Folded(
     SearchTerms(SearchTerm)
-    & OpCalls = FeatCalls(Feat(SearchTerm))
+    & OpCalls = HeadCalls(TermHead(SearchTerm))
     & (OpCalls & SearchTerm -> OpCalls = OpCalls then OpCalls(SearchTerm))
   )
 
-ServedSpots = Bays
+ServedSpots = Indexes
 SpotCalls = OpCalls
+
+TermHead -> HeadCalls
+  HeadCalls = List("call") when MeaningKind(TermHead) = "call"
+  HeadCalls = List("{Index(TermHead)}") when MeaningKind(TermHead) = "op"
+  HeadCalls = List() when MeaningKind(TermHead) != ("call" | "op")

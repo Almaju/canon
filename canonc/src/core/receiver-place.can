@@ -1,0 +1,155 @@
+AnswerName & Assignment & Chain & Filling & FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Title & WantedKinds from kinds
+Node & Nodes & Passage from written
+
+AnswerChain = List(Text)
+AnswerInputPlace = Int
+BindingPieces = List(Text)
+ChangedPlace = Int
+ContenderTitles = Rivals
+Contenders = Rivals
+FirstNonZero = Int
+Flags = List(Bool)
+
+Flags -> TruePlace
+  TruePlace = 0 when First(Flags) = Nothing
+  TruePlace = 1 when Bool & First(Flags) = Bool
+  TruePlace = NextPlace(Place = TruePlace(Flags = Skipped(Flags & 1)))
+    when Bool = False & First(Flags) = Bool
+
+Glossary & Kind & Kinds -> IsRelated
+  IsRelated = (Length(
+     Filtered(
+       Kinds
+       & (Contains(Contained = Kind(OuterKind) & Kinds = Skipped(Chain(Glossary & Kind) & 1))
+            & Kind != OuterKind)
+     )
+   ) != 0)
+  OuterKind = Kind
+
+Glossary & Kinds & Passage -> ContenderTitles
+  ContenderTitles = List(
+    Filtered(
+      Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary(Glossary)))
+      & (Assignment(Glossary & Offered = Kinds & WantedKinds = InputKinds(Passage(Pass)))
+             != Unfilled
+           & InputKinds(Passage(Pass)) != InputKinds(Passage))
+    )
+    & (Pass -> InputTitles = InputTitles(Passage(Pass)))
+  )
+
+Glossary & Kinds -> RelatedPlace
+  RelatedPlace = TruePlace(Flags = List(Kinds & (Kind -> Bool = IsRelated(Glossary & Kind & Kinds))))
+
+IsLaw & Kinds -> WidestMarks
+  Widest = Folded(Kinds & Widest = 0 & (Kind & Widest -> Widest = Maximum(Widest & Length(Letters(Kind)))))
+  WidestMarks = List(Kinds & (Kind -> Bool = Length(Letters(Kind)) = Widest)) when IsLaw = False
+  WidestMarks = List(Kinds & (Kind -> Bool = True)) when IsLaw
+
+IsLaw & Passage -> ListPlace
+  ListPlace = 0 when IsLaw = False
+  ListPlace = TruePlace(Flags = List(InputTitles(Passage) & (Text -> Bool = Text = "List")))
+    when IsLaw
+
+IsRelated = Bool
+
+Kinds & Passage & Setting -> Contenders
+  Contenders = ContenderTitles(Glossary(Setting) & Kinds & Passage)
+    when IsLaw(Setting) = False & Length(Kinds) > 1 & OtherInputPlace(Glossary(Setting) & Passage) = 0
+  Contenders = List()
+    when IsLaw(Setting) | Length(Kinds) <= 1 | OtherInputPlace(Glossary(Setting) & Passage) != 0
+
+Kinds & Passage & Setting -> PreferredPlace
+  Contenders = Contenders(Kinds & Passage & Setting)
+  OwnPlace = 0 when Length(Contenders) = 0 | MethodOwner(Passage) != ""
+  OwnPlace = UnsharedPlace(
+    InputTitles(Passage)
+    & Shared = Folded(
+        Contenders
+        & Shared = List(Text)()
+        & (InputTitles & Shared -> Shared = Shared then InputTitles)
+      )
+  )
+    when Length(Contenders) != 0 & MethodOwner(Passage) = ""
+  PreferredPlace = FirstNonZero(
+    Places = (OwnPlace
+       then OwnerPlace(Passage & Setting)
+       then OpeningPlace(
+              TruePlace = RelatedPlace(Glossary(Setting) & Kinds = InputKinds(Passage))
+              & Passage
+              & Setting
+            ))
+  )
+
+Kinds & Passage & Setting -> ReceiverPlace
+  PreferredPlace = PreferredPlace(Kinds & Passage & Setting)
+  ReceiverPlace = PreferredPlace when At(WidestMarks & PreferredPlace) = True & PreferredPlace != 0
+  ReceiverPlace = TruePlace(Flags = WidestMarks)
+    when At(WidestMarks & PreferredPlace) != True | PreferredPlace = 0
+  WidestMarks = WidestMarks(IsLaw(Setting) & Kinds = InputKinds(Passage))
+
+ListPlace = Int
+MethodName = Text
+MethodOwner = Text
+OpeningPlace = Int
+OuterKind = Kind
+OwnPlace = Int
+OwnerPlace = Int
+
+Passage & Setting & TruePlace -> OpeningPlace
+  OpeningPlace = 0
+    when IsOpening(InputTitles(Passage) & Place = TruePlace & Rivals(Glossary(Setting) & Passage))
+      = False
+  OpeningPlace = TruePlace
+    when IsOpening(InputTitles(Passage) & Place = TruePlace & Rivals(Glossary(Setting) & Passage))
+
+Passage & Setting -> ChangedPlace
+  AnswerChain = List(
+    Chain(Glossary(Setting) & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage))))
+    & (Kind -> Text = Head(Kind))
+  )
+  AnswerInputPlace = TruePlace(
+    Flags = List(InputTitles(Passage) & (Text -> Bool = Contains(Contained = Text & AnswerChain)))
+  )
+  ChangedPlace = AnswerInputPlace when OtherInputPlace(Glossary(Setting) & Passage) != 0
+  ChangedPlace = OpeningPlace(TruePlace = AnswerInputPlace & Passage & Setting)
+    when OtherInputPlace(Glossary(Setting) & Passage) = 0
+
+Passage & Setting -> OwnerPlace
+  OwnerPlace = FirstNonZero(
+    Places = (ListPlace(IsLaw(Setting) & Passage)
+       then ChangedPlace(Passage & Setting)
+       then StartPlace(Glossary(Setting) & Passage))
+  )
+    when MethodOwner(Passage) = ""
+  OwnerPlace = TruePlace(Flags = List(InputTitles(Passage) & (Text -> Bool = Text = MethodOwner(Passage))))
+    when MethodOwner(Passage) != ""
+
+Passage -> MethodName
+  MethodName = Substring(
+    From = Length(MethodOwner(Passage)) + 2
+    & Text = BindingText(Passage)
+    & To = Length(BindingText(Passage))
+  )
+
+Passage -> MethodOwner
+  BindingPieces = Split(Separator = "." & Text = BindingText(Passage))
+  MethodOwner = ""
+    when (Contains(BindingText(Passage) & "[") | Length(BindingPieces) < 2) & First(BindingPieces) = Text
+  MethodOwner = "" when First(BindingPieces) = Nothing
+  MethodOwner = Text
+    when Contains(BindingText(Passage) & "[") = False
+      & First(BindingPieces) = Text
+      & Length(BindingPieces) >= 2
+
+Places = List(Int)
+
+Places -> FirstNonZero
+  FirstNonZero = 0 when First(Filtered(Places & Int != 0)) = Nothing
+  FirstNonZero = Int when First(Filtered(Places & Int != 0)) = Int
+
+PreferredPlace = Int
+ReceiverPlace = Int
+RelatedPlace = Int
+TruePlace = Int
+Widest = Int
+WidestMarks = List(Bool)

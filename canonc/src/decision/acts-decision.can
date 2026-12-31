@@ -1,7 +1,7 @@
 Applied & Cases & Glossary & Head & Inferred & ItemKind & Kind & Mapping & MeasureKind & Outcomes & Parts & Root & Scope & Title from kinds
 Arguments & Body from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & FlatText & Given & Head & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
-Cored & Piped & Principal & Setting & Traces & Worded from core
+Cored & Piped & Setting & Traces & Unwrapped & WordExpr from core
 
 ActDecision = Decision
 
@@ -61,23 +61,23 @@ Law & Setting & State -> ActDecision | Fault
 NewPieces = List(Node)
 
 Node & Setting & State & Title -> PieceWriting
-  PieceKind = ItemKind(Glossary(Setting) & Kind(Principal))
-    when ItemKind(Glossary(Setting) & Kind(Principal)) != Unknown
-  PieceKind = Kind(Principal) when ItemKind(Glossary(Setting) & Kind(Principal)) = Unknown
+  PieceKind = ItemKind(Glossary(Setting) & Kind(Unwrapped))
+    when ItemKind(Glossary(Setting) & Kind(Unwrapped)) != Unknown
+  PieceKind = Kind(Unwrapped) when ItemKind(Glossary(Setting) & Kind(Unwrapped)) = Unknown
   PieceWriting = Decision(
     Body = List(
       Piped(
-        Arguments = List(Worded(Title = Cored(Title)))
-        & Expr(Principal)
+        Arguments = List(WordExpr(Title = Cored(Title)))
+        & Expr(Unwrapped)
         & Title = PrintTitle(Title)
       )
     )
-    & Traces(Principal)
+    & Traces(Unwrapped)
   )
     when Root(Glossary(Setting) & Kind = PieceKind) != Nil
-  PieceWriting = Decision(Body = List(Expr(Principal)) & Traces(Principal))
+  PieceWriting = Decision(Body = List(Expr(Unwrapped)) & Traces(Unwrapped))
     when Root(Glossary(Setting) & Kind = PieceKind) = Nil
-  Principal = Principal(Node & Setting & State)
+  Unwrapped = Unwrapped(Node & Setting & State)
 
 Node & Setting & State & Title -> PlaceWriting | Fault
   Fault = Fault(Message = Objection & Node) when Objection(Node & State & Title) = Objection
@@ -99,8 +99,8 @@ Node & Setting & State & Title -> PlaceWriting | Fault
     when Objection(Node & State & Title) = Nothing
 
 Node & Setting & State -> CallDecision
-  CallDecision = Decision(Body = List(Expr(Principal)) & Traces(Principal))
-  Principal = Principal(Node & Setting & State)
+  CallDecision = Decision(Body = List(Expr(Unwrapped)) & Traces(Unwrapped))
+  Unwrapped = Unwrapped(Node & Setting & State)
 
 Node & State & Title -> Objection | Nothing
   Nothing

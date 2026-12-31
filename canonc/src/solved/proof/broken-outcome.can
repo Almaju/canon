@@ -1,0 +1,10 @@
+MeaningKind from solved.orchard
+
+BrokenOutcome = Outcome
+BrokenWorld = World
+
+World -> BrokenOutcome
+  BrokenOutcome = Outcome(Sample = Sample(MeaningKind = "") & World = BrokenWorld(World))
+
+World -> BrokenWorld
+  BrokenWorld = World(World & IsBroken = True)

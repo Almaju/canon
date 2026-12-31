@@ -1,26 +1,27 @@
-Bay from solved
+Index from solved
 JoinedText & Mark & Row & Texts from written
 
-Bay & InnerMask & OuterMask & Texts -> SharedParts
-  KeptBay = SignBay(Bay = SpoiltBay & Text = OuterMask & WantedCode = 49)
+Index & InnerMask & OuterMask & Texts -> SharedParts
+  KeptIndex = SignIndex(Index = UncoveredIndex & Text = OuterMask & WantedCode = 49)
+  SharedParts
+    = Texts then Substring(From = Index & Text = InnerMask & To = Length(Text = InnerMask))
+    when UncoveredIndex > Length(Text = InnerMask)
   SharedParts = SharedParts(
-    Bay = KeptBay
+    Index = KeptIndex
     & InnerMask
     & OuterMask
     & Texts = (Texts
-         then Substring(From = Bay & Text = InnerMask & To = SpoiltBay - 1)
-         then Substring(From = SpoiltBay & Text = OuterMask & To = KeptBay - 1))
+         then Substring(From = Index & Text = InnerMask & To = UncoveredIndex - 1)
+         then Substring(From = UncoveredIndex & Text = OuterMask & To = KeptIndex - 1))
   )
-    when SpoiltBay <= Length(Text = InnerMask)
-  SharedParts = Texts then Substring(From = Bay & Text = InnerMask & To = Length(Text = InnerMask))
-    when SpoiltBay > Length(Text = InnerMask)
-  SpoiltBay = SpoiltBay(Bay & InnerMask & OuterMask)
+    when UncoveredIndex <= Length(Text = InnerMask)
+  UncoveredIndex = UncoveredIndex(Index & InnerMask & OuterMask)
 
 InnerMask & OuterMask -> SharedMask
   SharedMask = InnerMask when IsWithin(InnerMask & OuterMask)
   SharedMask = JoinedText(
     Mark = ""
-    & Texts = SharedParts(Bay = 1 & InnerMask & OuterMask & Texts = List(Text)())
+    & Texts = SharedParts(Index = 1 & InnerMask & OuterMask & Texts = List(Text)())
   )
     when IsWithin(InnerMask & OuterMask) = False
       & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask) = False
@@ -28,6 +29,6 @@ InnerMask & OuterMask -> SharedMask
     when IsWithin(InnerMask & OuterMask) = False
       & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask)
 
-KeptBay = Bay
+KeptIndex = Index
 SharedMask = RowMask
 SharedParts = Texts

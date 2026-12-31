@@ -1,0 +1,219 @@
+Arguments & Expr & Method & Named & Step from canonc
+Asked & Called & Fault & Head & Message & Node & Nodes & Numbered & Passage & Word from written
+Fill & Fills & FirstKind & Glossary & Head & Inferences & InputKinds & Kind & KindText & Kinds & Manner & Pass & Scope & Simple & Taker & Title & Wanted & WantedKinds from kinds
+State from decision
+
+Arguments & Glossary & IsProperty & Pass & Title -> CallExpr
+  CallExpr = Piped(
+    Arguments = WithoutWrapper(
+      Expr = FirstArgument(Arguments = Skipped(Arguments & 1))
+      & IsProperty
+      & Title = Cored(Title = Title(OwnerTitle))
+    )
+    & Expr = FirstArgument(Arguments)
+    & Title = Cored(Title = Title(OwnerTitle))
+  )
+    when OtherInputPlace(Glossary & Passage(Pass)) != 0
+  CallExpr = WithWorld(Arguments & Pass & Title) when OtherInputPlace(Glossary & Passage(Pass)) = 0
+  OwnerTitle = kinds.Head(
+    Kind = FirstKind(
+      Kinds = Skipped(InputKinds(Passage(Pass)) & OtherInputPlace(Glossary & Passage(Pass)) - 1)
+    )
+  )
+
+Arguments & Pass & Title -> DirectCall
+  DirectCall = Built(
+    Expr = FirstArgument(Arguments)
+    & Step = Method(Arguments = Skipped(Arguments & 1) & Named = MethodName(Passage(Pass)))
+  )
+    when Length(Arguments) != 0 & MethodName(Passage(Pass)) != "new" & MethodOwner(Passage(Pass)) != ""
+  DirectCall = Built(Arguments & Title = CallTitle(Pass & Title))
+    when IsPlainConstant & Length(Arguments) != 0 & MethodOwner(Passage(Pass)) = ""
+  DirectCall = Built(Arguments & Title = Cored(Title))
+    when (MethodName(Passage(Pass)) = "new" & MethodOwner(Passage(Pass)) != "") | Length(Arguments) = 0
+  DirectCall = SentCall(Arguments & Title = CallTitle(Pass & Title))
+    when IsPlainConstant = False & Length(Arguments) != 0 & MethodOwner(Passage(Pass)) = ""
+  IsPlainConstant
+    = (IsConstant(FirstArgument(Arguments)) & Length(Arguments) = 1 & Operation(Pass) = Nothing)
+
+Arguments & Pass & Title -> WithWorld
+  WithWorld = DirectCall(Arguments = (Arguments then WorldArguments) & Pass & Title)
+    when BindingText(Passage(Pass)) = ""
+  WithWorld = DirectCall(Arguments = (WorldArguments then Arguments) & Pass & Title)
+    when BindingText(Passage(Pass)) != ""
+  WorldArguments = List(World(Passage(Pass)) & (Node -> Expr = WordExpr(Title = Cored(Title(written.Head(Node))))))
+
+Arguments & ReceiverPlace -> SortedArguments
+  LedArguments
+    = Taken(Skipped(Arguments & ReceiverPlace - 1) & 1)
+        then Taken(Arguments & ReceiverPlace - 1)
+        then Skipped(Arguments & ReceiverPlace)
+    when ReceiverPlace != 0
+  LedArguments = Arguments when ReceiverPlace = 0
+  SortedArguments
+    = Filtered(LedArguments & IsFunction(Expr) = False)
+        then Filtered(LedArguments & IsFunction(Expr))
+
+Arguments -> FirstArgument
+  FirstArgument = Expr when First(Arguments) = Expr
+  FirstArgument = WordExpr(Title = "Unit") when First(Arguments) = Nothing
+
+CallExpr = Expr
+CallFaults = Traces
+CallNode = Node
+CallTitle = Text
+ConvertedArguments = TranslatedNodes
+DirectCall = Expr
+
+Fills & InputsWanted & IsContended & ListPlace & Nodes & Setting & State & WantedKinds
+    -> ConvertedArguments
+  ConvertedArguments
+    = List(
+          ArgumentValue(
+            IsOnlyArgument = (Length(Nodes) <= 1)
+            & ListPlace
+            & Node = OnlyNode(Nodes = Skipped(Nodes & Index(Fill) - 1))
+            & IsContended
+            & Manner(Fill)
+            & PlainWanted = FirstKind(Kinds = WantedKinds)
+            & Setting
+            & State
+            & Wanted = FirstKind(Kinds = InputsWanted)
+          )
+        )
+        then ConvertedArguments(
+               ListPlace
+               & Fills = Skipped(Fills & 1)
+               & IsContended
+               & Nodes
+               & Setting
+               & InputsWanted = Skipped(InputsWanted & 1)
+               & State
+               & WantedKinds = Skipped(WantedKinds & 1)
+             )
+    when First(Fills) = Fill
+  ConvertedArguments = List() when First(Fills) = Nothing
+
+Fills & Node & Nodes & Offered & Setting & Title & WantedKinds -> CallFaults
+  CallFaults
+    = NameFaults(
+          Glossary(Setting)
+          & Kind = FirstKind(Kinds = Offered)
+          & Manner(Fill)
+          & Node
+          & Nodes
+          & Setting
+          & Title
+          & Wanted = FirstKind(Kinds = WantedKinds)
+        )
+        then MatchFaults(Fills & Node & Offered & Setting & WantedKinds & Title)
+    when First(Fills) = Fill & Length(Fills) = 1
+  CallFaults = List() when First(Fills) = Nothing & Length(Fills) = 1
+  CallFaults = MatchFaults(Fills & Node & Offered & Setting & WantedKinds & Title)
+    when Length(Fills) != 1
+
+FirstArgument = Expr
+
+Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> NameFaults
+  IsMisnamed
+    = (FitName(Glossary & Kind & Wanted = Simple(Title)) != "none"
+         & IsLaw(Setting) = False
+         & Length(Filtered(Nodes & (Node = Called))) = 0
+         & Manner = ByRoot)
+  NameFaults = List(
+    Fault(
+      Message = "a `{KindText(Kind)}` is not a `{KindText(Kind = Wanted)}`: write `{Title}({
+        KindText(Kind = Wanted)
+      } = …)`, or name it `{Title} = …`"
+      & Node
+    )
+  )
+    when IsMisnamed
+  NameFaults = List() when IsMisnamed = False
+
+Glossary & Node & Passage & State -> WorldFaults
+  CallNode = Node
+  WorldFaults
+    = List(Trace(Touch = Touch(Node & Nodes = World(Passage))))
+        then List(
+               Filtered(
+                 World(Passage)
+                 & (Contains(Contained = Title(written.Head(Node)) & WorldTitles(State)) = False
+                      & IsFree(State) = False)
+               )
+               & (Node -> Trace
+                   = Trace(
+                       Fault(
+                         Message = "`{written.Head(Node)}` is touched here: the header names it after `!`"
+                         & Node = CallNode
+                       )
+                     )
+                 )
+             )
+    when Length(World(Passage)) != 0 & OtherInputPlace(Glossary & Passage) = 0
+  WorldFaults = List() when Length(World(Passage)) = 0 | OtherInputPlace(Glossary & Passage) != 0
+
+InputsWanted = Kinds
+IsComparing = Bool
+IsMisnamed = Bool
+IsPlainConstant = Bool
+
+Kind & Node & Nodes & Setting & State & Taker & Title -> PassageCall
+  Contenders = Contenders(Kinds(Inferences) & Passage & Setting)
+  ConvertedArguments = ConvertedArguments(
+    InputsWanted = InputKinds(Passage)
+    & Fills(Taker)
+    & IsContended = (Length(Contenders) != 0)
+    & Nodes
+    & Setting
+    & WantedKinds(Taker)
+    & State
+    & ListPlace = ListPlace(IsLaw(Setting) & Passage)
+  )
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  Passage = Passage(Pass(Taker))
+  PassageCall = Translated(
+    Expr = CallExpr(
+      Arguments = SortedArguments
+      & Glossary(Setting)
+      & IsProperty(Setting)
+      & Pass(Taker)
+      & Title
+    )
+    & Kind
+    & Traces = (CallFaults(
+           Fills(Taker)
+           & Node
+           & Nodes
+           & Offered = Kinds(Inferences)
+           & Setting
+           & WantedKinds = InputKinds(Passage)
+           & Title
+         )
+         then AllTraces(TranslatedNodes = ConvertedArguments)
+         then WorldFaults(Glossary(Setting) & Node & Passage & State))
+  )
+  SortedArguments = SortedArguments(
+    Arguments = Expr(ConvertedArguments)
+    & ReceiverPlace(Kinds(Inferences) & Passage & Setting)
+  )
+
+LedArguments = Arguments
+NameFaults = Traces
+OwnerTitle = Text
+
+Pass & Title -> CallTitle
+  CallTitle = "Ord" when IsComparing(Passage(Pass))
+  CallTitle = Cored(Title) when IsComparing(Passage(Pass)) = False
+
+Passage -> IsComparing
+  IsComparing = False
+    when kinds.Head(Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
+  IsComparing = IsNumbered(Node = OnlyNode(Nodes = Inputs(Passage)))
+    when kinds.Head(Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
+
+PassageCall = Translated
+SortedArguments = Arguments
+WithWorld = Expr
+WorldArguments = Arguments
+WorldFaults = Traces

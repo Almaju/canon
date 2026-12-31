@@ -1,37 +1,37 @@
-Arrow & Modeled -> Role
+Arrow & ModelName -> Role
   Role = 0
-    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Json => {Modeled}"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} => Html"
-  Role = 1 when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "Unit => Init"
+    when "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} * Json => {ModelName}"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} * Msg => {ModelName}"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} => Html"
+  Role = 1 when "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" = "Unit => Init"
   Role = 2
-    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} * Msg => {Modeled}"
+    when "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{ModelName} * Msg => {ModelName}"
   Role = 3
-    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} => Html"
+    when "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} * Msg => {ModelName}"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{ModelName} => Html"
   Role = 4
-    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} => Html"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} * Json => {Modeled}"
+    when "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} * Msg => {ModelName}"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{ModelName} => Html"
+      & "{InputsText(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{ModelName} * Json => {ModelName}"
 
-Catalog & Items -> Modeled
-  Modeled = Bared(Catalog & Items & Named = "Init")
+Catalog & Items -> ModelName
+  ModelName = InnerName(Catalog & Items & Named = "Init")
 
-Inputs -> Penned
-  Penned = "Unit" when Arity(Inputs) = 0
-  Penned = Folded(
+Inputs -> InputsText
+  InputsText = "Unit" when Arity(Inputs) = 0
+  InputsText = Folded(
     Inputs = Skipped(Inputs & 1)
     & Named(Type)
     & (Text & Type -> Text = "{Text} * {Named(Type)}")
   )
     when Arity(Inputs) != 0 & First(Inputs) = Type
-  Penned = Folded(Inputs = Skipped(Inputs & 1) & "" & (Text & Type -> Text = "{Text} * {Named(Type)}"))
+  InputsText = Folded(Inputs = Skipped(Inputs & 1) & "" & (Text & Type -> Text = "{Text} * {Named(Type)}"))
     when Arity(Inputs) != 0 & First(Inputs) = Nothing
 
-Modeled = Text
-Penned = Text
+InputsText = Text
+ModelName = Text
 Role = Int

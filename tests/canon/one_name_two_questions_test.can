@@ -1,0 +1,74 @@
+Amount = Int
+BlankCard = Card
+Card = Amount & Label
+
+Card -> Receipt
+  Receipt = List("{Label(Card)} {Amount(Card)}")
+
+Cards = List(Card)
+
+Cards & Label -> BlankCard | Nothing
+  BlankCard = First(Filtered(Cards & Label(Card) = ""))
+
+Cards & Label -> LabelCard | Nothing
+  LabelCard = First(Filtered(Cards & Label(Card) = Label))
+
+Cards & Label -> OtherCards
+  OtherCards = Filtered(Cards & Label(Card) != Label)
+
+Cards & Labels & Nth -> Receipt
+  Receipt = List("blank") then Receipt(Card)
+    when At(Labels & Nth) = Label
+      & BlankCard(Cards & Label) = Card
+      & LabelCard(Cards & Label) = Nothing
+      & Repeats(Labels & Label) <= 1
+  Receipt = List("no place")
+    when At(Labels & Nth) = Label
+      & At(OtherCards(Cards & Label) & Repeats) = Nothing
+      & Repeats(Labels & Label) > 1
+  Receipt = List("none")
+    when At(Labels & Nth) = Label
+      & BlankCard(Cards & Label) = Nothing
+      & LabelCard(Cards & Label) = Nothing
+      & Repeats(Labels & Label) <= 1
+  Receipt = List("place") then Receipt(Card)
+    when At(Labels & Nth) = Label
+      & At(OtherCards(Cards & Label) & Repeats) = Card
+      & Repeats(Labels & Label) > 1
+  Receipt = List() when At(Labels & Nth) = Nothing
+  Receipt = Receipt(Card)
+    when At(Labels & Nth) = Label & LabelCard(Cards & Label) = Card & Repeats(Labels & Label) <= 1
+  Repeats = Repeats(Labels = Taken(Labels & Nth) & Label)
+
+Label = Text
+
+Label & Labels -> Repeats
+  Repeats = Length(Labels)
+
+LabelCard = Card
+Labels = List(Label)
+Nth = Int
+OtherCards = List(Card)
+Receipt = List(Text)
+Repeats = Int
+
+Receipt(
+  Cards(Card(Amount = 1 & Label = "x") then Card(Amount = 2 & Label = ""))
+  & Labels = List("a")
+  & Nth = 1
+)
+  = "blank" then " 2"
+
+Receipt(
+  Cards(Card(Amount = 1 & Label = "x") then Card(Amount = 2 & Label = ""))
+  & Labels = List("x")
+  & Nth = 1
+)
+  = List("x 1")
+
+Receipt(
+  Cards(Card(Amount = 1 & Label = "x") then Card(Amount = 2 & Label = ""))
+  & Labels("a" then "a")
+  & Nth = 1
+)
+  = "place" then "x 1"

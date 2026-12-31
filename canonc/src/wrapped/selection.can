@@ -1,5 +1,5 @@
+BytesOf & HexDigits & Sheets from canonc
 Component & Decoding from component
-Nibbles & Sheets & Unhexed from canonc
 Shape & Shapes from interfaces
 
 ComponentCount = Int
@@ -7,7 +7,7 @@ CountedSelection = Selection
 
 ImportedInterfaces & Selection & Text -> WithComponent
   CountedSelection = Selection(Selection & ComponentCount = ComponentCount(Selection) + 1)
-  Decoding = Decoding(Shapes(Selection) & Component = Unhexed(Nibbles = Text))
+  Decoding = Decoding(Shapes(Selection) & Component = BytesOf(HexDigits = Text))
   WithComponent = CountedSelection
     when First(Filtered(Exported(Decoding) & Contains(Contained = Text & ImportedInterfaces))) = Nothing
   WithComponent = Selection(

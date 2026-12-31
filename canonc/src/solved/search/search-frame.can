@@ -1,45 +1,46 @@
-Bay & Bays & Bundles & Foremost from solved
-Genre & MeasureName from solved.orchard
+FirstIndex & Index & Indexes & PackedTerms from solved
 JoinedText & Mark & Texts from written
+MeaningKind & MeasureName from solved.orchard
 Title from kinds
 
-Bays & Text -> TallestRow
-  TallestRow = Folded(
-    Bays
-    & TallestRow = 0
-    & (Bay & TallestRow -> TallestRow = Maximum(TallestRow & PairLow(Bay & Text)))
-  )
-
+ExampleSpots = Indexes
+Examples = List(Example)
 GoalPair = Text
 GoalWords = List(SymbolWord)
 GroupSizes = List(Int)
+
+Indexes & Text -> TallestRow
+  TallestRow = Folded(
+    Indexes
+    & TallestRow = 0
+    & (Index & TallestRow -> TallestRow = Maximum(TallestRow & PairLow(Index & Text)))
+  )
+
 IsBinding = Bool
 
 IsBinding & RowGroups & SearchTask -> SearchFrame
   SearchFrame = SearchFrame(
-    GoalWords = List(
-      RowGroups
-      & (RowGroup -> SymbolWord
-          = RuleWord(
-              Bundles = InputWords(RawPlot(Plot(RowGroup)))
-              & Plot(RowGroup)
-              & WordRule(SelfOp(SearchTask))
-            )
-        )
-    )
-    & GroupSizes = List(RowGroups & (RowGroup -> Int = Length(GroupRows(RowGroup))))
+    ExampleSpots = Indexes(Index = Length(RowGroups))
+    & Examples = List(RowGroups & (RowGroup -> Example = Example(RowGroup)))
     & IsBinding
-    & PlotSpots = Bays(Bay = Length(RowGroups))
-    & Plots = List(RowGroups & (RowGroup -> Plot = Plot(RowGroup)))
+    & GoalWords = List(
+        RowGroups
+        & (RowGroup -> SymbolWord
+            = RuleWord(
+                PackedTerms = InputWords(RawExample(Example(RowGroup)))
+                & Example(RowGroup)
+                & WordRule(SelfOp(SearchTask))
+              )
+          )
+      )
+    & GroupSizes = List(RowGroups & (RowGroup -> Int = Length(GroupRows(RowGroup))))
     & RowGoals = RowLines(RowGroups & SearchTask & Title = "goal")
     & RowSpreads = RowLines(RowGroups & SearchTask & Title = "spread")
     & SearchTask
-    & Skills(SearchTask)
+    & Makers(SearchTask)
   )
 
-LiftBay = Bay
-PlotSpots = Bays
-Plots = List(Plot)
+LiftIndex = Index
 RowGoals = Text
 
 RowGroups & SearchTask & Title -> RowLines
@@ -62,49 +63,49 @@ RowGroups & SearchTask & Title -> RowLines
 RowHeights & SearchTask & Title -> RowLine
   RowLine = "" when Title != ("goal" | "spread")
   RowLine = GoalPair(RowHeights & SearchTask) when Title = "goal"
-  RowLine = Sign(Bay = RowSpread(Bays = WordSpots(SearchTask) & Text = RowHeights))
+  RowLine = Sign(Index = RowSpread(Indexes = WordSpots(SearchTask) & Text = RowHeights))
     when Title = "spread"
 
 RowHeights & SearchTask -> GoalPair
   GoalPair = "(}}"
-    when Genre(Maxim(SelfOp(SearchTask))) != "measure"
-      & IsLearning(SearchTask)
-      & Length(LiftLine(SearchTask)) < LiftBay + 1
+    when IsLearning(SearchTask)
+      & Length(LiftLine(SearchTask)) < LiftIndex + 1
+      & MeaningKind(Goal(SelfOp(SearchTask))) != "measure"
   GoalPair = "(~"
-    when Genre(Maxim(SelfOp(SearchTask))) != "measure" & IsLearning(SearchTask) = False
-  GoalPair = "{Sign(Bay = Maximum(TallestRow + LiftCode(Bay = LiftBay & LiftLine(SearchTask)) & 0))}{
-    Sign(Bay = Minimum(TallestRow + LiftCode(Bay = LiftBay + 1 & LiftLine(SearchTask)) & 85))
+    when IsLearning(SearchTask) = False & MeaningKind(Goal(SelfOp(SearchTask))) != "measure"
+  GoalPair = "{Sign(Index = Maximum(TallestRow + LiftCode(Index = LiftIndex & LiftLine(SearchTask)) & 0))}{
+    Sign(Index = Minimum(TallestRow + LiftCode(Index = LiftIndex + 1 & LiftLine(SearchTask)) & 85))
   }"
-    when Genre(Maxim(SelfOp(SearchTask))) != "measure"
-      & IsLearning(SearchTask)
-      & Length(LiftLine(SearchTask)) >= LiftBay + 1
+    when IsLearning(SearchTask)
+      & Length(LiftLine(SearchTask)) >= LiftIndex + 1
+      & MeaningKind(Goal(SelfOp(SearchTask))) != "measure"
   GoalPair = Substring(
-    From = Foremost(Bays = CarrierSpots(SelfOp(SearchTask))) * 2 - 1
+    From = FirstIndex(Indexes = CarrierSpots(SelfOp(SearchTask))) * 2 - 1
     & Text = RowHeights
-    & To = Foremost(Bays = CarrierSpots(SelfOp(SearchTask))) * 2
+    & To = FirstIndex(Indexes = CarrierSpots(SelfOp(SearchTask))) * 2
   )
-    when Genre(Maxim(SelfOp(SearchTask))) = "measure"
-  LiftBay = RowSpread(Bays = WordSpots(SearchTask) & Text = RowHeights) * 2 + 1
-  TallestRow = TallestRow(Bays = WordSpots(SearchTask) & Text = RowHeights)
+    when MeaningKind(Goal(SelfOp(SearchTask))) = "measure"
+  LiftIndex = RowSpread(Indexes = WordSpots(SearchTask) & Text = RowHeights) * 2 + 1
+  TallestRow = TallestRow(Indexes = WordSpots(SearchTask) & Text = RowHeights)
 
 RowLine = Text
 RowLines = Text
 RowSpreads = Text
 
 SearchFrame
-  = GoalWords
+  = ExampleSpots
+      & Examples
+      & GoalWords
       & GroupSizes
       & IsBinding
-      & PlotSpots
-      & Plots
+      & Makers
       & RowGoals
       & RowSpreads
       & SearchTask
-      & Skills
 
 SearchTask -> WordSpots
   WordSpots = CarrierSpots(SelfOp(SearchTask)) when MeasureName(TypeFacts(SearchTask)) != ""
   WordSpots = List() when MeasureName(TypeFacts(SearchTask)) = ""
 
 TallestRow = Int
-WordSpots = Bays
+WordSpots = Indexes

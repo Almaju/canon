@@ -1,0 +1,176 @@
+Asked & Node & Nodes & Word from written
+Chain & FirstKind & Glossary & Head & Inferences & IsList & IsMixed & ItemKind & Kind & Kinds & ListOf & NonEmpty & Optional & Root & Scope & Success & Taker & Takers & Title & Wanted & WholeChain from kinds
+Expr from canonc
+State from decision
+
+Expr & IsLone & Kind & Node & Setting & Traces & WantedItem -> ItemFound
+  ItemConverted = ItemConverted(WantedItem & Expr & Kind & Node & Setting)
+  ItemFound = ListItem(
+    IsLone
+    & Translated(
+        Expr(ItemConverted)
+        & Kind = WantedItem
+        & Traces = (Traces
+             then Traces(ItemConverted)
+             then EscapeFaults(Kind & Node & Setting & Wanted = WantedItem))
+      )
+  )
+    when WantedItem != Unknown
+  ItemFound = ListItem(IsLone & Translated(Expr & Kind & Traces)) when WantedItem = Unknown
+
+Expr & Kind & Node & Setting & WantedItem -> ItemConverted
+  Coerced = Coerced(Expr & Kind & Node & Setting & Wanted = WantedItem)
+  IsHeldItem
+    = (Contains(
+           Contained = Kind(WantedItem)
+           & Chain = Skipped(WholeChain(Chain = List(Kind) & Glossary(Setting)) & 1)
+         )
+         & IsLaw(Setting) = False
+         & Root(Glossary(Setting) & Kind = WantedItem) != WantedItem)
+  IsNamedItem
+    = (FitName(Glossary(Setting) & Kind & Wanted = WantedItem) = "outright"
+         & Head(Kind) != Head(Kind = WantedItem)
+         & IsCase(Kind & Setting & Wanted = WantedItem) = False
+         & IsNamedType(Glossary(Setting) & Kind = WantedItem))
+  ItemConverted = WithTraces(
+    Coerced
+    & Traces = ItemFaults(Kind = ListOf(Kind) & Node & Setting & Wanted = ListOf(Kind = WantedItem))
+  )
+    when IsNamedItem = False
+  ItemConverted = WithTraces(
+    Coerced = Coerced(
+      Coerced
+      & Expr = PartExpr(Expr(Coerced) & Title = Cored(Title = Title(Head(Kind = WantedItem))))
+    )
+    & Traces = ItemFaults(Kind = ListOf(Kind) & Node & Setting & Wanted = ListOf(Kind = WantedItem))
+  )
+    when IsHeldItem & IsNamedItem
+  ItemConverted = WithTraces(
+    Coerced = WithTraces(
+      Coerced = WithName(
+        Expr(Coerced)
+        & Node
+        & Offered = List()
+        & Setting
+        & Title = Title(Head(Kind = WantedItem))
+      )
+      & Traces(Coerced)
+    )
+    & Traces = ItemFaults(Kind = ListOf(Kind) & Node & Setting & Wanted = ListOf(Kind = WantedItem))
+  )
+    when IsHeldItem = False & IsNamedItem
+
+Glossary & Node & Scope -> NestedList | Nothing
+  Inferences = Inferences(Glossary & Nodes & Scope)
+  NestedList = Nested
+    when First(Nodes) = Nested
+      & IsList(Glossary & Kind = FirstKind(Kinds(Inferences)))
+      & Length(Nodes) = 1
+      & Takers(Glossary & Kinds(Inferences) & Title = "List") = Nobody
+  Nodes = List() when Node != Asked
+  Nodes = List() when Node = Asked & Word(Asked) != "List"
+  Nodes = Nodes(Asked) when Node = Asked & Word(Asked) = "List"
+  Nothing
+    when (IsList(Glossary & Kind = FirstKind(Kinds(Inferences))) = False
+         | Takers(Glossary & Kinds(Inferences) & Title = "List") = Taker)
+      & First(Nodes) = Nested
+      & Length(Nodes) = 1
+  Nothing when Length(Nodes) != 1
+
+IsNamedItem = Bool
+ItemConverted = Coerced
+ItemFound = ListItem
+ListItem = IsLone & Translated
+ListItems = List(ListItem)
+ListValue = Translated
+LooseItem = ListItem
+Nested = Node
+NestedList = Node
+NestedValue = Translated
+
+Node & Setting & State & Wanted & WantedItem -> ListItem
+  Coerced = Coerced(Expr(Translated) & Kind(Translated) & Node & Setting & Wanted = WantedItem)
+  ListItem = ItemFound(
+    WantedItem
+    & Expr(NestedValue)
+    & IsLone = True
+    & Kind(NestedValue)
+    & Node
+    & Setting
+    & Traces(NestedValue)
+  )
+    when NestedList(Glossary(Setting) & Node & Scope(State)) = NestedList
+  ListItem = ListItem(
+    IsLone = False
+    & Translated(
+        Expr(Coerced)
+        & Kind = WantedItem
+        & Traces = (Traces(Translated) then Traces(Coerced))
+      )
+  )
+    when IsSeveral(Glossary(Setting) & Kind = WantedItem)
+      & NestedList(Glossary(Setting) & Node & Scope(State)) = Nothing
+  ListItem = LooseItem(WantedItem & Node & Setting & State & Wanted)
+    when IsSeveral(Glossary(Setting) & Kind = WantedItem) = False
+      & NestedList(Glossary(Setting) & Node & Scope(State)) = Nothing
+  NestedValue = Unwrapped(Node = NestedList & Setting & State)
+    when NestedList(Glossary(Setting) & Node & Scope(State)) = NestedList
+  Translated = Translated(Node & Setting & State)
+
+Node & Setting & State & Wanted & WantedItem -> LooseItem
+  IsLone
+    = (FitName(Glossary(Setting) & Kind(Unwrapped) & Wanted = WantedItem) = "outright"
+         & FitName(Glossary(Setting) & Kind(Unwrapped) & Wanted) != "outright"
+         & Kind(Wanted) != Unknown
+         & WantedItem != Unknown)
+  LooseItem = ItemFound(
+    WantedItem
+    & Expr(Unwrapped)
+    & IsLone
+    & Kind(Unwrapped)
+    & Node
+    & Setting
+    & Traces(Unwrapped)
+  )
+    when IsList(Glossary(Setting) & Kind(Unwrapped)) = False | IsLone
+  LooseItem = ListItem(
+    IsLone
+    & Translated(
+        Unwrapped
+        & Traces = (Traces(Unwrapped)
+             then ItemFaults(Kind(Unwrapped) & Node & Setting & Wanted = ListOf(Kind = WantedItem)))
+      )
+  )
+    when IsList(Glossary(Setting) & Kind(Unwrapped)) & IsLone = False
+  Unwrapped = Unwrapped(Node & Setting & State)
+
+Nodes & Setting & State & Wanted & WantedItem -> ListItems
+  ListItems = List(Nodes & (Node -> ListItem = ListItem(WantedItem & Node & Setting & State & Wanted)))
+
+Nodes & Setting & State & Wanted -> ListValue
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  ListItems = ListItems(WantedItem & Nodes & Setting & State & Wanted)
+  ListParts = List(
+    ListItems
+    & (ListItem -> ListPart
+        = ListPart(Expr(Translated(ListItem)) & IsLone(ListItem) & Kind(Translated(ListItem)))
+      )
+  )
+  ListValue = FromNodes(
+    Expr
+    & Kind = ListKind(Glossary(Setting) & ListParts)
+    & TranslatedNodes = Translated(ListItems)
+  )
+    when First(ListExprs(Glossary(Setting) & ListParts)) = Expr
+  ListValue = FromNodes(Expr = WordExpr(Title = "Unit") & Kind = Unknown & TranslatedNodes = List())
+    when First(ListExprs(Glossary(Setting) & ListParts)) = Nothing
+  WantedItem = ItemKind(Glossary(Setting) & Kind(Wanted))
+    when ItemKind(Glossary(Setting) & Kind(Wanted)) != Unknown
+  WantedItem = Optional(Kind = Success(FirstKind(Kinds = NonEmpty(Kinds(Inferences)))))
+    when IsMixed(Glossary(Setting) & Kinds(Inferences))
+      & ItemKind(Glossary(Setting) & Kind(Wanted)) = Unknown
+  WantedItem = Unknown
+    when IsMixed(Glossary(Setting) & Kinds(Inferences)) = False
+      & ItemKind(Glossary(Setting) & Kind(Wanted)) = Unknown
+
+WantedItem = Kind

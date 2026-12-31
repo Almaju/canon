@@ -1,5 +1,5 @@
 Arrow & Factors & Item & Signature & Stem & Type & Typedef & Variants from canonc
-Cored & IsVocal from core
+Cored & IsLibraryOperation from core
 Message & Node & Word from written
 Title from kinds
 
@@ -18,7 +18,7 @@ FileIndex & SourceFiles -> LoadResult | Fault
            Key = "{ModuleKey(Home(SourceFile(UnloadedName)))} {Title(UnloadedName)}"
            & DeclaredNames
          ) = False
-         & IsVocal(Title(UnloadedName)) = False)
+         & IsLibraryOperation(Title(UnloadedName)) = False)
   )
   WithFiles = WithFiles(
     FileIndex

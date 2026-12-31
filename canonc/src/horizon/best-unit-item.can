@@ -1,7 +1,7 @@
 Amount & Nested & NumberText from decision
 Decimal & Item & Left & Measure & Node & Nodes & Right & Swap & Swaps & UnitDefinition & UnitDefinitions & WithUnits from written
 Glossary & Head & Units from kinds
-Phrasing & Repriced & Tariff & Toll from core
+ItemNodes & UnitMeasure & UnitTable & WithSwaps from core
 
 Amount & Measure & UnitDefinition -> ConvertedMeasure
   AmountText = NumberText(Amount & Holds(UnitDefinition))
@@ -46,33 +46,39 @@ BestUnit = UnitDefinition
 BestUnitItem = Item
 ConvertedMeasure = Measure
 
-Glossary & Item & Tariff -> BestUnitItem
+Glossary & Item & UnitTable -> BestUnitItem
   BestUnitItem = Item when IsUnitDeclaration(Item)
-  BestUnitItem = Repriced(Item & Swaps = MeasureSwaps(Glossary & Nodes = Nested(Nodes = Phrasing(Item)) & Tariff))
+  BestUnitItem = WithSwaps(
+    Item
+    & Swaps = MeasureSwaps(Glossary & Nodes = Nested(Nodes = ItemNodes(Item)) & UnitTable)
+  )
     when IsUnitDeclaration(Item) = False
 
-Glossary & Measure & Toll -> BestMeasure
+Glossary & Measure & UnitMeasure -> BestMeasure
   BestMeasure = ConvertedMeasure(Amount & Measure & UnitDefinition = BestUnit)
-    when Amount(Node(Measure(Measure & Holds(Toll)))) = Amount
-      & BestUnit(Amount & UnitDefinitions = Units(Glossary & Head = Text(Measurand(Toll))))
+    when Amount(Node(Measure(Measure & Holds(UnitMeasure)))) = Amount
+      & BestUnit(Amount & UnitDefinitions = Units(Glossary & Head = Text(Measurand(UnitMeasure))))
           = BestUnit
   BestMeasure = Measure
-    when Amount(Node(Measure(Measure & Holds(Toll)))) = Amount
-      & BestUnit(Amount & UnitDefinitions = Units(Glossary & Head = Text(Measurand(Toll))))
+    when Amount(Node(Measure(Measure & Holds(UnitMeasure)))) = Amount
+      & BestUnit(Amount & UnitDefinitions = Units(Glossary & Head = Text(Measurand(UnitMeasure))))
           = Nothing
-  BestMeasure = Measure when Amount(Node(Measure(Measure & Holds(Toll)))) = Nothing
+  BestMeasure = Measure when Amount(Node(Measure(Measure & Holds(UnitMeasure)))) = Nothing
 
-Glossary & Nodes & Tariff -> MeasureSwaps
+Glossary & Nodes & UnitTable -> MeasureSwaps
   MeasureSwaps = Folded(
     Nodes
     & Swaps = List(Swap)()
     & (Node & Swaps -> Swaps
         Swaps
           = Swaps
-              then Swap(Left = Node & Right = Node(BestMeasure(Glossary & Measure & Toll = Value)))
-          when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Value
+              then Swap(
+                     Left = Node
+                     & Right = Node(BestMeasure(Glossary & Measure & UnitMeasure = Value))
+                   )
+          when Node = Measure & Value(Key = Text(Unit(Measure)) & UnitTable) = Value
         Swaps = Swaps when Node != Measure
-        Swaps = Swaps when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Nothing
+        Swaps = Swaps when Node = Measure & Value(Key = Text(Unit(Measure)) & UnitTable) = Nothing
       )
   )
 

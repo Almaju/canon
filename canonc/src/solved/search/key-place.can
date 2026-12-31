@@ -1,43 +1,44 @@
-Bay from solved
+Index from solved
 
-Bay & ItemSpan & KeyCode & Plot & SymbolWord -> OrderedPlace
-  ItemRank = LetterRank(LetterRanks(RawPlot(Plot)) & SignCode(Bay = Bay + 1 & Text = SymbolWord))
-  KeyRank = LetterRank(LetterRanks(RawPlot(Plot)) & SignCode = KeyCode)
-  OrderedPlace = HitPlace(Bay & SymbolWord) when Bay <= Length(SymbolWord) & ItemRank = KeyRank
-  OrderedPlace = KeyPlace(Bay & Fortune = "miss")
-    when Bay <= Length(SymbolWord) & ItemRank > KeyRank
-  OrderedPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)
-  OrderedPlace = OrderedPlace(Bay = Bay + ItemSpan & ItemSpan & KeyCode & Plot & SymbolWord)
-    when Bay <= Length(SymbolWord) & ItemRank < KeyRank
+Example & Index & ItemSpan & KeyCode & SymbolWord -> OrderedPlace
+  ItemRank = LetterRank(LetterRanks(RawExample(Example)) & SignCode(Index = Index + 1 & Text = SymbolWord))
+  KeyRank = LetterRank(LetterRanks(RawExample(Example)) & SignCode = KeyCode)
+  OrderedPlace = HitPlace(Index & SymbolWord) when Index <= Length(SymbolWord) & ItemRank = KeyRank
+  OrderedPlace = KeyPlace(Index & FindResult = "miss")
+    when Index <= Length(SymbolWord) & ItemRank > KeyRank
+  OrderedPlace = KeyPlace(Index & FindResult = "miss") when Index > Length(SymbolWord)
+  OrderedPlace = OrderedPlace(Index = Index + ItemSpan & ItemSpan & KeyCode & Example & SymbolWord)
+    when Index <= Length(SymbolWord) & ItemRank < KeyRank
 
-Bay & ItemSpan & Plot & SymbolWord -> PlainPlace
-  LetterSame = Substring(From = SameBay & Text = LetterSames(RawPlot(Plot)) & To = SameBay)
-  PlainPlace = HitPlace(Bay & SymbolWord) when Bay <= Length(SymbolWord) & LetterSame = "y"
-  PlainPlace = KeyPlace(Bay & Fortune = "lost") when Bay <= Length(SymbolWord) & LetterSame = "a"
-  PlainPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)
-  PlainPlace = PlainPlace(Bay = Bay + ItemSpan & ItemSpan & Plot & SymbolWord)
-    when Bay <= Length(SymbolWord) & LetterSame != ("a" | "y")
-  SameBay = Quotient(SignCode(Bay = Bay + 1 & Text = SymbolWord) - 40 & 3) + 1
+Example & Index & ItemSpan & SymbolWord -> PlainPlace
+  LetterSame = Substring(From = SameIndex & Text = LetterSames(RawExample(Example)) & To = SameIndex)
+  PlainPlace = HitPlace(Index & SymbolWord) when Index <= Length(SymbolWord) & LetterSame = "y"
+  PlainPlace = KeyPlace(Index & FindResult = "lost")
+    when Index <= Length(SymbolWord) & LetterSame = "a"
+  PlainPlace = KeyPlace(Index & FindResult = "miss") when Index > Length(SymbolWord)
+  PlainPlace = PlainPlace(Index = Index + ItemSpan & ItemSpan & Example & SymbolWord)
+    when Index <= Length(SymbolWord) & LetterSame != ("a" | "y")
+  SameIndex = Quotient(SignCode(Index = Index + 1 & Text = SymbolWord) - 40 & 3) + 1
 
-Bay & SymbolWord -> HitPlace
-  HitPlace = KeyPlace(Bay & Fortune = "hit") when SignCode(Bay & Text = SymbolWord) = 35
-  HitPlace = KeyPlace(Bay & Fortune = "lost") when SignCode(Bay & Text = SymbolWord) != 35
+Example & IsSorting & ItemSpan & KeyCode & SymbolWord -> KeyPlace
+  KeyPlace = KeyPlace(FindResult = "lost" & Index = 1)
+    when IsSorting = False & KeyCode != SearchCode(RawExample(Example))
+  KeyPlace = OrderedPlace(Index = 1 & ItemSpan & KeyCode & Example & SymbolWord) when IsSorting
+  KeyPlace = PlainPlace(Index = 1 & ItemSpan & Example & SymbolWord)
+    when IsSorting = False & KeyCode = SearchCode(RawExample(Example))
 
-Fortune = Text
+FindResult = Text
 HitPlace = KeyPlace
+
+Index & SymbolWord -> HitPlace
+  HitPlace = KeyPlace(Index & FindResult = "hit") when SignCode(Index & Text = SymbolWord) = 35
+  HitPlace = KeyPlace(Index & FindResult = "lost") when SignCode(Index & Text = SymbolWord) != 35
+
 IsSorting = Bool
-
-IsSorting & ItemSpan & KeyCode & Plot & SymbolWord -> KeyPlace
-  KeyPlace = KeyPlace(Bay = 1 & Fortune = "lost")
-    when IsSorting = False & KeyCode != SearchCode(RawPlot(Plot))
-  KeyPlace = OrderedPlace(Bay = 1 & ItemSpan & KeyCode & Plot & SymbolWord) when IsSorting
-  KeyPlace = PlainPlace(Bay = 1 & ItemSpan & Plot & SymbolWord)
-    when IsSorting = False & KeyCode = SearchCode(RawPlot(Plot))
-
 KeyCode = SignCode
-KeyPlace = Bay & Fortune
+KeyPlace = FindResult & Index
 KeyRank = LetterRank
 LetterSame = Text
 OrderedPlace = KeyPlace
 PlainPlace = KeyPlace
-SameBay = Bay
+SameIndex = Index

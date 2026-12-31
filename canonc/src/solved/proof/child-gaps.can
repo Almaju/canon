@@ -1,0 +1,56 @@
+SizeGap from solved.orchard
+
+ChildGaps = LinearSizes
+
+ChildGaps & World -> GappedWorlds
+  GappedWorlds = Folded(
+    ChildGaps
+    & GappedWorlds = List(World)
+    & (GappedWorlds & LinearSize -> GappedWorlds = StillWorlds(Worlds = GappedWorlds & LinearSize))
+  )
+
+GappedWorlds = Worlds
+
+LinearSize & Samples & SizeGap -> SizeGaps
+  LowSize = LinearSize
+  SizeGaps = Filtered(
+    List(
+      Samples
+      & (Sample -> LinearSize
+          = RaisedSize(
+              LinearSize = BlendedSize(
+                AddedSize = LowSize
+                & LinearSize = LinearSize(Sample)
+                & TermFactor = 0 - 1
+              )
+              & SizeOffset = SizeGap
+            )
+        )
+    )
+    & Length(SizeTerms(LinearSize)) != 0
+  )
+
+LowSize = LinearSize
+NodeSum = LinearSize
+
+Samples & SizeGap -> ChildGaps
+  ChildGaps = Folded(
+    Samples
+    & ChildGaps = List(LinearSize)()
+    & (ChildGaps & Sample -> ChildGaps
+        = ChildGaps then SizeGaps(Samples & LinearSize = LinearSize(Sample) & SizeGap)
+      )
+  )
+    when SizeGap >= 0
+  ChildGaps = List() when SizeGap < 0
+
+Samples -> NodeSum
+  NodeSum = Folded(
+    Samples
+    & NodeSum = LinearSize(SizeOffset = 1)
+    & (NodeSum & Sample -> NodeSum
+        = BlendedSize(AddedSize = NodeSize(Sample) & LinearSize = NodeSum & TermFactor = 1)
+      )
+  )
+
+SizeGaps = LinearSizes

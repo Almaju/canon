@@ -1,0 +1,12 @@
+Arrow & Body & Inputs & Item & Named & Operation & Parameters & Signature & Type & Types from canonc
+Title from kinds
+
+ArrowHeader = Arrow
+
+ArrowHeader & Title -> OperationSignature
+  OperationSignature = Signature(Arrow = ArrowHeader & Named = BoundTitle(Title) & Operation = True)
+
+OperationSignature = Item
+
+Type & TypeParameters & Types -> ArrowHeader
+  ArrowHeader = Arrow(Body = List() & Inputs = Types & Parameters = TypeParameters & Type)

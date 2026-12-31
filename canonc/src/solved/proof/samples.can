@@ -1,0 +1,75 @@
+Index & Indexes from solved
+MeaningKind from solved.orchard
+
+AtomSample = Sample
+ChildSamples = Samples
+
+Index & Samples -> NthSample
+  NthSample = Sample when At(Samples & Index) = Sample
+  NthSample = Sample(MeaningKind = "") when At(Samples & Index) = Nothing
+
+Index -> AtomSample
+  AtomSample = Sample(Sample(MeaningKind = "atom") & PieceWord = List(SolidPiece(Indexes = List(Index))))
+
+Indexes -> RecordSample
+  RecordSample = Sample(Sample(MeaningKind = "record") & PieceWord = List(SolidPiece(Indexes)))
+
+LinearSize -> NumberSample
+  NumberSample = Sample(Sample(MeaningKind = "number") & LinearSize)
+
+MeaningKind -> Sample
+  Sample = Sample(
+    MeaningKind
+    & LinearSize = LinearSize(SizeOffset = 0)
+    & NodeSize = LinearSize(SizeOffset = 0)
+    & PieceWord = List(WordPiece)()
+  )
+
+NewNodes = LinearSize
+NewSize = LinearSize
+NodeSize = LinearSize
+NthSample = Sample
+NumberSample = Sample
+Outcome = Sample & World
+Outcomes = List(Outcome)
+
+PieceWord & World -> TreeOutcomes
+  NewNodes = LinearSize(Index = LastName(World) + 2)
+  NewSize = LinearSize(Index = LastName(World) + 1)
+  TreeOutcomes = List(
+    MeasuredWorlds(
+      LinearSize = NewSize
+      & World = World(
+          World
+          & KnownFacts = (KnownFacts(World)
+               then RaisedSize(LinearSize = NewSize & SizeOffset = 0 - LeastHeight(World))
+               then NewNodes)
+          & LastName = LastName(World) + 2
+          & MetWords = (MetWords(World) then MetWord(LinearSize = NewSize & PieceWord))
+        )
+      & PieceWord
+    )
+    & (World -> Outcome
+        = Outcome(
+            World
+            & Sample = Sample(LinearSize = NewSize & MeaningKind = "tree" & NodeSize = NewNodes & PieceWord)
+          )
+      )
+  )
+
+RecordSample = Sample
+Sample = LinearSize & MeaningKind & NodeSize & PieceWord
+SampleWord = PieceWord
+Samples = List(Sample)
+
+Samples -> ChildSamples
+  ChildSamples = Filtered(Samples & MeaningKind(Sample) = "tree")
+
+Samples -> SampleWord
+  SampleWord = Folded(
+    Samples
+    & SampleWord = List(WordPiece)()
+    & (Sample & SampleWord -> SampleWord = SampleWord then PieceWord(Sample))
+  )
+
+TreeOutcomes = Outcomes

@@ -3,85 +3,30 @@ Chain & Glossary & Head & Inferred & Kind & KindText & Kinds & Scope & Simple & 
 JoinedText & Mark & Message & Node & Nodes & Texts from written
 State from decision
 
-Demands = Kinds
+FreeKinds = Kinds
+FromSources = Expr
 
-Demands & Kinds & Nodes & Setting & State & Title -> Donors
-  Donors
-    = List(Donor(IsWhole = False & Valued = Bestowed(Node & Setting & State & Wanted = Kind)))
-        then Donors(
-               Demands = (Demands then Kind)
-               & Kinds
-               & Nodes = Skipped(Nodes & 1)
-               & Setting
-               & State
-               & Title
-             )
-    when First(Namesakes) = Kind & First(Nodes) = Node
-  Donors
-    = List(Donor(IsWhole = False & Valued = Refitted(Node & Setting & State & Wanted = Kind)))
-        then Donors(
-               Demands = (Demands then Kind)
-               & Kinds
-               & Nodes = Skipped(Nodes & 1)
-               & Setting
-               & State
-               & Title
-             )
-    when First(Fitting) = Kind & First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole = False
-  Donors
-    = List(Donor(IsWhole = True & Valued = Whittled(Node & Setting & State & Title)))
-        then Donors(Demands & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
-    when First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole
-  Donors = List(
-    Donor(
-      IsWhole = False
-      & Valued = Barren(
-          Message = "a `{Title}` is made of {
-            JoinedText(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
-          }, not of `{KindText(Kind = Offer)}`"
-          & Node
-        )
-    )
-  )
-    when First(Fitting) = Nothing & First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole = False
-  Donors = List() when First(Nodes) = Nothing
-  Fitting = Fitting(Glossary(Setting) & Kind = Offer & Kinds = Unclaimed(Demands & Kinds))
-  IsWhole = IsWhole(Glossary(Setting) & Kind = Offer & Title)
-  Namesakes = Namesakes(Kind = Offer & Kinds)
-  Offer = Inferred(Glossary(Setting) & Node = Lone(Nodes) & Scope(State))
-
-Demands & Kinds -> Unclaimed
-  Unclaimed = Filtered(Kinds & Contains(Contained = Kind & Kinds = Demands) = False)
-
-Donor = IsWhole & Valued
-Donors = List(Donor)
-
-Donors & Title -> Reassembled
-  Entireties = Filtered(Donors & IsWhole(Donor))
-  Reassembled = Built(Arguments = Expr(Valued(Remnants)) & Title = Cored(Title))
-    when At(Entireties & Length(Entireties)) = Nothing
-  Reassembled = Piped(Arguments = Expr(Valued(Remnants)) & Expr(Valued(Donor)) & Title = Cored(Title))
-    when At(Entireties & Length(Entireties)) = Donor
-  Remnants = Filtered(Donors & IsWhole(Donor) = False)
-
-Entireties = Donors
-Fitting = Kinds
-
-Glossary & Kind & Kinds -> Fitting
-  Fitting = Filtered(Kinds & Suiting(Glossary & Kind = Portrayed & Wanted = Kind) = "outright")
-  Portrayed = Kind
+Glossary & Kind & Kinds -> SuitedKinds
+  OuterKind = Kind
+  SuitedKinds = Filtered(Kinds & FitName(Glossary & Kind = OuterKind & Wanted = Kind) = "outright")
 
 Glossary & Kind & Title -> IsWhole
   IsWhole = Contains(Contained = Kind(Simple(Title)) & Kinds = Chain(Glossary & Kind))
 
 IsWhole = Bool
 
-Kind & Kinds -> Namesakes
-  Namesakes = Filtered(Kinds & Head(Kind) = Head(Kind = Portrayed))
-  Portrayed = Kind
+Kind & Kinds -> SameHeads
+  OuterKind = Kind
+  SameHeads = Filtered(Kinds & Head(Kind) = Head(Kind = OuterKind))
 
 Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
-  Demands = Filtered(
+  PartSources = PartSources(TakenKinds & Kinds & Nodes & Setting & State & Title)
+  Rebuilt = Translated(
+    Expr = FromSources(PartSources & Title)
+    & Kind = Simple(Title)
+    & Traces = AllTraces(TranslatedNodes = Translated(PartSources))
+  )
+  TakenKinds = Filtered(
     Kinds
     & Contains(
         Contained = Head(Kind)
@@ -91,41 +36,106 @@ Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
           )
       )
   )
-  Donors = Donors(Demands & Kinds & Nodes & Setting & State & Title)
-  Rebuilt = Valued(
-    Expr = Reassembled(Donors & Title)
-    & Kind = Simple(Title)
-    & Traces = Gleaning(Supply = Valued(Donors))
+
+Kinds & Nodes & Setting & State & TakenKinds & Title -> PartSources
+  IsWhole = IsWhole(Glossary(Setting) & Kind = NodeKind & Title)
+  NodeKind = Inferred(Glossary(Setting) & Node = OnlyNode(Nodes) & Scope(State))
+  PartSources
+    = List(
+          PartSource(
+            IsWhole = False
+            & Translated = PartValue(Node & Setting & State & Wanted = Kind)
+          )
+        )
+        then PartSources(
+               Nodes = Skipped(Nodes & 1)
+               & Kinds
+               & TakenKinds = (TakenKinds then Kind)
+               & Setting
+               & State
+               & Title
+             )
+    when First(Nodes) = Node & First(SameHeads) = Nothing & First(SuitedKinds) = Kind & IsWhole = False
+  PartSources
+    = List(
+          PartSource(
+            IsWhole = False
+            & Translated = TranslatedAs(Node & Setting & State & Wanted = Kind)
+          )
+        )
+        then PartSources(
+               Nodes = Skipped(Nodes & 1)
+               & Kinds
+               & TakenKinds = (TakenKinds then Kind)
+               & Setting
+               & State
+               & Title
+             )
+    when First(Nodes) = Node & First(SameHeads) = Kind
+  PartSources
+    = List(PartSource(IsWhole = True & Translated = WholePart(Node & Setting & State & Title)))
+        then PartSources(TakenKinds & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
+    when First(Nodes) = Node & First(SameHeads) = Nothing & IsWhole
+  PartSources = List(
+    PartSource(
+      IsWhole = False
+      & Translated = Faulty(
+          Message = "a `{Title}` is made of {
+            JoinedText(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
+          }, not of `{KindText(Kind = NodeKind)}`"
+          & Node
+        )
+    )
   )
+    when First(Nodes) = Node
+      & First(SameHeads) = Nothing
+      & First(SuitedKinds) = Nothing
+      & IsWhole = False
+  PartSources = List() when First(Nodes) = Nothing
+  SameHeads = SameHeads(Kind = NodeKind & Kinds)
+  SuitedKinds = SuitedKinds(Glossary(Setting) & Kind = NodeKind & Kinds = FreeKinds(TakenKinds & Kinds))
 
-Namesakes = Kinds
+Kinds & TakenKinds -> FreeKinds
+  FreeKinds = Filtered(Kinds & Contains(Contained = Kind & Kinds = TakenKinds) = False)
 
-Node & Setting & State & Title -> Whittled
-  Principal = Principal(Node & Setting & State)
-  Whittled = Principal
-    when Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))) = Head(Title)
-  Whittled = Valued(Principal & Expr = Parted(Expr(Principal) & Title = Cored(Title)))
+LooseParts = PartSources
+
+Node & Setting & State & Title -> WholePart
+  Unwrapped = Unwrapped(Node & Setting & State)
+  WholePart = Translated(Unwrapped & Expr = PartExpr(Expr(Unwrapped) & Title = Cored(Title)))
     when Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))) != Head(Title)
+  WholePart = Unwrapped
+    when Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))) = Head(Title)
 
-Node & Setting & State & Wanted -> Refitted
-  Principal = Principal(Node & Setting & State)
-  Refitted = Bestowed(Node & Setting & State & Wanted)
-    when IsSeveral(Glossary(Setting) & Kind = Wanted)
-  Refitted = Valued(Expr(Relabelled) & Kind(Wanted) & Traces = (Traces(Principal) then Traces(Relabelled)))
+Node & Setting & State & Wanted -> PartValue
+  PartValue = Translated(Expr(WithName) & Kind(Wanted) & Traces = (Traces(Unwrapped) then Traces(WithName)))
     when IsSeveral(Glossary(Setting) & Kind = Wanted) = False
-  Relabelled = Relabelled(
-    Expr(Principal)
-    & Node
-    & Offered = List()
-    & Setting
-    & Title = Title(Head(Kind = Wanted))
-  )
+  PartValue = TranslatedAs(Node & Setting & State & Wanted)
+    when IsSeveral(Glossary(Setting) & Kind = Wanted)
+  Unwrapped = Unwrapped(Node & Setting & State)
+  WithName = WithName(Expr(Unwrapped) & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
 
-Offer = Kind
-Portrayed = Kind
-Reassembled = Expr
-Rebuilt = Valued
-Refitted = Valued
-Remnants = Donors
-Unclaimed = Kinds
-Whittled = Valued
+NodeKind = Kind
+OuterKind = Kind
+PartSource = IsWhole & Translated
+PartSources = List(PartSource)
+
+PartSources & Title -> FromSources
+  FromSources = Built(Arguments = Expr(Translated(LooseParts)) & Title = Cored(Title))
+    when At(WholeSources & Length(WholeSources)) = Nothing
+  FromSources = Piped(
+    Arguments = Expr(Translated(LooseParts))
+    & Expr(Translated(PartSource))
+    & Title = Cored(Title)
+  )
+    when At(WholeSources & Length(WholeSources)) = PartSource
+  LooseParts = Filtered(PartSources & IsWhole(PartSource) = False)
+  WholeSources = Filtered(PartSources & IsWhole(PartSource))
+
+PartValue = Translated
+Rebuilt = Translated
+SameHeads = Kinds
+SuitedKinds = Kinds
+TakenKinds = Kinds
+WholePart = Translated
+WholeSources = PartSources

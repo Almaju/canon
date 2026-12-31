@@ -1,0 +1,129 @@
+Index & Indexes from solved
+JoinedText & Mark & Texts from written
+
+DenseRanks = LetterRanks
+ExampleKey = Text
+
+Index & LetterOrder & RenamedHead & Text -> RenamedText
+  RenamedText = RenamedHead when Index > Length(Text)
+  RenamedText = RenamedText(
+    Index = Index + 1
+    & LetterOrder
+    & RenamedHead = "{RenamedHead}{Sign(Index = RenamedCode(LetterOrder & SignCode(Index & Text)) - 40)}"
+    & Text
+  )
+    when Index <= Length(Text) & SignCode(Index & Text) >= 40
+  RenamedText = RenamedText(
+    Index = Index + 1
+    & LetterOrder
+    & RenamedHead = "{RenamedHead}{Substring(Text & From = Index & To = Index)}"
+    & Text
+  )
+    when Index <= Length(Text) & SignCode(Index & Text) < 40
+
+Index & LetterOrder & Text -> PickedSigns
+  LetterPlace = Quotient(SignCode(Index & Text = LetterOrder) - 40 & 3) + 1
+  PickedSigns = "" when Index > Length(LetterOrder)
+  PickedSigns = "{Substring(Text & From = LetterPlace & To = LetterPlace)}{
+    PickedSigns(Index = Index + 1 & LetterOrder & Text)
+  }"
+    when Index <= Length(LetterOrder)
+
+Index & LetterRank & LetterRanks -> LowerTally
+  IsLower
+    = (Contains(
+           Text = Substring(From = 1 & Text = LetterRanks & To = Index - 1)
+           & Substring(From = Index & Text = LetterRanks & To = Index)
+         ) = False
+         & SignCode(Index & Text = LetterRanks) < LetterRank)
+  LowerTally = 0 when Index > Length(LetterRanks)
+  LowerTally = LowerTally(Index = Index + 1 & LetterRank & LetterRanks)
+    when Index <= Length(LetterRanks) & IsLower = False
+  LowerTally = LowerTally(Index = Index + 1 & LetterRank & LetterRanks) + 1
+    when Index <= Length(LetterRanks) & IsLower
+
+Index & OrderHead & Text -> LetterOrder
+  LetterOrder = LetterOrder(
+    Index = Index + 1
+    & OrderHead = QueryOrder(LetterOrder = OrderHead & SearchCode = SignCode(Index & Text))
+    & Text
+  )
+    when Index <= Length(Text)
+  LetterOrder = OrderHead when Index > Length(Text)
+
+InputWords & ScopeWords -> ExampleKey
+  ExampleKey = JoinedText(
+    Mark = "\n"
+    & Texts = (List(InputWords & (SymbolWord -> Text = SymbolWord))
+         then List(ScopeWords & (SymbolWord -> Text = SymbolWord)))
+  )
+
+IsLower = Bool
+
+LetterOrder & SearchCode -> QueryOrder
+  QueryOrder = "{LetterOrder}{WholeSign(SignCode = SearchCode)}"
+    when Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = False & SearchCode >= 40
+  QueryOrder = LetterOrder
+    when Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) | SearchCode < 40
+
+LetterOrder & SignCode -> RenamedCode
+  RenamedCode = SignCode when SignCode < 40
+  RenamedCode = SignPlace(Index = 1 & LetterOrder & SearchCode = WholeCode(SignCode)) * 3 + 37 + SignCode
+    - WholeCode(SignCode)
+    when SignCode >= 40
+
+LetterPlace = Index
+
+LetterRanks -> DenseRanks
+  DenseRanks = JoinedText(
+    Mark = ""
+    & Texts = List(
+        Indexes(Index = Length(LetterRanks))
+        & (Index -> Text
+            = Sign(
+                Index = LowerTally(
+                  Index = 1
+                  & LetterRank = SignCode(Index & Text = LetterRanks)
+                  & LetterRanks
+                )
+              )
+          )
+      )
+  )
+
+LowerTally = Int
+OrderHead = LetterOrder
+PickedSigns = Text
+QueryOrder = LetterOrder
+
+RawExample -> SettledExample
+  ExampleKey = ExampleKey(InputWords(RawExample) & ScopeWords(RawExample))
+  LetterOrder = LetterOrder(Index = 1 & OrderHead = "" & Text = ExampleKey)
+  QueryOrder = QueryOrder(LetterOrder & SearchCode(RawExample))
+  RenamedWords = List(
+    Split(
+      Separator = "\n"
+      & Text = RenamedText(Index = 1 & LetterOrder = QueryOrder & RenamedHead = "" & Text = ExampleKey)
+    )
+    & (Text -> SymbolWord = "{Text}")
+  )
+  SettledExample = RawExample(
+    InputWords = Taken(RenamedWords & Length(InputWords(RawExample)))
+    & LetterRanks = DenseRanks(
+        LetterRanks = PickedSigns(Index = 1 & LetterOrder = QueryOrder & Text = LetterRanks(RawExample))
+      )
+    & LetterSames = PickedSigns(Index = 1 & LetterOrder = QueryOrder & Text = LetterSames(RawExample))
+    & ScopeWords = Skipped(RenamedWords & Length(InputWords(RawExample)))
+    & SearchCode = RenamedCode(LetterOrder = QueryOrder & SignCode = SearchCode(RawExample))
+  )
+
+RenamedCode = SignCode
+RenamedHead = Text
+RenamedText = Text
+RenamedWords = List(SymbolWord)
+SettledExample = RawExample
+
+SignCode -> WholeSign
+  WholeSign = Sign(Index = WholeCode(SignCode) - 40)
+
+WholeSign = Text

@@ -1,12 +1,12 @@
 Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Head & Inputs & Law & Laws & Markup & Meaning & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word & World from written
 BoundKind & Glossary & Kind & KindText & Title from kinds
 Nested from decision
-Rebuffs from core
+RefusalKinds from core
 
 Glossary & Node & Title & View & World -> ReadingPassage | Fault
   ReadingPassage = WithRefusals(
     Passage = PlainPassage(Node & Title & View & World)
-    & Rebuffs = Rebuffs(Glossary & Passage = PlainPassage(Node & Title & View & World))
+    & RefusalKinds = RefusalKinds(Glossary & Passage = PlainPassage(Node & Title & View & World))
   )
 
 InputNames = List(Text)
@@ -36,10 +36,10 @@ Node & View -> IsInput
   IsInput = (BoundKind(Bindings(ViewScope(View)) & Title = Title(Word)) != Nothing) when Node = Word
   IsInput = False when Node != Word
 
-Passage & Rebuffs -> WithRefusals
+Passage & RefusalKinds -> WithRefusals
   WithRefusals = Passage(
     Passage
-    & Answers = (Answers(Passage) then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
+    & Answers = (Answers(Passage) then List(RefusalKinds & (Kind -> Node = Word(KindText(Kind)))))
   )
 
 PlainPassage = Passage

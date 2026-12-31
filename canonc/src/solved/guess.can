@@ -1,0 +1,90 @@
+Arguments & Arrow & Body & Expr & Item from canonc
+Equation & Packed & Statement & Statements from core
+Mark from written
+Title from kinds
+
+Arguments -> PackedExprs
+  PackedExprs = List(Arguments & (Expr -> Text = Packed(Expr)))
+
+ArgumentsOrNone = Arguments
+
+Expr & Label & Rank & Statement -> WithBody
+  WithBody = Statement
+    when (Item != Arrow & Statement = Item) | Statement = Equation | Text(LawMark(Rank)) != Label
+  WithBody = Statement(Item(Arrow = Arrow(Arrow & Body = List(Expr))))
+    when Item = Arrow & Statement = Item & Text(LawMark(Rank)) = Label
+
+Expr & Label & Rank & Statements -> WithBodies
+  WithBodies
+    = WithBody(Expr & Label & Rank & Statement)
+        then WithBodies(Expr & Label & Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement
+  WithBodies = List() when First(Statements) = Nothing
+
+Expr & Title -> ArgumentsOrNone
+  ArgumentsOrNone = CallInputs when CallInputs(Expr & Title) = CallInputs
+  ArgumentsOrNone = List() when CallInputs(Expr & Title) = Nothing
+
+Guess = SetAside & Statements
+Guesses = List(Guess)
+
+Guesses -> Guess | Nothing
+  Guess = Guess when First(Guesses) = Guess
+
+IsDefinition = Bool
+
+Law & Refusal & SetAside & Statements & Task -> Guesses
+  Guesses = List(
+    Guess(
+      SetAside = (SetAside then Rank(Law))
+      & Statements = WithBodies(Expr = RightExpr(Equation(Law)) & Label(Task) & Rank = 1 & Statements)
+    )
+  )
+    when IsDefinition
+  Guesses = List() when IsDefinition = False
+  IsDefinition
+    = ((StartsWith(Refusal & Label(Task)) | StartsWith(Refusal & LawMark(Law)))
+         & Contains(
+             Contained = Text(Packed(Expr = LeftExpr(Equation(Law))))
+             & PackedExprs(Arguments = InnerExprs(Expr = RightExpr(Equation(Law))))
+           ) = False
+         & JoinedTexts(Mark = " " & PackedTerms = PackedExprs(Arguments = InputExprs(Task))) = JoinedTexts(
+             Mark = " "
+             & PackedTerms = PackedExprs(
+                 Arguments = ArgumentsOrNone(Expr = LeftExpr(Equation(Law)) & Title(Task))
+               )
+           ))
+
+Laws & Refusal & SetAside & Statements & Tasks -> Guesses
+  Guesses
+    = Guesses(Law & Refusal & Statements & Task & SetAside)
+        then Guesses(Laws & Refusal & Statements & Tasks = Skipped(Tasks & 1) & SetAside)
+    when First(LawsAbout(Laws & Task)) = Law & First(Tasks) = Task & Length(LawsAbout(Laws & Task)) = 1
+  Guesses = Guesses(Laws & Refusal & Statements & Tasks = Skipped(Tasks & 1) & SetAside)
+    when (First(LawsAbout(Laws & Task)) = Nothing | Length(LawsAbout(Laws & Task)) != 1)
+      & First(Tasks) = Task
+  Guesses = List() when First(Tasks) = Nothing
+
+Laws & Task -> LawsAbout
+  LawsAbout = Filtered(
+    Laws
+    & (IsMentioning(Expr = LeftExpr(Equation(Law)) & Title(Task))
+         | IsMentioning(Expr = RightExpr(Equation(Law)) & Title(Task)))
+  )
+
+LawsAbout = Laws
+PackedExprs = List(Text)
+
+Refusal & SetAside & Statements -> Guess | Nothing
+  Guess = Guess(
+    Guesses = Guesses(
+      Laws = RemainingLaws(Laws(Rank = 1 & Statements) & Ranks = SetAside)
+      & Refusal
+      & Statements
+      & Tasks = Tasks(Rank = 1 & Statements)
+      & SetAside
+    )
+  )
+
+WithBodies = Statements
+WithBody = Statement

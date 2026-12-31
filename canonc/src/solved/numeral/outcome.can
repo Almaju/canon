@@ -1,0 +1,157 @@
+BranchSteps = Int
+BranchTaken = Outcome
+CallOutcome = Outcome
+DigitList = List(Int)
+
+DigitList -> FirstDigit
+  FirstDigit = 0 when First(DigitList) = Nothing
+  FirstDigit = Int when First(DigitList) = Int
+
+DigitsOf = DigitList
+DigitsOrInt = DigitList | FormulaValue
+
+DigitsOrInt -> DigitsOf
+  DigitsOf = DigitList when DigitsOrInt = DigitList
+  DigitsOf = List() when DigitsOrInt = FormulaValue
+
+DigitsOrInt -> IntOf
+  IntOf = 0 when DigitsOrInt = DigitList
+  IntOf = FormulaValue when DigitsOrInt = FormulaValue
+
+EvaluatedInputs = StepCount & Tokens
+
+EvaluatedInputs & InputRank & Passages -> CallOutcome
+  CallOutcome = BranchTaken(
+    Program(Passage)
+    & Passages
+    & StepCount = StepCount(EvaluatedInputs) + BranchSteps(Program(Passage))
+    & Tokens(EvaluatedInputs)
+  )
+    when At(Passages & InputRank) = Passage
+      & StepCount(EvaluatedInputs) + BranchSteps(Program(Passage)) <= 20000
+  CallOutcome = Outcome(StepCount = 1000000000 & DigitsOrInt(FormulaValue = 0))
+    when At(Passages & InputRank) = Nothing
+  CallOutcome = Outcome(StepCount = 1000000000 & DigitsOrInt(FormulaValue = 0))
+    when At(Passages & InputRank) = Passage
+      & StepCount(EvaluatedInputs) + BranchSteps(Program(Passage)) > 20000
+
+EvaluatedInputs & Outcome -> WithOutcome
+  WithOutcome = EvaluatedInputs(StepCount(Outcome) & Tokens = (Tokens(EvaluatedInputs) then DigitsOrInt(Outcome)))
+
+FirstDigit = FormulaValue
+
+Formula & Passages & StepCount & Tokens -> Outcome
+  Outcome = CallOutcome(
+    EvaluatedInputs = EvaluatedInputs(Formulas(Formula) & Passages & StepCount & Tokens)
+    & InputRank = FormulaNumber(Formula)
+    & Passages
+  )
+    when Form(Formula) = CallForm
+  Outcome = Outcome(
+    StepCount
+    & DigitsOrInt(
+        DigitList = Skipped(DigitsOf(DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens)) & 1)
+      )
+  )
+    when Form(Formula) = OtherDigitsForm
+  Outcome = Outcome(StepCount & DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens))
+    when Form(Formula) = InputForm
+  Outcome = Outcome(StepCount & DigitsOrInt(DigitList = List(Int)())) when Form(Formula) = NoDigits
+  Outcome = Outcome(StepCount & DigitsOrInt(FormulaValue(Formula & Tokens)))
+    when Form(Formula) != (CallForm | DigitAhead | InputForm | NoDigits | OtherDigitsForm)
+  Outcome = WithFirstDigit(
+    Outcome = Outcome(Formula = SecondFormula(Formulas(Formula)) & Passages & StepCount & Tokens)
+    & FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+  )
+    when Form(Formula) = DigitAhead
+
+Formula & Tokens -> FormulaValue
+  FormulaValue = 0
+    when Form(Formula) = (CallForm | DigitAhead | NoDigits | OtherDigitsForm | PowerForm)
+  FormulaValue = 0
+    when Form(Formula) = (DivideForm | LeftoverForm)
+      & FormulaNumber(SecondFormula(Formulas(Formula))) = 0
+  FormulaValue = 0
+    when Form(Formula) = LessThanForm
+      & FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens) >= FormulaNumber(Formula)
+  FormulaValue = 1
+    when Form(Formula) = LessThanForm
+      & FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens) < FormulaNumber(Formula)
+  FormulaValue = FirstDigit(
+    DigitList = DigitsOf(DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens))
+  )
+    when Form(Formula) = FirstDigitForm
+  FormulaValue = FormulaNumber(Formula) when Form(Formula) = (NumberForm | TruthForm)
+  FormulaValue = FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+    * FormulaValue(Formula = SecondFormula(Formulas(Formula)) & Tokens)
+    when Form(Formula) = TimesForm
+  FormulaValue = FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+    + FormulaValue(Formula = SecondFormula(Formulas(Formula)) & Tokens)
+    when Form(Formula) = PlusForm
+  FormulaValue = FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+    - FormulaValue(Formula = SecondFormula(Formulas(Formula)) & Tokens)
+    when Form(Formula) = MinusForm
+  FormulaValue = IntOf(DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens))
+    when Form(Formula) = InputForm
+  FormulaValue = Quotient(
+    FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+    & FormulaNumber(SecondFormula(Formulas(Formula)))
+  )
+    when Form(Formula) = DivideForm & FormulaNumber(SecondFormula(Formulas(Formula))) != 0
+  FormulaValue = Remainder(
+    FormulaValue(Formula = FirstFormula(Formulas(Formula)) & Tokens)
+    & FormulaNumber(SecondFormula(Formulas(Formula)))
+  )
+    when Form(Formula) = LeftoverForm & FormulaNumber(SecondFormula(Formulas(Formula))) != 0
+
+Formula & Tokens -> IsTrueFor
+  IsTrueFor = (FormulaValue(Formula & Tokens) = 1) when Form(Formula) != InputForm
+  IsTrueFor = (Length(DigitsOf(DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens))) != 0)
+    when Form(Formula) = InputForm
+
+FormulaValue = Int
+
+FormulaValue & Outcome -> WithFirstDigit
+  WithFirstDigit = Outcome(
+    Outcome
+    & DigitsOrInt(DigitList = (List(Int(FormulaValue)) then DigitsOf(DigitsOrInt(Outcome))))
+  )
+
+Formulas & Passages & StepCount & Tokens -> EvaluatedInputs
+  EvaluatedInputs = Folded(
+    Formulas
+    & EvaluatedInputs = EvaluatedInputs(StepCount & Tokens = List())
+    & (EvaluatedInputs & Formula -> EvaluatedInputs
+        = WithOutcome(
+            EvaluatedInputs
+            & Outcome = Outcome(Formula & Passages & StepCount(EvaluatedInputs) & Tokens)
+          )
+      )
+  )
+
+InputRank & Tokens -> InputValue
+  InputValue = DigitsOrInt when At(Tokens & InputRank) = DigitsOrInt
+  InputValue = DigitsOrInt(FormulaValue = 0) when At(Tokens & InputRank) = Nothing
+
+InputValue = DigitsOrInt
+IntOf = FormulaValue
+IsTrueFor = Bool
+Outcome = DigitsOrInt & StepCount
+Passage = Program & Signature
+Passages = List(Passage)
+
+Passages & Program & StepCount & Tokens -> BranchTaken
+  BranchTaken = BranchTaken(Program = WhenFalse(Branch) & Passages & StepCount = StepCount + 1 & Tokens)
+    when IsTrueFor(Formula(Branch) & Tokens) = False & Program = Branch
+  BranchTaken = BranchTaken(Program = WhenTrue(Branch) & Passages & StepCount = StepCount + 1 & Tokens)
+    when IsTrueFor(Formula(Branch) & Tokens) & Program = Branch
+  BranchTaken = Outcome(Formula(Answer) & Passages & StepCount & Tokens) when Program = Answer
+
+Program -> BranchSteps
+  BranchSteps = 0 when Program = Answer
+  BranchSteps = 1 when Program = Branch
+
+StepCount = Int
+Tokens = List(DigitsOrInt)
+WithFirstDigit = Outcome
+WithOutcome = EvaluatedInputs

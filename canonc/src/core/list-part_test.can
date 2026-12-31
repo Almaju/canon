@@ -1,0 +1,46 @@
+Expr from canonc
+Glossary & Kind & KindText & ListOf & Simple & Title from kinds
+Item from written
+
+Knotted = Text
+
+ListParts -> Knotted
+  Glossary = Glossary(List(Item)())
+  Knotted = "none" when First(ListExprs(Glossary & ListParts)) = Nothing
+  Knotted = "{KindText(Kind = ListKind(Glossary & ListParts))} {Packed(Expr)}"
+    when First(ListExprs(Glossary & ListParts)) = Expr
+
+Pattern = Text
+
+Pattern & Text -> ListPart
+  ListPart = ListPart(
+    Expr = WordExpr(Title = Text)
+    & IsLone = False
+    & Kind = ListOf(Kind = Simple(Title = "Int"))
+  )
+    when Pattern = "many"
+  ListPart = ListPart(
+    Expr = WordExpr(Title = Text)
+    & IsLone = True
+    & Kind = ListOf(Kind = Simple(Title = "Int"))
+  )
+    when Pattern != ("many" | "one")
+  ListPart = ListPart(Expr = WordExpr(Title = Text) & IsLone = False & Kind = Simple(Title = "Int"))
+    when Pattern = "one"
+
+Knotted(ListPart(Pattern = "lone" & Text = "a") then ListPart(Pattern = "lone" & Text = "b"))
+  = "List(List(Int)) c1:4:List;w1:a;w1:b;;;"
+
+Knotted(
+  ListPart(Pattern = "many" & Text = "a")
+    then ListPart(Pattern = "one" & Text = "b")
+    then ListPart(Pattern = "one" & Text = "c")
+    then ListPart(Pattern = "many" & Text = "d")
+)
+  = "List(Int) w1:a>1:6:Joined;c1:4:List;w1:b;w1:c;;;;>1:6:Joined;w1:d;;;"
+
+Knotted(ListPart(Pattern = "many" & Text = "a") then ListPart(Pattern = "one" & Text = "b"))
+  = "List(Int) w1:a>1:6:Append;w1:b;;;"
+
+Knotted(ListPart(Pattern = "one" & Text = "a") then ListPart(Pattern = "one" & Text = "b"))
+  = "List(Int) c1:4:List;w1:a;w1:b;;;"

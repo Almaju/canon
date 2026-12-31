@@ -1,63 +1,8 @@
-Bay & Bays & Bundle & Bundles from solved
+Index & Indexes & PackedTerm & PackedTerms from solved
 
 AtomWord = SymbolWord
 
-Bay & ItemSpan & PartCombo & Plots & RunWords -> ProlongedRun
-  PartWord = Bundle(Bay & Bundles = RunWords(PartCombo))
-  ProlongedRun = " "
-    when IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun) = False
-      & PartWord != " "
-      & RunWord != " "
-  ProlongedRun = " " when PartWord = " " | RunWord = " "
-  ProlongedRun = WovenRun
-    when IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun)
-      & PartWord != " "
-      & RunWord != " "
-  RunWord = Bundle(Bay & Bundles = RunWords)
-  WovenRun = SymbolWord(ItemSpan & LeftWord = RunWord & RightWord = PartWord)
-
-Bay & Plots -> NearbyText
-  NearbyText = "" when At(Plots & Bay) = Nothing
-  NearbyText = NearWords(Plot) when At(Plots & Bay) = Plot
-
-Bay & PoolShapes & StrandedHead -> StrandedAtoms
-  AtomWord = Bundle(Bay & Bundles = ShapeWords(TermShape(PoolShape)))
-    when First(PoolShapes) = PoolShape
-  StrandedAtoms = " " when (AtomWord = " " | Length(AtomWord) != 1) & First(PoolShapes) = PoolShape
-  StrandedAtoms = StrandedAtoms(
-    Bay
-    & PoolShapes = Skipped(PoolShapes & 1)
-    & StrandedHead = "{StrandedHead}{AtomWord}"
-  )
-    when AtomWord != " " & First(PoolShapes) = PoolShape & Length(AtomWord) = 1
-  StrandedAtoms = StrandedHead when First(PoolShapes) = Nothing
-
-Bays & Skill -> PartTokens
-  PartTokens = List(Bays & (Bay -> Text = Bundle(Bay = Bay - 3 & Bundles = SlotTokens(Skill))))
-
-ExtendedPicks = ShapePicks
-
-IsKnotted & LooseCombos & PlotSpots -> WordedCombos
-  WordedCombos = List(
-    LooseCombos
-    & (ShapePick -> ShapePick
-        = ShapePick(ShapePick & RunWords = PartWords(IsKnotted & PlotSpots & PoolShapes(ShapePick)))
-      )
-  )
-
-IsKnotted & PlotSpots & PoolShapes -> PartWords
-  PartWords = Folded(
-    PoolShapes
-    & PartWords = List(SymbolWord)()
-    & (PartWords & PoolShape -> PartWords = ShapeWords(TermShape(PoolShape)))
-  )
-    when IsKnotted = False
-  PartWords = List(PlotSpots & (Bay -> SymbolWord = StrandedAtoms(Bay & PoolShapes & StrandedHead = "#")))
-    when IsKnotted
-
-IsStalled = Bool
-
-ItemSpan & JoinedPicks & PartCombos & PlotSpots & Plots & ShapePick -> LivingPicks
+ExampleSpots & Examples & ItemSpan & JoinedPicks & PartCombos & ShapePick -> LivingPicks
   LivingPicks = Folded(
     PartCombos
     & LivingPicks = JoinedPicks
@@ -65,70 +10,125 @@ ItemSpan & JoinedPicks & PartCombos & PlotSpots & Plots & ShapePick -> LivingPic
         = ProlongedPicks(
             JoinedPicks = LivingPicks
             & PoolShapes = (PoolShapes(ShapePick) then PoolShapes(PartCombo))
-            & RunWords = ProlongedRuns(ItemSpan & PartCombo & Plots & PlotSpots & RunWords(ShapePick))
+            & RunWords = ProlongedRuns(ItemSpan & PartCombo & Examples & ExampleSpots & RunWords(ShapePick))
           )
       )
   )
 
-ItemSpan & PartCombo & PlotSpots & Plots & RunWords -> ProlongedRuns
-  ProlongedRuns = List(
-    PlotSpots
-    & (Bay -> SymbolWord = ProlongedRun(Bay & ItemSpan & PartCombo & Plots & RunWords))
-  )
-
-ItemSpan & PartCombos & PlotSpots & Plots & ShapePicks -> JoinedPicks
-  JoinedPicks = Folded(
-    ShapePicks
-    & JoinedPicks = List(ShapePick)()
-    & (JoinedPicks & ShapePick -> JoinedPicks
-        = LivingPicks(ItemSpan & JoinedPicks & PartCombos & Plots & PlotSpots & ShapePick)
-      )
-  )
-
-ItemSpan & PlotSpots & Plots & PoolShapes & ShapePicks & Skill & Stitches -> WovenPicks
-  WovenPicks = ShapePicks when First(Stitches) = Nothing
-  WovenPicks = WovenPicks(
+ExampleSpots & Examples & ItemSpan & Maker & PoolShapes & ShapePicks & WordParts -> MergedPicks
+  MergedPicks = MergedPicks(
     ItemSpan
-    & Plots
-    & PlotSpots
+    & Examples
+    & ExampleSpots
     & PoolShapes
     & ShapePicks = JoinedPicks(
         ItemSpan
         & PartCombos = WordedCombos(
-            IsKnotted(Stitch)
-            & LooseCombos = LooseCombos(PoolShapes & SlotTokens = PartTokens(Bays(Stitch) & Skill))
-            & PlotSpots
+            IsGrouped(WordPart)
+            & LooseCombos = LooseCombos(PoolShapes & SlotTokens = PartTokens(Indexes(WordPart) & Maker))
+            & ExampleSpots
           )
-        & Plots
-        & PlotSpots
+        & Examples
+        & ExampleSpots
         & ShapePicks
       )
-    & Skill
-    & Stitches = Skipped(Stitches & 1)
+    & Maker
+    & WordParts = Skipped(WordParts & 1)
   )
-    when First(Stitches) = Stitch
+    when First(WordParts) = WordPart
+  MergedPicks = ShapePicks when First(WordParts) = Nothing
 
-ItemSpan & PlotSpots & Plots & PoolShapes & Skill -> ShapePicks
+ExampleSpots & Examples & ItemSpan & Maker & PoolShapes -> ShapePicks
   ShapePicks = List(
-    WovenPicks(
+    MergedPicks(
       ItemSpan
-      & Plots
-      & PlotSpots
+      & Examples
+      & ExampleSpots
       & PoolShapes
-      & ShapePicks = List(ShapePick(PoolShapes = List() & RunWords = List(Plots & (Plot -> SymbolWord = ""))))
-      & Skill
-      & Stitches(MissSeam(WordRule(Skill)))
+      & ShapePicks = List(
+          ShapePick(PoolShapes = List() & RunWords = List(Examples & (Example -> SymbolWord = "")))
+        )
+      & Maker
+      & WordParts(MissAnswer(WordRule(Maker)))
     )
     & (ShapePick -> ShapePick
         = ShapePick(
-            PoolShapes = SlottedShapes(PartSpots(ArgumentParts(Skill)) & PoolShapes(ShapePick))
+            PoolShapes = SlottedShapes(PartSpots(ArgumentParts(Maker)) & PoolShapes(ShapePick))
             & RunWords = List()
           )
       )
   )
-    when Length(ArgumentParts(Skill)) != 0
-  ShapePicks = LooseCombos(PoolShapes & SlotTokens(Skill)) when Length(ArgumentParts(Skill)) = 0
+    when Length(ArgumentParts(Maker)) != 0
+  ShapePicks = LooseCombos(PoolShapes & SlotTokens(Maker)) when Length(ArgumentParts(Maker)) = 0
 
+ExampleSpots & Examples & ItemSpan & PartCombo & RunWords -> ProlongedRuns
+  ProlongedRuns = List(
+    ExampleSpots
+    & (Index -> SymbolWord = ProlongedRun(Index & ItemSpan & PartCombo & Examples & RunWords))
+  )
+
+ExampleSpots & Examples & ItemSpan & PartCombos & ShapePicks -> JoinedPicks
+  JoinedPicks = Folded(
+    ShapePicks
+    & JoinedPicks = List(ShapePick)()
+    & (JoinedPicks & ShapePick -> JoinedPicks
+        = LivingPicks(ItemSpan & JoinedPicks & PartCombos & Examples & ExampleSpots & ShapePick)
+      )
+  )
+
+ExampleSpots & IsGrouped & LooseCombos -> WordedCombos
+  WordedCombos = List(
+    LooseCombos
+    & (ShapePick -> ShapePick
+        = ShapePick(
+            ShapePick
+            & RunWords = PartWords(IsGrouped & ExampleSpots & PoolShapes(ShapePick))
+          )
+      )
+  )
+
+ExampleSpots & IsGrouped & PoolShapes -> PartWords
+  PartWords = Folded(
+    PoolShapes
+    & PartWords = List(SymbolWord)()
+    & (PartWords & PoolShape -> PartWords = ShapeWords(TermShape(PoolShape)))
+  )
+    when IsGrouped = False
+  PartWords = List(ExampleSpots & (Index -> SymbolWord = LoneAtoms(Index & PoolShapes & LoneHead = "#")))
+    when IsGrouped
+
+Examples & Index & ItemSpan & PartCombo & RunWords -> ProlongedRun
+  MergedRun = SymbolWord(ItemSpan & LeftWord = RunWord & RightWord = PartWord)
+  PartWord = PackedTerm(Index & PackedTerms = RunWords(PartCombo))
+  ProlongedRun = " "
+    when IsNearby(ItemSpan & NearWords = NearbyText(Index & Examples) & SymbolWord = MergedRun) = False
+      & PartWord != " "
+      & RunWord != " "
+  ProlongedRun = " " when PartWord = " " | RunWord = " "
+  ProlongedRun = MergedRun
+    when IsNearby(ItemSpan & NearWords = NearbyText(Index & Examples) & SymbolWord = MergedRun)
+      & PartWord != " "
+      & RunWord != " "
+  RunWord = PackedTerm(Index & PackedTerms = RunWords)
+
+Examples & Index -> NearbyText
+  NearbyText = "" when At(Examples & Index) = Nothing
+  NearbyText = NearWords(Example) when At(Examples & Index) = Example
+
+ExtendedPicks = ShapePicks
+
+Index & LoneHead & PoolShapes -> LoneAtoms
+  AtomWord = PackedTerm(Index & PackedTerms = ShapeWords(TermShape(PoolShape)))
+    when First(PoolShapes) = PoolShape
+  LoneAtoms = " " when (AtomWord = " " | Length(AtomWord) != 1) & First(PoolShapes) = PoolShape
+  LoneAtoms = LoneAtoms(Index & LoneHead = "{LoneHead}{AtomWord}" & PoolShapes = Skipped(PoolShapes & 1))
+    when AtomWord != " " & First(PoolShapes) = PoolShape & Length(AtomWord) = 1
+  LoneAtoms = LoneHead when First(PoolShapes) = Nothing
+
+Indexes & Maker -> PartTokens
+  PartTokens = List(Indexes & (Index -> Text = PackedTerm(Index = Index - 3 & PackedTerms = SlotTokens(Maker))))
+
+IsStalled = Bool
 JoinedPicks = ShapePicks
 
 JoinedPicks & PoolShapes & RunWords -> ProlongedPicks
@@ -137,6 +137,8 @@ JoinedPicks & PoolShapes & RunWords -> ProlongedPicks
   ProlongedPicks = JoinedPicks when IsStalled(RunWords)
 
 LivingPicks = ShapePicks
+LoneAtoms = SymbolWord
+LoneHead = Text
 LooseCombos = ShapePicks
 
 LooseCombos & PoolShapes -> WidenedCombos
@@ -148,17 +150,19 @@ LooseCombos & PoolShapes -> WidenedCombos
       )
   )
 
+MergedPicks = ShapePicks
+MergedRun = SymbolWord
 NearbyText = NearWords
 PartCombo = ShapePick
 PartCombos = List(PartCombo)
 
 PartSpots & PoolShapes -> SlottedShapes
   SlottedShapes = Folded(
-    Bays(Bay = Length(PoolShapes))
+    Indexes(Index = Length(PoolShapes))
     & SlottedShapes = List(PoolShape)()
-    & (Bay & SlottedShapes -> SlottedShapes
+    & (Index & SlottedShapes -> SlottedShapes
         = SlottedShapes
-            then Taken(Skipped(PoolShapes & SlotPlace(Bay & GivenSpots = PartSpots) - 1) & 1)
+            then Taken(Skipped(PoolShapes & SlotPlace(Index & GivenSpots = PartSpots) - 1) & 1)
       )
   )
 
@@ -198,10 +202,6 @@ RunWords -> IsStalled
 ShapePick = PoolShapes & RunWords
 ShapePicks = List(ShapePick)
 SlottedShapes = PoolShapes
-StrandedAtoms = SymbolWord
-StrandedHead = Text
 TokenShapes = PoolShapes
 WidenedCombos = ShapePicks
 WordedCombos = PartCombos
-WovenPicks = ShapePicks
-WovenRun = SymbolWord

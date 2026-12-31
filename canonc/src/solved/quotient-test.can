@@ -1,0 +1,84 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
+Packed & Piped & WordExpr from core
+Title from kinds
+
+Coefficients = List(Expr)
+
+Coefficients & Divided & LowestExpr & Title -> QuotientTest | Nothing
+  Nothing
+    when IsMentioning(Expr = Divided & Title)
+      | IsNatural(Expr = LowestExpr & Least = 0) = False
+      | Length(Coefficients) < 2
+  QuotientTest = Piped(
+    Arguments = List(DividedBy(Divided & Coefficients = Skipped(Coefficients & 1)))
+    & Expr
+    & Title = "Le"
+  )
+    when First(Coefficients) = Expr
+      & IsMentioning(Expr = Divided & Title) = False
+      & IsNatural(Expr = LowestExpr & Least = 0)
+      & Length(Coefficients) > 1
+
+Coefficients & Divided -> DividedBy
+  DividedBy = Divided when First(Coefficients) = Nothing
+  DividedBy = DividedBy(
+    Coefficients = Skipped(Coefficients & 1)
+    & Divided = Piped(Arguments = List(Expr) & Expr = Divided & Title = "Quotient")
+  )
+    when First(Coefficients) = Expr
+
+Coefficients & OtherCoefficients -> ProductCoefficients
+  ProductCoefficients = Coefficients then OtherCoefficients
+    when Length(Coefficients) != 0 & Length(OtherCoefficients) != 0
+  ProductCoefficients = List() when Length(Coefficients) = 0 | Length(OtherCoefficients) = 0
+
+Divided = Expr
+DividedBy = Expr
+
+Expr & IsGreatest & LowestExpr & Title -> QuotientTest | Nothing
+  Nothing when IsGreatest = False
+  QuotientTest = QuotientTest(
+    Coefficients = Coefficients(Expr(Asking) & Title)
+    & Divided = HeadExpr(Arguments(Asking))
+    & LowestExpr
+    & Title
+  )
+    when Asking(Expr & Title = "Le") = Asking & IsGreatest
+  QuotientTest = QuotientTest(
+    Coefficients = Coefficients(Expr(Asking) & Title)
+    & Divided = WithNumber(Expr = HeadExpr(Arguments(Asking)) & Number = 1 & Title = "Difference")
+    & LowestExpr
+    & Title
+  )
+    when Asking(Expr & Title = "Le") = Nothing & Asking(Expr & Title = "Lt") = Asking & IsGreatest
+
+Expr & Least -> IsNatural
+  IsNatural = (Number >= Least) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  IsNatural = False when Length(Steps(Expr)) != 0 & Operand(Expr) = Number
+  IsNatural = False when Operand(Expr) != Number
+
+Expr & Title -> Coefficients
+  Coefficients = List()
+    when Asking(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title) = False
+  Coefficients = ProductCoefficients(
+    Coefficients(Expr(Asking) & Title)
+    & OtherCoefficients = Coefficients(Expr = HeadExpr(Arguments(Asking)) & Title)
+  )
+    when Asking(Expr & Title = "Product") = Asking
+  Coefficients = Taken(List(Expr) & 1)
+    when Asking(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title)
+
+Expr & Title -> IsPositive
+  IsPositive
+    = (IsNatural(Expr = HeadExpr(Arguments(Asking)) & Least = 0)
+         & Packed(Expr(Asking)) = Packed(Expr = WordExpr(Title)))
+    when Asking(Expr & Title = "Sum") = Asking
+  IsPositive = (IsNatural(Expr & Least = 1) | Packed(Expr) = Packed(Expr = WordExpr(Title)))
+    when Asking(Expr & Title = "Sum") = Nothing
+
+IsNatural = Bool
+IsPositive = Bool
+Least = Int
+OtherCoefficients = Coefficients
+ProductCoefficients = Coefficients
+QuotientTest = Expr

@@ -1,7 +1,7 @@
-Bay from solved
 Expr & Stem & Type from canonc
 FieldTypes & TypeFacts from solved.orchard
-Parted from core
+Index from solved
+PartExpr from core
 Title from kinds
 
 Expr & PartKind & ScopeVars & Type & TypeFacts -> RevealedVars
@@ -13,7 +13,7 @@ Expr & PartKind & ScopeVars & Type & TypeFacts -> RevealedVars
                FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
                & (Type -> ScopeVar
                    = ScopeVar(
-                       Expr = Parted(Expr & Title = Stem(Named(Type)))
+                       Expr = PartExpr(Expr & Title = Stem(Named(Type)))
                        & OwnerSpot = OwnPlace
                        & PartKind = FieldKind(PartKind)
                        & Type
@@ -22,7 +22,7 @@ Expr & PartKind & ScopeVars & Type & TypeFacts -> RevealedVars
              )
 
 FieldKind = PartKind
-OwnPlace = Bay
+OwnPlace = Index
 
 PartKind -> FieldKind
   FieldKind = "" when PartKind = ""

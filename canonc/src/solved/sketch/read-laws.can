@@ -1,0 +1,38 @@
+CallKind & FirstTerm & FirstType & Laws & NumberKind & Refusal & Task & Tasks & Term from solved
+Title from kinds
+Types from canonc
+
+InnerTerm = Term
+IsWrapped = Bool
+
+Laws & Task -> ReadLaws | Refusal
+  ReadLaws = List(
+    NumberedLaws(ShapeLaws = ShapeLaws(Laws & Task) & Task)
+    & (NumberedLaw -> NumberedLaw
+        = NumberedLaw(NumberedLaw & Term = InnerTerm(Term(NumberedLaw) & Title(Task)))
+      )
+  )
+
+ReadLaws = NumberedLaws
+TakesType = Bool
+
+Task & Title -> TakesType
+  TakesType
+    = (Length(InputTypes(Task)) = 1
+         & Text(Named(Type = FirstType(Types = InputTypes(Task)))) = Text(Title))
+
+TaskNamed = Task
+
+Tasks & Title & WantedTitle -> TaskNamed | Nothing
+  TaskNamed = First(Filtered(Tasks & (TakesType(Task & Title) & Text(Title(Task)) = Text(WantedTitle))))
+
+Term & Title -> InnerTerm
+  InnerTerm = FirstTerm(Terms(Term)) when IsWrapped
+  InnerTerm = Term when IsWrapped = False
+  IsWrapped
+    = (Length(Terms(Term)) = 1
+         & TermKind(Term = FirstTerm(Terms(Term))) = (CallKind | NumberKind)
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title))
+
+WantedTitle = Title

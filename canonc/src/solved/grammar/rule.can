@@ -1,0 +1,19 @@
+Title from kinds
+
+FailureKind = NeverFails | ToldEmpty | ToldInFull | ToldUnfinished
+FaultTitle = Title
+IsPlaceOnly = Bool
+KeptTitle = Title
+KeptValue = FaultTitle & KeptTitle & PartTitles
+PartTitles = List(Title)
+ReadingWay = Backward | Forward | KeptValue | WholeText
+Rule = FailureKind & PieceList & ReadingWay & Title
+
+Rule -> IsPlaceOnly
+  IsPlaceOnly = (ReadingWay(Rule) = (Backward | Forward))
+
+Rule -> PartTitles
+  PartTitles = List() when ReadingWay(Rule) != KeptValue
+  PartTitles = PartTitles(KeptValue) when ReadingWay(Rule) = KeptValue
+
+Rules = List(Rule)

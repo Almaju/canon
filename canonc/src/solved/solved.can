@@ -1,154 +1,173 @@
 Arrow & Item & Items & Signature & Stem & Type & Typedef & Types from canonc
-Conjoint from solved
 Equation & Packed & Plain & Statement & Statements & Texts from core
+JoinedTexts from solved
 Mark from written
 Title from kinds
 
-Acquaintances & Clashes & Statements & Withdrawn -> Unmasked | Rebuff
-  Costumes = Costumes(Affix = "Given" & Clashes & Texts = Bespoken(Statements))
-  Rebuff = "the bodies found need the name {Conjoint(Bundles = Keys(Costumes) & Mark = ", ")}"
-    when Length(Clashes(Contrivance = Masquerade)) != 0
-      & Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
-  Rebuff = Plainspoken(Clashes & Rebuff & Texts = Bespoken(Statements))
-    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Rebuff
-  Unmasked = Disguised(
-    Costumes = Unmasking(Clashes & Texts = Bespoken(Statements))
-    & Statements(Contrivance = Masquerade)
-  )
-    when Length(Clashes(Contrivance = Masquerade)) = 0
-      & Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
+CircularTitles = Texts
 
-Acquaintances & Costumes & Statements & Withdrawn -> Masquerade | Rebuff
-  Masquerade = Contrivance(
-    Acquaintances = Incognito(Acquaintances & Costumes)
-    & Statements = Disguised(Costumes & Statements)
-    & Withdrawn
+ClashingTitles & KnownTypes & SetAside & Statements -> WithOldTitles | Refusal
+  NewTitles = NewTitles(Affix = "Given" & ClashingTitles & Texts = StatementWords(Statements))
+  Refusal = "the bodies found need the name {JoinedTexts(Mark = ", " & PackedTerms = Keys(NewTitles))}"
+    when Length(ClashingTitles(SolvedDraft = RenamedDraft)) != 0
+      & RenamedDraft(KnownTypes & NewTitles & Statements & SetAside) = RenamedDraft
+  Refusal = SourceWords(ClashingTitles & Refusal & Texts = StatementWords(Statements))
+    when RenamedDraft(KnownTypes & NewTitles & Statements & SetAside) = Refusal
+  WithOldTitles = RenamedStatements(
+    NewTitles = OldTitles(ClashingTitles & Texts = StatementWords(Statements))
+    & Statements(SolvedDraft = RenamedDraft)
   )
+    when Length(ClashingTitles(SolvedDraft = RenamedDraft)) = 0
+      & RenamedDraft(KnownTypes & NewTitles & Statements & SetAside) = RenamedDraft
 
-Acquaintances & Costumes -> Incognito
-  Incognito = Folded(
-    Keys(Costumes)
-    & Incognito = Acquaintances
-    & (Incognito & Text -> Incognito
-        Incognito = Incognito when Value(Key = Text & Map = Acquaintances) = Nothing
-        Incognito = Inserted(Key = Text(Alibi(Costumes & Text)) & Map = Incognito & Value = Acquaintance)
-          when Value(Key = Text & Map = Acquaintances) = Acquaintance
+DistinctItems = Items
+FullRulebook = Rulebook
+IsAlreadySolved = Bool
+IsDefinedByItself = Bool
+IsUnwanted = Bool
+
+Item & Texts -> IsUnwanted
+  IsUnwanted = Contains(Contained = "{ItemTitleText(Item)}" & Texts)
+
+Item -> ItemTitleText
+  ItemTitleText = ItemOwnTitle(Item) when Item != Arrow
+  ItemTitleText = Title(Stem(Named(Type = WithoutOption(Type(Arrow))))) when Item = Arrow
+
+ItemTitleText = Title
+
+Items & Texts -> NeededItems
+  NeededItems = Filtered(Items & IsUnwanted(Item & Texts) = False)
+    when Length(UnusedTitles) = Length(Texts)
+  NeededItems = NeededItems(Items & Texts = UnusedTitles) when Length(UnusedTitles) != Length(Texts)
+  UnusedTitles = UnusedTitles(Items & Texts)
+
+Items & Texts -> UnusedTitles
+  NeededWords = Folded(
+    Items
+    & NeededWords = List(Text)()
+    & (Item & NeededWords -> NeededWords
+        NeededWords = NeededWords then ItemMentions(Item) when IsUnwanted(Item & Texts) = False
+        NeededWords = NeededWords when IsUnwanted(Item & Texts)
+      )
+  )
+  UnusedTitles = Filtered(Texts & Contains(Contained = Text & NeededWords) = False)
+
+Items -> DistinctItems
+  DistinctItems = Folded(
+    Items
+    & DistinctItems = List(Item)()
+    & (DistinctItems & Item -> DistinctItems
+        DistinctItems = DistinctItems
+          when Contains(
+            Contained = Text(Packed(Item))
+            & List(DistinctItems & (Item -> Text = Packed(Item)))
+          )
+        DistinctItems = DistinctItems then Item
+          when Contains(
+            Contained = Text(Packed(Item))
+            & List(DistinctItems & (Item -> Text = Packed(Item)))
+          ) = False
       )
   )
 
-Acquaintances & Statements & Withdrawn -> Contrivance | Rebuff
-  Codex = Rulebook(Acquaintances & Statements)
-  Contrivance = Contrivance(
-    Clashes = Filtered(Entitlements(Items = Requisites) & Contains(Contained = Text & Bespoken(Statements)))
-    & Statements = (Incumbents(Statements)
-         then List(
-                Unanswered(Precepts(Rulebook) & Ranks(Progress))
-                & (Precept -> Statement = Equation(Precept))
-              )
-         then List(Requisites & (Item -> Statement = Item)))
+Items -> TypeTitles
+  TypeTitles = Folded(
+    Items
+    & TypeTitles = List(Text)()
+    & (Item & TypeTitles -> TypeTitles
+        TypeTitles = TypeTitles then Text(ItemOwnTitle(Item)) when Item = Typedef
+        TypeTitles = TypeTitles when Item != Typedef
+      )
   )
-    when First(Circuits(Lexicon(Rulebook = Codex))) = Nothing
-  Progress = Progress(Rulebook)
-  Rebuff = "{Docket(Rank = 1 & Statements & Text)}{Text} is defined through itself"
-    when First(Circuits(Lexicon(Rulebook = Codex))) = Text
-  Requisites = Requisites(Items = Uniques(Items(Progress)) & Texts = Entitlements(Items(Progress)))
-  Rulebook = Rulebook(Rulebook = Codex & Precepts = Unanswered(Precepts(Rulebook = Codex) & Ranks = Withdrawn))
 
-Acquaintances & Statements & Withdrawn -> Fabricated | Rebuff
-  Contrivance = Contrivance(Acquaintances & Statements & Withdrawn)
-  Fabricated = Statements(Contrivance) when Length(Clashes(Contrivance)) = 0
-  Fabricated = Unmasked(Acquaintances & Clashes(Contrivance) & Statements & Withdrawn)
-    when Length(Clashes(Contrivance)) != 0
+KnownTypes & NewTitles & SetAside & Statements -> RenamedDraft | Refusal
+  RenamedDraft = SolvedDraft(
+    KnownTypes = RenamedKnownTypes(KnownTypes & NewTitles)
+    & Statements = RenamedStatements(NewTitles & Statements)
+    & SetAside
+  )
 
-Acquaintances & Statements & Withdrawn -> Solved | Unlawful
-  Solved = Fabricated
-    when Fabricated(Acquaintances & Statements & Withdrawn) = Fabricated
+KnownTypes & NewTitles -> RenamedKnownTypes
+  RenamedKnownTypes = Folded(
+    Keys(NewTitles)
+    & RenamedKnownTypes = KnownTypes
+    & (RenamedKnownTypes & Text -> RenamedKnownTypes
+        RenamedKnownTypes = Inserted(
+          Key = Text(RenamedTitle(NewTitles & Text))
+          & Map = RenamedKnownTypes
+          & Value = KnownType
+        )
+          when Value(Key = Text & Map = KnownTypes) = KnownType
+        RenamedKnownTypes = RenamedKnownTypes when Value(Key = Text & Map = KnownTypes) = Nothing
+      )
+  )
+
+KnownTypes & SetAside & Statements -> Solved | LawRefusal
+  LawRefusal = LawRefusal(Refusal & Statements)
+    when Guess(Refusal & Statements & SetAside) = Nothing
       & Length(Tasks(Rank = 1 & Statements)) != 0
+      & SolvedOnce(KnownTypes & Statements & SetAside) = Refusal
   Solved = List() when Length(Tasks(Rank = 1 & Statements)) = 0
-  Solved = Solved(Acquaintances & Statements(Conjecture) & Withdrawn(Conjecture))
-    when Conjecture(Rebuff & Statements & Withdrawn) = Conjecture
-      & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
+  Solved = Solved(KnownTypes & Statements(Guess) & SetAside(Guess))
+    when Guess(Refusal & Statements & SetAside) = Guess
       & Length(Tasks(Rank = 1 & Statements)) != 0
-  Unlawful = Unlawful(Rebuff & Statements)
-    when Conjecture(Rebuff & Statements & Withdrawn) = Nothing
-      & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
-      & Length(Tasks(Rank = 1 & Statements)) != 0
+      & SolvedOnce(KnownTypes & Statements & SetAside) = Refusal
+  Solved = SolvedOnce
+    when Length(Tasks(Rank = 1 & Statements)) != 0
+      & SolvedOnce(KnownTypes & Statements & SetAside) = SolvedOnce
 
-Acquaintances & Statements -> Solved | Unlawful
-  Solved = Solved(Acquaintances & Statements & Withdrawn = List(Rank)())
-
-Bespoken = Texts
-Circuits = Texts
-Codex = Rulebook
-Contrivance = Clashes & Statements
-Diction = Texts
-Docket = Text
-Entitlements = Texts
-Fabricated = Statements
-Incognito = Acquaintances
-Incumbents = Statements
-IsCircular = Bool
-IsExtra = Bool
-IsIncumbent = Bool
-
-Item & Texts -> IsExtra
-  IsExtra = Contains(Contained = "{Offspring(Item)}" & Texts)
-
-Item -> Offspring
-  Offspring = Entitled(Item) when Item != Arrow
-  Offspring = Title(Stem(Named(Type = Peeled(Type(Arrow))))) when Item = Arrow
-
-Items & Texts -> Requisites
-  Requisites = Filtered(Items & IsExtra(Item & Texts) = False) when Length(Spares) = Length(Texts)
-  Requisites = Requisites(Items & Texts = Spares) when Length(Spares) != Length(Texts)
-  Spares = Spares(Items & Texts)
-
-Items & Texts -> Spares
-  Diction = Folded(
-    Items
-    & Diction = List(Text)()
-    & (Diction & Item -> Diction
-        Diction = Diction then Mentioning(Item) when IsExtra(Item & Texts) = False
-        Diction = Diction when IsExtra(Item & Texts)
-      )
+KnownTypes & SetAside & Statements -> SolvedDraft | Refusal
+  FullRulebook = Rulebook(KnownTypes & Statements)
+  NeededItems = NeededItems(Items = DistinctItems(Items(Progress)) & Texts = TypeTitles(Items(Progress)))
+  Progress = Progress(Rulebook)
+  Refusal = "{LawPrefix(Rank = 1 & Statements & Text)}{Text} is defined through itself"
+    when First(CircularTitles(Lexicon(Rulebook = FullRulebook))) = Text
+  Rulebook = Rulebook(
+    Rulebook = FullRulebook
+    & Laws = RemainingLaws(Laws(Rulebook = FullRulebook) & Ranks = SetAside)
   )
-  Spares = Filtered(Texts & Contains(Contained = Text & Diction) = False)
-
-Items -> Entitlements
-  Entitlements = Folded(
-    Items
-    & Entitlements = List(Text)()
-    & (Entitlements & Item -> Entitlements
-        Entitlements = Entitlements then Text(Entitled(Item)) when Item = Typedef
-        Entitlements = Entitlements when Item != Typedef
-      )
+  SolvedDraft = SolvedDraft(
+    ClashingTitles = Filtered(
+      TypeTitles(Items = NeededItems)
+      & Contains(Contained = Text & StatementWords(Statements))
+    )
+    & Statements = (StatedStatements(Statements)
+         then List(
+                RemainingLaws(Laws(Rulebook) & Ranks(Progress))
+                & (Law -> Statement = Equation(Law))
+              )
+         then List(NeededItems & (Item -> Statement = Item)))
   )
+    when First(CircularTitles(Lexicon(Rulebook = FullRulebook))) = Nothing
 
-Items -> Uniques
-  Uniques = Folded(
-    Items
-    & Uniques = List(Item)()
-    & (Item & Uniques -> Uniques
-        Uniques = Uniques
-          when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
-        Uniques = Uniques then Item
-          when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
-            = False
-      )
-  )
+KnownTypes & SetAside & Statements -> SolvedOnce | Refusal
+  SolvedDraft = SolvedDraft(KnownTypes & Statements & SetAside)
+  SolvedOnce = Statements(SolvedDraft) when Length(ClashingTitles(SolvedDraft)) = 0
+  SolvedOnce = WithOldTitles(KnownTypes & ClashingTitles(SolvedDraft) & Statements & SetAside)
+    when Length(ClashingTitles(SolvedDraft)) != 0
 
-Lexicon & Rank & Title & Type -> IsCircular
-  IsCircular = False when Alias(Lexicon & Type) = Nothing | Rank = 0
-  IsCircular = IsCircular(Lexicon & Rank = Rank - 1 & Title & Type = Alias)
-    when Alias(Lexicon & Type) = Alias & Rank != 0 & Title(Stem(Named(Type = Alias))) != Title
-  IsCircular = True
-    when Alias(Lexicon & Type) = Alias & Rank != 0 & Title(Stem(Named(Type = Alias))) = Title
+KnownTypes & Statements -> Solved | LawRefusal
+  Solved = Solved(KnownTypes & Statements & SetAside = List(Rank)())
 
-Lexicon -> Circuits
-  Circuits = Filtered(
+LawPrefix = Text
+LawRefusal = Message & Rank
+
+Lexicon & Rank & Title & Type -> IsDefinedByItself
+  IsDefinedByItself = False when AliasedType(Lexicon & Type) = Nothing | Rank = 0
+  IsDefinedByItself = IsDefinedByItself(Lexicon & Rank = Rank - 1 & Title & Type = AliasedType)
+    when AliasedType(Lexicon & Type) = AliasedType
+      & Rank != 0
+      & Title(Stem(Named(Type = AliasedType))) != Title
+  IsDefinedByItself = True
+    when AliasedType(Lexicon & Type) = AliasedType
+      & Rank != 0
+      & Title(Stem(Named(Type = AliasedType))) = Title
+
+Lexicon -> CircularTitles
+  CircularTitles = Filtered(
     Keys(Lexicon)
     & Test = (Text -> Bool
-        = IsCircular(
+        = IsDefinedByItself(
             Lexicon
             & Rank = Length(Lexicon)
             & Title = Title(Text)
@@ -157,41 +176,48 @@ Lexicon -> Circuits
       )
   )
 
-Masquerade = Contrivance
-Offspring = Title
+NeededItems = Items
+NeededWords = Texts
 
-Rank & Statements & Text -> Docket
-  Docket = "" when First(Statements) = Nothing
-  Docket = "{Sigil(Rank)}: "
-    when First(Statements) = Statement & Statement = Item & Text(Entitled(Item)) = Text
-  Docket = Docket(Rank = Rank + 1 & Statements = Skipped(Statements & 1) & Text)
-    when ((Statement = Item & Text(Entitled(Item)) != Text) | Statement = Equation)
+Rank & Statements & Text -> LawPrefix
+  LawPrefix = "" when First(Statements) = Nothing
+  LawPrefix = "{LawMark(Rank)}: "
+    when First(Statements) = Statement & Statement = Item & Text(ItemOwnTitle(Item)) = Text
+  LawPrefix = LawPrefix(Rank = Rank + 1 & Statements = Skipped(Statements & 1) & Text)
+    when ((Statement = Item & Text(ItemOwnTitle(Item)) != Text) | Statement = Equation)
       & First(Statements) = Statement
 
-Requisites = Items
+RenamedDraft = SolvedDraft
+RenamedKnownTypes = KnownTypes
+SetAside = Ranks
 Solved = Statements
-Spares = Texts
+SolvedDraft = ClashingTitles & Statements
+SolvedOnce = Statements
+StatedStatements = Statements
 
-Statement -> IsIncumbent
-  IsIncumbent = (Length(Assignments(Label = "" & Statement)) = 0) when Statement = Item
-  IsIncumbent = False when Statement = Equation
+Statement -> IsAlreadySolved
+  IsAlreadySolved = (Length(StatementTasks(Label = "" & Statement)) = 0) when Statement = Item
+  IsAlreadySolved = False when Statement = Equation
 
-Statements -> Bespoken
-  Bespoken = Folded(
+StatementWords = Texts
+
+Statements -> StatedStatements
+  StatedStatements = Filtered(Statements & IsAlreadySolved(Statement))
+
+Statements -> StatementWords
+  StatementWords = Folded(
     Statements
-    & Bespoken = List(Text)()
-    & (Bespoken & Statement -> Bespoken
-        Bespoken
-          = Bespoken then Uttered(Expr = Tenor(Equation)) then Uttered(Expr = Upshot(Equation))
+    & StatementWords = List(Text)()
+    & (Statement & StatementWords -> StatementWords
+        StatementWords
+          = StatementWords
+              then ExprMentions(Expr = LeftExpr(Equation))
+              then ExprMentions(Expr = RightExpr(Equation))
           when Statement = Equation
-        Bespoken = Bespoken then Mentioning(Item) when Statement = Item
+        StatementWords = StatementWords then ItemMentions(Item) when Statement = Item
       )
   )
 
-Statements -> Incumbents
-  Incumbents = Filtered(Statements & IsIncumbent(Statement))
-
-Uniques = Items
-Unlawful = Rank & Reproof
-Unmasked = Statements
-Withdrawn = Ranks
+TypeTitles = Texts
+UnusedTitles = Texts
+WithOldTitles = Statements

@@ -1,0 +1,816 @@
+Item & Nth & Pattern from canonc
+
+AllExprs = List(Expr)
+
+AllExprs -> FoundImplants
+  FoundImplants = Folded(
+    AllExprs
+    & FoundImplants = List(FunctionUse)()
+    & (Expr & FoundImplants -> FoundImplants
+        = FoundImplants then FoundImplants(Expr) then FoundImplants(Expr & Nth = 1)
+      )
+  )
+
+AllLifted = Items
+
+Arguments & Named -> FoundImplants
+  FoundImplants = List(Arguments & (Expr -> FunctionUse = FunctionUse(StructName = LastName(Expr) & Named)))
+
+Arm & Rewrite -> RewrittenArm
+  RewrittenArm = Arm(Arm & Body = RewrittenBody(Body(Arm) & Rewrite))
+
+Arm -> AllExprs
+  AllExprs = Folded(
+    Body(Arm)
+    & AllExprs = List()
+    & (AllExprs & Expr -> AllExprs = AllExprs then AllExprs(Expr))
+  )
+
+Arm -> PatternNames
+  PatternNames = Folded(
+    Patterns(Arm)
+    & PatternNames = List()
+    & (Pattern & PatternNames -> PatternNames
+        PatternNames = PatternNames then PatternNames(Variant) when Pattern = Variant
+        PatternNames = PatternNames when Pattern = Number
+        PatternNames = PatternNames when Pattern = Quoted
+      )
+  )
+
+Arrow & FunctionNames -> FunctionInputs
+  FunctionInputs = Filtered(Inputs(Arrow) & TakesFunction(FunctionNames & Type))
+
+Arrow & FunctionNames -> TakesFunctions
+  TakesFunctions = (Length(FunctionInputs(Arrow & FunctionNames)) != 0)
+
+Arrow & FunctionUse & Items & LambdaSite & Type -> SpecialCopies
+  SpecialCopies = List(Item)() when IsCopyNeeded(Arrow & Items & LambdaSite & Type) = False
+  SpecialCopies = List(SpecialCopy(Arrow & StructName(FunctionUse) & Items & LambdaSite & Type))
+    when IsCopyNeeded(Arrow & Items & LambdaSite & Type)
+
+Arrow & Items & LambdaSite & StructName & Type -> SpecialCopy
+  SpecialCopy = Item(
+    Arrow(
+      Arrow
+      & Body = RewrittenBody(
+          Body(Arrow)
+          & Rewrite = Specializing(StructName & Named(Type) & Type(Arrow(LambdaSite)))
+        )
+      & Inputs = RewrittenInputs(StructName & Inputs(Arrow) & Named(Type))
+    )
+  )
+
+Arrow & Items & LambdaSite & Type -> IsCopyNeeded
+  IsCopyNeeded
+    = (((Length(
+                 Filtered(
+                   Items
+                   & HasSameProfile(Item & Profile = Profile(Arrow(LambdaSite)) & Type)
+                 )
+               ) != 0
+               | Length(FunctionInputs(Arrow & FunctionNames(Items))) = 1)
+            & IsFunctionName(Named(LambdaSite) & FunctionNames(Items)) = False)
+         | Named(LambdaSite) = Named(Type))
+    when TakesFunction(FunctionNames(Items) & Type)
+  IsCopyNeeded = False when TakesFunction(FunctionNames(Items) & Type) = False
+
+Arrow -> AllExprs
+  AllExprs = Folded(
+    Body(Arrow)
+    & AllExprs = List()
+    & (AllExprs & Expr -> AllExprs = AllExprs then AllExprs(Expr))
+  )
+
+Arrow -> BoundNames
+  BoundNames = Folded(
+    AllExprs(Arrow)
+    & StemNames(Types = Inputs(Arrow))
+    & (Expr & StemNames -> StemNames = StemNames then PatternNames(Expr))
+  )
+
+Arrow -> Captures
+  Captures = Folded(
+    AllExprs(Arrow)
+    & Captures = List()
+    & (Captures & Expr -> Captures
+        Captures = Captures
+          when (Position(Expected = Word & NameList = BoundNames(Arrow) & Nth = 1) > 0
+               | Position(Expected = Word & NameList = Captures & Nth = 1) > 0
+               | Word = "Unit")
+            & Operand(Expr) = Word
+        Captures = Captures then Word
+          when Operand(Expr) = Word
+            & Position(Expected = Word & NameList = BoundNames(Arrow) & Nth = 1) <= 0
+            & Position(Expected = Word & NameList = Captures & Nth = 1) <= 0
+            & Word != "Unit"
+        Captures = Captures when Operand(Expr) = Arrow
+        Captures = Captures when Operand(Expr) = Call
+        Captures = Captures when Operand(Expr) = Datum
+        Captures = Captures when Operand(Expr) = Decimal
+        Captures = Captures when Operand(Expr) = Markup
+        Captures = Captures when Operand(Expr) = Number
+        Captures = Captures when Operand(Expr) = Quoted
+        Captures = Captures when Operand(Expr) = Template
+      )
+  )
+
+Arrow -> Profile
+  Profile = "{LinearText(Names = Inputs(Arrow) & Separator = " * ")} {Named(Type(Arrow))}"
+
+Body & Rewrite -> RewrittenBody
+  RewrittenBody = List(Body & (Expr -> Expr = Rewritten(Expr & Rewrite)))
+
+BoundNames = StemNames
+
+Call & Items -> CallSites
+  CallSites = List()
+    when Length(Lambdas(Call)) = 0
+      | Length(Takers(Items & Named = Wielder)) = 0
+      | Stem = ("Filter" | "Folded" | "List" | "Unfolded")
+  CallSites = List(Lambdas(Call) & (Arrow -> LambdaSite = LambdaSite(Arrow & Named = Wielder)))
+    when Length(Lambdas(Call)) != 0
+      & Length(Takers(Items & Named = Wielder)) != 0
+      & Stem != ("Filter" | "Folded" | "List" | "Unfolded")
+  Stem = Stem(Named = Wielder)
+  Wielder = Named(Type(Call))
+
+Call & Rewrite -> RewrittenCall
+  IsFunctionName = IsFunctionName(Named(LambdaSite) & FunctionNames(Items(LiftRewrite)))
+  RewrittenBody = RewrittenBody(Body = Arguments(Call) & Rewrite)
+  RewrittenCall = Call(
+    Arguments = (Expr(Operand(Word = StructName(Specializing)) & Steps = List()) then RewrittenBody)
+    & Type(Specializing)
+  )
+    when Named(Type(Call)) = Named(Specializing) & Rewrite = Specializing
+  RewrittenCall = Call(
+    Arguments = List(
+      CaptureExpr(
+        Captures(Arrow(LambdaSite))
+        & StructName = "Flow@{Numbered(LambdaSite & LambdaSites = StreamRewrite)}"
+      )
+    )
+    & Type(
+        Exponent = 1
+        & Named = "Flow@{Numbered(LambdaSite & LambdaSites = StreamRewrite)}Overflow"
+        & Types = List()
+      )
+  )
+    when Rewrite = StreamRewrite & StreamSite(Call) = LambdaSite
+  RewrittenCall = Call(
+    Call
+    & Arguments = List(
+        Arguments(Call)
+        & (Expr -> Expr
+            Expr = CaptureExpr(
+              Captures(Arrow)
+              & StructName = StructTitle(
+                  LambdaSite(Arrow & Named = Named(Type(Call)))
+                  & LambdaSites(LiftRewrite)
+                )
+            )
+              when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+            Expr = Rewritten(Expr & Rewrite) when Length(Steps(Expr)) != 0 | Operand(Expr) != Arrow
+          )
+      )
+  )
+    when First(CallSites(Call & Items(LiftRewrite))) = LambdaSite
+      & IsFunctionName = False
+      & Rewrite = LiftRewrite
+  RewrittenCall = Call(Call & Arguments = RewrittenBody)
+    when First(CallSites(Call & Items(LiftRewrite))) = Nothing & Rewrite = LiftRewrite
+  RewrittenCall = Call(Call & Arguments = RewrittenBody)
+    when Named(Type(Call)) != Named(Specializing) & Rewrite = Specializing
+  RewrittenCall = Call(Call & Arguments = RewrittenBody)
+    when Rewrite = StreamRewrite & StreamSite(Call) = Nothing
+  RewrittenCall = Call(Call & Arguments = RewrittenBody) when Rewrite = CaptureRewrite
+  RewrittenCall = CaptureCall(Captures(Arrow(LambdaSite)) & StructTitle(LambdaSite & LambdaSites(LiftRewrite)))
+    when First(CallSites(Call & Items(LiftRewrite))) = LambdaSite
+      & IsFunctionName
+      & Rewrite = LiftRewrite
+
+Call -> AllExprs
+  AllExprs = Folded(
+    Arguments(Call)
+    & AllExprs = List()
+    & (AllExprs & Expr -> AllExprs = AllExprs then AllExprs(Expr))
+  )
+
+Call -> Lambdas
+  Lambdas = Folded(
+    Arguments(Call)
+    & Lambdas = List()
+    & (Expr & Lambdas -> Lambdas
+        Lambdas = Lambdas then Arrow when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+        Lambdas = Lambdas when Length(Steps(Expr)) != 0
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+        Lambdas = Lambdas when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+      )
+  )
+
+Call -> StreamSite | Nothing
+  Nothing when Named(Type(Call)) != ("Mapped" | "Unfolded")
+  StreamSite = LambdaSite(Arrow & Named = Named(Type(Call)))
+    when First(Lambdas(Call)) = Arrow & Named(Type(Call)) = ("Mapped" | "Unfolded")
+
+CallList = List(Call)
+CallSites = LambdaSites
+CaptureCall = Call
+CaptureExpr = Expr
+CaptureRewrite = Captures & StructName
+CaptureTypedef = Item
+Captures = List(Named)
+
+Captures & LambdaSite & StructName -> LiftedLambda
+  LiftedLambda
+    = CaptureTypedef(Captures & StructName)
+        then Arrow(
+               Arrow(LambdaSite)
+               & Body = List(
+                   Body(Arrow(LambdaSite))
+                   & (Expr -> Expr = Rewritten(Expr & CaptureRewrite(Captures & StructName)))
+                 )
+               & Inputs = (Type(Exponent = 1 & Named = StructName & Types = List())
+                    then Inputs(Arrow(LambdaSite)))
+               & Parameters = List()
+             )
+
+Captures & StructName -> CaptureCall
+  CaptureCall = Call(
+    Arguments = List(Captures & (Named -> Expr = Expr(Operand(Word = Named) & Steps = List())))
+    & Type(Exponent = 1 & Named = StructName & Types = List())
+  )
+
+Captures & StructName -> CaptureExpr
+  CaptureExpr = Expr(Operand = CaptureCall(Captures & StructName) & Steps = List())
+
+Captures & StructName -> CaptureTypedef
+  CaptureTypedef = Item(
+    Typedef(
+      Shape = Factors(List(Captures & (Named -> Type = Type(Exponent = 1 & Named & Types = List()))))
+      & Type(Exponent = 1 & Named = StructName & Types = List())
+    )
+  )
+    when Length(Captures) != 0
+  CaptureTypedef = Item(
+    Typedef(
+      Shape = Factors(List(Type(Exponent = 1 & Named = "Unit" & Types = List())))
+      & Type(Exponent = 1 & Named = StructName & Types = List())
+    )
+  )
+    when Length(Captures) = 0
+
+Expr & Nth -> FoundImplants
+  FoundImplants
+    = FoundImplants(
+          Arguments = (Expr(Expr & Steps = Taken(Steps(Expr) & Nth - 1)) then Arguments(Call))
+          & Named = Named(Type(Call))
+        )
+        then FunctionUse(Named = "*" & StructName = Named(Type(Call)))
+        then FoundImplants(Expr & Nth = Nth + 1)
+    when At(Steps(Expr) & Nth) = Step & Step = Call
+  FoundImplants = FoundImplants(Expr & Nth = Nth + 1)
+    when At(Steps(Expr) & Nth) = Step & Step != Call
+  FoundImplants = List(FunctionUse)() when At(Steps(Expr) & Nth) = Nothing
+
+Expr & Rewrite -> FieldRewritten
+  FieldRewritten = Expr
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  FieldRewritten = Expr
+    when Operand(Expr) = Word & Rewrite = Specializing & Word != Named(Specializing)
+  FieldRewritten = Expr when Operand(Expr) = Word & Position = 0 & Rewrite = CaptureRewrite
+  FieldRewritten = Expr when Operand(Expr) = Word & Rewrite = (LiftRewrite | StreamRewrite)
+  FieldRewritten = Expr(Expr & Operand(Word = StructName(Specializing)))
+    when Operand(Expr) = Word & Rewrite = Specializing & Word = Named(Specializing)
+  FieldRewritten = Expr(Operand(Word = StructName(CaptureRewrite)) & Steps = (Field(Word) then Steps(Expr)))
+    when Operand(Expr) = Word & Position != 0 & Rewrite = CaptureRewrite
+  Position = Position(Expected = Word & NameList = Captures(CaptureRewrite) & Nth = 1)
+
+Expr & Rewrite -> Rewritten
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = Arrow(Arrow & Body = RewrittenBody(Body(Arrow) & Rewrite))
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Arrow
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = Decimal
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Decimal
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = Number
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Number
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = Quoted
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Quoted
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = RewrittenCall(Call & Rewrite)
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Call
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand = Word
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Word
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand(Datum = RewrittenPieces(Pieces = Datum & Rewrite))
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Datum
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand(Markup = RewrittenPieces(Pieces = Markup & Rewrite))
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Markup
+  Rewritten = FieldRewritten(
+    Expr(
+      Operand(Template = RewrittenPieces(Pieces = Template & Rewrite))
+      & Steps = List(Steps(Expr) & (Step -> Step = StepRewritten(Rewrite & Step)))
+    )
+    & Rewrite
+  )
+    when Operand(Expr) = Template
+
+Expr -> AllExprs
+  AllExprs
+    = Expr
+        then AllExprs(Arrow)
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = Arrow
+  AllExprs
+    = Expr
+        then AllExprs(Call)
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = Call
+  AllExprs
+    = Expr
+        then HoleExprs(Pieces = Datum)
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = Datum
+  AllExprs
+    = Expr
+        then HoleExprs(Pieces = Markup)
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = Markup
+  AllExprs
+    = Expr
+        then HoleExprs(Pieces = Template)
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = Template
+  AllExprs
+    = Expr
+        then List()
+        then Folded(
+               Steps(Expr)
+               & AllExprs = List()
+               & (AllExprs & Step -> AllExprs = AllExprs then AllExprs(Step))
+             )
+    when Operand(Expr) = (Decimal | Number | Quoted | Word)
+
+Expr -> CallList
+  CallList
+    = Call
+        then Folded(
+               Steps(Expr)
+               & CallList = List()
+               & (CallList & Step -> CallList = CallList then CallList(Step))
+             )
+    when Operand(Expr) = Call
+  CallList
+    = List()
+        then Folded(
+               Steps(Expr)
+               & CallList = List()
+               & (CallList & Step -> CallList = CallList then CallList(Step))
+             )
+    when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+
+Expr -> FoundImplants
+  FoundImplants = FoundImplants(Arguments(Call) & Named = Named(Type(Call)))
+    when Operand(Expr) = Call
+  FoundImplants = List(FunctionUse)() when Operand(Expr) != Call
+
+Expr -> LastName
+  LastName = LastName(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  LastName = LastName(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
+
+Expr -> PatternNames
+  PatternNames
+    = List()
+        then Folded(
+               Steps(Expr)
+               & PatternNames = List()
+               & (PatternNames & Step -> PatternNames = PatternNames then PatternNames(Step))
+             )
+    when Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  PatternNames
+    = StemNames(Types = Inputs(Arrow))
+        then Folded(
+               Steps(Expr)
+               & PatternNames = List()
+               & (PatternNames & Step -> PatternNames = PatternNames then PatternNames(Step))
+             )
+    when Operand(Expr) = Arrow
+
+FieldRewritten = Expr
+FoundImplants = FunctionUses
+FoundSites = LambdaSites
+FunctionInputs = Types
+FunctionNames = NameTree
+
+FunctionNames & Item -> IsKept
+  IsKept = (TakesFunctions(Arrow & FunctionNames) = False) when Item = Arrow
+  IsKept = True when Item = (Signature | Typedef)
+
+FunctionNames & Named -> IsFunctionName
+  IsFunctionName = (Length(KeyPlaces(Key = Named & NameTree = FunctionNames)) != 0)
+
+FunctionNames & Type -> TakesFunction
+  TakesFunction = IsFunctionName(Named(Type) & FunctionNames)
+
+FunctionUse = Named & StructName
+
+FunctionUse & FunctionUses & Items -> WithImplant
+  IsNew
+    = (Contains(Contained = FunctionUse & FunctionUses) = False
+         & Length(Takers(Items & Named(FunctionUse))) != 0)
+  WithImplant = FunctionUses then FunctionUse when IsNew
+  WithImplant = FunctionUses when IsNew = False
+
+FunctionUse & Item & Items & LambdaSite -> WithCopies
+  WithCopies = Folded(
+    Inputs(Arrow)
+    & WithCopies = List(Item)()
+    & (Type & WithCopies -> WithCopies
+        = WithCopies then SpecialCopies(Arrow & FunctionUse & Items & LambdaSite & Type)
+      )
+  )
+    when GivesName(Named(FunctionUse) & Type(Arrow)) & Item = Arrow
+  WithCopies = List(Item)() when GivesName(Named(FunctionUse) & Type(Arrow)) = False & Item = Arrow
+  WithCopies = List(Item)() when Item = (Signature | Typedef)
+
+FunctionUse & Items & LambdaSites -> WithCopies
+  WithCopies = Folded(
+    Items
+    & WithCopies = Items
+    & (Item & WithCopies -> WithCopies
+        = WithCopies then WithCopies(FunctionUse & Item & Items & LambdaSite)
+      )
+  )
+    when First(Filtered(LambdaSites & StructTitle(LambdaSite & LambdaSites) = StructName(FunctionUse)))
+      = LambdaSite
+  WithCopies = Items
+    when First(Filtered(LambdaSites & StructTitle(LambdaSite & LambdaSites) = StructName(FunctionUse)))
+      = Nothing
+
+FunctionUses = List(FunctionUse)
+
+FunctionUses & Item & Items & LambdaSites -> NewImplants
+  NewImplants = Folded(
+    Filtered(
+      FoundImplants(AllExprs(Item))
+      & Position(Expected = StructName(FunctionUse) & NameList = StructNames & Nth = 1) != 0
+    )
+    & FunctionUses
+    & (FunctionUse & FunctionUses -> FunctionUses = WithImplant(FunctionUse & FunctionUses & Items))
+  )
+  StructNames = List(LambdaSites & (LambdaSite -> Named = StructTitle(LambdaSite & LambdaSites)))
+
+FunctionUses & Items & LambdaSites -> AllLifted
+  AllLifted = AllLifted(
+    FunctionUses = NewImplants
+    & Items = Folded(
+        Skipped(NewImplants & Length(FunctionUses))
+        & Items = LiftedItems
+        & (FunctionUse & Items -> Items
+            = WithCopies(FunctionUse & Items & LambdaSites = FoundSites)
+          )
+      )
+    & LambdaSites = FoundSites
+  )
+    when Length(FoundSites) != Length(LambdaSites) | Length(NewImplants) != Length(FunctionUses)
+  AllLifted = LiftedItems
+    when Length(FoundSites) = Length(LambdaSites) & Length(NewImplants) = Length(FunctionUses)
+  FoundSites = FoundSites(Items & LambdaSites)
+  LiftedItems = LiftedItems(Items & LambdaSites = FoundSites & Nth = Length(LambdaSites))
+  NewImplants = NewImplants(Items = LiftedItems & FunctionUses & LambdaSites = FoundSites)
+
+FunctionUses & Items & LambdaSites -> NewImplants
+  NewImplants = Folded(
+    LiveItems(Items)
+    & FunctionUses
+    & (FunctionUses & Item -> FunctionUses = NewImplants(Item & Items & FunctionUses & LambdaSites))
+  )
+
+GivesName = Bool
+HasSameProfile = Bool
+HoleExprs = AllExprs
+
+Inputs & Named & StructName -> RewrittenInputs
+  RewrittenInputs = List(
+    Inputs
+    & (Type -> Type
+        Type = Type when Named(Type) != Named
+        Type = Type(Exponent = 1 & Named = StructName & Types = List()) when Named(Type) = Named
+      )
+  )
+
+IsCopyNeeded = Bool
+IsFirstNamed = Bool
+IsFunctionName = Bool
+IsFunctional = Bool
+IsKept = Bool
+
+Item & Profile & Type -> HasSameProfile
+  HasSameProfile = (Named(Signature) = Named(Type) & Profile(Arrow(Signature)) = Profile)
+    when Item = Signature
+  HasSameProfile = False when Item = (Arrow | Typedef)
+
+Item & Rewrite -> Rewritten
+  Rewritten = Item(Arrow(Arrow & Body = RewrittenBody(Body(Arrow) & Rewrite))) when Item = Arrow
+  Rewritten = Item(Signature) when Item = Signature
+  Rewritten = Item(Typedef) when Item = Typedef
+
+Item -> AllExprs
+  AllExprs = AllExprs(Arrow) when Item = Arrow
+  AllExprs = List() when Item = (Signature | Typedef)
+
+Items & LambdaSites & Nth -> LiftedItems
+  FunctionNames = FunctionNames(Items)
+  LiftedItems = Folded(
+    Skipped(LambdaSites & Nth)
+    & LiftedItems = List(
+        Items
+        & (Item -> Item
+            Item = Item when IsKept(Item & FunctionNames) = False
+            Item = Rewritten(Item & LiftRewrite(Items & LambdaSites))
+              when IsKept(Item & FunctionNames)
+          )
+      )
+    & (LambdaSite & LiftedItems -> LiftedItems
+        = LiftedItems
+            then LiftedLambda(
+                   Captures(Arrow(LambdaSite))
+                   & StructName = StructTitle(LambdaSite & LambdaSites)
+                   & LambdaSite
+                 )
+      )
+  )
+
+Items & LambdaSites -> FoundSites
+  FoundSites = Folded(
+    CallList(Items = LiveItems(Items))
+    & LambdaSites
+    & (Call & LambdaSites -> LambdaSites
+        = Folded(
+            CallSites(Call & Items)
+            & LambdaSites
+            & (LambdaSite & LambdaSites -> LambdaSites
+                LambdaSites = LambdaSites then LambdaSite
+                  when Numbered(LambdaSite & LambdaSites) = 0
+                LambdaSites = LambdaSites when Numbered(LambdaSite & LambdaSites) != 0
+              )
+          )
+      )
+  )
+
+Items & Named -> Takers
+  FunctionNames = FunctionNames(Items)
+  Takers = Filtered(Takers(Items) & (GivesName(Named & Type(Arrow)) | IsFunctionName(Named & FunctionNames)))
+
+Items -> CallList
+  CallList = Folded(
+    Folded(Items & AllExprs = List() & (AllExprs & Item -> AllExprs = AllExprs then AllExprs(Item)))
+    & CallList = List()
+    & (CallList & Expr -> CallList = CallList then CallList(Expr))
+  )
+
+Items -> FunctionNames
+  FunctionNames = Folded(
+    Items
+    & FunctionNames = Bare
+    & (FunctionNames & Item -> FunctionNames
+        FunctionNames = FunctionNames when IsFunctional(Signature) = False & Item = Signature
+        FunctionNames = FunctionNames when Item = Arrow
+        FunctionNames = FunctionNames when Item = Typedef
+        FunctionNames = WithKey(Key = Named(Signature) & NameTree = FunctionNames & Nth = 1)
+          when IsFunctional(Signature) & Item = Signature
+      )
+  )
+
+Items -> LiftedLambdas
+  LiftedLambdas = Items when FunctionNames(Items) = Bare
+  LiftedLambdas = LiveItems(
+    Items = AllLifted(Items & FunctionUses = List(FunctionUse)() & LambdaSites = List(LambdaSite)())
+  )
+    when FunctionNames(Items) != Bare
+
+Items -> LiveItems
+  FunctionNames = FunctionNames(Items)
+  LiveItems = Filtered(Items & IsKept(Item & FunctionNames))
+
+Items -> Takers
+  FunctionNames = FunctionNames(Items)
+  Takers = Folded(
+    Items
+    & Takers = List()
+    & (Item & Takers -> Takers
+        Takers = Takers then Arrow when Item = Arrow & TakesFunctions(Arrow & FunctionNames)
+        Takers = Takers when Item = (Signature | Typedef)
+        Takers = Takers when Item = Arrow & TakesFunctions(Arrow & FunctionNames) = False
+      )
+  )
+
+LambdaSite = Arrow & Named
+
+LambdaSite & LambdaSites -> Numbered
+  Numbered = Position(
+    Expected = SiteKey(LambdaSite)
+    & NameList = List(LambdaSites & (LambdaSite -> Named = SiteKey(LambdaSite)))
+    & Nth = 1
+  )
+
+LambdaSite & LambdaSites -> StructTitle
+  StructTitle = "Lambda@{Numbered(LambdaSite & LambdaSites)}@"
+
+LambdaSite -> SiteKey
+  SiteKey = "{LinearText(Arrow(LambdaSite))}|{Named(LambdaSite)}"
+
+LambdaSites = List(LambdaSite)
+Lambdas = List(Arrow)
+LastName = Named
+LiftRewrite = Items & LambdaSites
+LiftedItems = Items
+LiftedLambda = Items
+LiftedLambdas = Items
+LiveItems = Items
+
+Named & Type -> GivesName
+  GivesName = (IsFirstNamed(Named & Types(Type)) | Named = "*" | Named(Type) = Named)
+
+Named & Types -> IsFirstNamed
+  IsFirstNamed = (Named(Type) = Named) when First(Types) = Type
+  IsFirstNamed = False when First(Types) = Nothing
+
+NewImplants = FunctionUses
+Numbered = Int
+
+Operand -> LastName
+  LastName = "" when Operand != (Call | Word)
+  LastName = Named(Type(Call)) when Operand = Call
+  LastName = Word when Operand = Word
+
+PatternNames = List(Named)
+
+Pieces & Rewrite -> RewrittenPieces
+  RewrittenPieces = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece(Hole = Rewritten(Hole & Rewrite)) when Piece = Hole
+        Piece = Words when Piece = Words
+      )
+  )
+
+Pieces -> HoleExprs
+  HoleExprs = Folded(
+    Pieces
+    & AllExprs = List()
+    & (AllExprs & Piece -> AllExprs
+        AllExprs = AllExprs then AllExprs(Hole) when Piece = Hole
+        AllExprs = AllExprs when Piece = Words
+      )
+  )
+
+Profile = Text
+Rewrite = CaptureRewrite | LiftRewrite | Specializing | StreamRewrite
+
+Rewrite & Step -> StepRewritten
+  StepRewritten = Step(Call(Arguments = List() & Type(Exponent = 1 & Named = "Flow@Source" & Types = List())))
+    when Named(Method) = "body" & Rewrite = StreamRewrite & Step = Method
+  StepRewritten = Step(Field) when Step = Field
+  StepRewritten = Step(Match(List(Match & (Arm -> Arm = RewrittenArm(Arm & Rewrite)))))
+    when Step = Match
+  StepRewritten = Step(Method(Method & Arguments = RewrittenBody(Body = Arguments(Method) & Rewrite)))
+    when (Named(Method) != "body" | Rewrite = (CaptureRewrite | LiftRewrite | Specializing))
+      & Step = Method
+  StepRewritten = Step(RewrittenCall(Call & Rewrite)) when Step = Call
+  StepRewritten = Step(Try) when Step = Try
+
+Rewritten = Expr
+RewrittenArm = Arm
+RewrittenBody = Body
+RewrittenCall = Call
+RewrittenInputs = Inputs
+RewrittenPieces = Pieces
+
+Signature -> IsFunctional
+  IsFunctional = (Named(Signature) != Named(Type(Arrow(Signature))))
+
+SiteKey = Text
+SpecialCopies = Items
+SpecialCopy = Item
+Specializing = Named & StructName & Type
+StemNames = List(Named)
+
+Step -> AllExprs
+  AllExprs = AllExprs(Call) when Step = Call
+  AllExprs = Folded(
+    Arguments(Method)
+    & AllExprs = List()
+    & (AllExprs & Expr -> AllExprs = AllExprs then AllExprs(Expr))
+  )
+    when Step = Method
+  AllExprs = Folded(Match & AllExprs = List() & (AllExprs & Arm -> AllExprs = AllExprs then AllExprs(Arm)))
+    when Step = Match
+  AllExprs = List() when Step = (Field | Try)
+
+Step -> CallList
+  CallList = List() when Step = (Field | Match | Method | Try)
+  CallList = List(Call) when Step = Call
+
+Step -> LastName
+  LastName = "" when Step != (Call | Field)
+  LastName = Field when Step = Field
+  LastName = Named(Type(Call)) when Step = Call
+
+Step -> PatternNames
+  PatternNames = Folded(
+    Match
+    & PatternNames = List()
+    & (Arm & PatternNames -> PatternNames = PatternNames then PatternNames(Arm))
+  )
+    when Step = Match
+  PatternNames = List() when Step = (Call | Field | Method | Try)
+
+StepRewritten = Step
+StreamRewrite = LambdaSites
+StreamSite = LambdaSite
+StructName = Text
+StructNames = List(Named)
+StructTitle = StructName
+Takers = List(Arrow)
+TakesFunction = Bool
+TakesFunctions = Bool
+
+Type -> PatternNames
+  PatternNames = StemNames(Types = (Type then Types(Type)))
+
+Types -> StemNames
+  StemNames = Named(Types) then List(Types & (Type -> Named = Stem(Named(Type))))
+
+WithCopies = Items
+WithImplant = FunctionUses

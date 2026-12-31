@@ -1,35 +1,35 @@
-Bay & Bays from solved
-Stitch & Stitches from solved.search
+Index & Indexes from solved
+WordPart & WordParts from solved.search
 
-Bays & PieceWords -> LaidWord
+Indexes & PieceWords -> LaidWord
   LaidWord = Folded(
-    Bays
+    Indexes
     & LaidWord = List(WordPiece)()
-    & (Bay & LaidWord -> LaidWord = LaidWord then NthWord(Bay & PieceWords))
+    & (Index & LaidWord -> LaidWord = LaidWord then NthWord(Index & PieceWords))
   )
 
-JoinedBays = Bays
+JoinedIndexes = Indexes
 LaidWord = PieceWord
+PartEntries = PieceWord
 
-PieceWords & Stitch -> StitchWord
-  StitchWord = LaidWord(Bays(Stitch) & PieceWords) when IsKnotted(Stitch) = False
-  StitchWord = List(
+PieceWords & WordPart -> PartEntries
+  PartEntries = LaidWord(Indexes(WordPart) & PieceWords) when IsGrouped(WordPart) = False
+  PartEntries = List(
     SolidPiece(
-      Bays = Folded(
-        LaidWord(Bays(Stitch) & PieceWords)
-        & JoinedBays = List(Bay)()
-        & (JoinedBays & WordPiece -> JoinedBays = JoinedBays then Bays(WordPiece))
+      Indexes = Folded(
+        LaidWord(Indexes(WordPart) & PieceWords)
+        & JoinedIndexes = List(Index)()
+        & (JoinedIndexes & WordPiece -> JoinedIndexes = JoinedIndexes then Indexes(WordPiece))
       )
     )
   )
-    when IsKnotted(Stitch)
+    when IsGrouped(WordPart)
 
-PieceWords & Stitches -> SpelledWord
+PieceWords & WordParts -> SpelledWord
   SpelledWord = Folded(
-    Stitches
+    WordParts
     & SpelledWord = List(WordPiece)()
-    & (SpelledWord & Stitch -> SpelledWord = SpelledWord then StitchWord(PieceWords & Stitch))
+    & (SpelledWord & WordPart -> SpelledWord = SpelledWord then PartEntries(PieceWords & WordPart))
   )
 
 SpelledWord = PieceWord
-StitchWord = PieceWord

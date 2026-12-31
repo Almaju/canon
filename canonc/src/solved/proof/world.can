@@ -1,0 +1,259 @@
+Index & Indexes from solved
+
+AddedSize & LinearSize & World -> IsSameSize
+  IsSameSize
+    = IsProvable(World & LinearSize = BlendedSize(AddedSize & LinearSize & TermFactor = 0 - 1))
+        & IsProvable(
+            World
+            & LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = AddedSize & TermFactor = 0 - 1)
+          )
+
+AddedSize & LinearSize & World -> SameWorlds
+  SameWorlds = Folded(
+    SuchWorlds(World & LinearSize = BlendedSize(AddedSize & LinearSize & TermFactor = 0 - 1))
+    & SameWorlds = List(World)()
+    & (SameWorlds & World -> SameWorlds
+        = SameWorlds
+            then SuchWorlds(
+                   World
+                   & LinearSize = BlendedSize(
+                       AddedSize = LinearSize
+                       & LinearSize = AddedSize
+                       & TermFactor = 0 - 1
+                     )
+                 )
+      )
+  )
+
+BlockSide = KeySide
+BlockedWorld = World
+BoundWorlds = Worlds
+EmptiedWorlds = Worlds
+EntryWidth = Int
+FarFacts = LinearSizes
+FlatWorld = Worlds
+FlatWorlds = Worlds
+FullWord = PieceWord
+HasSolid = Bool
+
+Index & PieceWord & World -> BoundWorlds
+  BoundWorlds = SizeCheckedWorlds(
+    Worlds = SameWorlds(
+      AddedSize = WordLength(PieceWord)
+      & World = World(
+          World
+          & KeySides = WordSides(Index & World & PieceWord)
+          & KnownWords = Inserted(Key = Index & Map = KnownWords(World) & Value = PieceWord)
+        )
+      & LinearSize(Index)
+    )
+    & MetWords(World)
+  )
+
+Index & PieceWord & World -> WordSides
+  BlockSide = KeySide(Index & World)
+  WordSides = Folded(
+    PieceWord
+    & WordSides = KeySides(World)
+    & (WordPiece & WordSides -> WordSides
+        = Inserted(Key = PieceKey(World & WordPiece) & Map = WordSides & Value = Text(BlockSide))
+      )
+  )
+    when BlockSide != ""
+  WordSides = KeySides(World) when BlockSide = ""
+
+Index & World -> KeySide
+  KeySide = "" when Value(Key = Index & Map = KeySides(World)) = Nothing
+  KeySide = Text when Value(Key = Index & Map = KeySides(World)) = Text
+
+Indexes & LinearSize -> IsTouching
+  IsTouching = (Length(Filtered(SizeTerms(LinearSize) & Contains(Contained = Index(SizeTerm) & Indexes))) != 0)
+
+IsBroken = Bool
+IsOut = Bool
+IsProvable = Bool
+IsSameSize = Bool
+IsTouching = Bool
+KeySide = Text
+KeySides = Map(Int & Text)
+KnownFacts = LinearSizes
+
+KnownFacts & LinearSizes -> NearSizes
+  FarFacts = Filtered(KnownFacts & IsTouching(Indexes = UsedIndexes(LinearSizes) & LinearSize) = False)
+  NearSizes = LinearSizes when Length(LinearSizes = FarFacts) = Length(LinearSizes = KnownFacts)
+  NearSizes = NearSizes(
+    KnownFacts = FarFacts
+    & LinearSizes = (LinearSizes
+         then Filtered(KnownFacts & IsTouching(Indexes = UsedIndexes(LinearSizes) & LinearSize)))
+  )
+    when Length(LinearSizes = FarFacts) != Length(LinearSizes = KnownFacts)
+
+KnownWords = Map(Int & PieceWord)
+LastName = Index
+LeastHeight = Int
+
+LinearSize & PieceWord & World -> MeasuredWorlds
+  FullWord = FullWord(World & PieceWord)
+  MeasuredWorlds = List(World)
+    when HasSolid(PieceWord = FullWord) = False & Length(PieceWord = FullWord) != 0
+  MeasuredWorlds = SuchWorlds(
+    World
+    & LinearSize = BlendedSize(
+        AddedSize = LinearSize
+        & LinearSize = LinearSize(SizeOffset = LeastHeight(World))
+        & TermFactor = 0 - 1
+      )
+  )
+    when Length(PieceWord = FullWord) = 0
+  MeasuredWorlds = SuchWorlds(World & LinearSize = RaisedSize(LinearSize & SizeOffset = 0 - LeastHeight(World) - 1))
+    when HasSolid(PieceWord = FullWord) & Length(PieceWord = FullWord) != 0
+
+LinearSize & World -> IsProvable
+  IsProvable = IsImpossible(
+    LinearSizes = NearSizes(
+      KnownFacts(World)
+      & LinearSizes = List(
+          BlendedSize(
+            AddedSize = LinearSize
+            & LinearSize = LinearSize(SizeOffset = 0 - 1)
+            & TermFactor = 0 - 1
+          )
+        )
+    )
+  )
+
+LinearSize & World -> SuchWorlds
+  IsOut = IsImpossible(LinearSizes = NearSizes(KnownFacts(World) & LinearSizes = List(LinearSize)))
+  SuchWorlds = List() when IsBroken(World) = False & IsOut
+  SuchWorlds = List(World(World & KnownFacts = (KnownFacts(World) then LinearSize)))
+    when IsBroken(World) = False & IsOut = False
+  SuchWorlds = List(World) when IsBroken(World)
+
+LinearSize & Worlds -> StillWorlds
+  StillWorlds = List() when First(Worlds) = Nothing
+  StillWorlds = SuchWorlds(World & LinearSize) when First(Worlds) = World
+
+MeasuredWorlds = Worlds
+MetWord = LinearSize & PieceWord
+
+MetWord & World -> FlatWorld
+  FlatWorld = EmptiedWorlds(PieceWord = FullWord(World & PieceWord(MetWord)) & Worlds = List(World))
+    when IsFlat
+  FlatWorld = List(World) when IsFlat = False
+  IsFlat
+    = (IsProvable(
+           World
+           & LinearSize = BlendedSize(
+               AddedSize = LinearSize(MetWord)
+               & LinearSize = LinearSize(SizeOffset = LeastHeight(World))
+               & TermFactor = 0 - 1
+             )
+         )
+         & Length(PieceWord = FullWord(World & PieceWord(MetWord))) != 0)
+
+MetWord & Worlds -> FlatWorlds
+  FlatWorlds = FlatWorld(World & MetWord) when First(Worlds) = World
+  FlatWorlds = List() when First(Worlds) = Nothing
+
+MetWords = List(MetWord)
+
+MetWords & Worlds -> SizeCheckedWorlds
+  SizeCheckedWorlds = SizeCheckedWorlds(
+    MetWords = Skipped(MetWords & 1)
+    & Worlds = Folded(
+        Worlds
+        & MeasuredWorlds = List(World)()
+        & (MeasuredWorlds & World -> MeasuredWorlds
+            = MeasuredWorlds then MeasuredWorlds(World & LinearSize(MetWord) & PieceWord(MetWord))
+          )
+      )
+  )
+    when First(MetWords) = MetWord & First(Worlds) != Nothing
+  SizeCheckedWorlds = Worlds when First(MetWords) = Nothing | First(Worlds) = Nothing
+
+NearSizes = LinearSizes
+OwnField = Index
+PieceKey = Index
+PieceParts = PieceWord
+
+PieceWord & World -> FullWord
+  FullWord = Folded(
+    PieceWord
+    & FullWord = List(WordPiece)()
+    & (FullWord & WordPiece -> FullWord = FullWord then PieceParts(World & WordPiece))
+  )
+
+PieceWord & Worlds -> EmptiedWorlds
+  EmptiedWorlds = EmptiedWorlds(
+    PieceWord = Skipped(PieceWord & 1)
+    & Worlds = Folded(
+        Worlds
+        & BoundWorlds = List(World)()
+        & (BoundWorlds & World -> BoundWorlds
+            = BoundWorlds
+                then BoundWorlds(
+                       Index = PieceAtom(Index = 1 & WordPiece)
+                       & World
+                       & PieceWord = List(WordPiece)()
+                     )
+          )
+      )
+  )
+    when First(PieceWord) = WordPiece & IsOpenPiece(WordPiece)
+  EmptiedWorlds = List() when First(PieceWord) = WordPiece & IsOpenPiece(WordPiece) = False
+  EmptiedWorlds = Worlds when First(PieceWord) = Nothing
+
+PieceWord -> HasSolid
+  HasSolid = (Length(Filtered(PieceWord & IsOpenPiece(WordPiece) = False)) != 0)
+
+SameWorlds = Worlds
+SettledWorlds = Worlds
+SizeCheckedWorlds = Worlds
+SortSpot = Index
+StillWorlds = Worlds
+SuchWorlds = Worlds
+
+WordPiece & World -> PieceKey
+  PieceKey = PieceAtom(Index = 1 & WordPiece) when IsOpenPiece(WordPiece)
+  PieceKey = PieceAtom(Index = SortSpot(World) & WordPiece) when IsOpenPiece(WordPiece) = False
+
+WordPiece & World -> PieceParts
+  OwnField = PieceField(WordPiece)
+  PieceParts = List(
+    FullWord(World & PieceWord)
+    & (WordPiece -> WordPiece = PieceImage(Index = OwnField & WordPiece))
+  )
+    when IsOpenPiece(WordPiece)
+      & Value(Key = PieceAtom(Index = 1 & WordPiece) & Map = KnownWords(World)) = PieceWord
+  PieceParts = List(WordPiece)
+    when IsOpenPiece(WordPiece) = False
+      | Value(Key = PieceAtom(Index = 1 & WordPiece) & Map = KnownWords(World)) = Nothing
+
+WordSides = KeySides
+
+World
+  = EntryWidth
+      & IsBroken
+      & KeySides
+      & KnownFacts
+      & KnownWords
+      & LastName
+      & LeastHeight
+      & MetWords
+      & SortSpot
+
+World -> BlockedWorld
+  BlockedWorld = World(
+    World
+    & KnownFacts = (KnownFacts(World) then LinearSize(Index = LastName(World) + 1))
+    & LastName = LastName(World) + 1
+  )
+
+World -> SettledWorlds
+  SettledWorlds = Folded(
+    MetWords(World)
+    & SettledWorlds = List(World)
+    & (MetWord & SettledWorlds -> SettledWorlds = FlatWorlds(Worlds = SettledWorlds & MetWord))
+  )
+
+Worlds = List(World)

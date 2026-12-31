@@ -1,0 +1,18 @@
+Expr & Hole & Operand & Piece & Pieces & Quoted & Steps & Word & Words from canonc
+
+Drawn = Text
+
+Format -> Drawn
+  Drawn = Packed(
+    Expr = PiecesExpr(
+      Format
+      & Pieces = (Piece(Words = "a")
+           then Piece(Hole = Expr(Operand(Quoted = "<\"") & Steps = List()))
+           then Piece(Hole = Expr(Operand(Word = "b") & Steps = List()))
+           then Piece(Words = "c"))
+    )
+  )
+
+Drawn(Format = "Html") = "hs11:a&lt;&quot;ew1:b;s1:c;;"
+Drawn(Format = "Json") = "js6:a\"<\\\"\"ew1:b;s1:c;;"
+Drawn(Format = "Text") = "bs3:a<\"ew1:b;s1:c;;"

@@ -1,4 +1,4 @@
-Arrow & Exponent & Factors & Item & Plain & Signature & Type & Typedef & Types & Variants from canonc
+Arrow & Exponent & Factors & Item & PlainType & Signature & Type & Typedef & Types & Variants from canonc
 
 Depth & Registry & Title -> RootTitle
   RootTitle = RootTitle(Depth = Depth + 1 & Registry & Title = Title(Type))
@@ -68,7 +68,7 @@ Registry & Title -> RootTitle
 Registry & Type -> PlainForm
   PlainForm = Folded(
     RenamedType(Registry & Title = RootTitle(Registry & Title(Type)))
-    & PlainForm = Plain(RootTitle(Registry & Title(Type)))
+    & PlainForm = PlainType(RootTitle(Registry & Title(Type)))
     & (PlainForm & Type -> PlainForm
         PlainForm = PlainForm when Length(Types(Type)) = 0
         PlainForm = Type when Length(Types(Type)) != 0

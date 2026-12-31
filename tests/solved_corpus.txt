@@ -123,6 +123,7 @@ said/altered-8.can !7:the result may be out of order or hold a key twice
 said/altered-9.can !11:the result may be out of order or hold a key twice
 tests/canon/law_on_two_lists_test.can 81422cb970194bdd
 tests/canon/lineage_test.can 361ceb2377ed57ae
+tests/canon/one_name_two_questions_test.can ed10b35792e844a5
 tests/checker/fail/an_int_for_an_item_of_a_law.can 6e4ef654bafae0ac
 tests/checker/fail/defined_through_itself_unsolved.can !4:`Prices` is defined through itself
 tests/checker/fail/example_beside_the_laws.can caf863f56d8709d9

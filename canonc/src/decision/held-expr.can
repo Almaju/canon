@@ -1,11 +1,14 @@
 Applied & Form & Glossary & Head & IsStated & Kind & KindText & Known & Root & Title from kinds
-Cored & Parted & Worded from core
+Cored & PartExpr & WordExpr from core
 Expr from canonc
 
 Glossary & Kind & Title -> HeldExpr
-  HeldExpr = Parted(Expr = Worded(Title = HeldTitle(Kind & Title)) & Title = Cored(Title = Title(Head(Kind))))
+  HeldExpr = PartExpr(
+    Expr = WordExpr(Title = HeldTitle(Kind & Title))
+    & Title = Cored(Title = Title(Head(Kind)))
+  )
     when IsNicknamed(Glossary & Kind)
-  HeldExpr = Worded(Title = HeldTitle(Kind & Title)) when IsNicknamed(Glossary & Kind) = False
+  HeldExpr = WordExpr(Title = HeldTitle(Kind & Title)) when IsNicknamed(Glossary & Kind) = False
 
 Glossary & Kind -> IsNicknamed
   IsNicknamed

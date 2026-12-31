@@ -7,15 +7,15 @@ Depth & Glossary & Kind -> IsShown
      Contained = False
      & List(
          InnerKinds(Kind = Root(Glossary & Kind))
-         & (Kind -> Bool = IsSpelt(Depth & Glossary & Kind))
+         & (Kind -> Bool = IsShownPart(Depth & Glossary & Kind))
        )
    ) = False)
     when Depth < 20 & Form(Kind = Root(Glossary & Kind)) = ("cases" | "parts")
   IsShown = (Depth < 20 & Head(Kind = Root(Glossary & Kind)) = "Text")
     when Depth >= 20 | Form(Kind = Root(Glossary & Kind)) != ("cases" | "parts")
 
-Depth & Glossary & Kind -> IsSpelt
-  IsSpelt
+Depth & Glossary & Kind -> IsShownPart
+  IsShownPart
     = (Contains(
            Contained = Text(Head(Kind = Root(Glossary & Kind)))
            & ("Bool" then "Float" then "Int" then "Text")
@@ -24,4 +24,4 @@ Depth & Glossary & Kind -> IsSpelt
          | IsShown(Depth = Depth + 1 & Glossary & Kind))
 
 IsShown = Bool
-IsSpelt = Bool
+IsShownPart = Bool

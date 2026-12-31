@@ -1,65 +1,11 @@
-Alias & Bay & Lead & Lexicon & Rebuff & Simply from solved
+AliasedType & FirstType & Index & Lexicon & Refusal & TypeNamed from solved
 Factors & Item & Stem & Type & Typedef & Types & Variants from canonc
 JoinedText & Mark & Row & Texts from written
 Plain from core
 Title from kinds
 
-Anchor & FieldTypes & Lexicon & Title & Wreath -> ViewSlots | Rebuff
-  SlotCut = SlotCut(FieldTypes & Texts = List(Text) & Title)
-    when First(Wreath) = Text & IsKnot(Text) = False
-  SlotCut = SlotCut(FieldTypes & Texts = Twists(Text) & Title)
-    when First(Wreath) = Text & IsKnot(Text)
-  ViewSlots
-    = Offspring(Anchor & Lexicon & Text & Type = Lead(Types(SlotCut)))
-        then ViewSlots(
-               Anchor
-               & FieldTypes(SlotCut)
-               & Lexicon
-               & Title
-               & Wreath = Skipped(Wreath & 1)
-             )
-    when First(Wreath) = Text & IsKnot(Text) = False
-  ViewSlots
-    = Plain(Title = "" & Types(SlotCut))
-        then ViewSlots(
-               Anchor
-               & FieldTypes(SlotCut)
-               & Lexicon
-               & Title
-               & Wreath = Skipped(Wreath & 1)
-             )
-    when First(Wreath) = Text & IsKnot(Text)
-  ViewSlots = List() when First(Wreath) = Nothing
-
-Anchor & Lexicon & Sprig -> CarrierView | Rebuff
-  CarrierView = CarrierView(
-    Title(Sprig)
-    & Types = ViewSlots(
-        Anchor
-        & Lexicon
-        & FieldTypes(Lexicon & Title(Sprig))
-        & Title(Sprig)
-        & Wreath(Sprig)
-      )
-  )
-    when Length(FieldTypes(Lexicon & Title(Sprig))) = 0 | Length(Wreath(Sprig)) != 0
-  Rebuff = "{Title(Sprig)} would forget its fields"
-    when Length(FieldTypes(Lexicon & Title(Sprig))) != 0 & Length(Wreath(Sprig)) = 0
-
-Anchor & Lexicon & Sprigs -> CarrierViews | Rebuff
-  CarrierViews
-    = CarrierView(Anchor & Lexicon & Sprig)
-        then CarrierViews(Anchor & Lexicon & Sprigs = Skipped(Sprigs & 1))
-    when First(Sprigs) = Sprig
-  CarrierViews = List() when First(Sprigs) = Nothing
-
-Anchor & Lexicon & Text & Type -> Offspring | Rebuff
-  Offspring = Type when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) = Text(Anchor)
-  Rebuff = "{Text} is not a child"
-    when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) != Text(Anchor)
-
 AtomToken = Text
-CachePlace = Bay
+CachePlace = Index
 CarrierView = Title & Types
 CarrierViews = List(CarrierView)
 
@@ -72,61 +18,116 @@ CarrierViews -> EntrySlots
       )
   )
 
+CaseEntries & CollectionName & Lexicon -> CarrierView | Refusal
+  CarrierView = CarrierView(
+    Title(CaseEntries)
+    & Types = ViewSlots(
+        CollectionName
+        & Lexicon
+        & FieldTypes(Lexicon & Title(CaseEntries))
+        & Title(CaseEntries)
+        & EntryWords(CaseEntries)
+      )
+  )
+    when Length(EntryWords(CaseEntries)) != 0 | Length(FieldTypes(Lexicon & Title(CaseEntries))) = 0
+  Refusal = "{Title(CaseEntries)} would forget its fields"
+    when Length(EntryWords(CaseEntries)) = 0 & Length(FieldTypes(Lexicon & Title(CaseEntries))) != 0
+
+CasesEntries & CollectionName & Lexicon -> CarrierViews | Refusal
+  CarrierViews
+    = CarrierView(CollectionName & Lexicon & CaseEntries)
+        then CarrierViews(CollectionName & Lexicon & CasesEntries = Skipped(CasesEntries & 1))
+    when First(CasesEntries) = CaseEntries
+  CarrierViews = List() when First(CasesEntries) = Nothing
+
+ChildType = Type
+
+CollectionLaws & Lexicon -> TypeFacts | Refusal
+  CarrierViews = CarrierViews(CollectionName(CollectionLaws) & Lexicon & CasesEntries(CollectionLaws))
+  EntryType = Type when First(EntrySlots(CarrierViews)) = Type
+  OddSlots = Filtered(EntrySlots(CarrierViews) & TypeToken(Type) != TypeToken(Type = EntryType))
+    when First(EntrySlots(CarrierViews)) != Nothing
+  Refusal = "no variant holds an entry" when First(EntrySlots(CarrierViews)) = Nothing
+  Refusal = "the order needs a field of the entry"
+    when First(EntrySlots(CarrierViews)) != Nothing
+      & Length(OddSlots) = 0
+      & OrderField(CollectionLaws) != ""
+      & SortPlace = 0
+  Refusal = "variants disagree on the entry"
+    when First(EntrySlots(CarrierViews)) != Nothing & Length(OddSlots) != 0
+  SortPlace = WordPlace(Text = OrderField(CollectionLaws) & Texts = TypeNames(Types(Type = EntryType)))
+    when First(EntrySlots(CarrierViews)) != Nothing
+  TypeFacts = TypeFacts(
+    CollectionName(CollectionLaws)
+    & CarrierViews
+    & CaseSizes = List()
+    & EntryTypes = Types(Type = EntryType)
+    & Lexicon
+    & MeasureBase = 0
+    & MeasureName = ""
+    & SizeGap(CollectionLaws)
+    & SortPlace
+  )
+    when (OrderField(CollectionLaws) = "" | SortPlace != 0)
+      & First(EntrySlots(CarrierViews)) != Nothing
+      & Length(OddSlots) = 0
+
+CollectionName & EntryWords & FieldTypes & Lexicon & Title -> ViewSlots | Refusal
+  SlotCut = SlotCut(FieldTypes & Texts = GroupWords(Text) & Title)
+    when First(EntryWords) = Text & IsGroup(Text)
+  SlotCut = SlotCut(FieldTypes & Texts = List(Text) & Title)
+    when First(EntryWords) = Text & IsGroup(Text) = False
+  ViewSlots
+    = ChildType(CollectionName & Lexicon & Text & Type = FirstType(Types(SlotCut)))
+        then ViewSlots(
+               CollectionName
+               & FieldTypes(SlotCut)
+               & Lexicon
+               & Title
+               & EntryWords = Skipped(EntryWords & 1)
+             )
+    when First(EntryWords) = Text & IsGroup(Text) = False
+  ViewSlots
+    = Plain(Title = "" & Types(SlotCut))
+        then ViewSlots(
+               CollectionName
+               & FieldTypes(SlotCut)
+               & Lexicon
+               & Title
+               & EntryWords = Skipped(EntryWords & 1)
+             )
+    when First(EntryWords) = Text & IsGroup(Text)
+  ViewSlots = List() when First(EntryWords) = Nothing
+
+CollectionName & Lexicon & Text & Type -> ChildType | Refusal
+  ChildType = Type when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) = Text(CollectionName)
+  Refusal = "{Text} is not a child"
+    when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) != Text(CollectionName)
+
 EntrySlots = Types
 EntryType = Type
 EntryTypes = Types
-FieldPlace = Bay
+FieldPlace = Index
 FieldTypes = Types
 
-FieldTypes & Texts & Title -> SlotCut | Rebuff
-  FieldPlace = StrandPlace(Text & Texts = Calyces(Types = FieldTypes)) when First(Texts) = Text
+FieldTypes & Texts & Title -> SlotCut | Refusal
+  FieldPlace = WordPlace(Text & Texts = TypeNames(Types = FieldTypes)) when First(Texts) = Text
   LaterCut = SlotCut(
     FieldTypes = (Taken(FieldTypes & FieldPlace - 1) then Skipped(FieldTypes & FieldPlace))
     & Texts = Skipped(Texts & 1)
     & Title
   )
     when FieldPlace != 0 & First(Texts) = Text
-  Rebuff = "{Title} has no unused field {Text}" when FieldPlace = 0 & First(Texts) = Text
+  Refusal = "{Title} has no unused field {Text}" when FieldPlace = 0 & First(Texts) = Text
   SlotCut = SlotCut(
     SlotCut = LaterCut
-    & Types = (Lead(Types = Skipped(FieldTypes & FieldPlace - 1)) then Types(SlotCut = LaterCut))
+    & Types = (FirstType(Types = Skipped(FieldTypes & FieldPlace - 1)) then Types(SlotCut = LaterCut))
   )
     when FieldPlace != 0 & First(Texts) = Text
   SlotCut = SlotCut(FieldTypes & Types = List()) when First(Texts) = Nothing
 
 FullType = Type
 GivenTypes = Types
-
-Grove & Lexicon -> TypeFacts | Rebuff
-  CarrierViews = CarrierViews(Anchor(Grove) & Lexicon & Sprigs(Grove))
-  EntryType = Type when First(EntrySlots(CarrierViews)) = Type
-  OddSlots = Filtered(EntrySlots(CarrierViews) & TypeToken(Type) != TypeToken(Type = EntryType))
-    when First(EntrySlots(CarrierViews)) != Nothing
-  Rebuff = "no variant holds an entry" when First(EntrySlots(CarrierViews)) = Nothing
-  Rebuff = "the order needs a field of the entry"
-    when First(EntrySlots(CarrierViews)) != Nothing
-      & Length(OddSlots) = 0
-      & OrderField(Grove) != ""
-      & SortPlace = 0
-  Rebuff = "variants disagree on the entry"
-    when First(EntrySlots(CarrierViews)) != Nothing & Length(OddSlots) != 0
-  SortPlace = StrandPlace(Text = OrderField(Grove) & Texts = Calyces(Types(Type = EntryType)))
-    when First(EntrySlots(CarrierViews)) != Nothing
-  TypeFacts = TypeFacts(
-    Anchor(Grove)
-    & CarrierViews
-    & EntryTypes = Types(Type = EntryType)
-    & Growths = List()
-    & Lexicon
-    & MeasureBase = 0
-    & MeasureName = ""
-    & SizeGap(Grove)
-    & SortPlace
-  )
-    when (OrderField(Grove) = "" | SortPlace != 0)
-      & First(EntrySlots(CarrierViews)) != Nothing
-      & Length(OddSlots) = 0
-
 IsAtomic = Bool
 IsHolder = Bool
 IsOpenType = Bool
@@ -143,22 +144,22 @@ Lexicon & Title -> FieldTypes
   FieldTypes = List() when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Nothing
 
 Lexicon & Title -> FullType
-  FullType = Simply(Title) when Item != Typedef & Value(Key = Text(Title) & Map = Lexicon) = Item
-  FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Nothing
   FullType = Type(Typedef) when Item = Typedef & Value(Key = Text(Title) & Map = Lexicon) = Item
+  FullType = TypeNamed(Title) when Item != Typedef & Value(Key = Text(Title) & Map = Lexicon) = Item
+  FullType = TypeNamed(Title) when Value(Key = Text(Title) & Map = Lexicon) = Nothing
 
 Lexicon & Title -> ShapeName
   ShapeName = ""
     when Item != Typedef & Title != ("List" | "Option") & Value(Key = Text(Title) & Map = Lexicon) = Item
   ShapeName = ""
     when Title = ("List" | "Option") | Value(Key = Text(Title) & Map = Lexicon) = Nothing
-  ShapeName = ShapeName(Lexicon & Title = Stem(Named(Type = Alias)))
-    when Alias(Item) = Alias
+  ShapeName = ShapeName(Lexicon & Title = Stem(Named(Type = AliasedType)))
+    when AliasedType(Item) = AliasedType
       & Item = Typedef
       & Title != ("List" | "Option")
       & Value(Key = Text(Title) & Map = Lexicon) = Item
   ShapeName = Text(Title)
-    when Alias(Item) = Nothing
+    when AliasedType(Item) = Nothing
       & Item = Typedef
       & Title != ("List" | "Option")
       & Value(Key = Text(Title) & Map = Lexicon) = Item
@@ -171,25 +172,25 @@ Lexicon & Type -> RootToken
   RootType = RootType(Lexicon & Type)
 
 Lexicon & Type -> RootType
-  RootType = RootType(Lexicon & Type = Alias)
-    when Alias(Lexicon & Type) = Alias & Stem(Named(Type)) != ("List" | "Option")
-  RootType = Type when Alias(Lexicon & Type) = Nothing | Stem(Named(Type)) = ("List" | "Option")
+  RootType = RootType(Lexicon & Type = AliasedType)
+    when AliasedType(Lexicon & Type) = AliasedType & Stem(Named(Type)) != ("List" | "Option")
+  RootType = Type
+    when AliasedType(Lexicon & Type) = Nothing | Stem(Named(Type)) = ("List" | "Option")
 
 MeasureBase = Int
 MeasureName = Text
 OddSlots = Types
-Offspring = Type
 RootToken = Text
 RootType = Type
 ShapeName = Text
 SlotCut = FieldTypes & Types
-SortPlace = Bay
+SortPlace = Index
 
 Title & TypeFacts -> CachePlace
   CachePlace = 0 when Length(VariantSlots(Title & TypeFacts)) = 0 | MeasureName(TypeFacts) = ""
-  CachePlace = StrandPlace(
+  CachePlace = WordPlace(
     Text = MeasureName(TypeFacts)
-    & Texts = Calyces(Types = FieldTypes(Lexicon(TypeFacts) & Title))
+    & Texts = TypeNames(Types = FieldTypes(Lexicon(TypeFacts) & Title))
   )
     when Length(VariantSlots(Title & TypeFacts)) != 0 & MeasureName(TypeFacts) != ""
 
@@ -204,7 +205,7 @@ Title & TypeFacts -> IsHolder
   IsHolder = (IsOpenType(Title & TypeFacts) | Length(VariantSlots(Title & TypeFacts)) != 0)
 
 Title & TypeFacts -> IsOpenType
-  IsOpenType = (Text(ShapeName(Lexicon(TypeFacts) & Title)) = Text(Anchor(TypeFacts)))
+  IsOpenType = (Text(ShapeName(Lexicon(TypeFacts) & Title)) = Text(CollectionName(TypeFacts)))
 
 Title & TypeFacts -> VariantSlots
   VariantSlots = Folded(
@@ -226,10 +227,10 @@ Type -> TypeToken
   })"
 
 TypeFacts
-  = Anchor
-      & CarrierViews
+  = CarrierViews
+      & CaseSizes
+      & CollectionName
       & EntryTypes
-      & Growths
       & Lexicon
       & MeasureBase
       & MeasureName

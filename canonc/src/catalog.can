@@ -1,132 +1,143 @@
-Gathered & Item from canonc
+Item & Nth from canonc
 
-Catalog = Numbering & Roster
-Cataloged = Catalog
-Enrolled = Roster
-Filed = Roster
-Folio = Key & Left & Right & Scrambled & Seats
+Catalog = NameTree & Numbering
+FilledCatalog = Catalog
+FoundPlaces = KeyPlaces
+HashSoFar = Int
 
-Gathered & Index & Items & Numbering & Roster -> Cataloged
-  Cataloged = Catalog(Numbering & Roster) when At(Items & Gathered) = Nothing
-  Cataloged = Cataloged(
-    Gathered = Gathered + 1
-    & Index = Later
-    & Items
-    & Numbering = (Numbering then Index)
-    & Roster = Registered(Gathered & Item & Roster)
-  )
-    when At(Items & Gathered) = Item
-  Later = Index + 1 when Item = Arrow
-  Later = Index when Item = (Signature | Typedef)
-
-Gathered & Item & Roster -> Registered
-  Commanding = Folded(
-    Inputs(Arrow)
-    & Roster
-    & (Roster & Type -> Roster = Filed(Gathered & Key = "{Stem(Named(Type))}!" & Roster))
-  )
-    when Item = Arrow & Length(Inputs(Arrow)) = 2
-  Commanding = Roster when Item = Arrow & Length(Inputs(Arrow)) != 2
-  Filed = Filed(
-    Gathered
-    & Key = "{Named(Type(Typedef))}="
-    & Roster = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
-  )
-  Registered = Enrolled(Gathered & Rank = 1 & Roster = Filed & Variants)
-    when Item = Typedef & Shape(Typedef) = Variants
-  Registered = Filed when Item = Typedef & Shape(Typedef) = Factors
-  Registered = Filed(
-    Gathered
-    & Key = Stem(Named(Type(Arrow)))
-    & Roster = Filed(Gathered & Key(Type(Arrow)) & Roster = Commanding)
-  )
-    when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
-  Registered = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Commanding)
-    when Item = Arrow & Stem(Named(Type(Arrow))) != ("Option" | "Result")
-  Registered = Roster when Item = Signature
-
-Gathered & Key & Roster & Scrambled -> Perched
-  Perched = Roster(Folio(Folio & Left = Perched(Gathered & Key & Roster = Left(Folio) & Scrambled)))
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
-  Perched = Roster(Folio(Folio & Left = Perched(Gathered & Key & Roster = Left(Folio) & Scrambled)))
-    when Roster = Folio & Scrambled < Scrambled(Folio)
-  Perched = Roster(Folio(Folio & Right = Perched(Gathered & Key & Roster = Right(Folio) & Scrambled)))
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
-  Perched = Roster(Folio(Folio & Right = Perched(Gathered & Key & Roster = Right(Folio) & Scrambled)))
-    when Roster = Folio & Scrambled > Scrambled(Folio)
-  Perched = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
-  Perched = Roster(Folio(Key & Left = Bare & Right = Bare & Scrambled & Seats = List(Gathered)))
-    when Roster = Bare
-
-Gathered & Key & Roster -> Filed
-  Filed = Perched(Gathered & Key & Roster & Scrambled(Key & Place = 1 & Stirred = 0))
-
-Gathered & Rank & Roster & Variants -> Enrolled
-  Enrolled = Enrolled(
-    Gathered
-    & Rank = Rank + 1
-    & Roster = Filed(Gathered & Key = Stem(Named(Type)) & Roster)
-    & Variants
-  )
-    when At(Variants & Rank) = Type
-  Enrolled = Roster when At(Variants & Rank) = Nothing
+HashSoFar & Key & Place -> KeyHash
+  KeyHash = HashSoFar when ByteAt(Key & Place) = Nothing
+  KeyHash = KeyHash(Key & HashSoFar = (HashSoFar + Byte) * 1099511628211 & Place = Place + 1)
+    when ByteAt(Key & Place) = Byte
 
 Index = Int
 
+Index & Items & NameTree & Nth & Numbering -> FilledCatalog
+  FilledCatalog = Catalog(Numbering & NameTree) when At(Items & Nth) = Nothing
+  FilledCatalog = FilledCatalog(
+    Index = Later
+    & NameTree = WithItem(Nth & Item & NameTree)
+    & Items
+    & Nth = Nth + 1
+    & Numbering = (Numbering then Index)
+  )
+    when At(Items & Nth) = Item
+  Later = Index + 1 when Item = Arrow
+  Later = Index when Item = (Signature | Typedef)
+
+Item & NameTree & Nth -> WithItem
+  Commanding = Folded(
+    Inputs(Arrow)
+    & NameTree
+    & (NameTree & Type -> NameTree = WithKey(Nth & Key = "{Stem(Named(Type))}!" & NameTree))
+  )
+    when Item = Arrow & Length(Inputs(Arrow)) = 2
+  Commanding = NameTree when Item = Arrow & Length(Inputs(Arrow)) != 2
+  WithItem = NameTree when Item = Signature
+  WithItem = WithCases(Nth & NameTree = WithKey & Rank = 1 & Variants)
+    when Item = Typedef & Shape(Typedef) = Variants
+  WithItem = WithKey when Item = Typedef & Shape(Typedef) = Factors
+  WithItem = WithKey(
+    Nth
+    & Key = Stem(Named(Type(Arrow)))
+    & NameTree = WithKey(Nth & Key(Type(Arrow)) & NameTree = Commanding)
+  )
+    when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
+  WithItem = WithKey(Nth & Key = Stem(Named(Type(Arrow))) & NameTree = Commanding)
+    when Item = Arrow & Stem(Named(Type(Arrow))) != ("Option" | "Result")
+  WithKey = WithKey(
+    Nth
+    & Key = "{Named(Type(Typedef))}="
+    & NameTree = WithKey(Nth & Key = Stem(Named(Type(Typedef))) & NameTree)
+  )
+
 Items -> Catalog
-  Catalog = Cataloged(Gathered = 1 & Index = 56 & Items & Numbering = List() & Roster = Bare)
+  Catalog = FilledCatalog(Index = 56 & NameTree = Bare & Items & Nth = 1 & Numbering = List())
 
 Key = Text
 
-Key & Place & Stirred -> Scrambled
-  Scrambled = Scrambled(Key & Place = Place + 1 & Stirred = (Stirred + Byte) * 1099511628211)
-    when ByteAt(Key & Place) = Byte
-  Scrambled = Stirred when ByteAt(Key & Place) = Nothing
+Key & KeyHash & NameTree & Nth -> PlacedInTree
+  PlacedInTree = NameTree(
+    TreeNode(TreeNode & Left = PlacedInTree(Nth & Key & NameTree = Left(TreeNode) & KeyHash))
+  )
+    when KeyHash < KeyHash(TreeNode) & NameTree = TreeNode
+  PlacedInTree = NameTree(
+    TreeNode(TreeNode & Left = PlacedInTree(Nth & Key & NameTree = Left(TreeNode) & KeyHash))
+  )
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Less
+  PlacedInTree = NameTree(
+    TreeNode(TreeNode & Right = PlacedInTree(Nth & Key & NameTree = Right(TreeNode) & KeyHash))
+  )
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Greater
+  PlacedInTree = NameTree(
+    TreeNode(TreeNode & Right = PlacedInTree(Nth & Key & NameTree = Right(TreeNode) & KeyHash))
+  )
+    when KeyHash > KeyHash(TreeNode) & NameTree = TreeNode
+  PlacedInTree = NameTree(TreeNode(Key & Left = Bare & NodePlaces = List(Nth) & KeyHash & Right = Bare))
+    when NameTree = Bare
+  PlacedInTree = NameTree(TreeNode(TreeNode & NodePlaces = (NodePlaces(TreeNode) then Nth)))
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Equal
 
-Key & Roster & Scrambled -> Roosted
-  Roosted = List() when Roster = Bare
-  Roosted = Roosted(Key & Roster = Left(Folio) & Scrambled)
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
-  Roosted = Roosted(Key & Roster = Left(Folio) & Scrambled)
-    when Roster = Folio & Scrambled < Scrambled(Folio)
-  Roosted = Roosted(Key & Roster = Right(Folio) & Scrambled)
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
-  Roosted = Roosted(Key & Roster = Right(Folio) & Scrambled)
-    when Roster = Folio & Scrambled > Scrambled(Folio)
-  Roosted = Seats(Folio)
-    when Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
-      & Roster = Folio
-      & Scrambled = Scrambled(Folio)
+Key & KeyHash & NameTree -> FoundPlaces
+  FoundPlaces = FoundPlaces(Key & NameTree = Left(TreeNode) & KeyHash)
+    when KeyHash < KeyHash(TreeNode) & NameTree = TreeNode
+  FoundPlaces = FoundPlaces(Key & NameTree = Left(TreeNode) & KeyHash)
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Less
+  FoundPlaces = FoundPlaces(Key & NameTree = Right(TreeNode) & KeyHash)
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Greater
+  FoundPlaces = FoundPlaces(Key & NameTree = Right(TreeNode) & KeyHash)
+    when KeyHash > KeyHash(TreeNode) & NameTree = TreeNode
+  FoundPlaces = List() when NameTree = Bare
+  FoundPlaces = NodePlaces(TreeNode)
+    when KeyHash = KeyHash(TreeNode)
+      & NameTree = TreeNode
+      & Order(Literal = Key & Pivot = Key(TreeNode) & Place = 1) = Equal
 
-Key & Roster -> Seating
-  Seating = Roosted(Key & Roster & Scrambled(Key & Place = 1 & Stirred = 0))
+Key & NameTree & Nth -> WithKey
+  WithKey = PlacedInTree(Nth & Key & NameTree & KeyHash(Key & HashSoFar = 0 & Place = 1))
 
-Left = Roster
+Key & NameTree -> KeyPlaces
+  KeyPlaces = FoundPlaces(Key & NameTree & KeyHash(Key & HashSoFar = 0 & Place = 1))
+
+KeyHash = Int
+KeyPlaces = List(Nth)
+Left = NameTree
+NameTree = Bare | TreeNode
+
+NameTree & Nth & Rank & Variants -> WithCases
+  WithCases = NameTree when At(Variants & Rank) = Nothing
+  WithCases = WithCases(
+    Nth
+    & NameTree = WithKey(Nth & Key = Stem(Named(Type)) & NameTree)
+    & Rank = Rank + 1
+    & Variants
+  )
+    when At(Variants & Rank) = Type
+
+NodePlaces = List(Nth)
 Numbering = List(Index)
-Perched = Roster
+PlacedInTree = NameTree
 Rank = Int
-Registered = Roster
-Right = Roster
-Roosted = Seating
-Roster = Bare | Folio
-Scrambled = Int
-Seating = List(Gathered)
-Seats = List(Gathered)
-Stirred = Int
+Right = NameTree
+TreeNode = Key & KeyHash & Left & NodePlaces & Right
 
 Type -> Key
-  Key = "" when First(Actuals(Named(Type))) = Nothing
+  Key = "" when First(TypeArguments(Named(Type))) = Nothing
   Key = Key(Type(Type & Named))
-    when First(Actuals(Named(Type))) = Named & Stem(Named) = ("Option" | "Result")
-  Key = Stem(Named) when First(Actuals(Named(Type))) = Named & Stem(Named) != ("Option" | "Result")
+    when First(TypeArguments(Named(Type))) = Named & Stem(Named) = ("Option" | "Result")
+  Key = Stem(Named)
+    when First(TypeArguments(Named(Type))) = Named & Stem(Named) != ("Option" | "Result")
+
+WithCases = NameTree
+WithItem = NameTree
+WithKey = NameTree

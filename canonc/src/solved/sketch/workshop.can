@@ -1,0 +1,288 @@
+AnyTimes & ByteRanges & FailureKind & OneByte & PatternPart & PieceList & ReadingWay & Rule & Rules & Scrawled from solved.grammar
+Arguments & Expr & Items & Number & Stem & Types from canonc
+Built & NumberExpr & Packed & PartExpr & Piped & WordExpr from core
+Conditional & FirstType & Index & Indexes & Labels & NoInputCall & Otherwise & PackedTerms & Rank & Ranks & Refusal & RootTitle & Rulebook & Task & TaskItem & Tasks & Then & Titles & Wrapped & WrapperCase from solved
+Title from kinds
+
+AllShapes = Sketches
+
+ByteRanges & OtherwiseLaws & Ranks & Task & Workshop -> WithTrimmer | Refusal
+  PieceList = List(PatternPart(AnyTimes = List(PatternPart(OneByte = ByteRanges))))
+  Refusal = "{Label(Task)}: no law says when to stop" when SaysWhenToStop = False
+  SaysWhenToStop = (Length(
+     Filtered(
+       OtherwiseLaws
+       & Packed(Expr(OtherwiseLaw)) = Packed(Expr = WordExpr(Title = "String"))
+     )
+   ) != 0)
+  WithTrimmer = Workshop(
+    Workshop
+    & Items = (Items(Workshop) then TaskItem(Expr = TrimmedExpr(Task) & Task))
+    & Labels = (Labels(Workshop) then Label(Task))
+    & Ranks = (Ranks(Workshop)
+         then Ranks
+         then List(OtherwiseLaws & (OtherwiseLaw -> Rank = Rank(OtherwiseLaw))))
+    & Rules = (Rules(Workshop)
+         then Rule(
+                FailureKind = NeverFails
+                & PieceList = PieceList
+                & ReadingWay = Forward
+                & Title = "{Title(Task)}From"
+              )
+         then Rule(
+                FailureKind = NeverFails
+                & PieceList = PieceList
+                & ReadingWay = Backward
+                & Title = "{Title(Task)}To"
+              ))
+  )
+    when SaysWhenToStop
+
+Checks = Rules
+HasFreeText = Bool
+IsToDo = Bool
+KnownShapes = List(Sketches)
+
+KnownShapes & OtherwiseLaws & Ranks & RefusalTitle & Rulebook & ShapeLaws & Task & TextTables & Workshop
+    -> WithReader | Refusal
+  Reader = Reader(
+    ShapeLaws
+    & FallbackAnswers = FallbackAnswers(KnownShapes & OtherwiseLaws & Task & RefusalTitle)
+    & Rulebook
+    & Task
+  )
+  Refusal = "{Label(Task)}: {ShapeFault}" when ShapeFault != ""
+  ShapeChecks = List(
+    ShapeCheck(
+      PieceList = ShapesForm(Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw))) & TextTables)
+      & Title = "{Title(Task)}Shapes"
+    )
+  )
+  ShapeFault = ShapeFault(ShapeLaws & KnownShapes & OtherwiseLaws & Task & RefusalTitle)
+  WithReader = Workshop(
+    Checks = (Checks(Workshop)
+       then Filtered(
+              ShapeChecks
+              & ((Length(KnownShapes) = 0 | Length(OtherwiseLaws) != 0) & RefusalTitle = "")
+            ))
+    & HasFreeText = (Contains(
+           Contained = "String"
+           & NamesInSketch(Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw))))
+         )
+         | HasFreeText(Workshop))
+    & Items = (Items(Workshop) then Items(Reader))
+    & Labels = (Labels(Workshop) then Label(Task))
+    & Ranks = (Ranks(Workshop)
+         then Ranks
+         then List(OtherwiseLaws & (OtherwiseLaw -> Rank = Rank(OtherwiseLaw))))
+    & Rules = (Rules(Workshop) then Filtered(ShapeChecks & RefusalTitle != "") then Rules(Reader))
+    & TellsWhy = (RefusalTitle != "" | TellsWhy(Workshop))
+  )
+    when ShapeFault = ""
+
+KnownShapes & OtherwiseLaws & RefusalTitle & ShapeLaws & Task -> ShapeFault
+  ShapeFault = ""
+    when ((RefusalTitle != "" | Text(WrapperCase(Task)) = "Some") & Length(KnownShapes) = 0)
+      | Length(OtherwiseLaws) != 0
+  ShapeFault = "no law speaks of any other {InputTitle(Task)}"
+    when Length(KnownShapes) = 0
+      & Length(OtherwiseLaws) = 0
+      & RefusalTitle = ""
+      & Text(WrapperCase(Task)) != "Some"
+  ShapeFault = ShapeFault(ShapeLaws & Sketches = AllShapes(KnownShapes) & Title = InputTitle(Task))
+    when Length(KnownShapes) != 0 & Length(OtherwiseLaws) = 0
+
+KnownShapes & OtherwiseLaws & RefusalTitle & Task -> FallbackAnswers
+  FallbackAnswers = List()
+    when ((RefusalTitle = "" & Text(WrapperCase(Task)) = "") | Length(KnownShapes) != 0)
+      & Length(OtherwiseLaws) = 0
+  FallbackAnswers = List(NoInputCall(Title = "None"))
+    when Length(KnownShapes) = 0
+      & Length(OtherwiseLaws) = 0
+      & RefusalTitle = ""
+      & Text(WrapperCase(Task)) != ""
+  FallbackAnswers = List(OtherwiseLaws & (OtherwiseLaw -> Expr = Expr(OtherwiseLaw)))
+    when Length(OtherwiseLaws) != 0
+  FallbackAnswers = List(OverflowRefusal(Task & RefusalTitle))
+    when Length(KnownShapes) = 0 & Length(OtherwiseLaws) = 0 & RefusalTitle != ""
+
+KnownShapes & OtherwiseLaws & Rulebook & Task -> RefusalTitle
+  RefusalTitle = "" when Length(KnownShapes) != 0 | Length(OtherwiseLaws) != 0
+  RefusalTitle = RefusalTitle(Rulebook & Task)
+    when Length(KnownShapes) = 0 & Length(OtherwiseLaws) = 0
+
+KnownShapes & ShapeLaws & Task & TextTables -> TrimmedBytes | Nothing
+  Nothing when Length(KnownShapes) != 0
+  TrimmedBytes = TrimmedBytes(ShapeLaws & Task & TextTables) when Length(KnownShapes) = 0
+
+KnownShapes -> AllShapes
+  AllShapes = Folded(
+    KnownShapes
+    & AllShapes = List(Sketch)()
+    & (AllShapes & Sketches -> AllShapes = AllShapes then Sketches)
+  )
+
+OverflowRefusal = Expr
+
+PackedTerms & Sketches -> ShapesNotIn
+  ShapesNotIn = Filtered(Sketches & Contains(Contained = Text(PatternKey(Sketch)) & PackedTerms) = False)
+
+PieceList & Title -> ShapeCheck
+  ShapeCheck = Rule(FailureKind = ToldEmpty & PieceList & ReadingWay = WholeText & Title)
+
+Ranks & Rulebook & ShapeLaws & Task & TextTables & Workshop -> WithTask | Refusal
+  HasNoHoles
+    = ((Length(KnownShapes) = 0
+            & Length(
+                NamesInSketch(Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw))))
+              ) = 0)
+         | Length(ShapeLaws) = 0)
+  KnownShapes = KnownShapes(ShapeLaws & Task & TextTables)
+  OtherwiseLaws = OtherwiseLaws(Laws(Rulebook) & Task)
+  WithTask = WithReader(
+    Workshop
+    & ShapeLaws
+    & KnownShapes
+    & OtherwiseLaws
+    & Ranks
+    & Rulebook
+    & Task
+    & RefusalTitle = RefusalTitle(KnownShapes & OtherwiseLaws & Rulebook & Task)
+    & TextTables
+  )
+    when HasNoHoles = False & TrimmedBytes(ShapeLaws & KnownShapes & Task & TextTables) = Nothing
+  WithTask = WithTrimmer(Workshop & OtherwiseLaws & Ranks & ByteRanges = TrimmedBytes & Task)
+    when TrimmedBytes(ShapeLaws & KnownShapes & Task & TextTables) = TrimmedBytes
+  WithTask = Workshop
+    when HasNoHoles & TrimmedBytes(ShapeLaws & KnownShapes & Task & TextTables) = Nothing
+
+ReadsText = Bool
+RefusalTitle = Text
+
+RefusalTitle & Task -> OverflowRefusal
+  OverflowRefusal = ParseOutcome(
+    Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = "{Title(Task)}Shapes")
+    & WhenNotRead = AsEach(
+        Expr = PartExpr(Expr = WordExpr(Title = "ParseFail") & Title = "String")
+        & Titles = (List(Text(RefusalTitle)) then "Err")
+      )
+    & WhenRead = Wrapped(
+        Expr = Built(Arguments = List(Scrawled(Text = "too large for an Int")) & Title = RefusalTitle)
+        & Title = "Err"
+      )
+  )
+
+Rulebook & Task & TextTables & Workshop -> WithTask | Refusal
+  ShapeLaws = ShapeLaws(Laws(Rulebook) & Task)
+  WithTask = WithTask(
+    Workshop
+    & Ranks = List(ShapeLaws & (ShapeLaw -> Rank = Rank(ShapeLaw)))
+    & ShapeLaws = Filtered(ShapeLaws & Contains(Contained = Rank(ShapeLaw) & Ranks(Workshop)) = False)
+    & Rulebook
+    & Task
+    & TextTables
+  )
+    when IsToDo(Workshop & Rulebook & Task)
+  WithTask = Workshop when IsToDo(Workshop & Rulebook & Task) = False
+
+Rulebook & Task & Workshop -> IsToDo
+  IsToDo
+    = (Contains(Contained = Label(Task) & Labels(Workshop)) = False & ReadsText(Rulebook & Task))
+
+Rulebook & Task -> ReadsText
+  ReadsText
+    = (Length(InputTypes(Task)) = 1
+         & Text(RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task)))) = "String")
+
+Rulebook & Task -> RefusalTitle
+  IsTextRefusal = (Text(RootTitle(Rulebook & Type = RefusalType)) = "String")
+  RefusalTitle = "" when IsTextRefusal = False | Text(WrapperCase(Task)) != "Ok"
+  RefusalTitle = Text(Stem(Named(Type = RefusalType)))
+    when IsTextRefusal & Text(WrapperCase(Task)) = "Ok"
+  RefusalType = FirstType(Types = Skipped(Types(Type(Arrow(Task))) & 1))
+
+Rulebook & Tasks & TextTables & Workshop -> WithTasks | Refusal
+  WithTasks = WithTasks(
+    Tasks = Skipped(Tasks & 1)
+    & Rulebook
+    & Workshop = WithTask(Workshop & Rulebook & Task & TextTables)
+    & TextTables
+  )
+    when First(Tasks) = Task
+  WithTasks = Workshop when First(Tasks) = Nothing
+
+ShapeCheck = Rule
+ShapeChecks = Rules
+ShapeFault = Text
+
+ShapeLaws & Sketches & Title -> ShapeFault
+  MissingShapes = ShapesNotIn(
+    PackedTerms = List(ShapeLaws & (ShapeLaw -> Text = PatternKey(Sketch(ShapeLaw))))
+    & Sketches
+  )
+  ShapeFault = "" when First(MissingShapes) = Nothing & First(UnknownShapes) = Nothing
+  ShapeFault = "no law speaks of {SketchText(Sketch)}" when First(MissingShapes) = Sketch
+  ShapeFault = "{SketchText(Sketch)} is no shape of {Title}"
+    when First(MissingShapes) = Nothing & First(UnknownShapes) = Sketch
+  UnknownShapes = ShapesNotIn(
+    PackedTerms = List(Sketches & (Sketch -> Text = PatternKey(Sketch)))
+    & Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw)))
+  )
+
+ShapeLaws & Task & TextTables -> KnownShapes
+  EmptyOrByte
+    = FixedSketch(Text = "")
+        then SketchPart(NamedHole(HoleNumber = "" & Title = "String"))
+        then SketchPart(NamedHole(HoleNumber = "" & Title = "Byte"))
+  IsSpelled
+    = (InputTitle(Task) = "String"
+         & Length(
+             Filtered(ShapeLaws & PatternKey(Sketch(ShapeLaw)) = PatternKey(Sketch = EmptyOrByte))
+           ) != 0)
+  KnownShapes = List()
+    when IsSpelled = False & Value(Key = InputTitle(Task) & Map = ShapesByTitle(TextTables)) = Nothing
+  KnownShapes = List(List(Indexes(Index = 2) & (Index -> Sketch = Taken(EmptyOrByte & 2 * (Index - 1)))))
+    when IsSpelled
+  KnownShapes = List(Value)
+    when IsSpelled = False & Value(Key = InputTitle(Task) & Map = ShapesByTitle(TextTables)) = Value
+
+ShapesNotIn = Sketches
+
+Task -> TrimmedExpr
+  TrimStart = Piped(
+    Arguments = List(WordExpr(Title = InputTitle(Task)))
+    & Expr = NumberExpr(Number = 1)
+    & Title = "{Title(Task)}From"
+  )
+  TrimmedExpr = Conditional(
+    Expr = Piped(
+      Arguments = List(Wrapped(Expr = WordExpr(Title = InputTitle(Task)) & Title = "Length"))
+      & Expr = TrimStart
+      & Title = "Gt"
+    )
+    & Otherwise = Piped(
+        Arguments = (Wrapped(Expr = TrimStart & Title = "From")
+           then Wrapped(
+                  Expr = Piped(
+                    Arguments = List(WordExpr(Title = InputTitle(Task)))
+                    & Expr = AsEach(
+                        Expr = WordExpr(Title = InputTitle(Task))
+                        & Titles = (List("Length") then "Position")
+                      )
+                    & Title = "{Title(Task)}To"
+                  )
+                  & Title = "To"
+                ))
+        & Expr = WordExpr(Title = InputTitle(Task))
+        & Title = "Substring"
+      )
+    & Then = Scrawled(Text = "")
+  )
+
+TellsWhy = Bool
+TrimmedExpr = Expr
+WithReader = Workshop
+WithTask = Workshop
+WithTasks = Workshop
+WithTrimmer = Workshop
+Workshop = Checks & HasFreeText & Items & Labels & Ranks & Rules & TellsWhy

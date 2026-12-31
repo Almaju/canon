@@ -1,58 +1,62 @@
-IsTended & Orchard & Vintage from solved.orchard
+CollectionPrograms & CollectionTask & IsCollectionTask from solved.orchard
 Items from canonc
-Precept & Tasks from solved
-Regalia from solved.sketch
-Rereading from solved.mirror
+Law & Tasks from solved
+ReaderFound from solved.mirror
+TextReaders from solved.sketch
 Tiled from solved.tile
-Transcription from solved.quill
+WritingFinding from solved.quill
 
-Bolstered = Progress
-Commenced = Progress
-Cropped = Progress
-Culminated = Progress
-Dangling = Precepts
-Engraved = Progress
+CheckedRanks = Ranks
 
-Finding & Progress & Task -> Bolstered
-  Bolstered = Furthered(Finding & Progress) when Length(Items(Finding)) != 0
-  Bolstered = Progress(Progress & Tasks = (Tasks(Progress) then Task))
+CollectionPrograms & Progress -> WithoutSolved
+  WithoutSolved = Progress(
+    Items = (Items(Progress) then Items(CollectionPrograms))
+    & Ranks = (Ranks(Progress) then Ranks(CollectionPrograms))
+    & Tasks = Filtered(
+        Tasks(Progress)
+        & Contains(Contained = Label(Task) & Labels(CollectionPrograms)) = False
+      )
+  )
+
+DirectFinding = Finding
+
+Finding & Progress & Task -> WithFindingOrTask
+  WithFindingOrTask = Progress(Progress & Tasks = (Tasks(Progress) then Task))
     when Length(Items(Finding)) = 0
+  WithFindingOrTask = WithFinding(Finding & Progress) when Length(Items(Finding)) != 0
 
-Finding & Progress -> Furthered
-  Furthered = Progress(
+Finding & Progress -> WithFinding
+  WithFinding = Progress(
     Progress
     & Items = (Items(Progress) then Items(Finding))
     & Ranks = (Ranks(Progress) then Ranks(Finding))
   )
 
-Furthered = Progress
-Governed = Tasks
-Ploughed = Progress
+Laws & Ranks & Rulebook & Task -> DirectFinding | Refusal
+  BoundedBody = BoundedBody(Laws & Ranks & Task)
+  DirectFinding = BoundedBody when Length(Items(Finding = BoundedBody)) != 0
+  DirectFinding = DefinedBody(Laws & Ranks & Rulebook & Task)
+    when Length(Items(Finding = BoundedBody)) = 0
 
-Precepts & Ranks & Rulebook & Task -> Straightway | Rebuff
-  Bounded = Bounded(Precepts & Ranks & Task)
-  Straightway = Bounded when Length(Items(Finding = Bounded)) != 0
-  Straightway = Defined(Precepts & Ranks & Rulebook & Task)
-    when Length(Items(Finding = Bounded)) = 0
+Laws & Ranks -> RemainingLaws
+  RemainingLaws = Filtered(Laws & Contains(Contained = Rank(Law) & Ranks) = False)
 
-Precepts & Ranks -> Unanswered
-  Unanswered = Filtered(Precepts & Contains(Contained = Rank(Precept) & Ranks) = False)
-
-Precepts & Rulebook -> Vouched
-  Vouched = List(
+Laws & Rulebook -> CheckedRanks
+  CheckedRanks = List(
     Filtered(
-      Precepts
-      & Length(Filtered(Tasks(Rulebook) & IsWitnessed(Fact = Precept & Rulebook & Task))) != 0
+      Laws
+      & Length(Filtered(Tasks(Rulebook) & IsWitnessed(CheckedLaw = Law & Rulebook & Task))) != 0
     )
-    & (Precept -> Rank = Rank(Precept))
+    & (Law -> Rank = Rank(Law))
   )
 
 Progress = Items & Ranks & Tasks
 
-Progress & Rulebook & Tasks -> Commenced | Rebuff
-  Commenced = Commenced(
-    Progress = Bolstered(
-      Finding = Straightway(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+Progress & Rulebook & Tasks -> WithDefined | Refusal
+  WithDefined = Progress when First(Tasks) = Nothing
+  WithDefined = WithDefined(
+    Progress = WithFindingOrTask(
+      Finding = DirectFinding(Laws(Rulebook) & Ranks(Progress) & Rulebook & Task)
       & Progress
       & Task
     )
@@ -60,124 +64,127 @@ Progress & Rulebook & Tasks -> Commenced | Rebuff
     & Tasks = Skipped(Tasks & 1)
   )
     when First(Tasks) = Task
-  Commenced = Progress when First(Tasks) = Nothing
 
-Progress & Rulebook & Tasks -> Engraved | Rebuff
-  Engraved = Engraved(
-    Progress = Bolstered(Finding = Transcription(Rulebook & Task) & Progress & Task)
-    & Rulebook
-    & Tasks = Skipped(Tasks & 1)
-  )
+Progress & Rulebook & Tasks -> WithListWalks | Refusal
+  FindingByParts = FindingByParts(Laws(Rulebook) & Ranks(Progress) & Rulebook & Task)
     when First(Tasks) = Task
-  Engraved = Progress when First(Tasks) = Nothing
-
-Progress & Rulebook & Tasks -> Ploughed | Rebuff
-  Ploughed = Ploughed(
-    Progress = Cropped(Vintage(Orchard(Ranks(Progress) & Rulebook & Task)) & Progress)
-    & Rulebook
-    & Tasks = Skipped(Tasks & 1)
-  )
-    when First(Tasks) = Task & IsTended(Rulebook & Task)
-  Ploughed = Ploughed(Progress & Rulebook & Tasks = Skipped(Tasks & 1))
-    when First(Tasks) = Task & IsTended(Rulebook & Task) = False
-  Ploughed = Progress when First(Tasks) = Nothing
-
-Progress & Rulebook & Tasks -> Revisited | Rebuff
-  Revisited = Progress when First(Tasks) = Nothing
-  Revisited = Revisited(
-    Progress = Bolstered(Finding = Rereading(Rulebook & Task) & Progress & Task)
+  Walk = FindingByParts when First(Tasks) = Task & Length(Items(Finding = FindingByParts)) != 0
+  Walk = Walk(Laws(Rulebook) & Ranks(Progress) & Task)
+    when First(Tasks) = Task & Length(Items(Finding = FindingByParts)) = 0
+  WithListWalks = Progress when First(Tasks) = Nothing
+  WithListWalks = WithListWalks(
+    Progress = WithFindingOrTask(Finding = Walk & Progress & Task)
     & Rulebook
     & Tasks = Skipped(Tasks & 1)
   )
     when First(Tasks) = Task
 
-Progress & Rulebook & Tasks -> Whittled | Rebuff
-  Carving = Carving(Precepts(Rulebook) & Ranks(Progress) & Task)
-    when First(Tasks) = Task & Length(Items(Finding = Melding)) = 0
-  Carving = Melding when First(Tasks) = Task & Length(Items(Finding = Melding)) != 0
-  Melding = Melding(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task) when First(Tasks) = Task
-  Whittled = Progress when First(Tasks) = Nothing
-  Whittled = Whittled(
-    Progress = Bolstered(Finding = Carving & Progress & Task)
+Progress & Rulebook & Tasks -> WithRecursiveTypes | Refusal
+  WithRecursiveTypes = Progress when First(Tasks) = Nothing
+  WithRecursiveTypes = WithRecursiveTypes(
+    Progress = WithoutSolved(CollectionPrograms(CollectionTask(Ranks(Progress) & Rulebook & Task)) & Progress)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task & IsCollectionTask(Rulebook & Task)
+  WithRecursiveTypes = WithRecursiveTypes(Progress & Rulebook & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task & IsCollectionTask(Rulebook & Task) = False
+
+Progress & Rulebook & Tasks -> WithRereadings | Refusal
+  WithRereadings = Progress when First(Tasks) = Nothing
+  WithRereadings = WithRereadings(
+    Progress = WithFindingOrTask(Finding = ReaderFound(Rulebook & Task) & Progress & Task)
     & Rulebook
     & Tasks = Skipped(Tasks & 1)
   )
     when First(Tasks) = Task
 
-Progress & Rulebook -> Culminated | Rebuff
-  Culminated = Culminated(
-    Progress = Furthered(
-      Finding = Unaided
+Progress & Rulebook & Tasks -> WithTranscriptions | Refusal
+  WithTranscriptions = Progress when First(Tasks) = Nothing
+  WithTranscriptions = WithTranscriptions(
+    Progress = WithFindingOrTask(Finding = WritingFinding(Rulebook & Task) & Progress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+Progress & Rulebook -> WithLastTasks | Refusal
+  LastFinding = LastFinding(Laws(Rulebook) & Ranks(Progress) & Rulebook & Task)
+    when First(Tasks(Progress)) = Task
+  WithLastTasks = Progress when First(Tasks(Progress)) = Nothing
+  WithLastTasks = WithLastTasks(
+    Progress = WithFinding(
+      Finding = LastFinding
       & Progress = Progress(Progress & Tasks = Skipped(Tasks(Progress) & 1))
     )
     & Rulebook
   )
     when First(Tasks(Progress)) = Task
-  Culminated = Progress when First(Tasks(Progress)) = Nothing
-  Unaided = Unaided(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
-    when First(Tasks(Progress)) = Task
 
-Progress & Vintage -> Cropped
-  Cropped = Progress(
-    Items = (Items(Progress) then Items(Vintage))
-    & Ranks = (Ranks(Progress) then Ranks(Vintage))
-    & Tasks = Filtered(Tasks(Progress) & Contains(Contained = Label(Task) & Labels(Vintage)) = False)
-  )
+RemainingLaws = Laws
 
-Reckoning = Progress
-Revisited = Progress
-
-Rulebook -> Progress | Rebuff
-  Dangling = Filtered(
-    Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
-    & ((IsOpen(Notion = Claim(Precept)) | IsOpen(Notion = Worth(Precept)))
-         & Contains(Contained = Rank(Precept) & Ranks = Vouched) = False)
-  )
-  Engraved = Engraved(
-    Progress = Progress(
-      Items = (Items(Progress = Revisited) then Items(Regalia))
-      & Ranks(Regalia)
-      & Tasks = List()
-    )
-    & Rulebook
-    & Tasks = Filtered(
-        Tasks(Progress = Revisited)
-        & Contains(Contained = Label(Task) & Labels(Regalia)) = False
-      )
-  )
-  Governed = Filtered(Tasks(Rulebook) & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
-    when First(Dangling) = Precept
-  Overture = Overture(Rulebook)
-  Ploughed = Ploughed(Progress = Engraved & Rulebook & Tasks(Rulebook))
-  Progress = Progress(Progress = Reckoning & Ranks = (Ranks(Progress = Reckoning) then Vouched))
-    when First(Dangling) = Nothing
-  Rebuff = "cannot use {Sigil(Precept)}, other laws give `{Title(Task)}` already, and it does not follow from them"
-    when First(Dangling) = Precept & First(Governed) = Task
-  Rebuff = "no passage follows from {Sigil(Precept)}"
-    when First(Dangling) = Precept & First(Governed) = Nothing
-  Reckoning = Culminated(
-    Progress = Commenced(
-      Progress = Progress(Progress = Ploughed & Tasks = List())
+Rulebook -> Progress | Refusal
+  CheckedRanks = CheckedRanks(Laws = RemainingLaws(Laws(Rulebook) & Ranks(Progress = SolvedProgress)) & Rulebook)
+  NumberProgress = NumberProgress(Rulebook)
+  Progress = Progress(Progress = SolvedProgress & Ranks = (Ranks(Progress = SolvedProgress) then CheckedRanks))
+    when First(UnusedOpenLaws) = Nothing
+  Refusal = "cannot use {LawMark(Law)}, other laws give `{Title(Task)}` already, and it does not follow from them"
+    when First(TasksOfLaw) = Task & First(UnusedOpenLaws) = Law
+  Refusal = "no passage follows from {LawMark(Law)}"
+    when First(TasksOfLaw) = Nothing & First(UnusedOpenLaws) = Law
+  SolvedProgress = WithLastTasks(
+    Progress = WithDefined(
+      Progress = Progress(Progress = WithRecursiveTypes & Tasks = List())
       & Rulebook
-      & Tasks = Tasks(Progress = Ploughed)
+      & Tasks = Tasks(Progress = WithRecursiveTypes)
     )
     & Rulebook
   )
-  Regalia = Regalia(Ranks(Progress = Revisited) & Rulebook)
-  Revisited = Revisited(
-    Progress = Progress(Progress = Whittled & Tasks = List())
+  TasksOfLaw = Filtered(Tasks(Rulebook) & IsMentioning(Expr(Term = Claim(Law)) & Title(Task)))
+    when First(UnusedOpenLaws) = Law
+  TextReaders = TextReaders(Ranks(Progress = WithRereadings) & Rulebook)
+  Tiled = Tiled(
+    Progress = Progress(Items(NumberProgress) & Ranks(NumberProgress) & Tasks(NumberProgress))
     & Rulebook
-    & Tasks = Tasks(Progress = Whittled)
   )
-  Tiled = Tiled(Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks(Overture)) & Rulebook)
-  Vouched = Vouched(Precepts = Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning)) & Rulebook)
-  Whittled = Whittled(
+  UnusedOpenLaws = Filtered(
+    RemainingLaws(Laws(Rulebook) & Ranks(Progress = SolvedProgress))
+    & ((IsOpen(Term = Answer(Law)) | IsOpen(Term = Claim(Law)))
+         & Contains(Contained = Rank(Law) & Ranks = CheckedRanks) = False)
+  )
+  WithListWalks = WithListWalks(
     Progress = Progress(Progress = Tiled & Tasks = List())
     & Rulebook
     & Tasks = Tasks(Progress = Tiled)
   )
+  WithRecursiveTypes = WithRecursiveTypes(Progress = WithTranscriptions & Rulebook & Tasks(Rulebook))
+  WithRereadings = WithRereadings(
+    Progress = Progress(Progress = WithListWalks & Tasks = List())
+    & Rulebook
+    & Tasks = Tasks(Progress = WithListWalks)
+  )
+  WithTranscriptions = WithTranscriptions(
+    Progress = Progress(
+      Items = (Items(Progress = WithRereadings) then Items(TextReaders))
+      & Ranks(TextReaders)
+      & Tasks = List()
+    )
+    & Rulebook
+    & Tasks = Filtered(
+        Tasks(Progress = WithRereadings)
+        & Contains(Contained = Label(Task) & Labels(TextReaders)) = False
+      )
+  )
 
-Straightway = Finding
-Unanswered = Precepts
-Vouched = Ranks
-Whittled = Progress
+SolvedProgress = Progress
+TasksOfLaw = Tasks
+UnusedOpenLaws = Laws
+WithDefined = Progress
+WithFinding = Progress
+WithFindingOrTask = Progress
+WithLastTasks = Progress
+WithListWalks = Progress
+WithRecursiveTypes = Progress
+WithRereadings = Progress
+WithTranscriptions = Progress
+WithoutSolved = Progress

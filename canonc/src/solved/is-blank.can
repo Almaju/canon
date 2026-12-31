@@ -2,5 +2,5 @@ Title from kinds
 
 IsBlank = Bool
 
-Notion -> IsBlank
-  IsBlank = (Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking & Title(Notion) = "List")
+Term -> IsBlank
+  IsBlank = (Length(Terms(Term)) = 0 & TermKind(Term) = CallKind & Title(Term) = "List")

@@ -1,0 +1,22 @@
+LiftLine from solved.search
+
+LiftLine & Sample & Samples & World -> LiftedOutcomes
+  LiftedOutcomes = Folded(
+    LiftBands(World & Samples & LiftLine)
+    & LiftedOutcomes = List(Outcome)()
+    & (LiftBand & LiftedOutcomes -> LiftedOutcomes
+        = LiftedOutcomes
+            then List(
+                   StillWorlds(
+                     LinearSize = RoofSize(LiftBand & LinearSize(Sample))
+                     & Worlds = SuchWorlds(
+                         World(LiftBand)
+                         & LinearSize = FloorSize(LiftBand & LinearSize(Sample))
+                       )
+                   )
+                   & (World -> Outcome = Outcome(World & Sample))
+                 )
+      )
+  )
+
+LiftedOutcomes = Outcomes

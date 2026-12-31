@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Barred & Bestowed & Coerced & IsCase & IsLaw & IsSeveral & Piped & Principal & Setting & Suiting & Trace & Traces & Valued from core
+Coerced & FitName & IsCase & IsLaw & IsSeveral & Piped & Refusals & Setting & Trace & Traces & Translated & TranslatedAs & Unwrapped from core
 Fault & FlatText & JoinedText & Left & Mark & Message & Node & Right & Texts from written
 Fill & Fills & FirstKind & Glossary & Inferred & InputKinds & Kind & KindText & Kinds & LeftKind & RightKind & Scope & Taker & Takers & Title & Wanted from kinds
 
@@ -41,18 +41,18 @@ Glossary & IsLaw & OperationTitle & RightKind & Takers -> IsTurned
   IsTurned = False when Takers = Nobody
 
 Glossary & Kind & Node -> HiddenFaults
-  Barred = Barred(Kinds = OutcomeKinds) when OutcomeKinds(Glossary & Kind) = OutcomeKinds
-  Barred = List() when OutcomeKinds(Glossary & Kind) = Nothing
   HiddenFaults = List(
     Fault(
       Message = "`{FlatText(Node)}` may be {
-        JoinedText(Mark = " or " & Texts = List(Barred & (Kind -> Text = "`{KindText(Kind)}`")))
+        JoinedText(Mark = " or " & Texts = List(Refusals & (Kind -> Text = "`{KindText(Kind)}`")))
       }, and a comparison would hide it: ask in a `when`"
       & Node
     )
   )
-    when Length(Barred) != 0
-  HiddenFaults = List() when Length(Barred) = 0
+    when Length(Refusals) != 0
+  HiddenFaults = List() when Length(Refusals) = 0
+  Refusals = List() when OutcomeKinds(Glossary & Kind) = Nothing
+  Refusals = Refusals(Kinds = OutcomeKinds) when OutcomeKinds(Glossary & Kind) = OutcomeKinds
 
 Glossary & Left & Right & Scope -> MismatchTraces
   LeftKind = Inferred(Glossary & Node = Left & Scope)
@@ -94,7 +94,7 @@ IsWhole = Bool
 
 Kind & Setting & Wanted -> IsMember
   IsMember
-    = (IsCase(Kind & Setting & Wanted) & Suiting(Glossary(Setting) & Kind & Wanted) = "outright")
+    = (FitName(Glossary(Setting) & Kind & Wanted) = "outright" & IsCase(Kind & Setting & Wanted))
 
 Left & LeftKind & Right & RightKind & Setting & Takers -> HidingTraces
   HidingTraces = HiddenFaults(Kind = LeftKind & Glossary(Setting) & Node = Left)
@@ -177,12 +177,12 @@ MismatchTraces = Traces
 Mode = Text
 
 Node & Setting & State & Treatment & Wanted -> TreatedExpr
-  Bestowed = Bestowed(Node & Setting & State & Wanted) when Treatment = "given"
-  Principal = Principal(Node & Setting & State) when Treatment = "main"
-  TreatedExpr = Coerced(Expr(Bestowed) & Traces(Bestowed)) when Treatment = "given"
-  TreatedExpr = Coerced(Expr(Principal) & Traces(Principal)) when Treatment = "main"
-  TreatedExpr = Coerced(Expr(Valued) & Traces(Valued)) when Treatment != ("given" | "main")
-  Valued = Valued(Node & Setting & State) when Treatment != ("given" | "main")
+  Translated = Translated(Node & Setting & State) when Treatment != ("given" | "main")
+  TranslatedAs = TranslatedAs(Node & Setting & State & Wanted) when Treatment = "given"
+  TreatedExpr = Coerced(Expr(Translated) & Traces(Translated)) when Treatment != ("given" | "main")
+  TreatedExpr = Coerced(Expr(TranslatedAs) & Traces(TranslatedAs)) when Treatment = "given"
+  TreatedExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped)) when Treatment = "main"
+  Unwrapped = Unwrapped(Node & Setting & State) when Treatment = "main"
 
 OperationTitle = Title
 OtherExpr = Expr

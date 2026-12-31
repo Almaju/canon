@@ -1,0 +1,69 @@
+JoinedTexts & PackedTerms from solved
+Mark from written
+Title from kinds
+
+AnyTimes = PieceList
+CalledPieces = PieceList
+KeptCall = Title
+MaybeOnce = PieceList
+OneByte = ByteRanges
+OneOf = PieceLists
+PatternPart = AnyTimes | KeptCall | MaybeOnce | OneByte | OneOf | RuleCall
+
+PatternPart -> CalledPieces
+  CalledPieces = CalledPieces(PieceList = AnyTimes) when PatternPart = AnyTimes
+  CalledPieces = CalledPieces(PieceList = MaybeOnce) when PatternPart = MaybeOnce
+  CalledPieces = Folded(
+    OneOf
+    & CalledPieces = List(PatternPart)()
+    & (CalledPieces & PieceList -> CalledPieces = CalledPieces then CalledPieces(PieceList))
+  )
+    when PatternPart = OneOf
+  CalledPieces = List() when PatternPart = OneByte
+  CalledPieces = List(PatternPart) when PatternPart = (KeptCall | RuleCall)
+
+PatternPart -> PatternKey
+  PatternKey = "({
+    JoinedTexts(
+      Mark = "|"
+      & PackedTerms = List(OneOf & (PieceList -> Text = PatternKey(PieceList)))
+    )
+  })"
+    when PatternPart = OneOf
+  PatternKey = "({PatternKey(PieceList = AnyTimes)})*" when PatternPart = AnyTimes
+  PatternKey = "({PatternKey(PieceList = MaybeOnce)})?" when PatternPart = MaybeOnce
+  PatternKey = "<{KeptCall}!>" when PatternPart = KeptCall
+  PatternKey = "<{RuleCall}>" when PatternPart = RuleCall
+  PatternKey = "[{PatternKey(ByteRanges = OneByte)}]" when PatternPart = OneByte
+
+PatternPart -> ReversedPiece
+  ReversedPiece = PatternPart when PatternPart = (KeptCall | OneByte | RuleCall)
+  ReversedPiece = PatternPart(AnyTimes = ReversedPieces(PieceList = AnyTimes))
+    when PatternPart = AnyTimes
+  ReversedPiece = PatternPart(MaybeOnce = ReversedPieces(PieceList = MaybeOnce))
+    when PatternPart = MaybeOnce
+  ReversedPiece = PatternPart(OneOf = List(OneOf & (PieceList -> PieceList = ReversedPieces(PieceList))))
+    when PatternPart = OneOf
+
+PieceList = List(PatternPart)
+
+PieceList -> CalledPieces
+  CalledPieces = Folded(
+    PieceList
+    & CalledPieces = List(PatternPart)()
+    & (CalledPieces & PatternPart -> CalledPieces = CalledPieces then CalledPieces(PatternPart))
+  )
+
+PieceList -> PatternKey
+  PatternKey = JoinedTexts(
+    Mark = ""
+    & PackedTerms = List(PieceList & (PatternPart -> Text = PatternKey(PatternPart)))
+  )
+
+PieceList -> ReversedPieces
+  ReversedPieces = Reversed(List(PieceList & (PatternPart -> PatternPart = ReversedPiece(PatternPart))))
+
+PieceLists = List(PieceList)
+ReversedPiece = PatternPart
+ReversedPieces = PieceList
+RuleCall = Title

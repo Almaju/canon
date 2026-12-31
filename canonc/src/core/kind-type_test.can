@@ -1,0 +1,33 @@
+Applied & Cases & DeclaredKind & Kind & Mapping & Outcomes & Parts from kinds
+Declared & Example & Item & JoinedText & Mark & Parsed & Passage & Source & Texts & Unread from written
+Type from canonc
+
+FirstNodeResult = Kind
+
+Kind -> FirstNodeResult
+  FirstNodeResult = Kind when Kind != Mapping
+  FirstNodeResult = OutputKind(Mapping) when Kind = Mapping
+
+MatchExpr = Text
+
+Source -> MatchExpr | Unread
+  MatchExpr = "" when First(Items(Parsed(Source))) = Item & Item != Declared
+  MatchExpr = "" when First(Items(Parsed(Source))) = Nothing
+  MatchExpr = "{Named(KindType(Kind = FirstNodeResult(DeclaredKind(Declared))))}, {
+    JoinedText(
+      Mark = " & "
+      & Texts = List(
+          PartTypes(Kind = FirstNodeResult(DeclaredKind(Declared)))
+          & (Type -> Text = "{Named(Type)}^{Exponent(Type)}")
+        )
+    )
+  }"
+    when First(Items(Parsed(Source))) = Item & Item = Declared
+
+MatchExpr(Source = "A = List(Text)") = "List<String>, List<String>^1"
+MatchExpr(Source = "Told = (Fee & Nothing & Fee)") = "Unit, Fee^2 & Unit^1"
+
+MatchExpr(Source = "Told = (Fee -> Late | Nothing | Early | Broken)")
+  = "Result<Option<Late>,BrokenOrEarly>, Result<Option<Late>,BrokenOrEarly>^1"
+
+MatchExpr(Source = "Told = (Fee | Nothing)") = "Option<Fee>, Option<Fee>^1"

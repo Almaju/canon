@@ -1,0 +1,6 @@
+NameTerm & Task & Term from solved
+
+OwnTerm = Term
+
+Task -> OwnTerm
+  OwnTerm = NameTerm(Title(Task))

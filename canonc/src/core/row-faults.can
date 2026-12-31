@@ -1,0 +1,25 @@
+Fault & Message & Node & Nodes & Sequence from written
+FirstKind & Head & Inferences & Kind & KindText & Kinds & Scope & Title & Wanted from kinds
+State from decision
+Table from tables
+
+FirstItemKind = Kind
+
+Node & Nodes & Setting & State -> TableFaults
+  FirstItemKind = FirstKind(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))))
+  TableFaults = List(
+    Fault(
+      Message = "`{KindText(Kind = FirstItemKind)}` is a table: a row goes in it by `with`"
+      & Node
+    )
+  )
+    when Table(Glossary(Setting) & Title = Head(Kind = FirstItemKind)) = Table
+  TableFaults = List() when Table(Glossary(Setting) & Title = Head(Kind = FirstItemKind)) = Nothing
+
+Node & Setting & State & Wanted -> RowFaults
+  RowFaults = List() when Head(Kind = Wanted) = "List" | Kind(Wanted) = Unknown | Node != Sequence
+  RowFaults = TableFaults(Node & Nodes = Sequence & Setting & State)
+    when Head(Kind = Wanted) != "List" & Kind(Wanted) != Unknown & Node = Sequence
+
+RowFaults = Traces
+TableFaults = Traces

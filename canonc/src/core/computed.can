@@ -3,14 +3,17 @@ Arithmetic & Fault & Message & Node & Operator from written
 ArithmeticKind & Glossary & Head & Inferred & Kind & Label & LeftKind & MeasureKind & RightKind & Scope & Title from kinds
 Mismatch & State from decision
 
-Addition = Valued
-
-Arithmetic & Glossary & Scope -> Miscount | Nothing
-  Miscount = Fault(Message = "a `{Multiplicand}` times a `{Multiplier}` is not counted" & Node = Arithmetic)
-    when Multiplicand != ("" | "Share") & Multiplier != ("" | "Share") & Operator(Arithmetic) = "*"
-  Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
-    when Multiplicand = "Share" & Multiplier = "Share" & Operator(Arithmetic) = "*"
-  Miscount = Mismatch(
+Arithmetic & Glossary & Scope -> UnitClash | Nothing
+  LeftUnit = NodeUnit(Glossary & Node = Left(Arithmetic) & Scope)
+  Nothing when (LeftUnit = "" | RightUnit = "") & Operator(Arithmetic) = "*"
+  Nothing when LeftUnit != ("" | "Share") & Operator(Arithmetic) = "*" & RightUnit = "Share"
+  Nothing when LeftUnit = "Share" & Operator(Arithmetic) = "*" & RightUnit != ("" | "Share")
+  RightUnit = NodeUnit(Glossary & Node = Right(Arithmetic) & Scope)
+  UnitClash = Fault(Message = "a `{LeftUnit}` times a `{RightUnit}` is not counted" & Node = Arithmetic)
+    when LeftUnit != ("" | "Share") & Operator(Arithmetic) = "*" & RightUnit != ("" | "Share")
+  UnitClash = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
+    when LeftUnit = "Share" & Operator(Arithmetic) = "*" & RightUnit = "Share"
+  UnitClash = Mismatch(
     LeftKind = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
     & Glossary
     & Label = "`{Operator(Arithmetic)}`"
@@ -19,110 +22,107 @@ Arithmetic & Glossary & Scope -> Miscount | Nothing
     & Scope
   )
     when Operator(Arithmetic) != "*"
-  Multiplicand = Gauging(Glossary & Node = Left(Arithmetic) & Scope)
-  Multiplier = Gauging(Glossary & Node = Right(Arithmetic) & Scope)
-  Nothing when (Multiplicand = "" | Multiplier = "") & Operator(Arithmetic) = "*"
-  Nothing when Multiplicand != ("" | "Share") & Multiplier = "Share" & Operator(Arithmetic) = "*"
-  Nothing when Multiplicand = "Share" & Multiplier != ("" | "Share") & Operator(Arithmetic) = "*"
 
-Arithmetic & Kind & Setting & State -> Addition
-  Addition = Metred(
+Arithmetic & Kind & Setting & State -> Calculation
+  Calculation = WithUnit(
     Expr = Piped(
-      Arguments = List(Expr(Secondary))
-      & Expr(Primary)
-      & Title = Reckoner(Operator(Arithmetic))
+      Arguments = List(Expr(RightValue))
+      & Expr(LeftValue)
+      & Title = OperationTitle(Operator(Arithmetic))
     )
     & Kind
     & Node = Arithmetic
     & Setting
-    & Traces = (Traces(Primary) then Traces(Secondary))
+    & Traces = (Traces(LeftValue) then Traces(RightValue))
   )
-  Primary = Principal(Node = Left(Arithmetic) & Setting & State)
-  Secondary = Principal(Node = Right(Arithmetic) & Setting & State)
+  LeftValue = Unwrapped(Node = Left(Arithmetic) & Setting & State)
+  RightValue = Unwrapped(Node = Right(Arithmetic) & Setting & State)
 
 Arithmetic & Setting & State -> Computed
-  Computed = Addition(Arithmetic & Kind & Setting & State)
-    when IsPortion = False & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-  Computed = Barren(Fault = Miscount)
-    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Miscount
-  Computed = Portioned(
-    Entirety = Left(Arithmetic)
-    & Fraction = Right(Arithmetic)
-    & Kind
+  Computed = Calculation(Arithmetic & Kind & Setting & State)
+    when IsShare = False & UnitClash(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
+  Computed = Faulty(Fault = UnitClash)
+    when UnitClash(Arithmetic & Glossary(Setting) & Scope(State)) = UnitClash
+  Computed = ShareOf(
+    Fraction = Left(Arithmetic)
     & Node = Arithmetic
+    & Kind
+    & SharedNode = Right(Arithmetic)
     & Setting
     & State
   )
-    when IsPortion
-      & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & Multiplicand != "Share"
-  Computed = Portioned(
-    Entirety = Right(Arithmetic)
-    & Fraction = Left(Arithmetic)
-    & Kind
+    when IsShare
+      & LeftUnit = "Share"
+      & UnitClash(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
+  Computed = ShareOf(
+    Fraction = Right(Arithmetic)
     & Node = Arithmetic
+    & Kind
+    & SharedNode = Left(Arithmetic)
     & Setting
     & State
   )
-    when IsPortion
-      & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & Multiplicand = "Share"
-  IsPortion = (Multiplicand != "" & Multiplier != "" & Operator(Arithmetic) = "*")
+    when IsShare
+      & LeftUnit != "Share"
+      & UnitClash(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
+  IsShare = (LeftUnit != "" & Operator(Arithmetic) = "*" & RightUnit != "")
   Kind = ArithmeticKind(
     LeftKind = Inferred(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
     & RightKind = Inferred(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
     & Glossary(Setting)
     & Operator(Arithmetic)
   )
-  Multiplicand = Gauging(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
-  Multiplier = Gauging(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
+  LeftUnit = NodeUnit(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
+  RightUnit = NodeUnit(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
 
-Computed = Valued
-Entirety = Node
+Calculation = Translated
+Computed = Translated
 
-Entirety & Fraction & Kind & Node & Setting & State -> Portioned
-  Percentage = Principal(Node = Fraction & Setting & State)
-  Portioned = Valued(
-    Expr(Relabelled)
+Expr & Kind & Node & Setting & Traces -> WithUnit
+  UnitTitle = Head(Kind = MeasureKind(Glossary(Setting) & Kind))
+  WithName = WithName(Expr & Node & Offered = List() & Setting & Title = Title(UnitTitle))
+  WithUnit = Translated(Expr & Kind & Traces) when Head(Kind) != UnitTitle | UnitTitle = ""
+  WithUnit = Translated(Expr(WithName) & Kind & Traces = (Traces then Traces(WithName)))
+    when Head(Kind) = UnitTitle & UnitTitle != ""
+
+Fraction = Node
+
+Fraction & Kind & Node & Setting & SharedNode & State -> ShareOf
+  FractionValue = Unwrapped(Node = Fraction & Setting & State)
+  ShareOf = Translated(
+    Expr(WithName)
     & Kind
-    & Traces = (Traces(Principal) then Traces(Remained) then Traces(Percentage) then Traces(Relabelled))
+    & Traces = (Traces(Unwrapped) then Traces(TotalInt) then Traces(FractionValue) then Traces(WithName))
   )
-  Principal = Principal(Node = Entirety & Setting & State)
-  Relabelled = Relabelled(
-    Expr = Piped(Arguments = List(Expr(Percentage)) & Expr(Remained) & Title = "Portion")
+  TotalInt = WithName(Expr(Unwrapped) & Node & Offered = List() & Setting & Title = "Int")
+  Unwrapped = Unwrapped(Node = SharedNode & Setting & State)
+  WithName = WithName(
+    Expr = Piped(Arguments = List(Expr(FractionValue)) & Expr(TotalInt) & Title = "Portion")
     & Node
     & Offered = List()
     & Setting
     & Title = Title(Head(Kind))
   )
-  Remained = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = "Int")
 
-Expr & Kind & Node & Setting & Traces -> Metred
-  Gauge = Head(Kind = MeasureKind(Glossary(Setting) & Kind))
-  Metred = Valued(Expr & Kind & Traces) when Gauge = "" | Head(Kind) != Gauge
-  Metred = Valued(Expr(Relabelled) & Kind & Traces = (Traces then Traces(Relabelled)))
-    when Gauge != "" & Head(Kind) = Gauge
-  Relabelled = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Gauge))
+FractionValue = Translated
 
-Fraction = Node
-Gauge = Text
-Gauging = Text
+Glossary & Node & Scope -> NodeUnit
+  NodeUnit = Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope)))
 
-Glossary & Node & Scope -> Gauging
-  Gauging = Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope)))
+IsShare = Bool
+LeftUnit = Text
+NodeUnit = Text
+OperationTitle = Text
 
-IsPortion = Bool
-Metred = Valued
-Miscount = Fault
-Multiplicand = Text
-Multiplier = Text
+Operator -> OperationTitle
+  OperationTitle = "Difference" when Operator = "-"
+  OperationTitle = "Product" when Operator = "*"
+  OperationTitle = "Sum" when Operator != ("*" | "-")
 
-Operator -> Reckoner
-  Reckoner = "Difference" when Operator = "-"
-  Reckoner = "Product" when Operator = "*"
-  Reckoner = "Sum" when Operator != ("*" | "-")
-
-Percentage = Valued
-Portioned = Valued
-Reckoner = Text
-Remained = Coerced
+RightUnit = Text
+ShareOf = Translated
+SharedNode = Node
+TotalInt = Coerced
+UnitClash = Fault
+UnitTitle = Text
+WithUnit = Translated

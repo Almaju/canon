@@ -1,0 +1,4 @@
+SizedText = Text
+
+Text -> SizedText
+  SizedText = "{Length(Text)}:{Text}"

@@ -1,4 +1,4 @@
-Type from canonc
+PlainType & Type from canonc
 
 Nothing -> UnsaidType
   UnsaidType = PlainType(Text = "")

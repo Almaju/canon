@@ -1,0 +1,26 @@
+Index from solved
+MeaningKind from solved.orchard
+
+FarPlace = Index
+
+FarPlace & Margin & MeaningKind & NearPlace -> Question
+  Question = Question(FarPlace & MeaningKind & Margin & NearPlace & SearchTerms = List())
+
+Margin = Int
+
+MeaningKind -> ProbeTags
+  ProbeTags = List("Equal") then "Greater" then "Less" when MeaningKind = "order"
+  ProbeTags = List("False") then "True" when MeaningKind != "order"
+
+NearPlace = Index
+ProbeTags = List(Text)
+Question = FarPlace & Margin & MeaningKind & NearPlace & SearchTerms
+
+SearchTerm -> Question
+  Question = Question(
+    FarPlace = 0
+    & Margin = 0
+    & MeaningKind = "bind"
+    & NearPlace = 0
+    & SearchTerms = List(SearchTerm)
+  )

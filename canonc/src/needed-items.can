@@ -1,0 +1,35 @@
+AllReached & Imported & ItemKey & OwnItems & ReachedTitles & Title & TitlesToVisit & Uses & UsesByItem & WithBackLinks & WithUses from checked
+IsOwnRow & RosterRows & RowItems from canonc.roster
+Item & Items from canonc
+
+Imported & OwnItems -> NeededItems
+  NeededItems = Filtered(Imported & Contains(Key = Title(Item) & Map = ReachedTitles)) then OwnItems
+  ReachedTitles = AllReached(
+    ReachedTitles = Map(Text & Bool)()
+    & TitlesToVisit = (List(OwnItems & (Item -> Text = Title(Item))) then Uses(Items = OwnItems))
+    & UsesByItem(Items = (Imported then OwnItems))
+  )
+
+Items -> UsesByItem
+  UsesByItem = Folded(
+    Items
+    & UsesByItem = Map(Text & Uses)()
+    & (Item & UsesByItem -> UsesByItem
+        = WithBackLinks(
+            Item
+            & UsesByItem = WithUses(
+                ItemKey = ItemKey(Title(Item))
+                & TitlesToVisit = TitlesToVisit(Uses(Item))
+                & UsesByItem
+              )
+          )
+      )
+  )
+
+NeededItems = Items
+
+Sheets -> NeededItems
+  NeededItems = NeededItems(
+    Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
+    & OwnItems = RowItems(IsOwnRow = True & RosterRows(Sheets))
+  )

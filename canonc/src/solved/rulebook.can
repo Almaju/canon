@@ -1,81 +1,128 @@
-Alcoves & Blemish & Sketch & Sketches from solved.sketch
 Arrow & Expr & Factors & Item & Parameter & Signature & Stem & Type & Typedef & Types & Variants from canonc
 Equation & Plain & Statement & Statements & Texts from core
-Leading from solved
+FirstTerm from solved
+HoleFault & NamesInSketch & Sketch & Sketches from solved.sketch
 Title from kinds
 
-Acquaintance & Learned & Title -> Encountered
-  Encountered = Folded(
-    Retainers(Acquaintance)
-    & Learned = Acquainted(
-        Item(Acquaintance)
-        & Learned
-        & Limits(Acquaintance)
-        & Sketches(Acquaintance)
-        & Title
-      )
-    & (Learned & Retainer -> Learned
-        = Acquainted(
-            Item(Retainer)
-            & Learned
-            & Limits(Retainer)
-            & Sketches(Retainer)
-            & Title(Retainer)
+AliasedType = Type
+AllLawHoles = Texts
+
+Arrow & Label -> StatementTasks
+  StatementTasks = List() when Length(Body(Arrow)) != 0
+  StatementTasks = List(Task(Arrow & Label)) when Length(Body(Arrow)) = 0
+
+CaseOptions = Types
+CasesOf = Types
+
+Expr -> LawHoles
+  LawHoles = List() when HoleFault(Expr = Expr(Term = FirstTerm(Terms(Term(Expr))))) != ""
+  LawHoles = NamesInSketch(Sketch(Expr = Expr(Term = FirstTerm(Terms(Term(Expr))))))
+    when HoleFault(Expr = Expr(Term = FirstTerm(Terms(Term(Expr))))) = ""
+
+Generics = Texts
+IsOneType = Bool
+
+Item & KnownNames & Limits & Sketches & Title -> WithName
+  WithName = KnownNames(
+    Lexicon = Inserted(Key = Text(Title) & Map = Lexicon(KnownNames) & Value = Item)
+    & TypeLimits = Inserted(Key = Text(Title) & Map = TypeLimits(KnownNames) & Value = Limits)
+    & TypeSketches = Inserted(Key = Text(Title) & Map = TypeSketches(KnownNames) & Value = Sketches)
+  )
+
+Item & Label -> StatementTasks
+  StatementTasks = List() when Item != Arrow
+  StatementTasks = StatementTasks(Arrow & Label) when Item = Arrow
+
+Item & Lexicon & Text -> WithEntry
+  WithEntry = Inserted(Key = Text & Map = Lexicon & Value = Item)
+
+Item -> AliasedType | Nothing
+  AliasedType = FirstType(Types = Factors)
+    when IsOneType(Types = Factors) & Item = Typedef & Shape(Typedef) = Factors
+  AliasedType = Plain(Title = "" & Types = List()) when Item = Signature
+  Nothing
+    when (IsOneType(Types = Factors) = False & Item = Typedef & Shape(Typedef) = Factors)
+      | (Item = Typedef & Shape(Typedef) = Variants)
+      | Item = Arrow
+
+Item -> ItemOwnTitle
+  ItemOwnTitle = "" when Item = Arrow
+  ItemOwnTitle = Title(Stem(Named(Signature))) when Item = Signature
+  ItemOwnTitle = Title(Stem(Named(Type(Typedef)))) when Item = Typedef
+
+ItemOwnTitle = Title
+KnownNames = Lexicon & TypeLimits & TypeSketches
+
+KnownNames & KnownType & Title -> WithKnownType
+  WithKnownType = Folded(
+    PrivateTypes(KnownType)
+    & KnownNames = WithName(Item(KnownType) & KnownNames & Limits(KnownType) & Sketches(KnownType) & Title)
+    & (KnownNames & PrivateType -> KnownNames
+        = WithName(
+            Item(PrivateType)
+            & KnownNames
+            & Limits(PrivateType)
+            & Sketches(PrivateType)
+            & Title(PrivateType)
           )
       )
   )
 
-Acquaintance -> Retellings
-  Retellings = Folded(
-    Retainers(Acquaintance)
-    & Retellings = (Mentioning(Item(Acquaintance)) then Alcoves(Sketches(Acquaintance)))
-    & (Retainer & Retellings -> Retellings
-        = Retellings then Mentioning(Item(Retainer)) then Alcoves(Sketches(Retainer))
+KnownNames & KnownTypes & Texts -> WithMentioned
+  WithMentioned = KnownNames when First(Texts) = Nothing
+  WithMentioned = WithMentioned(
+    KnownTypes
+    & KnownNames = WithKnownType(KnownType & KnownNames & Title = Text)
+    & Texts = (Skipped(Texts & 1) then KnownTypeMentions(KnownType))
+  )
+    when First(Texts) = Text
+      & Value(Key = Text & Map = KnownTypes) = KnownType
+      & Value(Key = Text & Map = Lexicon(KnownNames)) = Nothing
+  WithMentioned = WithMentioned(KnownTypes & KnownNames & Texts = Skipped(Texts & 1))
+    when (Value(Key = Text & Map = KnownTypes) = Nothing
+         | Value(Key = Text & Map = Lexicon(KnownNames)) != Nothing)
+      & First(Texts) = Text
+
+KnownType -> KnownTypeMentions
+  KnownTypeMentions = Folded(
+    PrivateTypes(KnownType)
+    & KnownTypeMentions = (ItemMentions(Item(KnownType)) then NamesInSketch(Sketches(KnownType)))
+    & (KnownTypeMentions & PrivateType -> KnownTypeMentions
+        = KnownTypeMentions
+            then ItemMentions(Item(PrivateType))
+            then NamesInSketch(Sketches(PrivateType))
       )
   )
 
-Acquaintances & Learned & Texts -> Schooled
-  Schooled = Learned when First(Texts) = Nothing
-  Schooled = Schooled(
-    Acquaintances
-    & Learned = Encountered(Acquaintance & Learned & Title = Text)
-    & Texts = (Skipped(Texts & 1) then Retellings(Acquaintance))
-  )
-    when First(Texts) = Text
-      & Value(Key = Text & Map = Acquaintances) = Acquaintance
-      & Value(Key = Text & Map = Lexicon(Learned)) = Nothing
-  Schooled = Schooled(Acquaintances & Learned & Texts = Skipped(Texts & 1))
-    when (Value(Key = Text & Map = Acquaintances) = Nothing
-         | Value(Key = Text & Map = Lexicon(Learned)) != Nothing)
-      & First(Texts) = Text
+KnownTypeMentions = Texts
 
-Acquaintances & Statements -> Rulebook
-  Learned = Schooled(
-    Acquaintances
-    & Learned = Learned(
-        Edges = Map(Text & Limits)()
-        & Folios = Map(Text & Sketches)()
-        & Lexicon = Lexicon(Statements)
+KnownTypes & Statements -> Rulebook
+  KnownNames = WithMentioned(
+    KnownTypes
+    & KnownNames = KnownNames(
+        Lexicon = Lexicon(Statements)
+        & TypeLimits = Map(Text & Limits)()
+        & TypeSketches = Map(Text & Sketches)()
       )
     & Texts = (Folded(
            Tasks
            & List(Text)()
            & (List(Text) & Task -> List(Text)
-               List = List then Bodily(Types = (Intake(Task) then Type(Arrow(Task))))
+               List = List then TypeMentions(Types = (InputTypes(Task) then Type(Arrow(Task))))
              )
          )
          then Folded(
                 Values(Lexicon(Statements))
                 & List(Text)()
                 & (Item & List(Text) -> List(Text)
-                    List = List then Mentioning(Item)
+                    List = List then ItemMentions(Item)
                   )
               )
-         then Apertures(Statements))
+         then AllLawHoles(Statements))
   )
   Rulebook = Rulebook(
-    Edges(Learned)
-    & Folios(Learned)
+    TypeLimits(KnownNames)
+    & TypeSketches(KnownNames)
     & Generics = Folded(
         Tasks
         & List(Text)()
@@ -85,130 +132,77 @@ Acquaintances & Statements -> Rulebook
                   then List(Parameters(Arrow(Task)) & (Parameter -> Text = Text(Named(Parameter))))
           )
       )
-    & Lexicon(Learned)
-    & Precepts(Rank = 1 & Statements)
+    & Lexicon(KnownNames)
+    & Laws(Rank = 1 & Statements)
     & Tasks
   )
   Tasks = Tasks(Rank = 1 & Statements)
 
-Acquainted = Learned
-Alias = Type
-Aperture = Texts
-Apertures = Texts
+Label & Statement -> StatementTasks
+  StatementTasks = List() when Statement = Equation
+  StatementTasks = StatementTasks(Item & Label) when Statement = Item
 
-Arrow & Label -> Assignments
-  Assignments = List() when Length(Body(Arrow)) != 0
-  Assignments = List(Task(Arrow & Label)) when Length(Body(Arrow)) = 0
-
-Assignments = Tasks
-Base = Title
-Drawn = Types
-Edges = Map(Text & Limits)
-Encountered = Learned
-Entered = Lexicon
-Entitled = Title
-
-Expr -> Aperture
-  Aperture = Alcoves(Sketch(Expr = Expr(Notion = Leading(Notions(Notion(Expr))))))
-    when Blemish(Expr = Expr(Notion = Leading(Notions(Notion(Expr))))) = ""
-  Aperture = List() when Blemish(Expr = Expr(Notion = Leading(Notions(Notion(Expr))))) != ""
-
-Folios = Map(Text & Sketches)
-Generics = Texts
-IsLone = Bool
-
-Item & Label -> Assignments
-  Assignments = Assignments(Arrow & Label) when Item = Arrow
-  Assignments = List() when Item != Arrow
-
-Item & Learned & Limits & Sketches & Title -> Acquainted
-  Acquainted = Learned(
-    Edges = Inserted(Key = Text(Title) & Map = Edges(Learned) & Value = Limits)
-    & Folios = Inserted(Key = Text(Title) & Map = Folios(Learned) & Value = Sketches)
-    & Lexicon = Inserted(Key = Text(Title) & Map = Lexicon(Learned) & Value = Item)
-  )
-
-Item & Lexicon & Text -> Entered
-  Entered = Inserted(Key = Text & Map = Lexicon & Value = Item)
-
-Item -> Alias | Nothing
-  Alias = Lead(Types = Factors)
-    when IsLone(Types = Factors) & Item = Typedef & Shape(Typedef) = Factors
-  Alias = Plain(Title = "" & Types = List()) when Item = Signature
-  Nothing
-    when (IsLone(Types = Factors) = False & Item = Typedef & Shape(Typedef) = Factors)
-      | (Item = Typedef & Shape(Typedef) = Variants)
-      | Item = Arrow
-
-Item -> Entitled
-  Entitled = "" when Item = Arrow
-  Entitled = Title(Stem(Named(Signature))) when Item = Signature
-  Entitled = Title(Stem(Named(Type(Typedef)))) when Item = Typedef
-
-Label & Statement -> Assignments
-  Assignments = Assignments(Item & Label) when Statement = Item
-  Assignments = List() when Statement = Equation
-
-Learned = Edges & Folios & Lexicon
+LawHoles = Texts
 Lexicon = Map(Text & Item)
 
-Lexicon & Title -> Variety
-  Variety = List()
+Lexicon & Title -> CasesOf
+  CasesOf = List()
     when ((Item = Typedef & Shape(Typedef) = Factors) | Item != Typedef)
       & Value(Key = Text(Title) & Map = Lexicon) = Item
-  Variety = List() when Value(Key = Text(Title) & Map = Lexicon) = Nothing
-  Variety = Variants
+  CasesOf = List() when Value(Key = Text(Title) & Map = Lexicon) = Nothing
+  CasesOf = Variants
     when Item = Typedef & Shape(Typedef) = Variants & Value(Key = Text(Title) & Map = Lexicon) = Item
 
-Lexicon & Type -> Alias | Nothing
-  Alias = Alias(Item) when Value(Key = Text(Stem(Named(Type))) & Map = Lexicon) = Item
+Lexicon & Type -> AliasedType | Nothing
+  AliasedType = AliasedType(Item) when Value(Key = Text(Stem(Named(Type))) & Map = Lexicon) = Item
 
-Lexicon & Type -> Drawn
-  Drawn
+Lexicon & Type -> OptionCases
+  OptionCases
     = Plain(Title = "Err" & Types = Skipped(Types(Type) & 1))
         then Plain(Title = "Ok" & Types = Taken(Types(Type) & 1))
     when Length(Types(Type)) = 2 & Stem(Named(Type)) = "Result"
-  Drawn = Plain(Title = "False" & Types = List()) then Plain(Title = "True" & Types = List())
-    when Stem(Named(Type)) = "Bool"
-  Drawn = Plain(Title = "None" & Types = List()) then Plain(Title = "Some" & Types = Types(Type))
+  OptionCases
+    = Plain(Title = "None" & Types = List()) then Plain(Title = "Some" & Types = Types(Type))
     when Length(Types(Type)) = 1 & Stem(Named(Type)) = "Option"
-  Drawn = Variety(Lexicon & Title = Title(Stem(Named(Type))))
+  OptionCases = CasesOf(Lexicon & Title = Title(Stem(Named(Type))))
     when (Length(Types(Type)) != 1 | Stem(Named(Type)) != "Option")
       & (Length(Types(Type)) != 2 | Stem(Named(Type)) != "Result")
       & Stem(Named(Type)) != "Bool"
+  OptionCases = Plain(Title = "False" & Types = List()) then Plain(Title = "True" & Types = List())
+    when Stem(Named(Type)) = "Bool"
 
-Lexicon & Type -> Rooted
-  Rooted = Rooted(Lexicon & Type = Alias) when Alias(Lexicon & Type) = Alias
-  Rooted = Type when Alias(Lexicon & Type) = Nothing
+Lexicon & Type -> RootType
+  RootType = RootType(Lexicon & Type = AliasedType) when AliasedType(Lexicon & Type) = AliasedType
+  RootType = Type when AliasedType(Lexicon & Type) = Nothing
 
-Options = Types
+OptionCases = Types
 
 Rank & Statements -> Tasks
   Tasks
-    = Assignments(Label = Sigil(Rank) & Statement)
+    = StatementTasks(Label = LawMark(Rank) & Statement)
         then Tasks(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
     when First(Statements) = Statement
   Tasks = List() when First(Statements) = Nothing
 
-Retellings = Texts
-Rooted = Type
-Rulebook = Edges & Folios & Generics & Lexicon & Precepts & Tasks
+RootTitle = Title
+RootType = Type
+Rulebook = Generics & Laws & Lexicon & Tasks & TypeLimits & TypeSketches
 
-Rulebook & Type -> Base
-  Base = Title(Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type))))
+Rulebook & Type -> CaseOptions
+  CaseOptions = OptionCases(Lexicon(Rulebook) & Type = RootType(Lexicon(Rulebook) & Type))
 
-Rulebook & Type -> Options
-  Options = Drawn(Lexicon(Rulebook) & Type = Rooted(Lexicon(Rulebook) & Type))
+Rulebook & Type -> RootTitle
+  RootTitle = Title(Stem(Named(Type = RootType(Lexicon(Rulebook) & Type))))
 
-Schooled = Learned
+StatementTasks = Tasks
 
-Statements -> Apertures
-  Apertures = Folded(
+Statements -> AllLawHoles
+  AllLawHoles = Folded(
     Statements
-    & Apertures = List(Text)()
-    & (Apertures & Statement -> Apertures
-        Apertures = Apertures then Aperture(Expr = Tenor(Equation)) when Statement = Equation
-        Apertures = Apertures when Statement = Item
+    & AllLawHoles = List(Text)()
+    & (AllLawHoles & Statement -> AllLawHoles
+        AllLawHoles = AllLawHoles then LawHoles(Expr = LeftExpr(Equation)) when Statement = Equation
+        AllLawHoles = AllLawHoles when Statement = Item
       )
   )
 
@@ -217,13 +211,19 @@ Statements -> Lexicon
     Statements
     & Lexicon = Map(Text & Item)()
     & (Lexicon & Statement -> Lexicon
-        Lexicon = Entered(Item & Lexicon & Text = Text(Entitled(Item)))
-          when Item != Arrow & Statement = Item
         Lexicon = Lexicon when (Item = Arrow & Statement = Item) | Statement = Equation
+        Lexicon = WithEntry(Item & Lexicon & Text = Text(ItemOwnTitle(Item)))
+          when Item != Arrow & Statement = Item
       )
   )
 
-Types -> IsLone
-  IsLone = (Exponent(Lead(Types)) = 1 & Length(Types) = 1)
+TypeLimits = Map(Text & Limits)
+TypeSketches = Map(Text & Sketches)
 
-Variety = Types
+Types -> IsOneType
+  IsOneType = (Exponent(FirstType(Types)) = 1 & Length(Types) = 1)
+
+WithEntry = Lexicon
+WithKnownType = KnownNames
+WithMentioned = KnownNames
+WithName = KnownNames

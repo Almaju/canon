@@ -1,0 +1,198 @@
+Arguments & Arms & Expr & Number & Stem & Types from canonc
+Base & DigitsTitle & Form & FormulaNumber & IsFront & LeafFormula & NearestInt & SumOf & SumTerm & SumTextOf & TermSum from solved.numeral
+NumberExpr & Piped & Plain & WordExpr from core
+Title from kinds
+
+BaseFactor = Int
+BaseTerms = TermSum
+CountedValue = Term
+
+CountedValue & DigitsTitle & Laws & Task -> LawAbout
+  LawAbout = Taken(
+    Filtered(
+      Laws
+      & (IsSameTerm(
+             OtherTerm = Claim(Law)
+             & Term = CallOf(
+                 Terms = List(CallOf(Terms = List(CountedValue) & Title = DigitsTitle))
+                 & Title(Task)
+               )
+           )
+           | IsSameTerm(
+               OtherTerm = Claim(Law)
+               & Term = CallOf(Terms = List(CountedValue) & Title(Task))
+             ))
+    )
+    & 1
+  )
+
+DigitFold = Base & DigitsTitle & IsFront & Ranks & Task
+
+DigitFold & KnownTerms & Rulebook & Term -> StepSum | Refusal
+  Refusal = "{DigitsTitle(DigitFold)}: `{TermText(Term)}` is no sum of products"
+    when IsKnownSum(Summation) = False
+  StepSum = TermSum(Summation) when IsKnownSum(Summation)
+  Summation = Summation(KnownTerms & Term & Rulebook & FoldTitle = Title(Task(DigitFold)))
+
+DigitFold -> DigitMatch
+  DigitMatch = Matched(
+    Arms = (TypeArm(Expr = NumberExpr(Number = 0) & Type = TypeNamed(Title = "None"))
+       then TypeArm(
+              Expr = NextSum(DigitFold)
+              & Type = Plain(Title = "Some" & Types = List(TypeNamed(Title = "Int")))
+            ))
+    & Expr = EndDigit(DigitFold)
+  )
+
+DigitFold -> EndDigit
+  EndDigit = Piped(
+    Arguments = List(Wrapped(Expr = WordExpr(Title = DigitsTitle(DigitFold)) & Title = "Length"))
+    & Expr = WordExpr(Title = DigitsTitle(DigitFold))
+    & Title = "At"
+  )
+    when IsFront(DigitFold) = False
+  EndDigit = Wrapped(Expr = WordExpr(Title = DigitsTitle(DigitFold)) & Title = "First")
+    when IsFront(DigitFold)
+
+DigitFold -> NextSum
+  NextSum = Piped(
+    Arguments = List(
+      WithNumber(
+        Expr = Wrapped(
+          Expr = Wrapped(Expr = OtherDigits(DigitFold) & Title = DigitsTitle(DigitFold))
+          & Title(Task(DigitFold))
+        )
+        & Number = Base(DigitFold)
+        & Title = "Product"
+      )
+    )
+    & Expr = WordExpr(Title = "Int")
+    & Title = "Sum"
+  )
+
+DigitFold -> OtherDigits
+  OtherDigits = Piped(
+    Arguments = List(
+      WithNumber(
+        Expr = Wrapped(Expr = WordExpr(Title = DigitsTitle(DigitFold)) & Title = "Length")
+        & Number = 1
+        & Title = "Difference"
+      )
+    )
+    & Expr = WordExpr(Title = DigitsTitle(DigitFold))
+    & Title = "Take"
+  )
+    when IsFront(DigitFold) = False
+  OtherDigits = WithNumber(Expr = WordExpr(Title = DigitsTitle(DigitFold)) & Number = 1 & Title = "Skip")
+    when IsFront(DigitFold)
+
+DigitFolds = List(DigitFold)
+DigitMatch = Expr
+
+DigitsTitle & EmptyLaw & IsFront & Rulebook & StepLaw & Task -> MadeFold | Refusal
+  BaseFactor = BaseFactor(TermSum = BaseTerms)
+  BaseTerms = TermSum(Summation)
+  MadeFold = DigitFold(
+    DigitsTitle
+    & IsFront
+    & Base = BaseFactor
+    & Ranks = (Rank(Law = EmptyLaw) then Rank(Law = StepLaw))
+    & Task
+  )
+    when 1 < BaseFactor <= 4294967296
+      & IsKnownSum(Summation)
+      & IsOnlyPlace(TermSum = BaseTerms)
+      & IsZero(Term = Answer(Law = EmptyLaw))
+  Refusal = "{DigitsTitle}: expected a digit and base * the rest"
+    when (BaseFactor > 4294967296 | IsOnlyPlace(TermSum = BaseTerms) = False)
+      & BaseFactor > 1
+      & IsKnownSum(Summation)
+  Refusal = "{DigitsTitle}: no base in {TermText(Term = Answer(Law = StepLaw))}"
+    when BaseFactor <= 1 & IsKnownSum(Summation)
+  Refusal = "{DigitsTitle}: no digit has to be worth 0"
+    when 1 < BaseFactor <= 4294967296
+      & IsKnownSum(Summation)
+      & IsOnlyPlace(TermSum = BaseTerms)
+      & IsZero(Term = Answer(Law = EmptyLaw)) = False
+  Refusal = "{DigitsTitle}: {TermText(Term = Answer(Law = StepLaw))} is no sum of products"
+    when IsKnownSum(Summation) = False
+  Summation = Summation(
+    FoldTitle = Title(Task)
+    & KnownTerms = (NameTerm(Title = "Int") then NameTerm(Title = DigitsTitle))
+    & Rulebook
+    & Term = Answer(Law = StepLaw)
+  )
+
+DigitsTitle & Rulebook & Task -> FoundFold | Refusal
+  Backward = LawAbout(
+    DigitsTitle
+    & CountedValue = CallOf(Terms = (Others then Digit) & Title = "Append")
+    & Laws(Rulebook)
+    & Task
+  )
+  Digit = NameTerm(Title = "Int")
+  Emptiness = LawAbout(
+    DigitsTitle
+    & CountedValue = CallOf(Terms = List() & Title = "List")
+    & Laws(Rulebook)
+    & Task
+  )
+  Forward = LawAbout(
+    DigitsTitle
+    & CountedValue = CallOf(Terms = (CallOf(Terms = List(Digit) & Title = "List") then Others) & Title = "Joined")
+    & Laws(Rulebook)
+    & Task
+  )
+  FoundFold = List(
+    MadeFold(DigitsTitle & EmptyLaw & IsFront = (Length(Forward) != 0) & Rulebook & StepLaw & Task)
+  )
+    when First(Emptiness) = EmptyLaw & First(Forward then Backward) = StepLaw
+  FoundFold = List() when First(Emptiness) = Nothing | First(Forward then Backward) = Nothing
+  Others = NameTerm(Title = DigitsTitle)
+
+EmptyLaw = Law
+EndDigit = Expr
+FoundFold = DigitFolds
+IsCounted = Bool
+IsOnlyPlace = Bool
+IsZero = Bool
+LawAbout = Laws
+MadeFold = DigitFold
+NextSum = Expr
+OtherDigits = Expr
+
+Rulebook & Task -> DigitFolds | Refusal
+  DigitFolds = FoundFold(DigitsTitle = Stem(Named(Type = FirstType(Types = InputTypes(Task)))) & Rulebook & Task)
+    when IsCounted(Rulebook & Task)
+  DigitFolds = List() when IsCounted(Rulebook & Task) = False
+
+Rulebook & Task -> IsCounted
+  IsCounted
+    = (IsDigital(Rulebook & Type = FirstType(Types = InputTypes(Task)))
+         & Length(InputTypes(Task)) = 1
+         & Text(RootTitle(Rulebook & Type = Type(Arrow(Task)))) = "Int")
+
+StepLaw = Law
+StepSum = TermSum
+
+Term -> IsZero
+  IsZero = (NumberOf(Term) = 0 & TermKind(Term) = NumberKind)
+
+TermSum -> BaseFactor
+  BaseFactor = Folded(
+    Filtered(
+      TermSum
+      & Text(FormulaText(SumTerm)) = Text(FormulaText(LeafFormula(Form = InputForm & FormulaNumber = 2)))
+    )
+    & BaseFactor = 0
+    & (BaseFactor & SumTerm -> BaseFactor = BaseFactor + NearestInt(BigInt(SumTerm)))
+  )
+
+TermSum -> IsOnlyPlace
+  IsOnlyPlace = (SumTextOf(
+     TermSum = Filtered(
+       TermSum
+       & Text(FormulaText(SumTerm))
+           != Text(FormulaText(LeafFormula(Form = InputForm & FormulaNumber = 2)))
+     )
+   ) = SumTextOf(TermSum = SumOf(Formula = LeafFormula(Form = InputForm & FormulaNumber = 1))))

@@ -1,0 +1,11 @@
+Chain & Glossary & Head & Kind & Root & Title from kinds
+Expr from canonc
+
+Expr & Glossary & Kind -> RootPart
+  RootNamed = Root(Chain = (Kind then Filtered(Chain(Glossary & Kind) & Head(Kind) != ("" | "Handle"))))
+  RootPart = Expr when RootNamed = Kind
+  RootPart = PartExpr(Expr & Title = Cored(Title = Title(Head(Kind = RootNamed))))
+    when RootNamed != Kind
+
+RootNamed = Kind
+RootPart = Expr

@@ -1,0 +1,111 @@
+Bindings & Fill & Fills & FirstKind & Fit & Fitted & Glossary & Head & IsLetter & Kind & KindText & Kinds & Offered & Title & Wanted & WantedKinds from kinds
+Fault & Message & Node from written
+
+CaseFaults = Traces
+Distance = Int
+
+Fills & Glossary & Later & Node & Offered & Sooner & Title & WantedKinds -> SwapFaults
+  IsSwappable = IsSwappable(Fills & Glossary & Later & Offered & Sooner & WantedKinds)
+  LaterKind = FirstKind(Kinds = Skipped(WantedKinds & Later - 1))
+  SoonerKind = FirstKind(Kinds = Skipped(WantedKinds & Sooner - 1))
+  SwapFaults = List(
+    Fault(
+      Message = "which is the `{KindText(Kind = SoonerKind)}` and which is the `{KindText(Kind = LaterKind)}` is not said: write `{Title}({
+        KindText(Kind = SoonerKind)
+      } = … & {KindText(Kind = LaterKind)} = …)`"
+      & Node
+    )
+  )
+    when IsSwappable & Sooner < Later <= Length(WantedKinds)
+  SwapFaults = List() when Later > Length(WantedKinds)
+  SwapFaults = SwapFaults(
+    Fills
+    & Glossary
+    & Later = Later + 1
+    & Node
+    & Offered
+    & Sooner = 1
+    & WantedKinds
+    & Title
+  )
+    when Later <= Length(WantedKinds) & Sooner >= Later
+  SwapFaults = SwapFaults(Fills & Glossary & Later & Node & Offered & Sooner = Sooner + 1 & WantedKinds & Title)
+    when IsSwappable = False & Sooner < Later <= Length(WantedKinds)
+
+Fills & Glossary & Later & Offered & Sooner & WantedKinds -> IsSwappable
+  IsSwappable
+    = (Distance(Glossary & Kind = SoonerGiven & Wanted = LaterKind)
+           + Distance(Glossary & Kind = LaterGiven & Wanted = SoonerKind)
+           = Distance(Glossary & Kind = SoonerGiven & Wanted = SoonerKind)
+                + Distance(Glossary & Kind = LaterGiven & Wanted = LaterKind)
+         & IsAnyKind(Kind = LaterKind) = False
+         & IsAnyKind(Kind = SoonerKind) = False
+         & IsTold = False
+         & SoonerKind != LaterKind)
+  IsTold
+    = ((Head(Kind = LaterGiven) = Head(Kind = LaterKind)
+            | Head(Kind = SoonerGiven) = Head(Kind = SoonerKind))
+         & Head(Kind = SoonerGiven) != Head(Kind = LaterGiven))
+  LaterGiven = OfferedAt(Fills & Offered & Position = Later)
+  LaterKind = FirstKind(Kinds = Skipped(WantedKinds & Later - 1))
+  SoonerGiven = OfferedAt(Fills & Offered & Position = Sooner)
+  SoonerKind = FirstKind(Kinds = Skipped(WantedKinds & Sooner - 1))
+
+Fills & Node & Offered & Position & Setting & WantedKinds -> CaseFaults
+  CaseFaults = CaseFaults(Fills & Node & Offered & Position = Position + 1 & Setting & WantedKinds)
+    when IsCaseHolding(Kind = GivenKind & Setting & Wanted = WantedKind) = False
+      & Position <= Length(WantedKinds)
+  CaseFaults = List(
+    Fault(
+      Message = "a `{KindText(Kind = GivenKind)}` is a case of `{KindText(Kind = WantedKind)}` and holds one: write `{
+        KindText(Kind = WantedKind)
+      } = …` for the case, `{KindText(Kind = WantedKind)}({KindText(Kind = GivenKind)})` for what it holds"
+      & Node
+    )
+  )
+    when IsCaseHolding(Kind = GivenKind & Setting & Wanted = WantedKind)
+      & Position <= Length(WantedKinds)
+  CaseFaults = List() when Position > Length(WantedKinds)
+  GivenKind = OfferedAt(Fills & Offered & Position)
+  WantedKind = FirstKind(Kinds = Skipped(WantedKinds & Position - 1))
+
+Fills & Node & Offered & Setting & Title & WantedKinds -> MatchFaults
+  MatchFaults
+    = CaseFaults(Fills & Node & Offered & Position = 1 & Setting & WantedKinds)
+        then SwapFaults(
+               Fills
+               & Glossary(Setting)
+               & Later = 2
+               & Node
+               & Offered
+               & Sooner = 1
+               & WantedKinds
+               & Title
+             )
+
+Fills & Offered & Position -> OfferedAt
+  OfferedAt = FirstKind(Kinds = Skipped(Offered & Index(Fill) - 1)) when At(Fills & Position) = Fill
+  OfferedAt = Unknown when At(Fills & Position) = Nothing
+
+GivenKind = Kind
+
+Glossary & Kind & Wanted -> Distance
+  Distance = 1000000000 when Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
+  Distance = Far(Fitted) when Fit(Bindings = List() & Glossary & Kind & Wanted) = Fitted
+
+IsAnyKind = Bool
+IsSwappable = Bool
+IsTold = Bool
+
+Kind -> IsAnyKind
+  IsAnyKind = (Head(Kind) = "" | IsLetter(Title = Title(Head(Kind))))
+
+Later = Int
+LaterKind = Kind
+MatchFaults = Traces
+OfferedAt = Kind
+Position = Int
+Sooner = Int
+SoonerKind = Kind
+SwapFaults = Traces
+WantedKind = Kind

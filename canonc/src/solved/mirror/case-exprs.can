@@ -1,0 +1,29 @@
+CaseOptions & Clause & Index & Law & Laws & MatchedInput & PackedTerm & PackedTerms & Rulebook & Task & TypeNamed from solved
+Expr & Types from canonc
+Title from kinds
+WordExpr from core
+
+CaseExpr = Expr & Text
+CaseExprs = List(CaseExpr)
+
+Laws & Rulebook & Task & Title -> CaseExprs
+  CaseExprs = Folded(
+    Laws
+    & CaseExprs = List(CaseExpr)()
+    & (CaseExprs & Law -> CaseExprs
+        CaseExprs
+          = CaseExprs
+              then CaseExpr(
+                     Expr(Clause)
+                     & Text = PackedTerm(Index = 1 & PackedTerms = Markers(Clause))
+                   )
+          when Clause(Equation(Law) & MatchedInputs & Title) = Clause
+        CaseExprs = CaseExprs when Clause(Equation(Law) & MatchedInputs & Title) = Nothing
+      )
+  )
+  MatchedInputs = List(
+    MatchedInput(
+      Expr = WordExpr(Title(Task))
+      & Types = CaseOptions(Rulebook & Type = TypeNamed(Title(Task)))
+    )
+  )

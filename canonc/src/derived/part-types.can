@@ -1,7 +1,7 @@
 Arrow & Call & Datum & Decimal & Expr & Markup & Named & Number & Quoted & Stem & Template & Type & Types & Word from canonc
 SnakeCase from written
 Title from kinds
-Worded from core
+WordExpr from core
 
 Cases & Declarations -> CasesWithData
   CasesWithData = Filtered(Cases & (IsBare(Declarations & Title = Named(Type)) = False | Length(Types(Type)) != 0))
@@ -54,9 +54,9 @@ Context & Purpose & Title -> Root
 
 Context & Purpose & Type -> Need | Nothing
   Need = List()
-    when Checked(Context & Expr = Worded(Title = "Json") & Type) = Checked & Purpose = "read"
+    when Checked(Context & Expr = WordExpr(Title = "Json") & Type) = Checked & Purpose = "read"
   Need = Need(Context & JsonKind(Context & Type) & Purpose & Type)
-    when Checked(Context & Expr = Worded(Title = "Json") & Type) = Nothing & Purpose = "read"
+    when Checked(Context & Expr = WordExpr(Title = "Json") & Type) = Nothing & Purpose = "read"
   Need = Need(Context & JsonKind(Context & Type) & Purpose & Type) when Purpose != "read"
 
 Context & Purpose & Types -> Needs | Nothing

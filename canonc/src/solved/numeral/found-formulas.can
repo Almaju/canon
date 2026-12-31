@@ -1,0 +1,767 @@
+ArgumentChoice = ArgumentValue & TermsToMatch
+ArgumentChoices = List(ArgumentChoice)
+
+ArgumentChoices & SharedDivisor -> TimesNumber
+  TimesNumber = List(
+    ArgumentChoices
+    & (ArgumentChoice -> ArgumentChoice
+        = ArgumentChoice(
+            ArgumentValue = ArgumentValue(
+              ArgumentValue(ArgumentChoice)
+              & Formula = PairFormula(
+                  Form = TimesForm
+                  & LeftSide = Formula(ArgumentValue(ArgumentChoice))
+                  & RightSide = ConstantFormula(FormulaNumber = NearestInt(BigInt = SharedDivisor))
+                )
+            )
+            & TermsToMatch = DividedTerms(SharedDivisor & TermsToMatch(ArgumentChoice))
+          )
+      )
+  )
+    when NearestInt(BigInt = SharedDivisor) != 1
+  TimesNumber = List() when NearestInt(BigInt = SharedDivisor) = 1
+
+ArgumentMatches = List(ArgumentsFound)
+ArgumentValue = Formula & InputRank
+ArgumentValues = List(ArgumentValue)
+
+ArgumentValues & NewArgument -> IsContradicted
+  IsContradicted = (Length(
+     Filtered(
+       ArgumentValues
+       & (FormulaText(Formula(ArgumentValue)) != FormulaText(Formula(ArgumentValue = NewArgument))
+            & InputRank(ArgumentValue) = InputRank(ArgumentValue = NewArgument))
+     )
+   ) != 0)
+
+ArgumentValues & Signature -> ArgumentsInOrder
+  ArgumentsInOrder = Folded(
+    RanksUpTo(Last = Length(Slots(Signature)))
+    & ArgumentsInOrder = List(Formula)()
+    & (ArgumentsInOrder & InputRank -> ArgumentsInOrder
+        = ArgumentsInOrder
+            then List(
+                   Taken(Filtered(ArgumentValues & InputRank(ArgumentValue) = InputRank) & 1)
+                   & (ArgumentValue -> Formula = Formula(ArgumentValue))
+                 )
+      )
+  )
+
+Arguments = Formulas
+
+Arguments & ArgumentsFound & ChoicesFound & SearchContext & Signature -> WithChoices
+  WithChoices = Folded(
+    ArgumentChoices(ChoicesFound)
+    & MatchState = MatchState(ArgumentMatches = List() & Notes(ChoicesFound))
+    & (ArgumentChoice & MatchState -> MatchState
+        MatchState = MatchState
+          when IsContradicted(
+            ArgumentValues(ArgumentsFound)
+            & NewArgument = ArgumentValue(ArgumentChoice)
+          )
+        MatchState = WithMatches(
+          MatchState
+          & NewMatches = MatchState(
+              Arguments = Skipped(Arguments & 1)
+              & Signature
+              & ArgumentsFound = ArgumentsFound(
+                  ArgumentValues = (ArgumentValues(ArgumentsFound) then ArgumentValue(ArgumentChoice))
+                  & TermsToMatch(ArgumentChoice)
+                )
+              & Notes(MatchState)
+              & SearchContext
+            )
+        )
+          when IsContradicted(
+            ArgumentValues(ArgumentsFound)
+            & NewArgument = ArgumentValue(ArgumentChoice)
+          ) = False
+      )
+  )
+
+Arguments & ArgumentsFound & Notes & SearchContext & Signature -> MatchState
+  MatchState = MatchState(ArgumentMatches = List() & Notes)
+    when IsJustOne(TermSum = TermsToMatch(ArgumentsFound)) = False & Length(Arguments) = 0
+  MatchState = MatchState(ArgumentMatches = List(ArgumentsFound) & Notes)
+    when IsJustOne(TermSum = TermsToMatch(ArgumentsFound)) & Length(Arguments) = 0
+  MatchState = WithChoices(
+    ArgumentsFound
+    & Signature
+    & Arguments
+    & ChoicesFound = ChoicesFound(Signature & Arguments & TermsToMatch(ArgumentsFound) & Notes & SearchContext)
+    & SearchContext
+  )
+    when Length(Arguments) != 0
+
+Arguments & InputRank & SearchContext & Signature -> CallFormula
+  CallFormula = List()
+    when IsCallAllowed(CalledRank = InputRank & Arguments & SearchContext & Slots(Signature)) = False
+      & Length(Arguments) = Length(Slots(Signature))
+  CallFormula = List() when Length(Arguments) != Length(Slots(Signature))
+  CallFormula = List(Formula(Form = CallForm & FormulaNumber = InputRank & Formulas = Arguments))
+    when IsCallAllowed(CalledRank = InputRank & Arguments & SearchContext & Slots(Signature))
+      & Length(Arguments) = Length(Slots(Signature))
+
+Arguments & MatchState & SearchContext & Signature & TermsToMatch -> WithTermMatched
+  WithTermMatched = Folded(
+    ArgumentMatches(MatchState)
+    & MatchState = MatchState(MatchState & ArgumentMatches = List())
+    & (ArgumentsFound & MatchState -> MatchState
+        = WithMatches(
+            MatchState
+            & NewMatches = MatchState(
+                ArgumentsFound = ArgumentsFound(ArgumentsFound & TermsToMatch)
+                & Signature
+                & Arguments
+                & Notes(MatchState)
+                & SearchContext
+              )
+          )
+      )
+  )
+
+Arguments & Notes & SearchContext & Signature & TermsToMatch -> ChoicesFound
+  ChoicesFound = ChoicesFound(
+    ArgumentChoices = CommonFactors(
+      FactorsToTry = Filtered(LeadingFormulas(TermsToMatch) & IsListFormula(Formula & Goal(SearchContext)))
+      & TermsToMatch
+      & InputRank = FormulaNumber(FirstArgument)
+    )
+    & Notes
+  )
+    when Form(FirstArgument) != PowerForm
+      & IsDigits(InputRank = FormulaNumber(FirstArgument) & Slots(Signature))
+      & Length(Arguments) != 1
+  ChoicesFound = ChoicesFound(
+    ArgumentChoices = List(
+      CommonFactors(
+        FactorsToTry = Filtered(
+          LeadingFormulas(TermsToMatch)
+          & (Form(Formula) = PowerForm & FormulaNumber(Formula) = FormulaNumber(FirstArgument))
+        )
+        & TermsToMatch
+        & InputRank = FormulaNumber(FirstFormula(Formulas(Formula = FirstArgument)))
+      )
+      & (ArgumentChoice -> ArgumentChoice
+          = ArgumentChoice(
+              ArgumentChoice
+              & ArgumentValue = ArgumentValue(
+                  ArgumentValue(ArgumentChoice)
+                  & Formula = FirstFormula(Formulas(Formula(ArgumentValue(ArgumentChoice))))
+                )
+            )
+        )
+    )
+    & Notes
+  )
+    when Form(FirstArgument) = PowerForm
+  ChoicesFound = ChoicesFound(
+    ArgumentChoices = NumberChoices(
+      TermsToMatch
+      & InputSpan = InputSpan(InputRank = FormulaNumber(FirstArgument) & Slots(Signature))
+      & SearchContext
+      & FormulaNumber(FirstArgument)
+      & IsLastArgument = (Length(Arguments) = 1)
+    )
+    & Notes
+  )
+    when Form(FirstArgument) != PowerForm
+      & IsDigits(InputRank = FormulaNumber(FirstArgument) & Slots(Signature)) = False
+  ChoicesFound = ListChoices(
+    FoundFormulas = ListFormulas(IsNotNegative = False & Notes & SearchContext & TermSum = TermsToMatch)
+    & InputRank = FormulaNumber(FirstArgument)
+  )
+    when Form(FirstArgument) != PowerForm
+      & IsDigits(InputRank = FormulaNumber(FirstArgument) & Slots(Signature))
+      & Length(Arguments) = 1
+  FirstArgument = FirstFormula(Formulas = Arguments)
+
+Arguments & Signature -> PlainFirst
+  PlainFirst
+    = Filtered(
+          Arguments
+          & (Form(Formula) = PowerForm
+               | IsDigits(InputRank = FormulaNumber(Formula) & Slots(Signature)) = False)
+        )
+        then Filtered(
+               Arguments
+               & (Form(Formula) != PowerForm
+                    & IsDigits(InputRank = FormulaNumber(Formula) & Slots(Signature)))
+             )
+
+ArgumentsFound = ArgumentValues & TermsToMatch
+ArgumentsInOrder = Formulas
+AtOnce = Formulas & IsSettled
+
+AtOnce & Notes & SearchContext & SimplerSum -> FoundByRewriting
+  FoundByRewriting = Folded(
+    Rewritings(SearchContext & TermSum = SimplerSum)
+    & FoundFormulas = FoundFormulas(Formulas = List() & Notes)
+    & (FoundFormulas & Rewriting -> FoundFormulas
+        = WithDigitWritten(
+            SearchContext
+            & TermSum(Rewriting)
+            & FoundFormulas = WithPassagesTried(
+                IsTestWanted = False
+                & SearchContext = WithLessFuel(SearchContext)
+                & TermSum(Rewriting)
+                & FoundFormulas
+              )
+          )
+      )
+  )
+    when IsSettled(AtOnce) = False
+  FoundByRewriting = FoundFormulas(Formulas(AtOnce) & Notes) when IsSettled(AtOnce)
+
+Base & InputRank -> WholeNumber
+  WholeNumber = AddedTimes(
+    OtherSum = SumOf(Formula = LeafFormula(Form = FirstDigitForm & FormulaNumber = InputRank))
+    & TermSum = SumOf(Formula = LeafFormula(Form = OtherDigitsForm & FormulaNumber = InputRank))
+    & Times = Base
+  )
+
+BigInt & SharedDivisor -> CommonDivisor
+  CommonDivisor = BigAbsolute(BigInt = SharedDivisor) when IsZero(BigInt)
+  CommonDivisor = CommonDivisor(
+    BigInt = Rest(SignedDivision(BigInt = SharedDivisor & OtherNumber = BigInt))
+    & SharedDivisor = BigInt
+  )
+    when IsZero(BigInt) = False
+
+CallFormula = Formulas
+ChoicesFound = ArgumentChoices & Notes
+CommonDivisor = BigInt
+CommonFactors = ArgumentChoices
+ConstantChoices = ArgumentChoices
+DefinitionTerms = TermSum
+
+DefinitionTerms & FoundFormulas & InputRank & SearchContext & Signature & TermsLeft -> WithCallsOf
+  WithCallsOf = Folded(
+    SharedAll(Sharings = List(Sharing(TermsLeft & TermShares = List())) & DefinitionTerms)
+    & FoundFormulas
+    & (FoundFormulas & Sharing -> FoundFormulas
+        = WithCallsFound(
+            Signature
+            & InputRank
+            & SearchContext
+            & MatchState = MatchedTerms(
+                DefinitionTerms
+                & Signature
+                & Notes(FoundFormulas)
+                & SearchContext
+                & TermShares(Sharing)
+              )
+            & FoundFormulas
+          )
+      )
+  )
+    when Length(DefinitionTerms) != 0 & Length(TermsLeft) != 0 & Length(TermsLeft) <= 5
+  WithCallsOf = FoundFormulas
+    when Length(DefinitionTerms) = 0 | Length(TermsLeft) = 0 | Length(TermsLeft) > 5
+
+DefinitionTerms & InputRank -> FormulasOfTerm
+  FormulasOfTerm = Formulas(SumTerm) when At(DefinitionTerms & InputRank) = SumTerm
+  FormulasOfTerm = List() when At(DefinitionTerms & InputRank) = Nothing
+
+DefinitionTerms & InputRank -> TermNumber
+  TermNumber = BigInt(SumTerm) when At(DefinitionTerms & InputRank) = SumTerm
+  TermNumber = BigIntOf(1) when At(DefinitionTerms & InputRank) = Nothing
+
+DefinitionTerms & Notes & SearchContext & Signature & TermShares -> MatchedTerms
+  MatchedTerms = Folded(
+    RanksUpTo(Last = Length(DefinitionTerms))
+    & MatchState = MatchState(
+        ArgumentMatches = List(ArgumentsFound(ArgumentValues = List() & TermsToMatch = List()))
+        & Notes
+      )
+    & (InputRank & MatchState -> MatchState
+        = WithTermMatched(
+            Signature
+            & Arguments = PlainFirst(Signature & Arguments = FormulasOfTerm(DefinitionTerms & InputRank))
+            & TermsToMatch = List(
+                Filtered(TermShares & InputRank(TermShare) = InputRank)
+                & (TermShare -> SumTerm = SumTerm(TermShare))
+              )
+            & SearchContext
+            & MatchState
+          )
+      )
+  )
+
+DefinitionTerms & Sharing -> SharedFirstTerm
+  SharedFirstTerm = Folded(
+    RanksUpTo(Last = Length(DefinitionTerms))
+    & SharedFirstTerm = List(Sharing)()
+    & (InputRank & SharedFirstTerm -> SharedFirstTerm
+        = SharedFirstTerm
+            then SharedTo(Sharing & TermNumber(DefinitionTerms & InputRank) & InputRank)
+      )
+  )
+
+DefinitionTerms & Sharings -> SharedAll
+  SharedAll = SharedAll(
+    Sharings = Folded(
+      Sharings
+      & SharedAll = List(Sharing)()
+      & (SharedAll & Sharing -> SharedAll
+          = SharedAll then SharedFirstTerm(Sharing & DefinitionTerms)
+        )
+    )
+    & DefinitionTerms
+  )
+    when First(Sharings) = Sharing & Length(TermsLeft(Sharing)) != 0
+  SharedAll = Sharings
+    when (First(Sharings) = Sharing & Length(TermsLeft(Sharing)) = 0) | First(Sharings) = Nothing
+
+DigitTaken & FoundFormulas & SearchContext -> WithCarryNoted
+  WithCarryNoted = FoundFormulas
+    when Form(CarriedOver(DigitTaken)) = NumberForm & FormulaNumber(CarriedOver(DigitTaken)) = 0
+  WithCarryNoted = FoundFormulas(
+    FoundFormulas
+    & Notes = WithLeftoverNoted(
+        Notes(FoundFormulas)
+        & Leftover(
+            Span = ValueSpan(
+              Formula = CarriedOver(DigitTaken)
+              & KnownFacts(SearchContext)
+              & Goal(SearchContext)
+            )
+            & TermSum = NextSum(DigitTaken)
+          )
+      )
+  )
+    when Form(CarriedOver(DigitTaken)) != NumberForm | FormulaNumber(CarriedOver(DigitTaken)) != 0
+
+DigitTaken & FoundFormulas & SearchContext -> WithDigitAhead
+  WithDigitAhead = EachWithDigit(
+    UnitDigit(DigitTaken)
+    & OtherFormulas = ListFormulas(
+        IsNotNegative = True
+        & Notes(FoundFormulas)
+        & SearchContext
+        & TermSum = NextSum(DigitTaken)
+      )
+    & FoundFormulas
+  )
+
+DigitTaken -> NextSum
+  NextSum = AddedTimes(
+    OtherSum = HighSum(DigitTaken)
+    & TermSum = SumOf(Formula = CarriedOver(DigitTaken))
+    & Times = 1
+  )
+
+DividedTerms = TermSum
+EachWithDigit = FoundFormulas
+EmptyFormula = Formula
+FactorPlace = Int
+
+FactorPlace & SumTerm -> TermWithoutFactor
+  TermWithoutFactor = List(
+    SumTerm(
+      BigInt(SumTerm)
+      & Formulas = (Taken(Formulas(SumTerm) & FactorPlace - 1) then Skipped(Formulas(SumTerm) & FactorPlace))
+    )
+  )
+    when FactorPlace != 0
+  TermWithoutFactor = List() when FactorPlace = 0
+
+FactorPlace -> NextPosition
+  NextPosition = 0 when FactorPlace = 0
+  NextPosition = FactorPlace + 1 when FactorPlace != 0
+
+FactorsToTry = Formulas
+
+FactorsToTry & InputRank & TermsToMatch -> CommonFactors
+  CommonFactors = Folded(
+    FactorsToTry
+    & CommonFactors = List(ArgumentChoice)()
+    & (CommonFactors & Formula -> CommonFactors
+        CommonFactors
+          = CommonFactors
+              then ArgumentChoice(
+                     ArgumentValue = ArgumentValue(Formula & InputRank)
+                     & TermsToMatch = WithoutFactor(Formula & TermsToMatch)
+                   )
+          when Length(WithoutFactor(Formula & TermsToMatch)) = Length(TermsToMatch)
+        CommonFactors = CommonFactors
+          when Length(WithoutFactor(Formula & TermsToMatch)) != Length(TermsToMatch)
+      )
+  )
+
+FirstArgument = Formula
+
+Formula & Formulas -> FactorPlace
+  FactorPlace = 0 when Length(Formulas) = 0
+  FactorPlace = 1
+    when FormulaText(Formula = FirstFormula(Formulas)) = FormulaText(Formula) & Length(Formulas) != 0
+  FactorPlace = NextPosition(FactorPlace = FactorPlace(Formula & Formulas = Skipped(Formulas & 1)))
+    when FormulaText(Formula = FirstFormula(Formulas)) != FormulaText(Formula) & Length(Formulas) != 0
+
+Formula & TermsToMatch -> WithoutFactor
+  WithoutFactor = Folded(
+    TermsToMatch
+    & WithoutFactor = List(SumTerm)()
+    & (SumTerm & WithoutFactor -> WithoutFactor
+        = WithoutFactor
+            then TermWithoutFactor(SumTerm & FactorPlace = FactorPlace(Formula & Formulas(SumTerm)))
+      )
+  )
+
+FormulaNumber & InputSpan & IsLastArgument & SearchContext & TermsToMatch -> NumberChoices
+  NumberChoices = ConstantChoices(
+    InputRank = FormulaNumber
+    & TermsToMatch
+    & SharedDivisor = SharedDivisor(TermsToMatch)
+    & Goal(SearchContext)
+  )
+    when IsLastArgument = False & Length(TermsToMatch) != 0
+  NumberChoices = List(
+    ArgumentChoice(
+      ArgumentValue = ArgumentValue(
+        Formula = ConstantFormula(FormulaNumber = Maximum(Least(InputSpan) & 0))
+        & InputRank = FormulaNumber
+      )
+      & TermsToMatch
+    )
+  )
+    when IsLastArgument = False & Length(TermsToMatch) = 0
+  NumberChoices = List(
+    PlainFormulas(KnownFacts(SearchContext) & TermSum = TermsToMatch & Goal(SearchContext))
+    & (Formula -> ArgumentChoice
+        = ArgumentChoice(
+            ArgumentValue = ArgumentValue(Formula & InputRank = FormulaNumber)
+            & TermsToMatch = SumOf(Formula = ConstantFormula(FormulaNumber = 1))
+          )
+      )
+  )
+    when IsLastArgument
+
+FormulasOfTerm = Formulas
+FoundAfterSpan = FoundFormulas
+FoundAndNoted = FoundFormulas
+FoundByRewriting = FoundFormulas
+FoundFormulas = Formulas & Notes
+
+FoundFormulas & InputRank & IsTestWanted & SearchContext & TermSum -> WithPassageCalls
+  WithPassageCalls = FoundFormulas
+    when At(Signatures(Goal(SearchContext)) & InputRank) = Signature & IsTest(Signature) != IsTestWanted
+  WithPassageCalls = FoundFormulas when At(Signatures(Goal(SearchContext)) & InputRank) = Nothing
+  WithPassageCalls = WithCallsOf(
+    DefinitionTerms = Filtered(Definition(Signature) & Length(Formulas(SumTerm)) != 0)
+    & Signature
+    & InputRank
+    & SearchContext
+    & TermsLeft = AddedTimes(
+        OtherSum = TermSum
+        & TermSum = Filtered(Definition(Signature) & Length(Formulas(SumTerm)) = 0)
+        & Times = 0 - 1
+      )
+    & FoundFormulas
+  )
+    when At(Signatures(Goal(SearchContext)) & InputRank) = Signature & IsTest(Signature) = IsTestWanted
+
+FoundFormulas & InputRank & MatchState & SearchContext & Signature -> WithCallsFound
+  WithCallsFound = FoundFormulas(
+    Formulas = Folded(
+      ArgumentMatches(MatchState)
+      & Formulas(FoundFormulas)
+      & (ArgumentsFound & Formulas -> Formulas
+          = Formulas
+              then CallFormula(
+                     Signature
+                     & Arguments = ArgumentsInOrder(Signature & ArgumentValues(ArgumentsFound))
+                     & InputRank
+                     & SearchContext
+                   )
+        )
+    )
+    & Notes(MatchState)
+  )
+
+FoundFormulas & InputRank -> ListChoices
+  ListChoices = ChoicesFound(
+    ArgumentChoices = List(
+      Formulas(FoundFormulas)
+      & (Formula -> ArgumentChoice
+          = ArgumentChoice(
+              ArgumentValue = ArgumentValue(Formula & InputRank)
+              & TermsToMatch = SumOf(Formula = ConstantFormula(FormulaNumber = 1))
+            )
+        )
+    )
+    & Notes(FoundFormulas)
+  )
+
+FoundFormulas & IsTestWanted & SearchContext & TermSum -> WithPassagesTried
+  WithPassagesTried = Folded(
+    RanksUpTo(Last = Length(Signatures(Goal(SearchContext))))
+    & FoundFormulas
+    & (FoundFormulas & InputRank -> FoundFormulas
+        = WithPassageCalls(IsTestWanted & InputRank & SearchContext & TermSum & FoundFormulas)
+      )
+  )
+
+FoundFormulas & OtherFormulas & UnitDigit -> EachWithDigit
+  EachWithDigit = FoundFormulas(
+    FoundFormulas = OtherFormulas
+    & Formulas = (Formulas(FoundFormulas)
+         then List(
+                Formulas(FoundFormulas = OtherFormulas)
+                & (Formula -> Formula
+                    = PairFormula(Form = DigitAhead & LeftSide = UnitDigit & RightSide = Formula)
+                  )
+              ))
+  )
+
+FoundFormulas & SearchContext & TermSum -> WithDigitWritten
+  WithDigitWritten = FoundFormulas
+    when First(DigitsTaken(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))) = Nothing
+  WithDigitWritten = WithDigitAhead(
+    FoundFormulas = WithCarryNoted(SearchContext & DigitTaken & FoundFormulas)
+    & DigitTaken
+    & SearchContext = SearchContext(
+        SearchContext
+        & StepsLeft = StepsLeft(SearchContext) - FuelUsed(TermSum & Goal(SearchContext))
+      )
+  )
+    when First(DigitsTaken(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))) = DigitTaken
+
+FoundFormulas & SumText -> WithNote
+  WithNote = FoundFormulas(
+    FoundFormulas
+    & Notes = Notes(
+        Notes(FoundFormulas)
+        & FoundBefore = (FoundBefore(Notes(FoundFormulas)) then FoundAnswer(Formulas(FoundFormulas) & SumText))
+      )
+  )
+
+FoundOrNoted = FoundFormulas
+FuelUsed = Int
+
+Goal & InputRank & SharedDivisor & TermsToMatch -> ConstantChoices
+  ConstantChoices
+    = ArgumentChoice(
+          ArgumentValue = ArgumentValue(
+            Formula = ConstantFormula(FormulaNumber = NearestInt(BigInt = SharedDivisor))
+            & InputRank
+          )
+          & TermsToMatch = DividedTerms(SharedDivisor & TermsToMatch)
+        )
+        then CommonFactors(
+               FactorsToTry = NumberFactors(TermsToMatch & Goal)
+               & TermsToMatch
+               & InputRank
+             )
+        then TimesNumber(
+               ArgumentChoices = CommonFactors(
+                 FactorsToTry = NumberFactors(TermsToMatch & Goal)
+                 & TermsToMatch
+                 & InputRank
+               )
+               & SharedDivisor
+             )
+
+Goal & TermSum -> FuelUsed
+  FuelUsed = 0 when Length(HighTerms(TermSum & Goal)) != 0
+  FuelUsed = 1 when Length(HighTerms(TermSum & Goal)) = 0
+
+Goal & TermsToMatch -> NumberFactors
+  NumberFactors = Filtered(
+    LeadingFormulas(TermsToMatch)
+    & (Form(Formula) != PowerForm & IsListFormula(Formula & Goal) = False)
+  )
+
+InputRank & Sharing & TermNumber -> SharedTo
+  SharedTo = List(
+    Sharing(
+      TermShares = (TermShares(Sharing)
+         then TermShare(
+                SumTerm = SumTerm(
+                  SumTerm
+                  & BigInt = Quotiented(SignedDivision(BigInt(SumTerm) & OtherNumber = TermNumber))
+                )
+                & InputRank
+              ))
+      & TermsLeft = Skipped(TermsLeft(Sharing) & 1)
+    )
+  )
+    when First(TermsLeft(Sharing)) = SumTerm
+      & IsZero(BigInt = Rest(SignedDivision(BigInt(SumTerm) & OtherNumber = TermNumber)))
+  SharedTo = List()
+    when First(TermsLeft(Sharing)) = SumTerm
+      & IsZero(BigInt = Rest(SignedDivision(BigInt(SumTerm) & OtherNumber = TermNumber))) = False
+  SharedTo = List() when First(TermsLeft(Sharing)) = Nothing
+
+IsContradicted = Bool
+IsJustOne = Bool
+IsLastArgument = Bool
+IsNotNegative = Bool
+
+IsNotNegative & Notes & SearchContext & SimplerSum & SumText -> FoundAndNoted
+  FoundAndNoted = WithNote(
+    SumText
+    & FoundFormulas = FoundAfterSpan(IsNotNegative & Notes & SearchContext & SimplerSum)
+  )
+
+IsNotNegative & Notes & SearchContext & SimplerSum -> FoundAfterSpan
+  FoundAfterSpan = FoundByRewriting(
+    AtOnce(
+      SumSpan(KnownFacts(SearchContext) & TermSum = SimplerSum & Goal(SearchContext))
+      & IsNotNegative
+      & SearchContext
+      & SimplerSum
+    )
+    & Notes
+    & SearchContext
+    & SimplerSum
+  )
+
+IsNotNegative & Notes & SearchContext & SimplerSum -> FoundOrNoted
+  FoundOrNoted = FoundAndNoted(IsNotNegative & SumText & Notes & SearchContext & SimplerSum)
+    when First(NotesOf(SumText & Notes)) = Nothing
+  FoundOrNoted = FoundFormulas(Formulas(FoundAnswer) & Notes)
+    when First(NotesOf(SumText & Notes)) = FoundAnswer
+
+IsNotNegative & Notes & SearchContext & TermSum -> ListFormulas
+  ListFormulas = FoundOrNoted(
+    IsNotNegative
+    & Notes
+    & SearchContext
+    & SimplerSum = SimplerSum(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))
+  )
+
+IsNotNegative & SearchContext & SimplerSum & SumSpan -> AtOnce
+  AtOnce = AtOnce(
+    Formulas = SumItself(SearchContext & SimplerSum)
+    & IsSettled = (Length(SumItself(SearchContext & SimplerSum)) != 0 | StepsLeft(SearchContext) = 0)
+  )
+    when (IsNotNegative | Least(SumSpan) >= 0) & Highest(SumSpan) > 0
+  AtOnce = AtOnce(Formulas = List() & IsSettled = True)
+    when IsNotNegative = False & Least(SumSpan) < 0
+  AtOnce = AtOnce(Formulas = List(EmptyFormula(KnownFacts(SearchContext))) & IsSettled = True)
+    when (IsNotNegative | Least(SumSpan) >= 0) & Highest(SumSpan) <= 0
+
+IsNotNegative & SearchContext & SimplerSum -> SumText
+  SumText = "{IsNotNegative}{StepsLeft(SearchContext)} {SumTextOf(TermSum = SimplerSum)}"
+
+IsSettled = Bool
+IsTestWanted = Bool
+
+KnownFacts -> EmptyFormula
+  EmptyFormula = LeafFormula(Form = InputForm & FormulaNumber = InputRank)
+    when First(EmptyInputs(KnownFacts)) = InputRank
+  EmptyFormula = LeafFormula(Form = NoDigits & FormulaNumber = 0)
+    when First(EmptyInputs(KnownFacts)) = Nothing
+
+LeadingFormulas = Formulas
+ListChoices = ChoicesFound
+ListFormulas = FoundFormulas
+LoneFormula = Formulas
+MatchState = ArgumentMatches & Notes
+
+MatchState & NewMatches -> WithMatches
+  WithMatches = MatchState(
+    MatchState = NewMatches
+    & ArgumentMatches = (ArgumentMatches(MatchState) then ArgumentMatches(MatchState = NewMatches))
+  )
+
+MatchedTerms = MatchState
+NewArgument = ArgumentValue
+NewMatches = MatchState
+NextPosition = Int
+NextSum = TermSum
+
+Notes & SumText -> NotesOf
+  NotesOf = Filtered(FoundBefore(Notes) & SumText(FoundAnswer) = SumText)
+
+NotesOf = FoundBefore
+NumberChoices = ArgumentChoices
+NumberFactors = Formulas
+OtherFormulas = FoundFormulas
+PlainFirst = Arguments
+
+SearchContext & SimplerSum -> SumItself
+  SumItself = Taken(
+    (Filtered(LoneFormula(SimplerSum) & IsListFormula(Formula & Goal(SearchContext)))
+       then List(
+              Filtered(
+                SplitInputs(KnownFacts(SearchContext))
+                & SumTextOf(TermSum = WholeNumber(InputRank & Base(Goal(SearchContext)))) = SumTextOf(TermSum = SimplerSum)
+              )
+              & (InputRank -> Formula = LeafFormula(Form = InputForm & FormulaNumber = InputRank))
+            ))
+    & 1
+  )
+
+SearchContext -> WithLessFuel
+  WithLessFuel = SearchContext(SearchContext & StepsLeft = StepsLeft(SearchContext) - 1)
+
+SharedAll = Sharings
+SharedDivisor = BigInt
+
+SharedDivisor & TermsToMatch -> DividedTerms
+  DividedTerms = List(
+    TermsToMatch
+    & (SumTerm -> SumTerm
+        = SumTerm(
+            SumTerm
+            & BigInt = Quotiented(SignedDivision(BigInt(SumTerm) & OtherNumber = SharedDivisor))
+          )
+      )
+  )
+
+SharedFirstTerm = Sharings
+SharedTo = Sharings
+Sharing = TermShares & TermsLeft
+Sharings = List(Sharing)
+
+SimplerSum -> LoneFormula
+  LoneFormula = Formulas(SumTerm)
+    when First(SimplerSum) = SumTerm
+      & Length(Formulas(SumTerm)) = 1
+      & Length(SimplerSum) = 1
+      & NearestInt(BigInt(SumTerm)) = 1
+  LoneFormula = List()
+    when (Length(Formulas(SumTerm)) != 1 | Length(SimplerSum) != 1 | NearestInt(BigInt(SumTerm)) != 1)
+      & First(SimplerSum) = SumTerm
+  LoneFormula = List() when First(SimplerSum) = Nothing
+
+SumItself = Formulas
+TermNumber = BigInt
+TermShare = InputRank & SumTerm
+TermShares = List(TermShare)
+
+TermSum -> IsJustOne
+  IsJustOne = (SumTextOf(TermSum) = SumTextOf(TermSum = SumOf(Formula = ConstantFormula(FormulaNumber = 1))))
+
+TermWithoutFactor = TermSum
+TermsLeft = TermSum
+TermsToMatch = TermSum
+
+TermsToMatch -> LeadingFormulas
+  LeadingFormulas = Formulas(SumTerm) when First(TermsToMatch) = SumTerm
+  LeadingFormulas = List() when First(TermsToMatch) = Nothing
+
+TermsToMatch -> SharedDivisor
+  SharedDivisor = Folded(
+    TermsToMatch
+    & SharedDivisor = BigIntOf(0)
+    & (SharedDivisor & SumTerm -> SharedDivisor = CommonDivisor(SharedDivisor & BigInt(SumTerm)))
+  )
+
+TimesNumber = ArgumentChoices
+WholeNumber = TermSum
+WithCallsFound = FoundFormulas
+WithCallsOf = FoundFormulas
+WithCarryNoted = FoundFormulas
+WithChoices = MatchState
+WithDigitAhead = FoundFormulas
+WithDigitWritten = FoundFormulas
+WithLessFuel = SearchContext
+WithMatches = MatchState
+WithNote = FoundFormulas
+WithPassageCalls = FoundFormulas
+WithPassagesTried = FoundFormulas
+WithTermMatched = MatchState
+WithoutFactor = TermSum

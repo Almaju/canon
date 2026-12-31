@@ -1,159 +1,192 @@
-Bridged & Dubbed & Embodied & Intake & Label & Rebuff & Reunited & Simply & Task from solved
 Expr & Item & Items & Type & Types from canonc
+GroupedTypes & HelperPassage & HelperType & InputTypes & Label & Refusal & Task & TaskItem & TypeNamed from solved
 Title from kinds
 
-Bearing = Text
-Campaign = Headings & Plans & Stuck
+AllItems = Items
 
-Campaign & Carrier & IsFront & Ordinal -> Drafts
-  Drafts = Extras(Scripted) then Embodied(Expr(Scripted) & Task(Commission(Heading)))
-    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Heading
-  Drafts = Extras(Scripted) then Portrayed(Carrier & Duty(Plan) & Expr(Scripted))
-    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Nothing
-  Drafts = List() when At(Plans(Campaign) & Ordinal) = Nothing
-  Scripted = Scripted(
-    Course(Plan)
-    & Extras = List(Item)()
-    & Heads = List(Head)()
-    & Script = Script(Caption = Tag(Commission(Heading)) & Duty(Plan) & IsFront & Plans(Campaign))
+Base & DigitsTitle & IsFront & NumberTasks -> Numerals | Refusal
+  Numerals = AllItems(
+    Work = TriedAll(
+      WaitingTasks = SortedTasks(NumberTasks)
+      & Work = Work(Passages = List() & TaskPassages = List() & Unsolved = List())
+      & Base
+    )
+    & DigitsTitle
+    & IsFront
   )
-    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Heading
-  Scripted = Scripted(
-    Course(Plan)
-    & Extras = List(Item)()
-    & Heads = List(Head)()
-    & Script = Script(Caption = Titled(Duty(Plan)) & Duty(Plan) & IsFront & Plans(Campaign))
-  )
-    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Nothing
+    when First(MaybeNegative(NumberTasks)) = Nothing
+  Refusal = "{Label(NumberTask)}: the result can be negative, give the domain"
+    when First(MaybeNegative(NumberTasks)) = NumberTask
 
-Campaign & Carrier & IsFront -> Penned
-  Penned = Folded(
-    Ordinals(Upto = Length(Plans(Campaign)))
-    & Penned = List(Item)()
-    & (Ordinal & Penned -> Penned = Penned then Drafts(Campaign & Carrier & IsFront & Ordinal))
-  )
+Base & WaitingTasks & Work -> TriedAgain | Refusal
+  Refusal = "{Label(NumberTask)}: no derivation within the search bounds"
+    when First(Unsolved(Work)) = NumberTask & Length(Unsolved(Work)) = Length(WaitingTasks)
+  TriedAgain = TriedAll(Work & WaitingTasks = Unsolved(Work) & Base)
+    when First(Unsolved(Work)) = Nothing | Length(Unsolved(Work)) != Length(WaitingTasks)
 
-Campaign & Commission & Plans -> Tackled
-  Tackled = Campaign(
-    Campaign
-    & Headings = (Headings(Campaign) then Heading(Commission & Ordinal = Length(Plans)))
-    & Plans
-  )
-    when Length(Plans) != 0
-  Tackled = Campaign(Campaign & Stuck = (Stuck(Campaign) then Commission)) when Length(Plans) = 0
-
-Campaign & Queue & Radix -> Relaunched | Rebuff
-  Rebuff = "{Label(Commission)}: no derivation within the search bounds"
-    when First(Stuck(Campaign)) = Commission & Length(Stuck(Campaign)) = Length(Queue)
-  Relaunched = Waged(Campaign & Queue = Stuck(Campaign) & Radix)
-    when First(Stuck(Campaign)) = Nothing | Length(Stuck(Campaign)) != Length(Queue)
-
-Campaign & Queue & Radix -> Waged | Rebuff
-  Waged = Campaign when Length(Queue) = 0
-  Waged = Relaunched(
-    Campaign = Folded(
-      Queue
-      & Campaign = Campaign(Campaign & Stuck = List())
-      & (Campaign & Commission -> Campaign
-          = Tackled(
-              Campaign
-              & Commission
-              & Plans = Derivation(
-                  Breadth = 2
-                  & Duty(Commission)
-                  & Plans(Campaign)
-                  & Radix
-                  & Tag(Commission)
+Base & WaitingTasks & Work -> TriedAll | Refusal
+  TriedAll = TriedAgain(
+    Work = Folded(
+      WaitingTasks
+      & Work = Work(Work & Unsolved = List())
+      & (NumberTask & Work -> Work
+          = WithTaskTried(
+              Work
+              & NumberTask
+              & Passages = Derivation(
+                  DepthLeft = 2
+                  & Signature(NumberTask)
+                  & Passages(Work)
+                  & Base
+                  & HelperName(NumberTask)
                 )
             )
         )
     )
-    & Queue
-    & Radix
+    & WaitingTasks
+    & Base
   )
-    when Length(Queue) != 0
+    when Length(WaitingTasks) != 0
+  TriedAll = Work when Length(WaitingTasks) = 0
 
-Caption = Text
-Carrier = Text
+DigitTitle = Text
+DigitsTitle = Text
 
-Carrier & Commissions & IsFront & Radix -> Numerals | Rebuff
-  Numerals = Penned(
-    Campaign = Waged(
-      Campaign = Campaign(Headings = List() & Plans = List() & Stuck = List())
-      & Queue = Queued(Commissions)
-      & Radix
-    )
-    & Carrier
-    & IsFront
-  )
-    when First(Unfounded(Commissions)) = Nothing
-  Rebuff = "{Label(Commission)}: the result can be negative, give the domain"
-    when First(Unfounded(Commissions)) = Commission
-
-Carrier & Duty & Expr -> Portrayed
-  Portrayed
-    = Dubbed(Title = Titled(Duty) & Type = Simply(Title = Bearing(Carrier & Duty)))
-        then Dubbed(
-               Title = Titled(Slotted(Ordinal = 1 & Slots(Duty)))
-               & Type = Simply(Title = "Int")
+DigitsTitle & Expr & Signature -> HelperItems
+  HelperItems
+    = HelperType(
+          Title = SignatureName(Signature)
+          & Type = TypeNamed(Title = HelperTypeName(DigitsTitle & Signature))
+        )
+        then HelperType(
+               Title = SignatureName(SlotAt(InputRank = 1 & Slots(Signature)))
+               & Type = TypeNamed(Title = "Int")
              )
-        then Bridged(
+        then HelperPassage(
                Expr
-               & Type = Simply(Title = Titled(Duty))
-               & Types = Reunited(
-                   Intake = List(Slots(Duty) & (Slot -> Type = Simply(Title = Titled(Slot))))
+               & Type = TypeNamed(Title = SignatureName(Signature))
+               & Types = GroupedTypes(
+                   InputTypes = List(Slots(Signature) & (Slot -> Type = TypeNamed(Title = SignatureName(Slot))))
                  )
              )
 
-Carrier & Duty -> Bearing
-  Bearing = Carrier when IsNegative(Duty) = False
-  Bearing = Substring(Titled(Duty) & From = 1 & To = Length(Titled(Duty)) - 7) when IsNegative(Duty)
+DigitsTitle & InputRank & IsFront & Work -> PassageItems
+  PassageItems
+    = AddedItems(WrittenProgram)
+        then HelperItems(DigitsTitle & Signature(Passage) & Expr(WrittenProgram))
+    when At(Passages(Work) & InputRank) = Passage
+      & First(TaskPassagesAt(TaskPassages(Work) & InputRank)) = Nothing
+  PassageItems
+    = AddedItems(WrittenProgram) then TaskItem(Expr(WrittenProgram) & Task(NumberTask(TaskPassage)))
+    when At(Passages(Work) & InputRank) = Passage
+      & First(TaskPassagesAt(TaskPassages(Work) & InputRank)) = TaskPassage
+  PassageItems = List() when At(Passages(Work) & InputRank) = Nothing
+  WrittenProgram = WrittenProgram(
+    Program(Passage)
+    & AddedItems = List(Item)()
+    & ReadDigits = List(ReadDigit)()
+    & WritingContext = WritingContext(
+        DigitTitle = HelperName(NumberTask(TaskPassage))
+        & Signature(Passage)
+        & IsFront
+        & Passages(Work)
+      )
+  )
+    when At(Passages(Work) & InputRank) = Passage
+      & First(TaskPassagesAt(TaskPassages(Work) & InputRank)) = TaskPassage
+  WrittenProgram = WrittenProgram(
+    Program(Passage)
+    & AddedItems = List(Item)()
+    & ReadDigits = List(ReadDigit)()
+    & WritingContext = WritingContext(
+        DigitTitle = SignatureName(Signature(Passage))
+        & Signature(Passage)
+        & IsFront
+        & Passages(Work)
+      )
+  )
+    when At(Passages(Work) & InputRank) = Passage
+      & First(TaskPassagesAt(TaskPassages(Work) & InputRank)) = Nothing
 
-Comer = Commission
-
-Comer & Queued -> Lodged
-  Lodged
-    = Filtered(Queued & Precedence(Duty(Commission)) <= Precedence(Duty(Commission = Comer)))
-        then Comer
-        then Filtered(Queued & Precedence(Duty(Commission)) > Precedence(Duty(Commission = Comer)))
-
-Commission = Duty & IsFounded & Label & Tag & Task
-Commissions = List(Commission)
-
-Commissions -> Queued
-  Queued = Folded(
-    Commissions
-    & Queued = List(Commission)()
-    & (Commission & Queued -> Queued = Lodged(Comer = Commission & Queued))
+DigitsTitle & IsFront & Work -> AllItems
+  AllItems = Folded(
+    RanksUpTo(Last = Length(Passages(Work)))
+    & AllItems = List(Item)()
+    & (AllItems & InputRank -> AllItems
+        = AllItems then PassageItems(Work & DigitsTitle & IsFront & InputRank)
+      )
   )
 
-Commissions -> Unfounded
-  Unfounded = Filtered(Commissions & (IsFounded(Commission) = False & IsNegative(Duty(Commission)) = False))
+DigitsTitle & Signature -> HelperTypeName
+  HelperTypeName = DigitsTitle when IsTest(Signature) = False
+  HelperTypeName = Substring(SignatureName(Signature) & From = 1 & To = Length(SignatureName(Signature)) - 7)
+    when IsTest(Signature)
 
-Drafts = Items
+HelperItems = Items
+HelperTypeName = Text
 
-Duty -> Precedence
-  Precedence = Length(Statute(Duty)) * 10000 + Length(Slots(Duty)) * 100
-    + Length(Powers(Polynomial = Statute(Duty)))
+InputRank & TaskPassages -> TaskPassagesAt
+  TaskPassagesAt = Filtered(TaskPassages & InputRank(TaskPassage) = InputRank)
 
-Entitled = Headings
-Heading = Commission & Ordinal
-Headings = List(Heading)
-
-Headings & Ordinal -> Entitled
-  Entitled = Filtered(Headings & Ordinal(Heading) = Ordinal)
-
-IsFounded = Bool
 IsFront = Bool
-Lodged = Queued
+IsNeverNegative = Bool
+MaybeNegative = NumberTasks
+NewTask = NumberTask
+
+NewTask & SortedTasks -> WithTaskSorted
+  WithTaskSorted
+    = Filtered(
+          SortedTasks
+          & TaskWeight(Signature(NumberTask)) <= TaskWeight(Signature(NumberTask = NewTask))
+        )
+        then NewTask
+        then Filtered(
+               SortedTasks
+               & TaskWeight(Signature(NumberTask)) > TaskWeight(Signature(NumberTask = NewTask))
+             )
+
+NumberTask = HelperName & IsNeverNegative & Label & Signature & Task
+
+NumberTask & Passages & Work -> WithTaskTried
+  WithTaskTried = Work(
+    Work
+    & TaskPassages = (TaskPassages(Work) then TaskPassage(NumberTask & InputRank = Length(Passages)))
+    & Passages
+  )
+    when Length(Passages) != 0
+  WithTaskTried = Work(Work & Unsolved = (Unsolved(Work) then NumberTask)) when Length(Passages) = 0
+
+NumberTasks = List(NumberTask)
+
+NumberTasks -> MaybeNegative
+  MaybeNegative = Filtered(
+    NumberTasks
+    & (IsNeverNegative(NumberTask) = False & IsTest(Signature(NumberTask)) = False)
+  )
+
+NumberTasks -> SortedTasks
+  SortedTasks = Folded(
+    NumberTasks
+    & SortedTasks = List(NumberTask)()
+    & (NumberTask & SortedTasks -> SortedTasks = WithTaskSorted(NewTask = NumberTask & SortedTasks))
+  )
+
 Numerals = Items
-Penned = Items
-Portrayed = Items
-Precedence = Int
-Queue = Commissions
-Queued = Commissions
-Relaunched = Campaign
-Stuck = Commissions
-Tackled = Campaign
-Unfounded = Commissions
-Waged = Campaign
+PassageItems = Items
+
+Signature -> TaskWeight
+  TaskWeight = Length(Definition(Signature)) * 10000 + Length(Slots(Signature)) * 100
+    + Length(PowerFormulas(TermSum = Definition(Signature)))
+
+SortedTasks = NumberTasks
+TaskPassage = InputRank & NumberTask
+TaskPassages = List(TaskPassage)
+TaskPassagesAt = TaskPassages
+TaskWeight = Int
+TriedAgain = Work
+TriedAll = Work
+Unsolved = NumberTasks
+WaitingTasks = NumberTasks
+WithTaskSorted = SortedTasks
+WithTaskTried = Work
+Work = Passages & TaskPassages & Unsolved

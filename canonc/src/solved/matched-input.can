@@ -1,0 +1,18 @@
+Arguments & Expr & Type & Types from canonc
+
+Arguments & InputTypes & Rulebook -> MatchedInputs
+  MatchedInputs
+    = MatchedInput(Expr & Types = CaseOptions(Rulebook & Type))
+        then MatchedInputs(
+               Arguments = Skipped(Arguments & 1)
+               & InputTypes = Skipped(InputTypes & 1)
+               & Rulebook
+             )
+    when First(Arguments) = Expr & First(InputTypes) = Type
+  MatchedInputs = List() when First(Arguments) = Nothing | First(InputTypes) = Nothing
+
+MatchedInput = Expr & Types
+MatchedInputs = List(MatchedInput)
+
+Rulebook & Task -> MatchedInputs
+  MatchedInputs = MatchedInputs(Arguments = InputExprs(Task) & InputTypes(Task) & Rulebook)

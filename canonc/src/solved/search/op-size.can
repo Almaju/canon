@@ -1,15 +1,15 @@
-Bay & Bundle & Bundles from solved
-Genre & TypeFacts from solved.orchard
+Index & PackedTerm & PackedTerms from solved
+MeaningKind & TypeFacts from solved.orchard
 Title from kinds
 Types from canonc
 
 OpSize = SizeRule
 
 SearchOp & TypeFacts -> OpSize
-  OpSize = SizeRule(Genre = "word") when Genre(Maxim(SearchOp)) != "make"
+  OpSize = SizeRule(MeaningKind = "word") when MeaningKind(Goal(SearchOp)) != "make"
   OpSize = StepRule(
-    Title = Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp))))
+    Title = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning(Goal(SearchOp))))
     & TypeFacts
-    & Types = Intake(Task(SearchOp))
+    & Types = InputTypes(Task(SearchOp))
   )
-    when Genre(Maxim(SearchOp)) = "make"
+    when MeaningKind(Goal(SearchOp)) = "make"

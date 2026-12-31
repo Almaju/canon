@@ -1,0 +1,118 @@
+Applied & Chain & FirstKind & Head & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
+Arguments & Expr & Number from canonc
+Datum & Fault & Message & Node & Sequence from written
+State from decision
+
+Bypassed = Coerced
+
+Expr & Kind & Node & Setting & Traces & Wanted -> NamedAs
+  ClimbingKinds = ClimbingKinds(Glossary(Setting) & Kind & Wanted)
+  IsSeveralWanted = IsSeveral(Glossary(Setting) & Kind = Wanted)
+  NamedAs = WithTraces(
+    Coerced = RenamedAs(
+      Expr = Tried(Expr)
+      & Kind = FirstKind(Kinds = ClimbingKinds)
+      & Node
+      & Setting
+      & Wanted
+    )
+    & Traces = (Traces then Trace(Climbing = ClimbingKinds))
+  )
+    when IsSeveralWanted = False & Length(ClimbingKinds) != 0
+  NamedAs = WithTraces(
+    Coerced = RenamedAs(Expr & Kind & Node & Setting & Wanted)
+    & Traces = (Traces then Trace(Handed = ClimbingKinds))
+  )
+    when IsSeveralWanted | Length(ClimbingKinds) = 0
+
+Expr & Kind & Node & Setting & Wanted -> RenamedAs
+  IsAlreadyIt
+    = (Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)) & IsGeneric)
+        | IsLawText(Expr & Setting)
+  IsBypassed = IsBypassed(Kind & Setting & Wanted)
+  IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
+  IsGeneric = False when Wanted != Applied
+  IsOddList
+    = (Head(Kind = Wanted) != "List" & Head(Kind = Wanted) != "Text" & IsSameHead & Node = Sequence)
+  IsSameHead = (Head(Kind) = Head(Kind = Wanted))
+  RenamedAs = Bypassed(Expr & Kind & Wanted) when IsBypassed
+  RenamedAs = CheckedConversion(Expr & Kind & Node & Setting & Wanted)
+    when IsAlreadyIt = False
+      & IsBypassed = False
+      & IsFunction(Expr) = False
+      & IsOddList = False
+      & IsSameHead = False
+      & IsSeveral(Glossary(Setting) & Kind = Wanted) = False
+  RenamedAs = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when IsAlreadyIt = False
+      & IsBypassed = False
+      & IsFunction(Expr) = False
+      & IsOddList = False
+      & IsSameHead = False
+      & IsSeveral(Glossary(Setting) & Kind = Wanted)
+  RenamedAs = Coerced(Expr & Traces = List())
+    when (IsAlreadyIt | IsFunction(Expr) | IsSameHead) & IsBypassed = False & IsOddList = False
+  RenamedAs = WithName(Expr & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
+    when IsBypassed = False & IsOddList
+
+Expr & Kind & Wanted -> Bypassed
+  Bypassed = Coerced(
+    Expr = Piped(
+      Arguments = List(Expr)
+      & Expr = Built(Arguments = List(NumberExpr(Number = 0)) & Title = "Nameless")
+      & Title = Cored(Title = Title(Head(Kind = Wanted)))
+    )
+    & Traces = List(Trace(Bypass = Bypass(Kind & Title = Title(Head(Kind = Wanted)))))
+  )
+
+IsAlias = Bool
+IsAlreadyIt = Bool
+IsBypassed = Bool
+IsGeneric = Bool
+IsOddList = Bool
+IsSameHead = Bool
+
+Kind & Setting & Wanted -> IsBypassed
+  IsAlias = (Length(Kinds(Applied)) = 0) when Kind = Applied
+  IsAlias = False when Kind != Applied
+  IsBypassed
+    = (Head(Kind = Wanted) != ""
+         & Head(Kind) != Head(Kind = Wanted)
+         & IsAlias
+         & IsLaw(Setting) = False
+         & OutcomeCount(
+             Takers = Takers(Glossary(Setting) & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))
+           ) = 1
+         & Root(Glossary(Setting) & Kind) = Root(Glossary(Setting) & Kind = Wanted))
+
+NamedAs = Coerced
+NamedValue = Coerced
+
+Node & Setting & State & Wanted -> NamedValue
+  Hinted = Hinted(Node & Setting & State & Wanted)
+  NamedValue = NamedAs(
+    Expr(Hinted)
+    & Kind(Hinted)
+    & Node
+    & Setting
+    & Traces = (Traces(Hinted)
+         then UnitFaults(
+                UnitComplaint = UnitComplaint(Glossary(Setting) & Kind(Hinted) & Wanted)
+                & Node
+              )
+         then EscapeFaults(Kind(Hinted) & Node & Setting & Wanted))
+    & Wanted
+  )
+
+Node & UnitComplaint -> UnitFaults
+  UnitFaults = List() when UnitComplaint = Nothing
+  UnitFaults = List(Fault(Message & Node)) when UnitComplaint = Message
+
+OutcomeCount = Int
+RenamedAs = Coerced
+
+Takers -> OutcomeCount
+  OutcomeCount = 0 when Takers = Nobody
+  OutcomeCount = Length(Outcomes(Taker)) when Takers = Taker
+
+UnitFaults = Traces

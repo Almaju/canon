@@ -1,0 +1,99 @@
+Base & Largest & PowerTried -> HighestPower
+  HighestPower = HighestPower(PowerTried = PowerTried + 1 & Base & Largest)
+    when CappedPower(PowerRank = PowerTried & Base) <= Largest & PowerTried < 64
+  HighestPower = PowerTried - 1
+    when CappedPower(PowerRank = PowerTried & Base) > Largest | PowerTried >= 64
+
+Base & Largest -> PowerSteps
+  PowerSteps = 1 then HighestPower(PowerTried = 2 & Base & Largest)
+    when CappedPower(PowerRank = 2 & Base) <= Largest
+  PowerSteps = List(1) when CappedPower(PowerRank = 2 & Base) > Largest
+
+Formula & PowerStep & TermSum -> WithPowerLowered
+  WithPowerLowered = WithSwaps(
+    TermSum
+    & Swaps = List(
+        Swap(
+          Original = Formula
+          & TermSum = List(
+              SumTerm(
+                BigInt = BigPower(Base = FormulaNumber(Formula) & PowerRank = PowerStep)
+                & Formulas = List(
+                    Formula(
+                      Form = PowerForm
+                      & Formulas = List(
+                          PairFormula(
+                            Form = MinusForm
+                            & LeftSide = FirstFormula(Formulas(Formula))
+                            & RightSide = ConstantFormula(FormulaNumber = PowerStep)
+                          )
+                        )
+                      & FormulaNumber(Formula)
+                    )
+                  )
+              )
+            )
+        )
+      )
+  )
+
+HighestPower = Int
+Largest = Int
+PowerFormulas = Formulas
+PowerStep = Int
+PowerSteps = List(PowerStep)
+PowerTried = Int
+Rewriting = StepsLeft & TermSum
+Rewritings = List(Rewriting)
+
+SearchContext & TermSum -> Rewritings
+  Rewritings
+    = Rewriting(StepsLeft = 0 & TermSum)
+        then Folded(
+               PowerFormulas(TermSum)
+               & Rewritings = List(Rewriting)()
+               & (Formula & Rewritings -> Rewritings
+                   = Rewritings
+                       then List(
+                              Filtered(
+                                PowerSteps(
+                                  Base = FormulaNumber(Formula)
+                                  & Largest = Base(Goal(SearchContext))
+                                )
+                                & Least(
+                                    ValueSpan(
+                                      Formula = FirstFormula(Formulas(Formula))
+                                      & KnownFacts(SearchContext)
+                                      & Goal(SearchContext)
+                                    )
+                                  ) >= PowerStep
+                              )
+                              & (PowerStep -> Rewriting
+                                  = Rewriting(
+                                      StepsLeft = PowerStep
+                                      & TermSum = WithPowerLowered(Formula & TermSum & PowerStep)
+                                    )
+                                )
+                            )
+                 )
+             )
+
+TermSum -> PowerFormulas
+  PowerFormulas = Folded(
+    TermSum
+    & PowerFormulas = List(Formula)()
+    & (PowerFormulas & SumTerm -> PowerFormulas
+        = PowerFormulas
+            then Filtered(
+                   Formulas(SumTerm)
+                   & (Contains(
+                          Contained = FormulaText(Formula)
+                          & List(PowerFormulas & (Formula -> FormulaText = FormulaText(Formula)))
+                        ) = False
+                        & Form(Formula = FirstFormula(Formulas(Formula))) = InputForm
+                        & Form(Formula) = PowerForm)
+                 )
+      )
+  )
+
+WithPowerLowered = TermSum

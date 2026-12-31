@@ -1,0 +1,50 @@
+AddedRanges & AnyByte & ByteRange & ByteRanges & Highest & Lowest & OtherBytes & OtherRange & RangeOverlap from solved.grammar
+Law & Limit & Limits & Rulebook & Sign from solved
+Title from kinds
+
+AcceptedBytes = ByteRanges
+BytesMeeting = ByteRanges
+BytesWithin = ByteRanges
+
+Highest & Lowest -> BytesMeeting
+  BytesMeeting = RangeOverlap(ByteRanges = AnyByte() & OtherRange = ByteRange(Lowest & Highest))
+
+Limit -> BytesMeeting
+  BytesMeeting = BytesMeeting(Highest = 255 & Lowest = Bound(Limit) + 1) when Sign(Limit) = "Gt"
+  BytesMeeting = BytesMeeting(Highest = 255 & Lowest = Bound(Limit)) when Sign(Limit) = "Ge"
+  BytesMeeting = BytesMeeting(Highest = Bound(Limit) & Lowest = 0) when Sign(Limit) = "Le"
+  BytesMeeting = BytesMeeting(Highest = Bound(Limit) & Lowest = Bound(Limit))
+    when Sign(Limit) = "Eq"
+  BytesMeeting = BytesMeeting(Highest = Bound(Limit) - 1 & Lowest = 0) when Sign(Limit) = "Lt"
+  BytesMeeting = List() when Sign(Limit) != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+
+Limit -> BytesWithin
+  BytesWithin = BytesMeeting(Limit) when IsHeld(Limit)
+  BytesWithin = OtherBytes(ByteRanges = BytesMeeting(Limit)) when IsHeld(Limit) = False
+
+Limits -> AcceptedBytes
+  AcceptedBytes = Folded(
+    Limits
+    & AcceptedBytes = AcceptedBytes(AnyByte())
+    & (AcceptedBytes & Limit -> AcceptedBytes
+        AcceptedBytes = List() when Sign(Limit) != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+        AcceptedBytes = RangeOverlap(AddedRanges = BytesWithin(Limit) & ByteRanges = AcceptedBytes)
+          when Sign(Limit) = ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+      )
+  )
+
+Rulebook & Title -> AcceptedBytes
+  AcceptedBytes = AcceptedBytes(
+    Limits = (StatedLimits(Rulebook & Title)
+       then Folded(
+              Laws(Rulebook)
+              & Limits = List(Limit)()
+              & (Law & Limits -> Limits = Limits then Limits(Claim(Law) & Title & Answer(Law)))
+            ))
+  )
+
+Rulebook & Title -> StatedLimits
+  StatedLimits = List() when Value(Key = Text(Title) & Map = TypeLimits(Rulebook)) = Nothing
+  StatedLimits = Value when Value(Key = Text(Title) & Map = TypeLimits(Rulebook)) = Value
+
+StatedLimits = Limits

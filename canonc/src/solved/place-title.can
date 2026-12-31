@@ -1,0 +1,86 @@
+Arms & Expr & Factors & Item & Items & Parameter & Parameters & Shape & Stem & Type & Typedef & Types from canonc
+JoinedText & Mark & Texts from written
+Plain & WordExpr from core
+Title from kinds
+
+Clauses & Index & Type -> IsPlaceUsed
+  IsPlaceUsed = (Length(
+     Filtered(
+       Clauses
+       & Contains(Contained = Text(PlaceTitle(Index & Type)) & ExprMentions(Expr(Clause)))
+     )
+   ) != 0)
+
+Clauses & MatchedInputs & Parameters -> PlaceItems
+  PlaceItems = Folded(
+    Indexes(Index = Length(MatchedInputs))
+    & PlaceItems = List()
+    & (Index & PlaceItems -> PlaceItems
+        = PlaceItems
+            then List(
+                   Filtered(CaseTypes(Index & MatchedInputs) & IsPlaceUsed(Index & Clauses & Type))
+                   & (Type -> Item
+                       = NamedCopy(
+                           Parameters
+                           & CopiedType = FirstType(Types(Type))
+                           & Title = PlaceTitle(Index & Type)
+                           & Type = FirstType(Types(Type))
+                         )
+                     )
+                 )
+      )
+  )
+
+CopiedType = Type
+
+CopiedType & Parameters & Title & Type -> NamedCopy
+  NamedCopy = Item(
+    Typedef = Typedef(
+      Shape(Factors = List(CopiedType))
+      & Type = Plain(Title & Types = UsedLetters(Parameters & Type))
+    )
+  )
+
+Expr & Index & Parameters & Type -> MatchedPlace
+  MatchedPlace = Expr
+    when Contains(Contained = Text(PlaceTitle(Index & Type)) & ExprMentions(Expr)) = False
+  MatchedPlace = Matched(
+    Arms = List(
+      TypeArm(
+        Expr
+        & Type = Plain(
+            Title = PlaceTitle(Index & Type)
+            & Types = UsedLetters(Parameters & Type = FirstType(Types(Type)))
+          )
+      )
+    )
+    & Expr = Wrapped(
+        Expr = WordExpr(Title = Stem(Named(Type = FirstType(Types(Type)))))
+        & Title = PlaceTitle(Index & Type)
+      )
+  )
+    when Contains(Contained = Text(PlaceTitle(Index & Type)) & ExprMentions(Expr))
+
+Index & Type -> PlaceTitle
+  PlaceTitle = "Aside{TypeWords(Type)}{Index - 1}"
+
+IsPlaceUsed = Bool
+MatchedPlace = Expr
+NamedCopy = Item
+
+Parameters & Type -> UsedLetters
+  UsedLetters = List(
+    Filtered(Parameters & Contains(Contained = Text(Named(Parameter)) & TypeMentions(Type)))
+    & (Parameter -> Type = TypeNamed(Title = Named(Parameter)))
+  )
+
+PlaceItems = Items
+PlaceTitle = Text
+
+Type -> TypeWords
+  TypeWords = "{Stem(Named(Type))}{
+    JoinedText(Mark = "" & Texts = List(Types(Type) & (Type -> Text = TypeWords(Type))))
+  }"
+
+TypeWords = Text
+UsedLetters = Types

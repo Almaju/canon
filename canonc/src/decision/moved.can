@@ -96,27 +96,27 @@ Binder & Moved & Node & RoledLaws & Setting & Title -> OneAside | Fault
     Message = "`{Title}` is both what is given and what `{FlatText(Node)}` is: one of the two needs a name of its own"
     & Node = Fact(Law(RoledLaw))
   )
-    when IsLaw(Setting) = False
+    when IsProperty(Setting) = False
       & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
-      & Length(OtherOwners(Node & State(Moved) & Title)) = 0
+      & Length(OtherOwners(Glossary(Setting) & Node & State(Moved) & Title)) = 0
       & Node != Word(Title)
       & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = RoledLaw
   OneAside = Moved
     when IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title) = False
       | Node = Word(Title)
   OneAside = WithAsideReading(Binder & Glossary(Setting) & Moved & Title)
-    when IsLaw(Setting)
+    when IsProperty(Setting)
       & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
       & Node != Word(Title)
   OneAside = WithAsideReading(Binder & Glossary(Setting) & Moved & Title)
-    when IsLaw(Setting) = False
+    when IsProperty(Setting) = False
       & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
       & Node != Word(Title)
       & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = Nothing
   OneAside = WithoutReading(Moved = WithAsideReading(Binder & Glossary(Setting) & Moved & Title) & Title)
-    when IsLaw(Setting) = False
+    when IsProperty(Setting) = False
       & IsStillRead(Binder & RoledLaws & Glossary(Setting) & State(Moved) & Title)
-      & Length(OtherOwners(Node & State(Moved) & Title)) != 0
+      & Length(OtherOwners(Glossary(Setting) & Node & State(Moved) & Title)) != 0
       & Node != Word(Title)
       & UsedTwice(RoledLaws & Glossary(Setting) & Node & State(Moved) & Title) = RoledLaw
 

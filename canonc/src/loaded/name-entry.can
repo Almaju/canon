@@ -1,4 +1,4 @@
-Actuals & Arrow & Commas & Factors & Formals & Item & Named & Signature & Stem & Substituted & Type & Typedef & Types & Variants from canonc
+Arrow & CommaText & Factors & FilledTypes & Item & NameList & Named & Signature & Stem & Type & TypeArguments & Typedef & Types & Variants from canonc
 JoinedText & Mark & Texts from written
 Title from kinds
 
@@ -100,11 +100,11 @@ IsDefined = Bool
 IsHidden = Bool
 NameEntries = List(NameEntry)
 NameEntry = ShapeText & SourceFile & Title & Titles
-NumberedLetters = Actuals
+NumberedLetters = TypeArguments
 ShapeText = Text
 
 Signature -> ShapeText
-  ShapeText = "({Commas(Actuals = Named(Inputs(Arrow(Signature))))}) {Named(Type(Arrow(Signature)))}"
+  ShapeText = "({CommaText(TypeArguments = Named(Inputs(Arrow(Signature))))}) {Named(Type(Arrow(Signature)))}"
 
 SourceFile & Typedef -> TypeShape
   IsBareType
@@ -151,11 +151,11 @@ TermsText = Text
 TypeShape = ShapeText
 
 Typedef & Types -> TermsText
-  Formals = Formals(Typedef)
+  NameList = NameList(Typedef)
   TermsText = JoinedText(
     Mark = " "
     & Texts = List(
-        Substituted(Actuals = NumberedLetters(Length(Formals)) & Formals & Types)
+        FilledTypes(TypeArguments = NumberedLetters(Length(NameList)) & NameList & Types)
         & (Type -> Text = "{Int(Exponent(Type))}:{Named(Type)}")
       )
   )

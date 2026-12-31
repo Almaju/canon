@@ -1,9 +1,9 @@
-Cored & Packed & Rendition & Tariff & Trace & Traces & Transcript & Uttering & Utterings from core
+Cored & Packed & Rendered & RenderedItem & RenderedItems & Trace & Traces & Transcript & UnitTable from core
 DidYouMean & KnownTitles & PackageLines from checked
 Example & Fault & FlatText & Import & IsShort & Item & Items & Layout & Listing & Named & Node & Parsed & Shown & Source & TextChoiceItems & Token & Unread from written
 FileIndex & Location & ModuleFiles & NotFound & Origin & Owner & Place & Program & SourceFile & SourceFiles from loaded
 Glossary & Title from kinds
-Nth & PackedRow & PackedRows & Sheet & Sheets & Sleeved from canonc
+Nth & PackedRow & PackedRows & Sheet & Sheets & SizedText from canonc
 PlainMessage from addresses
 
 ExampleTexts = Text
@@ -49,23 +49,23 @@ FileIndex & Location & Overview & PackageLines & Sheets -> FileSurvey
   FileSurvey = "{
     FileSurvey(
       KnownTitles = KnownNames(Glossary = FileGlossary)
-      & Rendition(FileProgram)
+      & Rendered(FileProgram)
       & PackageLines
       & Source(SourceFile)
-      & Utterings(FileProgram)
+      & RenderedItems(FileProgram)
     )
-  }{Sleeved(Text = LawFiles(FileIndex & Statements(Rendition(FileProgram)) & SourceFile))}{
-    Sleeved(Text = ShorterSource)
+  }{SizedText(Text = LawFiles(FileIndex & Statements(Rendered(FileProgram)) & SourceFile))}{
+    SizedText(Text = ShorterSource)
   }"
     when ImportFaults(FileIndex & SourceFile) = ""
       & Value(Key = Location & FilesByLocation(FileIndex)) = SourceFile
-  FileSurvey = Sleeved(Text = "{ReadingFault(Location & Sheets)}\n")
+  FileSurvey = SizedText(Text = "{ReadingFault(Location & Sheets)}\n")
     when Value(Key = Location & FilesByLocation(FileIndex)) = Nothing
-  FileSurvey = Sleeved(Text = ImportFaults(FileIndex & SourceFile))
+  FileSurvey = SizedText(Text = ImportFaults(FileIndex & SourceFile))
     when ImportFaults(FileIndex & SourceFile) != ""
       & Value(Key = Location & FilesByLocation(FileIndex)) = SourceFile
   ShorterSource = "" when Origin(Home(SourceFile)) != ("" | "canon")
-  ShorterSource = ShorterSource(Glossary = FileGlossary & Tariff(Overview) & SourceFile)
+  ShorterSource = ShorterSource(Glossary = FileGlossary & UnitTable(Overview) & SourceFile)
     when Origin(Home(SourceFile)) = ("" | "canon")
 
 FileIndex & SourceFile -> ImportFaults
@@ -79,12 +79,12 @@ FileIndex & SourceFile -> ImportFaults
 
 FileSurvey = Text
 
-Glossary & SourceFile & Tariff -> ShorterSource
+Glossary & SourceFile & UnitTable -> ShorterSource
   ShorterItems = TextChoiceItems(
     IsShort = True
     & Items = List(
         Items(Parsed)
-        & (Item -> Item = ShortItem(Glossary & Item = BestUnitItem(Glossary & Item & Tariff)))
+        & (Item -> Item = ShortItem(Glossary & Item = BestUnitItem(Glossary & Item & UnitTable)))
       )
   )
     when Parsed(Source(SourceFile)) = Parsed
@@ -131,23 +131,23 @@ ItemStart & Tokens & Traces -> FaultLines
 KnownExamples = ShownExamples
 KnownNames = List(Text)
 
-KnownTitles & PackageLines & Rendition & Source & Utterings -> FileSurvey
-  FileSurvey = "{Sleeved(Text = "+")}{Sleeved(Text = Transcript(Rendition))}{
-    Sleeved(Text = ExampleTexts(Transcript(Rendition) & Utterings))
+KnownTitles & PackageLines & Rendered & RenderedItems & Source -> FileSurvey
+  FileSurvey = "{SizedText(Text = "+")}{SizedText(Text = Transcript(Rendered))}{
+    SizedText(Text = ExampleTexts(Transcript(Rendered) & RenderedItems))
   }"
-    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition)) = ""
-      & FaultLines(Source & Utterings) = ""
-  FileSurvey = Sleeved(
+    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendered)) = ""
+      & FaultLines(Source & RenderedItems) = ""
+  FileSurvey = SizedText(
     Text = HintedFaults(
-      FaultLines(ItemStart = "" & Tokens(Source) & Traces(Rendition))
+      FaultLines(ItemStart = "" & Tokens(Source) & Traces(Rendered))
       & KnownTitles
       & PackageLines
     )
   )
-    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition)) != ""
-      & FaultLines(Source & Utterings) = ""
-  FileSurvey = Sleeved(Text = HintedFaults(FaultLines(Source & Utterings) & KnownTitles & PackageLines))
-    when FaultLines(Source & Utterings) != ""
+    when FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendered)) != ""
+      & FaultLines(Source & RenderedItems) = ""
+  FileSurvey = SizedText(Text = HintedFaults(FaultLines(Source & RenderedItems) & KnownTitles & PackageLines))
+    when FaultLines(Source & RenderedItems) != ""
 
 KnownTitles & PackageLines & Text -> HintText
   HintText = "" when EndsWith(Text & "` is not known here") = False
@@ -173,6 +173,62 @@ RankedExamples = ExampleTexts & RowCount
 ReadFile = SourceFile
 ReadFiles = SourceFiles
 ReadingFault = Text
+
+RenderedItems & Source -> FaultLines
+  FaultLines = Folded(
+    Filtered(
+      RenderedItems
+      & FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendered(RenderedItem))) != ""
+    )
+    & FaultLines = ""
+    & (FaultLines & RenderedItem -> FaultLines
+        = "{FaultLines}{
+            FaultLines(
+              ItemStart(Item(RenderedItem))
+              & Tokens = ItemTokens(ItemStart(Item(RenderedItem)) & Tokens(Source) & Source)
+              & Traces(Rendered(RenderedItem))
+            )
+          }"
+      )
+  )
+
+RenderedItems & Transcript -> ExampleTexts
+  ExampleTexts = "" when Length(Keys(KnownExamples)) = 0
+  ExampleTexts = ExampleTexts(
+    Folded(
+      PackedRows(Source = Transcript)
+      & RankedExamples(ExampleTexts = "" & RowCount = 1)
+      & (PackedRow & RankedExamples -> RankedExamples
+          RankedExamples = RankedExamples(
+            ExampleTexts = "{ExampleTexts(RankedExamples)}{SizedText(Text = Text(RowCount(RankedExamples)))}{
+              SizedText(Text = Value)
+            }"
+            & RowCount = RowCount(RankedExamples) + 1
+          )
+            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Value
+          RankedExamples = RankedExamples(RankedExamples & RowCount = RowCount(RankedExamples) + 1)
+            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Nothing
+        )
+    )
+  )
+    when Length(Keys(KnownExamples)) != 0
+  KnownExamples = ShownExamples(RenderedItems)
+
+RenderedItems -> ShownExamples
+  ShownExamples = Folded(
+    RenderedItems
+    & ShownExamples = Map(Text & Text)()
+    & (RenderedItem & ShownExamples -> ShownExamples
+        ShownExamples = Inserted(
+          Key = Text(Packed(Statements(Rendered(RenderedItem))))
+          & Map = ShownExamples
+          & Value = Text(Shown(Example))
+        )
+          when Item(RenderedItem) = Example
+        ShownExamples = ShownExamples when Item(RenderedItem) != Example
+      )
+  )
+
 RowCount = Int
 
 Sheets -> FileIndex
@@ -199,25 +255,6 @@ Sheets -> ReadFiles
 ShorterItems = Items
 ShorterSource = Text
 ShownExamples = Map(Text & Text)
-
-Source & Utterings -> FaultLines
-  FaultLines = Folded(
-    Filtered(
-      Utterings
-      & FaultLines(ItemStart = "" & Tokens = List(Token)() & Traces(Rendition(Uttering))) != ""
-    )
-    & FaultLines = ""
-    & (FaultLines & Uttering -> FaultLines
-        = "{FaultLines}{
-            FaultLines(
-              ItemStart(Item(Uttering))
-              & Tokens = ItemTokens(ItemStart(Item(Uttering)) & Tokens(Source) & Source)
-              & Traces(Rendition(Uttering))
-            )
-          }"
-      )
-  )
-
 Survey = Text
 SurveyRequest = Text
 
@@ -234,7 +271,7 @@ SurveyRequest -> Survey
     & Survey = ""
     & (Survey & Text -> Survey
         = "{Survey}{
-            Sleeved(
+            SizedText(
               Text = FileSurvey(
                 Location = Text
                 & FileIndex
@@ -244,42 +281,5 @@ SurveyRequest -> Survey
               )
             )
           }"
-      )
-  )
-
-Transcript & Utterings -> ExampleTexts
-  ExampleTexts = "" when Length(Keys(KnownExamples)) = 0
-  ExampleTexts = ExampleTexts(
-    Folded(
-      PackedRows(Source = Transcript)
-      & RankedExamples(ExampleTexts = "" & RowCount = 1)
-      & (PackedRow & RankedExamples -> RankedExamples
-          RankedExamples = RankedExamples(
-            ExampleTexts = "{ExampleTexts(RankedExamples)}{Sleeved(Text = Text(RowCount(RankedExamples)))}{
-              Sleeved(Text = Value)
-            }"
-            & RowCount = RowCount(RankedExamples) + 1
-          )
-            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Value
-          RankedExamples = RankedExamples(RankedExamples & RowCount = RowCount(RankedExamples) + 1)
-            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Nothing
-        )
-    )
-  )
-    when Length(Keys(KnownExamples)) != 0
-  KnownExamples = ShownExamples(Utterings)
-
-Utterings -> ShownExamples
-  ShownExamples = Folded(
-    Utterings
-    & ShownExamples = Map(Text & Text)()
-    & (ShownExamples & Uttering -> ShownExamples
-        ShownExamples = Inserted(
-          Key = Text(Packed(Statements(Rendition(Uttering))))
-          & Map = ShownExamples
-          & Value = Text(Shown(Example))
-        )
-          when Item(Uttering) = Example
-        ShownExamples = ShownExamples when Item(Uttering) != Example
       )
   )

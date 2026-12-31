@@ -3,63 +3,62 @@ Label & Lexicon & Task from solved
 Texts from written
 Title from kinds
 
-Broad = Types
 CarrierType = Type
 
 CarrierView & TypeFacts -> CuttingLemmas
-  Broad = List(CarrierType(TypeFacts))
   CuttingLemmas
     = NewLemma(
-          LemmaInputs = List(FullType(Lexicon(TypeFacts) & Title(CarrierView)))
+          Goal = Goal(Text = "first")
+          & LemmaInputs = List(FullType(Lexicon(TypeFacts) & Title(CarrierView)))
           & LemmaName = "{Title(CarrierView)}First"
-          & Maxim = Maxim(Text = "first")
           & TypeFacts
           & Types = EntryTypes(TypeFacts)
         )
         then NewLemma(
-               LemmaInputs = Broad
+               Goal = Goal(Text = "rest")
+               & LemmaInputs = WholeTypes
                & LemmaName = "{Title(CarrierView)}Rest"
-               & Maxim = Maxim(Text = "rest")
                & TypeFacts
-               & Types = Broad
+               & Types = WholeTypes
              )
     when Length(Children(CarrierView)) != Length(Types(CarrierView)) & Length(Types(CarrierView)) > 1
   CuttingLemmas = List()
     when Length(Children(CarrierView)) = Length(Types(CarrierView)) | Length(Types(CarrierView)) <= 1
+  WholeTypes = List(CarrierType(TypeFacts))
 
 CarrierView & TypeFacts -> FillingLemmas
-  Broad = List(CarrierType(TypeFacts))
-  EntryKnot = Knot(Texts = Calyces(Types = EntryTypes(TypeFacts)))
+  EntryGroup = GroupWord(Texts = TypeNames(Types = EntryTypes(TypeFacts)))
   FillingLemmas
     = NewLemma(
-          LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
+          Goal = WordGoal(EntryWords = List(Text(Title(CarrierView))) & Text = "make")
+          & LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
           & LemmaName = "{Title(CarrierView)}Built"
-          & Maxim = WordMaxim(Text = "make" & Wreath = List(Text(Title(CarrierView))))
           & TypeFacts
-          & Types = Broad
+          & Types = WholeTypes
         )
         then NewLemma(
-               LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
+               Goal = WordGoal(
+                 EntryWords = List(Types(CarrierView) & (Type -> Text = SlotName(EntryGroup & Type)))
+                 & Text = "word"
+               )
+               & LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
                & LemmaName = "{Title(CarrierView)}Balanced"
-               & Maxim = WordMaxim(
-                   Text = "word"
-                   & Wreath = List(Types(CarrierView) & (Type -> Text = SlotName(EntryKnot & Type)))
-                 )
                & TypeFacts
-               & Types = Broad
+               & Types = WholeTypes
              )
     when Length(Children(CarrierView)) > 1 & SizeGap(TypeFacts) >= 0
   FillingLemmas = List() when Length(Children(CarrierView)) <= 1 | SizeGap(TypeFacts) < 0
+  WholeTypes = List(CarrierType(TypeFacts))
 
 CarrierView & TypeFacts -> JoiningLemmas
   JoiningLemmas = List(
     NewLemma(
-      LemmaInputs = Children(CarrierView)
-      & LemmaName = "{Anchor(TypeFacts)}Joined"
-      & Maxim = WordMaxim(
-          Text = "word"
-          & Wreath = List(Children(CarrierView) & (Type -> Text = Text(Stem(Named(Type)))))
-        )
+      Goal = WordGoal(
+        EntryWords = List(Children(CarrierView) & (Type -> Text = Text(Stem(Named(Type)))))
+        & Text = "word"
+      )
+      & LemmaInputs = Children(CarrierView)
+      & LemmaName = "{CollectionName(TypeFacts)}Joined"
       & TypeFacts
       & Types = List(CarrierType(TypeFacts))
     )
@@ -72,13 +71,37 @@ CarrierView -> Children
 
 Children = Types
 CuttingLemmas = Lemmas
-EntryKnot = Knot
+EntryGroup = GroupWord
 
-EntryKnot & Type -> SlotName
-  SlotName = EntryKnot when Stem(Named(Type)) = ""
+EntryGroup & Type -> SlotName
+  SlotName = EntryGroup when Stem(Named(Type)) = ""
   SlotName = Text(Stem(Named(Type))) when Stem(Named(Type)) != ""
 
+EntryWords & Text -> WordGoal
+  WordGoal = Goal(Goal(Text) & Meaning = Meaning(MeaningKind = "list" & EntryWords))
+
 FillingLemmas = Lemmas
+
+Goal & LemmaInputs & LemmaName & TypeFacts & Types -> NewLemma
+  NewLemma = Lemma(
+    TaskGoal = TaskGoal(
+      Goal
+      & Task = Task(
+          Arrow = Arrow(
+            Body = List()
+            & Inputs = LemmaInputs
+            & Parameters = List(
+                Types(Type = CarrierType(TypeFacts))
+                & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type)))
+              )
+            & Type = LemmaType(LemmaName & TypeFacts)
+          )
+          & Label = LemmaName
+        )
+    )
+    & Typedef = Typedef(Shape = Factors(Types) & Type = LemmaType(LemmaName & TypeFacts))
+  )
+
 IsNamesake = Bool
 IsSpoken = Bool
 
@@ -102,34 +125,13 @@ Items & Lemmas -> SpokenTypedefs
   )
 
 JoiningLemmas = Lemmas
-Lemma = Behest & Typedef
+Lemma = TaskGoal & Typedef
 
 Lemma -> LemmaTitle
   LemmaTitle = Stem(Named(Type(Typedef(Lemma))))
 
 LemmaFacts = TypeFacts
 LemmaInputs = Types
-
-LemmaInputs & LemmaName & Maxim & TypeFacts & Types -> NewLemma
-  NewLemma = Lemma(
-    Behest = Behest(
-      Maxim
-      & Task = Task(
-          Arrow = Arrow(
-            Body = List()
-            & Inputs = LemmaInputs
-            & Parameters = List(
-                Types(Type = CarrierType(TypeFacts))
-                & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type)))
-              )
-            & Type = LemmaType(LemmaName & TypeFacts)
-          )
-          & Label = LemmaName
-        )
-    )
-    & Typedef = Typedef(Shape = Factors(Types) & Type = LemmaType(LemmaName & TypeFacts))
-  )
-
 LemmaName = Text
 
 LemmaName & TypeFacts -> LemmaType
@@ -155,11 +157,8 @@ NewLemma = Lemma
 SlotName = Text
 SpokenTypedefs = Items
 
-Text & Wreath -> WordMaxim
-  WordMaxim = Maxim(Maxim(Text) & Appraisal = Appraisal(Genre = "list" & Wreath))
-
 TypeFacts -> CarrierType
-  CarrierType = FullType(Lexicon(TypeFacts) & Title = Anchor(TypeFacts))
+  CarrierType = FullType(Lexicon(TypeFacts) & Title = CollectionName(TypeFacts))
 
 TypeFacts -> Lemmas
   Lemmas = Folded(
@@ -173,4 +172,5 @@ TypeFacts -> Lemmas
       )
   )
 
-WordMaxim = Maxim
+WholeTypes = Types
+WordGoal = Goal

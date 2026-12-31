@@ -1,9 +1,9 @@
-Bay from solved
-StrandPlace & TypeToken from solved.orchard
+Index from solved
 Texts from written
 Type & Types from canonc
+TypeToken & WordPlace from solved.orchard
 
 Type & Types -> TypeSpot
-  TypeSpot = StrandPlace(Text = TypeToken(Type) & Texts = List(Types & (Type -> Text = TypeToken(Type))))
+  TypeSpot = WordPlace(Text = TypeToken(Type) & Texts = List(Types & (Type -> Text = TypeToken(Type))))
 
-TypeSpot = Bay
+TypeSpot = Index

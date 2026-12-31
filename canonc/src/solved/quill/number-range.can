@@ -1,0 +1,41 @@
+Law & Laws & Limit & Limits & Ranks from solved
+Title from kinds
+
+Highest = Int
+
+Law & Title -> RangeLimits
+  RangeLimits = Filtered(
+    Limits(Claim(Law) & Title & Answer(Law))
+    & (IsHeld(Limit)
+         & Contains(Contained = Text(Sign(Limit)) & Split(Separator = " " & Text = "Ge Le")))
+  )
+
+Laws & Title -> NumberRange
+  NumberRange = Folded(
+    Laws
+    & NumberRange = NumberRange(
+        Highest = 9223372036854775807
+        & Lowest = 0 - 9223372036854775807 - 1
+        & Ranks = List()
+      )
+    & (Law & NumberRange -> NumberRange
+        NumberRange = NumberRange when First(RangeLimits(Law & Title)) = Nothing
+        NumberRange = NumberRange(
+          NumberRange
+          & Highest = Bound(Limit)
+          & Ranks = (Ranks(NumberRange) then Rank(Law))
+        )
+          when First(RangeLimits(Law & Title)) = Limit & Text(Sign(Limit)) = "Le"
+        NumberRange = NumberRange(
+          NumberRange
+          & Lowest = Bound(Limit)
+          & Ranks = (Ranks(NumberRange) then Rank(Law))
+        )
+          when First(RangeLimits(Law & Title)) = Limit & Text(Sign(Limit)) != "Le"
+      )
+  )
+
+Lowest = Int
+NumberRange = Highest & Lowest & Ranks
+NumberRanges = List(NumberRange)
+RangeLimits = Limits

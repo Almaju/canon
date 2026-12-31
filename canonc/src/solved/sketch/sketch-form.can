@@ -1,0 +1,32 @@
+AnyByte & ByteRange & ByteRanges & Highest & Lowest & OneByte & PatternPart & PieceList & RuleCall from solved.grammar
+Refusal from solved
+Title from kinds
+
+HasShapeTable = Bool
+
+Sketch & TextTables -> SketchForm | Refusal
+  SketchForm
+    = SketchForm(SketchPart & TextTables) then SketchForm(Sketch = Skipped(Sketch & 1) & TextTables)
+    when First(Sketch) = SketchPart
+  SketchForm = List() when First(Sketch) = Nothing
+
+SketchForm = PieceList
+
+SketchPart & TextTables -> SketchForm | Refusal
+  SketchForm = List(PatternPart(OneByte = List(ByteRange(Highest = FixedByte & Lowest = FixedByte))))
+    when SketchPart = FixedByte
+  SketchForm = ReadForm when SketchPart = ReadForm
+  SketchForm = SketchForm(Title(NamedHole) & TextTables) when SketchPart = NamedHole
+
+TextTables & Title -> SketchForm | Refusal
+  HasShapeTable = (Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) != Nothing)
+  Refusal = "{Title}: no law says which texts it has"
+    when HasShapeTable = False
+      & Title != ("Byte" | "String")
+      & Value(Key = Text(Title) & Map = BytesByTitle(TextTables)) = Nothing
+  SketchForm = List(PatternPart(OneByte = AnyByte())) when HasShapeTable = False & Title = "Byte"
+  SketchForm = List(PatternPart(OneByte = Value))
+    when HasShapeTable = False
+      & Title != ("Byte" | "String")
+      & Value(Key = Text(Title) & Map = BytesByTitle(TextTables)) = Value
+  SketchForm = List(PatternPart(RuleCall = "{Title}Read")) when HasShapeTable | Title = "String"

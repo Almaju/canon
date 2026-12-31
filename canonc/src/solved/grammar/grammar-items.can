@@ -1,0 +1,146 @@
+Items from canonc
+PackedTerms & Refusal from solved
+Title from kinds
+
+AllReaderItems = Items
+
+BytesAfter & Rule & RuleStarts & RulesByTitle -> GrammarContext
+  GrammarContext = GrammarContext(
+    Rule
+    & RuleStarts
+    & Stops(BytesAfter & Rule & RuleStarts & RulesByTitle)
+    & RulesByTitle
+  )
+
+BytesAfter & RuleStarts & Rules & RulesByTitle -> AllReaderItems | Refusal
+  AllReaderItems
+    = ReaderItems(Rule & GrammarContext(BytesAfter & Rule & RuleStarts & RulesByTitle))
+        then AllReaderItems(BytesAfter & Rules = Skipped(Rules & 1) & RuleStarts & RulesByTitle)
+    when First(Rules) = Rule
+  AllReaderItems = List() when First(Rules) = Nothing
+
+GrammarContext & Rule -> ReaderItems | Refusal
+  ReaderItems
+    = FirstReader(Rule & GrammarContext) then RestReaders(GrammarContext & Stops(GrammarContext))
+
+GrammarContext & Stops -> RestReaders | Refusal
+  RestReaders
+    = StopReaders(GrammarContext & Stop)
+        then RestReaders(GrammarContext & Stops = Skipped(Stops & 1))
+    when First(Stops) = Stop
+  RestReaders = List() when First(Stops) = Nothing
+
+GrammarFaults = PackedTerms
+GrammarItems = Items
+IsLoopOfNothing = Bool
+KeptWithoutUse = Rules
+LoopFaults = PackedTerms
+
+PatternPart & RuleStarts -> IsLoopOfNothing
+  IsLoopOfNothing
+    = IsLoopOfNothing(PieceList = AnyTimes & RuleStarts)
+        | IsMaybeEmpty(RuleStart(PieceList = AnyTimes & RuleStarts))
+    when PatternPart = AnyTimes
+  IsLoopOfNothing
+    = IsLoopOfNothing(PieceList = MaybeOnce & RuleStarts)
+        | IsMaybeEmpty(RuleStart(PieceList = MaybeOnce & RuleStarts))
+    when PatternPart = MaybeOnce
+  IsLoopOfNothing = (Length(Filtered(OneOf & IsLoopOfNothing(PieceList & RuleStarts))) != 0)
+    when PatternPart = OneOf
+  IsLoopOfNothing = False when PatternPart = (KeptCall | OneByte | RuleCall)
+
+PieceList & RuleStarts -> IsLoopOfNothing
+  IsLoopOfNothing = (Length(Filtered(PieceList & IsLoopOfNothing(PatternPart & RuleStarts))) != 0)
+
+ReaderItems = Items
+ReadingOrder = Rule
+RepeatedTitle = Title
+RestReaders = Items
+
+Rule & RuleStart -> LoopFaults
+  LoopFaults = List("{Title(Rule)}: it would call itself before reading a byte")
+    when Contains(Contained = Text(Title(Rule)) & FirstCalls(RuleStart))
+  LoopFaults = List("{Title(Rule)}: no text is finite")
+    when Contains(Contained = Text(Title(Rule)) & FirstCalls(RuleStart)) = False
+      & IsFinite(RuleStart) = False
+  LoopFaults = List()
+    when Contains(Contained = Text(Title(Rule)) & FirstCalls(RuleStart)) = False & IsFinite(RuleStart)
+
+Rule & RulesByTitle -> UnknownRules
+  UnknownRules = List(
+    Filtered(
+      CalledPieces(PieceList(Rule))
+      & Value(Key = Text(CalledTitle(PatternPart)) & Map = RulesByTitle) = Nothing
+    )
+    & (PatternPart -> Text = "{Title(Rule)}: no text is given for {CalledTitle(PatternPart)}")
+  )
+
+Rule -> ReadingOrder
+  ReadingOrder = Rule when ReadingWay(Rule) != Backward
+  ReadingOrder = Rule(Rule & PieceList = ReversedPieces(PieceList(Rule)))
+    when ReadingWay(Rule) = Backward
+
+RuleStarts & Rules & RulesByTitle -> GrammarFaults
+  GrammarFaults
+    = Folded(
+          Rules
+          & GrammarFaults = List(Text)()
+          & (GrammarFaults & Rule -> GrammarFaults
+              = GrammarFaults then UnknownRules(Rule & RulesByTitle)
+            )
+        )
+        then List(
+               Filtered(Rules & IsLoopOfNothing(PieceList(Rule) & RuleStarts))
+               & (Rule -> Text = "{Title(Rule)}: a repetition of nothing never ends")
+             )
+        then Folded(
+               Rules
+               & GrammarFaults = List(Text)()
+               & (GrammarFaults & Rule -> GrammarFaults
+                   = GrammarFaults
+                       then LoopFaults(Rule & RuleStart = RuleStart(PieceList(Rule) & RuleStarts))
+                 )
+             )
+
+Rules & TitlesBefore -> RepeatedTitle
+  RepeatedTitle = "" when First(Rules) = Nothing
+  RepeatedTitle = RepeatedTitle(Rules = Skipped(Rules & 1) & TitlesBefore = (TitlesBefore then Text(Title(Rule))))
+    when Contains(Contained = Text(Title(Rule)) & TitlesBefore) = False & First(Rules) = Rule
+  RepeatedTitle = Title(Rule)
+    when Contains(Contained = Text(Title(Rule)) & TitlesBefore) & First(Rules) = Rule
+
+Rules -> GrammarItems | Refusal
+  GrammarItems = GrammarItems(RulesByTitle = RulesByTitle(Rules))
+    when First(KeptWithoutUse(Rules)) = Nothing & Text(RepeatedTitle) = ""
+  Refusal = "{RepeatedTitle}: two texts for one result"
+    when First(KeptWithoutUse(Rules)) = Nothing & Text(RepeatedTitle) != ""
+  Refusal = "{Title(Rule)}: nothing says what to do with what is kept"
+    when First(KeptWithoutUse(Rules)) = Rule
+  RepeatedTitle = RepeatedTitle(Rules & TitlesBefore = List(Text)())
+
+Rules -> KeptWithoutUse
+  KeptWithoutUse = Filtered(
+    Rules
+    & (Length(Filtered(CalledPieces(PieceList(Rule)) & IsKept(PatternPart))) != 0
+         & ReadingWay(Rule) != KeptValue)
+  )
+
+Rules -> RulesByTitle
+  RulesByTitle = Folded(
+    Rules
+    & RulesByTitle = Map(Text & Rule)()
+    & (Rule & RulesByTitle -> RulesByTitle
+        = Inserted(Key = Text(Title(Rule)) & Map = RulesByTitle & Value = Rule(ReadingOrder(Rule)))
+      )
+  )
+
+RulesByTitle -> GrammarItems | Refusal
+  GrammarFaults = GrammarFaults(Rules & RuleStarts & RulesByTitle)
+  GrammarItems = AllReaderItems(BytesAfter = BytesAfter(Rules & RuleStarts) & Rules & RuleStarts & RulesByTitle)
+    when First(GrammarFaults) = Nothing
+  Refusal = Text when First(GrammarFaults) = Text
+  RuleStarts = SettledStarts(Rules & RuleStarts = Map(Text & RuleStart)())
+  Rules = Values(RulesByTitle)
+
+TitlesBefore = PackedTerms
+UnknownRules = PackedTerms

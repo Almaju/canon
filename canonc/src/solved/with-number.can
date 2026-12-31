@@ -1,0 +1,8 @@
+Arguments & Expr & Number from canonc
+NumberExpr & Piped from core
+Title from kinds
+
+Expr & Number & Title -> WithNumber
+  WithNumber = Piped(Arguments = List(NumberExpr(Number)) & Expr & Title)
+
+WithNumber = Expr

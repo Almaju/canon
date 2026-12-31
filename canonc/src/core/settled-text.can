@@ -1,5 +1,5 @@
 Arguments & Arm & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Markup & Match & Mentioned & Method & Named & Number & Operand & Operation & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
-Costumes & Disguised from solved
+NewTitles & RenamedStatements from solved
 Title from kinds
 
 Arm & OpReads -> ReadArm
@@ -129,7 +129,7 @@ Named & Statements -> IsOpDefined
      Filtered(
        Statements
        & (Statement -> Bool
-           Bool = Contains(Contained = Text(Named) & List = SpineNames(Expr = Tenor(Equation)))
+           Bool = Contains(Contained = Text(Named) & List = SpineNames(Expr = LeftExpr(Equation)))
              when Statement = Equation
            Bool = False when Statement = Item
          )
@@ -161,11 +161,11 @@ Named & Step -> IsNamely
 OpMessage = GivenTypes & IsPassed & MessageBody & MessageCommand & Named
 
 OpMessage & Statements -> TaughtStatements
-  Costumes = Folded(
+  NewTitles = Folded(
     GivenTypes(OpMessage)
-    & Costumes = Map(Text & Text)()
-    & (Costumes & Type -> Costumes
-        = Inserted(Key = Text(Stem(Named(Type))) & Map = Costumes & Value = Text(Named(OpMessage)))
+    & NewTitles = Map(Text & Text)()
+    & (NewTitles & Type -> NewTitles
+        = Inserted(Key = Text(Stem(Named(Type))) & Map = NewTitles & Value = Text(Named(OpMessage)))
       )
   )
   OpReads = Folded(
@@ -187,19 +187,20 @@ OpMessage & Statements -> TaughtStatements
           = TaughtStatements
               then Statement(
                      Equation(
-                       Tenor = ReadExpr(Expr = Tenor(Equation) & OpReads)
-                       & Upshot = ReadExpr(Expr = Upshot(Equation) & OpReads)
+                       LeftExpr = ReadExpr(Expr = LeftExpr(Equation) & OpReads)
+                       & RightExpr = ReadExpr(Expr = RightExpr(Equation) & OpReads)
                      )
                    )
           when IsPassed(OpMessage) = False
-            & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
+            & IsSpoken(Expr = LeftExpr(Equation) & Named(OpMessage))
             & Statement = Equation
-        TaughtStatements = TaughtStatements then Disguised(Costumes & Statements = List(Statement))
+        TaughtStatements
+          = TaughtStatements then RenamedStatements(NewTitles & Statements = List(Statement))
           when IsPassed(OpMessage)
-            & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
+            & IsSpoken(Expr = LeftExpr(Equation) & Named(OpMessage))
             & Statement = Equation
         TaughtStatements = TaughtStatements then Statement
-          when IsSpoken(Expr = Tenor(Equation) & Named(OpMessage)) = False & Statement = Equation
+          when IsSpoken(Expr = LeftExpr(Equation) & Named(OpMessage)) = False & Statement = Equation
         TaughtStatements = TaughtStatements then Statement when Statement = Item
       )
   )
@@ -344,7 +345,7 @@ Signature & Statements -> OpMessage | Nothing
                Statements
                & (Statement -> Bool
                    Bool = False when Statement = Item
-                   Bool = IsOpLaw(Expr = Tenor(Equation) & Named(Signature))
+                   Bool = IsOpLaw(Expr = LeftExpr(Equation) & Named(Signature))
                      when Statement = Equation
                  )
              )

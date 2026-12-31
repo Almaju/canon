@@ -1,0 +1,378 @@
+AddedTimes & Definition & DigitsTitle & EmptyInputs & Form & Formula & FormulaNumber & Formulas & Goal & GoalPassage & HelperName & Highest & IsNeverNegative & IsTest & KnownFacts & KnownSpans & LeafFormula & Least & NumberTask & NumberTasks & OtherSum & ShrinkingInput & Signature & SignatureName & Signatures & Slot & Slots & Span & SplitInputs & SumOf & SumSpan & SumsProduct & TermSum & Times from solved.numeral
+Number & Stem & Type from canonc
+Title from kinds
+
+Answer & CallBefore & CountedTerm & FoldTitle & InnerTerms & NumberAfter & SecondTerm & Task
+    -> RecursionPart
+  InputTerm = FirstTerm(Terms = InnerTerms)
+  IsAscendingLaw
+    = (IsSameTerm(OtherTerm = FirstTerm(Terms(Term = Answer)) & Term = CallBefore)
+         & IsSameTerm(OtherTerm = InputTerm & Term = NumberAfter)
+         & Length(Terms(Term = Answer)) = 2
+         & TermKind(Term = Answer) = CallKind
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = Answer) & 1))) = NumberKind
+         & Title(Term = Answer) = "Product")
+  IsSelfCall = (Length(InnerTerms) = 1 & Text(Title(Term = SecondTerm)) = Text(Title(Task)))
+  IsStartLaw
+    = IsSameTerm(OtherTerm = InputTerm & Term = NumberTerm(Number = 0))
+        & IsSameTerm(
+            OtherTerm = Answer
+            & Term = CallOf(Terms = List(CountedTerm) & Title = FoldTitle)
+          )
+  RecursionPart = "" when (IsAscendingLaw = False & IsStartLaw = False) | IsSelfCall = False
+  RecursionPart = "start" when IsSelfCall & IsStartLaw
+  RecursionPart = "step" when IsAscendingLaw & IsSelfCall & IsStartLaw = False
+
+Answer & IsCondition & KnownTerms & NumberContext & Task -> WrittenBy | Refusal
+  AnswerKind = AnswerKind(IsCondition & Answer)
+  LeftTerm = FirstTerm(Terms(Term = Answer))
+  Place = InputPlace(KnownTerms & Term = LeftTerm)
+  Refusal = "{Label(Task)}: unknown value {TermText(Term = LeftTerm)}"
+    when AnswerKind = "floor" & Place = 0
+  RightTerm = FirstTerm(Terms = Skipped(Terms(Term = Answer) & 1))
+  WrittenBy = WrittenAs(
+    Definition = AddedTimes(
+      OtherSum = StepSum(DigitFold(NumberContext) & KnownTerms & Term = LeftTerm & Rulebook(NumberContext))
+      & TermSum = StepSum(DigitFold(NumberContext) & KnownTerms & Term = RightTerm & Rulebook(NumberContext))
+      & Times = 0 - 1
+    )
+    & NumberContext
+    & IsTest = True
+    & Slots = TaskSlots(NumberContext & Task)
+    & Spares = List()
+    & Task
+  )
+    when AnswerKind = "below"
+  WrittenBy = WrittenAs(
+    Definition = StepSum(DigitFold(NumberContext) & KnownTerms & Term = Answer & Rulebook(NumberContext))
+    & NumberContext
+    & IsTest = False
+    & Slots = TaskSlots(NumberContext & Task)
+    & Spares = Spares(KnownTerms & NumberContext)
+    & Task
+  )
+    when AnswerKind != "below" & AnswerKind != "floor"
+  WrittenBy = WrittenAs(
+    Definition = StepSum(DigitFold(NumberContext) & KnownTerms & Term = LeftTerm & Rulebook(NumberContext))
+    & NumberContext
+    & IsTest = False
+    & Slots = NonNegativeSlots(Place & Slots = TaskSlots(NumberContext & Task))
+    & Spares = Spares(KnownTerms & NumberContext)
+    & Task
+  )
+    when AnswerKind = "floor" & Place != 0
+
+Answer & IsCondition -> AnswerKind
+  AnswerKind = "below" when IsLessThan
+  AnswerKind = "floor" when IsAtLeastZero & IsLessThan = False
+  AnswerKind = "plain" when IsAtLeastZero = False & IsLessThan = False
+  IsAtLeastZero
+    = IsCallOfTwo(Title = "Maximum" & Answer)
+        & IsSameTerm(
+            OtherTerm = FirstTerm(Terms = Skipped(Terms(Term = Answer) & 1))
+            & Term = NumberTerm(Number = 0)
+          )
+  IsLessThan = IsCondition & IsCallOfTwo(Title = "Lt" & Answer)
+
+Answer & Title -> IsCallOfTwo
+  IsCallOfTwo
+    = (Length(Terms(Term = Answer)) = 2
+         & TermKind(Term = Answer) = CallKind
+         & Text(Title(Term = Answer)) = Text(Title))
+
+AnswerKind = Text
+AskedCall = Term
+
+AskedCall & IsCondition & Law & LawReading & NumberContext -> ReadLaw | Refusal
+  ReadLaw = LawReading
+    when IsNamesOnly(Terms(Term = AskedCall)) = False & IsWithInnerCall(Terms(Term = AskedCall)) = False
+  ReadLaw = LawReading(
+    LawReading
+    & DirectNumbers = List(
+        WrittenBy(
+          KnownTerms = Terms(Term = AskedCall)
+          & IsCondition
+          & NumberContext
+          & Task(LawReading)
+          & Answer(Law)
+        )
+      )
+    & Ranks = ReadRanks
+  )
+    when IsNamesOnly(Terms(Term = AskedCall))
+  ReadLaw = ReadRecursiveLaw(
+    NumberContext
+    & LawReading = LawReading(LawReading & Ranks = ReadRanks)
+    & AskedCall
+    & Law
+  )
+    when IsNamesOnly(Terms(Term = AskedCall)) = False & IsWithInnerCall(Terms(Term = AskedCall))
+  ReadRanks = Ranks(LawReading) then Rank(Law)
+
+AskedCall & Law & LawReading & NumberContext -> ReadRecursiveLaw | Refusal
+  CallBefore = CallOf(
+    Terms = List(
+      CallOf(
+        Terms = (CountedTerm then NameTerm(Title(Term = SecondTerm)))
+        & Title(Term = SecondTerm)
+      )
+    )
+    & Title = FoldTitle
+  )
+  CountedTerm = FirstTerm(Terms(Term = AskedCall))
+  FoldTitle = Title(Task(DigitFold(NumberContext)))
+  NumberAfter = CallOf(Terms = (NameTerm(Title(Term = SecondTerm)) then NumberTerm(Number = 1)) & Title = "Sum")
+  ReadRecursiveLaw = LawReading(
+    LawReading
+    & RecursiveNumbers = List(
+        WrittenBy(
+          StepFactor = NumberOf(Term = FirstTerm(Terms = Skipped(Terms(Term = Answer(Law)) & 1)))
+          & NumberContext
+          & Task(LawReading)
+        )
+      )
+  )
+    when RecursionPart = "step"
+  ReadRecursiveLaw = LawReading(LawReading & IsStarted = True) when RecursionPart = "start"
+  RecursionPart = RecursionPart(
+    NumberAfter
+    & InnerTerms = InnerTerms(Term = SecondTerm)
+    & CallBefore
+    & SecondTerm
+    & CountedTerm
+    & Task(LawReading)
+    & Answer(Law)
+    & FoldTitle
+  )
+  Refusal = "{Label(Task(LawReading))}: cannot use {LawMark(Law)}"
+    when RecursionPart != "start" & RecursionPart != "step"
+  SecondTerm = FirstTerm(Terms = Skipped(Terms(Term = AskedCall) & 1))
+
+CallBefore = Term
+CountedTerm = Term
+
+Definition & IsTest & NumberContext & Slots & Spares & Task -> WrittenAs
+  Goal = Goal(
+    GoalPassage = Signature
+    & ShrinkingInput = 0
+    & Signatures = List()
+    & Base(DigitFold(NumberContext))
+  )
+  Signature = Signature(IsTest & Slots & Definition & SignatureName)
+  SignatureName = Stem(Named(Type(Arrow(Task))))
+  WrittenAs = NumberTask(
+    Signature
+    & HelperName = HelperName(DigitsTitle(DigitFold(NumberContext)) & Signature)
+    & Label(Task)
+    & IsNeverNegative = (IsNotBelowZero(TermSum = Definition & Goal)
+         | Length(
+             Filtered(
+               Spares
+               & IsNotBelowZero(
+                   TermSum = AddedTimes(OtherSum = Definition & TermSum & Times = 0 - 1)
+                   & Goal
+                 )
+             )
+           ) != 0)
+    & Task
+  )
+
+DigitsTitle & Signature -> HelperName
+  HelperName = SignatureName(Signature)
+    when First(OtherSlots) = Nothing | Text(SignatureName(Signature)) != Text(DigitsTitle)
+  HelperName = SignatureName(Slot)
+    when First(OtherSlots) = Slot & Text(SignatureName(Signature)) = Text(DigitsTitle)
+  OtherSlots = Filtered(Slots(Signature) & Text(SignatureName(Slot)) != Text(SignatureName(Signature)))
+
+DirectNumbers = NumberTasks
+FoldTitle = Title
+
+Goal & TermSum -> IsNotBelowZero
+  IsNotBelowZero = (Least(
+     SumSpan(
+       KnownFacts = KnownFacts(EmptyInputs = List() & KnownSpans = List() & SplitInputs = List())
+       & TermSum
+       & Goal
+     )
+   ) >= 0)
+
+InnerTerms = Terms
+InputTerm = Term
+IsAscendingLaw = Bool
+IsAtLeastZero = Bool
+IsCallOfTwo = Bool
+IsCondition = Bool
+IsFoldLaw = Bool
+IsLessThan = Bool
+IsNamesOnly = Bool
+IsNotBelowZero = Bool
+IsSelfCall = Bool
+IsStartLaw = Bool
+IsStarted = Bool
+IsWithInnerCall = Bool
+
+KnownExcess & KnownTerms & NumberContext -> SpareFormula
+  CombinedSum = CombinedSum(LeftSum & Title = "Difference" & Summation)
+  LeftSum = Summation(
+    KnownTerms
+    & FoldTitle = Title(Task(DigitFold(NumberContext)))
+    & Rulebook(NumberContext)
+    & Term = Larger(KnownExcess)
+  )
+  SpareFormula = List() when IsKnownSum(Summation = CombinedSum) = False
+  SpareFormula = List(TermSum(Summation = CombinedSum)) when IsKnownSum(Summation = CombinedSum)
+  Summation = Summation(
+    KnownTerms
+    & FoldTitle = Title(Task(DigitFold(NumberContext)))
+    & Rulebook(NumberContext)
+    & Term = Smaller(KnownExcess)
+  )
+
+KnownTerms & NumberContext -> Spares
+  Spares = Folded(
+    KnownExcesses(NumberContext)
+    & Spares = List(TermSum)()
+    & (KnownExcess & Spares -> Spares
+        = Spares then SpareFormula(KnownTerms & NumberContext & KnownExcess)
+      )
+  )
+
+Law & LawReading & NumberContext -> ReadOneLaw | Refusal
+  ReadOneLaw = LawReading
+    when IsCondition(NumberContext & Law & Task) = False & IsFoldLaw(NumberContext & Law & Task) = False
+  ReadOneLaw = ReadLaw(
+    AskedCall = FirstTerm(Terms(Term = Claim(Law)))
+    & NumberContext
+    & LawReading
+    & IsCondition = False
+    & Law
+  )
+    when IsFoldLaw(NumberContext & Law & Task)
+  ReadOneLaw = ReadLaw(AskedCall = Claim(Law) & NumberContext & LawReading & IsCondition = True & Law)
+    when IsCondition(NumberContext & Law & Task) & IsFoldLaw(NumberContext & Law & Task) = False
+  Task = Task(LawReading)
+
+Law & NumberContext & Task -> IsCondition
+  IsCondition
+    = (IsFoldLaw(NumberContext & Law & Task) = False
+         & IsTaskCall(Term = Claim(Law) & Task)
+         & Named(Type = RootType(Lexicon(Rulebook(NumberContext)) & Type = Type(Arrow(Task)))) = "Bool")
+
+Law & NumberContext & Task -> IsFoldLaw
+  IsFoldLaw
+    = (IsTaskCall(Term = FirstTerm(Terms(Term = Claim(Law))) & Task)
+         & Length(Terms(Term = Claim(Law))) = 1
+         & TermKind(Term = Claim(Law)) = CallKind
+         & Text(Title(Term = Claim(Law))) = Text(Title(Task(DigitFold(NumberContext)))))
+
+LawReading = DirectNumbers & IsStarted & Ranks & RecursiveNumbers & Task
+
+LawReading & Laws & NumberContext -> ReadLaws | Refusal
+  ReadLaws = LawReading when First(Laws) = Nothing
+  ReadLaws = ReadLaws(
+    NumberContext
+    & LawReading = ReadOneLaw(NumberContext & LawReading & Law)
+    & Laws = Skipped(Laws & 1)
+  )
+    when First(Laws) = Law
+
+LeftTerm = Term
+NonNegativeSlots = Slots
+NumberAfter = Term
+NumberContext = DigitFold & KnownExcesses & Rulebook & TitleBounds
+
+NumberContext & StepFactor & Task -> WrittenBy
+  WrittenBy = WrittenAs(
+    Definition = SumsProduct(
+      OtherSum = SumOf(Formula = LeafFormula(Form = InputForm & FormulaNumber = 1))
+      & TermSum = SumOf(
+          Formula = Formula(
+            Form = PowerForm
+            & FormulaNumber = StepFactor
+            & Formulas = List(LeafFormula(Form = InputForm & FormulaNumber = 2))
+          )
+        )
+    )
+    & NumberContext
+    & IsTest = False
+    & Slots = TaskSlots(NumberContext & Task)
+    & Spares = List()
+    & Task
+  )
+
+NumberContext & Task -> LawReading | Refusal
+  LawReading = LawReading(LawReading = ReadLaws & DirectNumbers = RecursiveNumbers(LawReading = ReadLaws))
+    when IsStarted(LawReading = ReadLaws) & Length(RecursiveNumbers(LawReading = ReadLaws)) != 0
+  LawReading = ReadLaws
+    when IsStarted(LawReading = ReadLaws) = False | Length(RecursiveNumbers(LawReading = ReadLaws)) = 0
+  ReadLaws = ReadLaws(
+    NumberContext
+    & LawReading = LawReading(
+        DirectNumbers = List()
+        & IsStarted = False
+        & Ranks = List()
+        & RecursiveNumbers = List()
+        & Task
+      )
+    & Laws(Rulebook(NumberContext))
+  )
+
+NumberContext & Task -> TaskSlots
+  TaskSlots = List(
+    InputTypes(Task)
+    & (Type -> Slot
+        = SlotOf(
+            TitleSpans = TitleSpans(TitleBounds(NumberContext))
+            & Rulebook(NumberContext)
+            & Type
+          )
+      )
+  )
+
+OtherSlots = Slots
+Place = InputPlace
+
+Place & Slots -> NonNegativeSlots
+  NonNegativeSlots
+    = Taken(Slots & Place - 1)
+        then List(
+               Taken(Skipped(Slots & Place - 1) & 1)
+               & (Slot -> Slot
+                   = Slot(Slot & Span = Span(Highest = 9223372036854775806 & Least = 0))
+                 )
+             )
+        then Skipped(Slots & Place)
+
+ReadLaw = LawReading
+ReadLaws = LawReading
+ReadOneLaw = LawReading
+ReadRanks = Ranks
+ReadRecursiveLaw = LawReading
+RecursionPart = Text
+RecursiveNumbers = NumberTasks
+RightTerm = Term
+SecondTerm = Term
+SpareFormula = Spares
+Spares = List(TermSum)
+StepFactor = Int
+TaskSlots = Slots
+
+Term -> InnerTerms
+  InnerTerms = Terms(Term = FirstTerm(Terms(Term)))
+    when Length(Terms(Term)) = 1
+      & TermKind(Term = FirstTerm(Terms(Term))) = CallKind
+      & Text(Title(Term = FirstTerm(Terms(Term)))) = Text(Title(Term))
+  InnerTerms = Terms(Term)
+    when Length(Terms(Term)) != 1
+      | TermKind(Term = FirstTerm(Terms(Term))) != CallKind
+      | Text(Title(Term = FirstTerm(Terms(Term)))) != Text(Title(Term))
+
+Terms -> IsNamesOnly
+  IsNamesOnly = (Length(Filtered(Terms & (TermKind(Term) != NameKind & TermKind(Term) != PartKind))) = 0)
+
+Terms -> IsWithInnerCall
+  IsWithInnerCall
+    = (Length(Terms) = 2 & TermKind(Term = FirstTerm(Terms = Skipped(Terms & 1))) = CallKind)
+
+WrittenAs = NumberTask
+WrittenBy = NumberTask

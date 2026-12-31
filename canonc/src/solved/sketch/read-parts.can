@@ -1,0 +1,84 @@
+Arguments & Expr & Item & Items & Number & Type & Types from canonc
+HelperType & Original & Replaced & Replacement & RootTitle & Rulebook & Task & Titles & TypeNamed & WithNumber & Wrapped from solved
+KeptCall & PatternPart & RuleCall from solved.grammar
+Packed & WordExpr from core
+Title from kinds
+
+Expr & IsOneByte & PartTitle & Task -> PartExpr
+  PartExpr = AsEach(
+    Expr = WithNumber(Expr & Number = 1 & Title = "ByteAt")
+    & Titles = (List("{Title(Task)}PartByte") then PartTitle)
+  )
+    when IsOneByte
+  PartExpr = Wrapped(Expr & Title = PartTitle) when IsOneByte = False
+
+Expr & Original -> IsUsed
+  IsUsed = (Packed(Expr) != Packed(Expr = Replaced(Expr & Original & Replacement = WordExpr(Title = "@"))))
+
+HelperTitle & NamedHole & ReadParts & Rulebook & Task -> WithHolePart
+  PartTitle = "{HelperTitle}{Title(NamedHole)}{HoleNumber(NamedHole)}"
+  WithHolePart = ReadParts(
+    Arguments = (Arguments(ReadParts)
+       then PartExpr(
+              PartTitle
+              & Expr = Wrapped(
+                  Expr = WithNumber(
+                    Expr = WordExpr(Title = HelperTitle)
+                    & Number = Length(Arguments(ReadParts)) + 1
+                    & Title = "At"
+                  )
+                  & Title = "{Title(Task)}Part"
+                )
+              & IsOneByte = (Text(RootTitle(Rulebook & Type = TypeNamed(Title(NamedHole)))) = "Int")
+              & Task
+            ))
+    & Items = (Items(ReadParts) then HelperType(Title = PartTitle & Type = TypeNamed(Title(NamedHole))))
+    & Sketch = (Sketch(ReadParts)
+         then SketchPart(
+                ReadForm = List(PatternPart(KeptCall = ReaderTitle(Rulebook & Title(NamedHole))))
+              ))
+    & StatedAnswer = Replaced(
+        Expr = StatedAnswer(ReadParts)
+        & Original = HoleExpr(NamedHole)
+        & Replacement = WordExpr(Title = PartTitle)
+      )
+    & Types = (Types(ReadParts) then TypeNamed(Title = PartTitle))
+  )
+
+HelperTitle & ReadParts & Rulebook & SketchPart & Task -> WithCue
+  WithCue = ReadParts(
+    ReadParts
+    & Sketch = (Sketch(ReadParts)
+         then SketchPart(
+                ReadForm = List(PatternPart(RuleCall = ReaderTitle(Rulebook & Title(NamedHole))))
+              ))
+  )
+    when IsUsed(Expr = StatedAnswer(ReadParts) & Original = HoleExpr(NamedHole)) = False
+      & SketchPart = NamedHole
+  WithCue = ReadParts(ReadParts & Sketch = (Sketch(ReadParts) then SketchPart))
+    when SketchPart != NamedHole
+  WithCue = WithHolePart(NamedHole & ReadParts & Rulebook & HelperTitle & Task)
+    when IsUsed(Expr = StatedAnswer(ReadParts) & Original = HoleExpr(NamedHole)) & SketchPart = NamedHole
+
+HelperTitle & Rulebook & ShapeLaw & Task -> ReadParts
+  ReadParts = Folded(
+    Sketch(ShapeLaw)
+    & ReadParts = ReadParts(
+        Arguments = List(Expr)()
+        & StatedAnswer(ShapeLaw)
+        & Items = List(Item)()
+        & Sketch = List(SketchPart)()
+        & Types = List(Type)()
+      )
+    & (ReadParts & SketchPart -> ReadParts
+        = WithCue(SketchPart & ReadParts & Rulebook & HelperTitle & Task)
+      )
+  )
+
+IsOneByte = Bool
+IsUsed = Bool
+PartExpr = Expr
+PartTitle = Title
+ReadParts = Arguments & Items & Sketch & StatedAnswer & Types
+WithCue = ReadParts
+WithHolePart = ReadParts

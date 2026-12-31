@@ -1,0 +1,52 @@
+Arguments & Expr from canonc
+AskedKind & Chain & FirstKind & Head & Inferences & Inferred & Kind & Kinds & PartTitle & Portion & Root & Scope & StoredMapping & Title from kinds
+Node & Nodes from written
+Spelling & State from decision
+
+ArrowCall = Translated
+AskedValue = Translated
+IsUnderWrapper = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> ArrowCall
+  Arguments = Expr(TranslatedNodes) when Length(Nodes) != 0
+  Arguments = List(WordExpr(Title = "Unit")) when Length(Nodes) = 0
+  ArrowCall = FromNodes(Expr = SentCall(Arguments & Title = Spelling(State & Title)) & Kind & TranslatedNodes)
+  TranslatedNodes = List(Nodes & (Node -> Translated = Unwrapped(Node & Setting & State)))
+
+Kind & Node & Setting & State & Title -> PartOfValue
+  IsUnderWrapper
+    = (Head(Kind = OwnerKind) != "" & Head(Kind = OwnerKind) != Head(Kind = SuccessKind))
+  OwnerKind = Root(Chain = Filtered(Chain(Glossary(Setting) & Kind = SuccessKind) & Head(Kind) != ""))
+  PartOfValue = Translated(
+    Unwrapped
+    & Expr = PartExpr(Expr = PartOwner & Title = Cored(Title = PartTitle(Kind & Title)))
+    & Kind
+  )
+  PartOwner = Expr(Unwrapped) when IsUnderWrapper = False
+  PartOwner = PartExpr(Expr(Unwrapped) & Title = Cored(Title = Title(Head(Kind = OwnerKind))))
+    when IsUnderWrapper
+  SuccessKind = SuccessKind(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
+  Unwrapped = Unwrapped(Node & Setting & State)
+
+Node & Nodes & Setting & State & Title -> AskedValue
+  AskedKind = AskedKind(Glossary(Setting) & Kinds(Inferences) & Scope(State) & Title)
+  AskedValue = ArrowCall(Kind = AskedKind & Node & Nodes & Setting & State & Title)
+    when Length(StoredMapping(Glossary(Setting) & Scope(State) & Title)) != 0
+  AskedValue = CallValue(Kind = AskedKind & Node & Nodes & Setting & State & Title)
+    when IsPart = False & Length(StoredMapping(Glossary(Setting) & Scope(State) & Title)) = 0
+  AskedValue = PartOfValue(Kind = AskedKind & Node = OnlyNode(Nodes) & Setting & State & Title)
+    when IsPart & Length(StoredMapping(Glossary(Setting) & Scope(State) & Title)) = 0
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsPart
+    = (Length(Nodes) = 1
+         & Length(
+             Portion(
+               Glossary(Setting)
+               & Kind = SuccessKind(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences)))
+               & Title
+             )
+           ) != 0)
+
+OwnerKind = Kind
+PartOfValue = Translated
+PartOwner = Expr

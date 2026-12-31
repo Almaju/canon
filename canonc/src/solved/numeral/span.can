@@ -1,94 +1,104 @@
-Closing = Span
+Allowed = Span
 
-Closing & Form & Opening -> Combined
-  Combined = Opening when Form = Dividing & Nethermost(Closing) = 0
-  Combined = Opening when Form = Modulus & Most(Opening) < Most(Closing) & Nethermost(Opening) >= 0
-  Combined = Span(
-    Most = Quotient(Most(Opening) & Nethermost(Closing))
-    & Nethermost = Quotient(Nethermost(Opening) & Nethermost(Closing))
-  )
-    when Form = Dividing & Nethermost(Closing) != 0
-  Combined = Span(
-    Most = Totted(Reach = Most(Opening) & Stretch = 0 - Nethermost(Closing))
-    & Nethermost = Totted(Reach = Nethermost(Opening) & Stretch = 0 - Most(Closing))
-  )
-    when Form = Lessened
-  Combined = Span(
-    Most = Totted(Reach = Most(Opening) & Stretch = Most(Closing))
-    & Nethermost = Totted(Reach = Nethermost(Opening) & Stretch = Nethermost(Closing))
-  )
-    when Form = Summing
-  Combined = Span(Most = Most(Closing) - 1 & Nethermost = 0)
-    when (Most(Opening) >= Most(Closing) | Nethermost(Opening) < 0) & Form = Modulus
-  Combined = Stretched(Closing & Opening) when Form != (Dividing | Lessened | Modulus | Summing)
+Allowed & Span -> IsWithin
+  IsWithin = (Highest(Span) <= Highest(Allowed) & Least(Span) >= Least(Allowed))
 
-Closing & Opening -> Stretched
-  Stretched = Hull(
-    Spans = (Tip(Reach = Nethermost(Opening) & Stretch = Nethermost(Closing))
-       then Tip(Reach = Nethermost(Opening) & Stretch = Most(Closing))
-       then Tip(Reach = Most(Opening) & Stretch = Nethermost(Closing))
-       then Tip(Reach = Most(Opening) & Stretch = Most(Closing)))
-  )
+CappedProduct = Int
+CappedSum = Int
+FirstSpan = Span
 
-Combined = Span
-Foremost = Span
-Hull = Span
+Form & LeftSpan & RightSpan -> SpanOfBoth
+  SpanOfBoth = LeftSpan
+    when Form = LeftoverForm & Highest(LeftSpan) < Highest(RightSpan) & Least(LeftSpan) >= 0
+  SpanOfBoth = LeftSpan when Form = DivideForm & Least(RightSpan) = 0
+  SpanOfBoth = ProductSpan(RightSpan & LeftSpan)
+    when Form != (DivideForm | LeftoverForm | MinusForm | PlusForm)
+  SpanOfBoth = Span(
+    Highest = CappedSum(LeftNumber = Highest(LeftSpan) & RightNumber = 0 - Least(RightSpan))
+    & Least = CappedSum(LeftNumber = Least(LeftSpan) & RightNumber = 0 - Highest(RightSpan))
+  )
+    when Form = MinusForm
+  SpanOfBoth = Span(
+    Highest = CappedSum(LeftNumber = Highest(LeftSpan) & RightNumber = Highest(RightSpan))
+    & Least = CappedSum(LeftNumber = Least(LeftSpan) & RightNumber = Least(RightSpan))
+  )
+    when Form = PlusForm
+  SpanOfBoth = Span(
+    Highest = Quotient(Highest(LeftSpan) & Least(RightSpan))
+    & Least = Quotient(Least(LeftSpan) & Least(RightSpan))
+  )
+    when Form = DivideForm & Least(RightSpan) != 0
+  SpanOfBoth = Span(Highest = Highest(RightSpan) - 1 & Least = 0)
+    when (Highest(LeftSpan) >= Highest(RightSpan) | Least(LeftSpan) < 0) & Form = LeftoverForm
+
+Highest = Int
+IsOverflowing = Bool
 IsSmall = Bool
-IsVast = Bool
 IsWithin = Bool
-Most = Int
-Nethermost = Int
-Opening = Span
+Least = Int
 
-Reach & Stretch -> IsVast
-  IsVast = (Float(Int = Maximum(Reach & 0 - Reach)) * Float(Int = Maximum(Stretch & 0 - Stretch))
-     >= 9007199254740991.0 * 1024.0)
+LeftNumber & RightNumber -> CappedProduct
+  CappedProduct = 0 - 9223372036854775807
+    when (LeftNumber < 0) != (RightNumber < 0) & IsOverflowing(LeftNumber & RightNumber)
+  CappedProduct = 9223372036854775807
+    when (LeftNumber < 0) = (RightNumber < 0) & IsOverflowing(LeftNumber & RightNumber)
+  CappedProduct = LeftNumber * RightNumber when IsOverflowing(LeftNumber & RightNumber) = False
 
-Reach & Stretch -> Scaled
-  Scaled = 0 - 9223372036854775807 when (Reach < 0) != (Stretch < 0) & IsVast(Reach & Stretch)
-  Scaled = 9223372036854775807 when (Reach < 0) = (Stretch < 0) & IsVast(Reach & Stretch)
-  Scaled = Reach * Stretch when IsVast(Reach & Stretch) = False
+LeftNumber & RightNumber -> CappedSum
+  CappedSum = 0 - 9223372036854775807
+    when LeftNumber < 0 - 9223372036854775807 - RightNumber & RightNumber < 0
+  CappedSum = 9223372036854775807
+    when LeftNumber > 9223372036854775807 - RightNumber & RightNumber > 0
+  CappedSum = LeftNumber + RightNumber
+    when (LeftNumber <= 9223372036854775807 - RightNumber | RightNumber <= 0)
+      & (LeftNumber >= 0 - 9223372036854775807 - RightNumber | RightNumber >= 0)
 
-Reach & Stretch -> Tip
-  Tip = Span(Most = Scaled(Reach & Stretch) & Nethermost = Scaled(Reach & Stretch))
+LeftNumber & RightNumber -> IsOverflowing
+  IsOverflowing = (Float(Int = Maximum(LeftNumber & 0 - LeftNumber))
+     * Float(Int = Maximum(RightNumber & 0 - RightNumber)) >= 9007199254740991.0 * 1024.0)
 
-Reach & Stretch -> Totted
-  Totted = 0 - 9223372036854775807 when Reach < 0 - 9223372036854775807 - Stretch & Stretch < 0
-  Totted = 9223372036854775807 when Reach > 9223372036854775807 - Stretch & Stretch > 0
-  Totted = Reach + Stretch
-    when (Reach <= 9223372036854775807 - Stretch | Stretch <= 0)
-      & (Reach >= 0 - 9223372036854775807 - Stretch | Stretch >= 0)
+LeftNumber & RightNumber -> PointSpan
+  PointSpan = Span(
+    Highest = CappedProduct(LeftNumber & RightNumber)
+    & Least = CappedProduct(LeftNumber & RightNumber)
+  )
 
-Room = Span
+LeftSpan = Span
 
-Room & Span -> IsWithin
-  IsWithin = (Most(Span) <= Most(Room) & Nethermost(Span) >= Nethermost(Room))
+LeftSpan & RightSpan -> ProductSpan
+  ProductSpan = WidestSpan(
+    Spans = (PointSpan(LeftNumber = Least(LeftSpan) & RightNumber = Least(RightSpan))
+       then PointSpan(LeftNumber = Least(LeftSpan) & RightNumber = Highest(RightSpan))
+       then PointSpan(LeftNumber = Highest(LeftSpan) & RightNumber = Least(RightSpan))
+       then PointSpan(LeftNumber = Highest(LeftSpan) & RightNumber = Highest(RightSpan)))
+  )
 
-Scaled = Int
-Span = Most & Nethermost
+PointSpan = Span
+ProductSpan = Span
+RightNumber = Int
+RightSpan = Span
+Span = Highest & Least
 
 Span -> IsSmall
-  IsSmall = (Most(Span) < 9223372036854775807 & Nethermost(Span) > 0 - 9223372036854775807)
+  IsSmall = (Highest(Span) < 9223372036854775807 & Least(Span) > 0 - 9223372036854775807)
 
+SpanOfBoth = Span
 Spans = List(Span)
 
-Spans -> Foremost
-  Foremost = Span when First(Spans) = Span
-  Foremost = Span(Most = 0 & Nethermost = 0) when First(Spans) = Nothing
+Spans -> FirstSpan
+  FirstSpan = Span when First(Spans) = Span
+  FirstSpan = Span(Highest = 0 & Least = 0) when First(Spans) = Nothing
 
-Spans -> Hull
-  Hull = Folded(
+Spans -> WidestSpan
+  WidestSpan = Folded(
     Spans
-    & Hull = Foremost(Spans)
-    & (Hull & Span -> Hull
-        = Hull(
-            Nethermost = Minimum(Nethermost(Hull) & Nethermost(Span))
-            & Most = Maximum(Most(Hull) & Most(Span))
+    & WidestSpan = FirstSpan(Spans)
+    & (Span & WidestSpan -> WidestSpan
+        = WidestSpan(
+            Least = Minimum(Least(WidestSpan) & Least(Span))
+            & Highest = Maximum(Highest(WidestSpan) & Highest(Span))
           )
       )
   )
 
-Stretch = Int
-Stretched = Span
-Tip = Span
-Totted = Int
+WidestSpan = Span

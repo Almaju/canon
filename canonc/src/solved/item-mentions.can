@@ -1,0 +1,121 @@
+Arguments & Arm & Arms & Arrow & Bound & Call & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Number & Operand & Parameter & Parameters & Pattern & Patterns & Quoted & Shape & Signature & Stem & Step & Template & Type & Typedef & Types & Variant & Variants & Word from canonc
+Texts from core
+
+Arm -> ArmMentions
+  ArmMentions = TypeMentions(Bound = Returned(Arm)) then PatternMentions(Patterns(Arm))
+
+ArmMentions = Texts
+
+Arms -> ArmsMentions
+  ArmsMentions = Folded(
+    Arms
+    & ArmsMentions = List(Text)()
+    & (Arm & ArmsMentions -> ArmsMentions = ArmsMentions then ArmMentions(Arm))
+  )
+
+ArmsMentions = Texts
+
+Arrow -> ItemMentions
+  ItemMentions
+    = TypeMentions(Types = Inputs(Arrow))
+        then TypeMentions(Types = List(Type(Arrow)))
+        then ExprsMentions(Expressions = Body(Arrow))
+
+Bound -> TypeMentions
+  TypeMentions = List(Text)() when Bound = Nothing
+  TypeMentions = TypeMentions(Types = List(Type)) when Bound = Type
+
+Expr -> ExprMentions
+  ExprMentions = Folded(
+    Steps(Expr)
+    & ExprMentions = ExprMentions(Operand(Expr))
+    & (ExprMentions & Step -> ExprMentions = ExprMentions then ExprMentions(Step))
+  )
+
+ExprMentions = Texts
+Expressions = Arguments
+
+Expressions -> ExprsMentions
+  ExprsMentions = Folded(
+    Expressions
+    & ExprsMentions = List(Text)()
+    & (Expr & ExprsMentions -> ExprsMentions = ExprsMentions then ExprMentions(Expr))
+  )
+
+ExprsMentions = Texts
+
+Item -> ItemMentions
+  ItemMentions
+    = List(Text(Stem(Named(Signature))))
+        then ParameterMentions(Parameters(Arrow(Signature)))
+        then ItemMentions(Arrow(Signature))
+    when Item = Signature
+  ItemMentions
+    = List(Text(Stem(Named(Type(Typedef))))) then TypeMentions(Types = ShapeTypes(Shape(Typedef)))
+    when Item = Typedef
+  ItemMentions = ItemMentions(Arrow) then ParameterMentions(Parameters(Arrow)) when Item = Arrow
+
+ItemMentions = Texts
+
+Operand -> ExprMentions
+  ExprMentions
+    = TypeMentions(Types = List(Type(Call))) then ExprsMentions(Expressions = Arguments(Call))
+    when Operand = Call
+  ExprMentions = ExprsMentions(Expressions = HeldExprs(Operand))
+    when Operand = (Datum | Markup | Template)
+  ExprMentions = ItemMentions(Arrow) when Operand = Arrow
+  ExprMentions = List(Text(Word)) when Operand = Word
+  ExprMentions = List(Text)() when Operand = (Decimal | Number | Quoted)
+
+ParameterMentions = Texts
+
+Parameters -> ParameterMentions
+  ParameterMentions = Folded(
+    Parameters
+    & ParameterMentions = List(Text)()
+    & (Parameter & ParameterMentions -> ParameterMentions
+        = ParameterMentions then TypeMentions(Bound(Parameter))
+      )
+  )
+
+PatternMentions = Texts
+
+Patterns -> PatternMentions
+  PatternMentions = Folded(
+    Patterns
+    & PatternMentions = List(Text)()
+    & (Pattern & PatternMentions -> PatternMentions
+        PatternMentions = PatternMentions then TypeMentions(Types = List(Type(Variant)))
+          when Pattern = Variant
+        PatternMentions = PatternMentions when Pattern = (Number | Quoted)
+      )
+  )
+
+Shape -> ShapeTypes
+  ShapeTypes = Factors when Shape = Factors
+  ShapeTypes = Variants when Shape = Variants
+
+ShapeTypes = Types
+
+Step -> ExprMentions
+  ExprMentions
+    = ArmsMentions(Arms = Match) then ExprsMentions(Expressions = HeldExprs(Arms = Match))
+    when Step = Match
+  ExprMentions
+    = TypeMentions(Types = List(Type(Call))) then ExprsMentions(Expressions = Arguments(Call))
+    when Step = Call
+  ExprMentions = List(Text(Field)) when Step = Field
+  ExprMentions = List(Text)() when Step = Try
+  ExprMentions = Text(Named(Method)) then ExprsMentions(Expressions = Arguments(Method))
+    when Step = Method
+
+TypeMentions = Texts
+
+Types -> TypeMentions
+  TypeMentions = Folded(
+    Types
+    & TypeMentions = List(Text)()
+    & (Type & TypeMentions -> TypeMentions
+        = TypeMentions then Text(Stem(Named(Type))) then TypeMentions(Types(Type))
+      )
+  )

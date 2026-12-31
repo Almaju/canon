@@ -1,0 +1,55 @@
+AsFloat(BigIntOf(-5)) = -5.0
+
+NearestInt(
+  BigProduct(BigInt = BigIntOf(1152921504606846976) & OtherNumber = BigIntOf(-1152921504606846976))
+)
+  = -9223372036854775807
+
+NearestInt(
+  BigProduct(BigInt = BigIntOf(1152921504606846976) & OtherNumber = BigIntOf(1152921504606846976))
+)
+  = 9223372036854775807
+
+NearestInt(
+  BigSum(
+    BigInt = BigInt(BigIntOf(9223372036854775807))
+    & OtherNumber = BigIntOf(-9223372036854775807)
+  )
+)
+  = 0
+
+NearestInt(
+  Quotiented(
+    SignedDivision(
+      BigInt = BigProduct(BigInt = BigIntOf(-1000000007) & OtherNumber = BigIntOf(9000000000000000001))
+      & OtherNumber = BigIntOf(1000000007)
+    )
+  )
+)
+  = -9000000000000000001
+
+NearestInt(
+  Quotiented(
+    SignedDivision(
+      BigInt = BigProduct(
+        BigInt = BigIntOf(1000000000000000001)
+        & OtherNumber = BigIntOf(1000000000000000001)
+      )
+      & OtherNumber = BigIntOf(-1000000000000000001)
+    )
+  )
+)
+  = -1000000000000000001
+
+NearestInt(
+  Rest(
+    SignedDivision(
+      BigInt = BigSum(
+        BigInt = BigProduct(BigInt = BigIntOf(1000000007) & OtherNumber = BigIntOf(9000000000000000001))
+        & OtherNumber = BigIntOf(5)
+      )
+      & OtherNumber = BigIntOf(1000000007)
+    )
+  )
+)
+  = 5

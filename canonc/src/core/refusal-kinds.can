@@ -1,0 +1,67 @@
+AnswerKinds & Decision & RoledLaws & State from decision
+AnswerName & Glossary & Kind & Kinds & Scope & Title from kinds
+Fault & Passage from written
+Lowered from tables
+
+Glossary & Passage -> RefusalKinds | Fault
+  RefusalKinds = RefusalKinds(
+    RefusalTraces(Glossary & Passage = Lowered(Glossary & Passage & Scope(State(Passage))))
+  )
+
+Glossary & Passage -> RefusalTraces
+  RefusalTraces = List(Trace(Fault)) when LawRoles(Glossary & Laws(Passage) & Passage) = Fault
+  RefusalTraces = Traces(
+    Decision(
+      RoledLaws = LawRoles
+      & Setting = Setting(
+          Glossary
+          & Goal = PassageGoal(Passage)
+          & IsLaw = False
+          & IsProperty = False
+          & IsConverting(Glossary & Passage)
+          & Title = AnswerName(Passage)
+        )
+      & State = State(State(Passage) & AnswerKinds = List())
+    )
+  )
+    when LawRoles(Glossary & Laws(Passage) & Passage) = LawRoles
+
+Kinds & RefusalKinds -> WithKinds
+  WithKinds = Folded(
+    Kinds
+    & RefusalKinds
+    & (Kind & RefusalKinds -> RefusalKinds
+        RefusalKinds = RefusalKinds then Kind
+          when Contains(Contained = Kind & Kinds = RefusalKinds) = False
+        RefusalKinds = RefusalKinds when Contains(Contained = Kind & Kinds = RefusalKinds)
+      )
+  )
+
+RefusalKinds = List(Kind)
+RefusalTraces = List(Trace)
+
+RefusalTraces -> RefusalKinds | Fault
+  Fault when First(TraceFaults(Traces = RefusalTraces)) = Fault
+  RefusalKinds = Folded(
+    RefusalTraces
+    & RefusalKinds = List()
+    & (RefusalKinds & Trace -> RefusalKinds
+        RefusalKinds = RefusalKinds when Trace != Climbing
+        RefusalKinds = WithKinds(Kinds = Skipped(Climbing & 1) & RefusalKinds) when Trace = Climbing
+      )
+  )
+    when First(TraceFaults(Traces = RefusalTraces)) = Nothing
+
+TraceFaults = List(Fault)
+
+Traces -> TraceFaults
+  TraceFaults = Folded(
+    Traces
+    & List(Fault)()
+    & (List(Fault) & Trace -> List(Fault)
+        List = List then Fault when Trace = Fault
+        List = List when Trace != Fault
+      )
+  )
+
+WithKinds = List(Kind)

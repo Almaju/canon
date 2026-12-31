@@ -1,4 +1,4 @@
-Appeal & Decree from solved
+Appeal & AppealAnswer from solved
 EditorAnswer from editor
 FaultSpan & FilesRequest & LaidFiles & LayoutRequest & LocatingRequest & Summaries & Survey & SurveyRequest from horizon
 FileLeads from shelf
@@ -43,7 +43,7 @@ Phase & Text -> Feedback
             | "titles"
             | "worlds"
             | "wrapped")
-  Feedback = Decree(Appeal = Text) when Phase = "solved"
+  Feedback = AppealAnswer(Appeal = Text) when Phase = "solved"
   Feedback = EditorAnswer(Sheets(Text)) when Phase = "editor"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = FaultSpan(LocatingRequest = Text) when Phase = "locating"

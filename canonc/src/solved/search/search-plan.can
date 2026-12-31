@@ -1,22 +1,22 @@
-Bay from solved
-Genre from solved.orchard
+Index from solved
+MeaningKind from solved.orchard
 Title from kinds
 
-Genre -> SearchPlan
-  SearchPlan = SearchPlan(PlanArms = List() & Sounding(Clearance = 0 & FarPlace = 0 & Genre & NearPlace = 0))
+MeaningKind -> SearchPlan
+  SearchPlan = SearchPlan(PlanArms = List() & Question(FarPlace = 0 & Margin = 0 & MeaningKind & NearPlace = 0))
 
 PlanArm = ScopeSpot & SearchPlan & Title
 PlanArms = List(PlanArm)
-ScopeSpot = Bay
-SearchPlan = PlanArms & Sounding
+ScopeSpot = Index
+SearchPlan = PlanArms & Question
 
 SearchTerm -> SearchPlan
   SearchPlan = SearchPlan(
     PlanArms = List()
-    & Sounding = Sounding(
-        Clearance = 0
-        & FarPlace = 0
-        & Genre = "done"
+    & Question = Question(
+        FarPlace = 0
+        & Margin = 0
+        & MeaningKind = "done"
         & NearPlace = 0
         & SearchTerms = List(SearchTerm)
       )

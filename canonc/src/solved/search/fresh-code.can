@@ -1,4 +1,4 @@
 FreshCode = SignCode
 
-RawPlot -> FreshCode
-  FreshCode = Length(LetterRanks(RawPlot)) * 3 + 40
+RawExample -> FreshCode
+  FreshCode = Length(LetterRanks(RawExample)) * 3 + 40

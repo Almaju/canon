@@ -1,4 +1,4 @@
-Factors & Nth & Plain & Shape & Typedef from canonc
+Factors & Nth & PlainType & Shape & Typedef from canonc
 
 ExportPrefix = Text
 
@@ -13,7 +13,7 @@ ExportPrefix & FlatTypes & Nth -> ParameterWrappers
   ParameterWrappers = List(Wrapper)() when Nth > FlatCount(FlatTypes)
 
 Holder & WrapperName -> Wrapper
-  Wrapper = Typedef(Shape = Factors(List(Plain(Text = Holder))) & Type = Plain(Text = WrapperName))
+  Wrapper = Typedef(Shape = Factors(List(PlainType(Text = Holder))) & Type = PlainType(Text = WrapperName))
 
 ParameterWrappers = List(Wrapper)
 Wrapper = Typedef

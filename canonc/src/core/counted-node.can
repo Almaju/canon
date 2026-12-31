@@ -1,0 +1,27 @@
+Amount from decision
+Fault & FlatText & Measurand & Measure & Message & Node from written
+Head & Kind & Title & UnitKind from kinds
+Number from canonc
+
+CountFault = Text
+CountedNode = Coerced
+
+Node & Setting -> CountedNode
+  CountedNode = Coerced(Expr = NumberExpr(Number = 0) & Traces = List(Fault(Message = CountFault(Node) & Node)))
+    when Amount(Node) = Nothing
+  CountedNode = Coerced(Expr = NumberExpr(Number = Amount) & Traces = List())
+    when Amount(Node) = Amount & Node != Measure
+  CountedNode = WithName(
+    Expr = NumberExpr(Number = Amount)
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind = UnitKind(Measure)))
+  )
+    when Amount(Node) = Amount & Node = Measure
+
+Node -> CountFault
+  CountFault = "`{FlatText(Node)}` is finer than what is counted"
+    when (Measurand(Measure) != "" & Node = Measure) | Node != Measure
+  CountFault = "no type counts in `{Unit(Measure)}`: one says what it holds, `1 {Unit(Measure)} = 100`"
+    when Measurand(Measure) = "" & Node = Measure

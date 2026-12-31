@@ -1,0 +1,66 @@
+Answers & Fault & FlatText & Head & Law & Message & Node & Passage from written
+Arguments from canonc
+Decision & RoledLaw & RoledLaws & State from decision
+
+Decision & OtherDecision -> IsSameWithout
+  IsSameWithout
+    = (Ended(Arguments = Body(Decision)) = Ended(Arguments = Body(OtherDecision))
+         & Length(Faults(Traces(OtherDecision))) = 0)
+
+Decision & Passage & RoledLaws & Setting & State -> UselessLines
+  UselessLines = List(
+    Filtered(
+      Laws(Passage)
+      & (IsRefusalLine(Law & Passage)
+           & IsSameWithout(
+               Decision
+               & OtherDecision = Decision(RoledLaws = OtherLaws(RoledLaws & RemovedLaw = Law) & Setting & State)
+             ))
+    )
+    & (Law -> Trace
+        = Trace(
+            Fault(
+              Message = "`{FlatText(Node = Fact(Law))}` climbs by itself: this line is not written"
+              & Node = Fact(Law)
+            )
+          )
+      )
+  )
+
+Faults = Traces
+IsFault = Bool
+IsRefusalLine = Bool
+IsSameWithout = Bool
+
+Law & Passage -> IsRefusalLine
+  IsRefusalLine
+    = (Condition(Law) != Nothing
+         & Contains(
+             Contained = Head(Node = Fact(Law))
+             & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+           ))
+    when Meaning(Law) = Node & Node = Fact(Law)
+  IsRefusalLine
+    = (Condition(Law) != Nothing
+         & Contains(
+             Contained = Head(Node = Fact(Law))
+             & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+           ))
+    when Meaning(Law) = Nothing
+  IsRefusalLine = False when Meaning(Law) = Node & Node != Fact(Law)
+
+OtherDecision = Decision
+OtherLaws = RoledLaws
+RemovedLaw = Law
+
+RemovedLaw & RoledLaws -> OtherLaws
+  OtherLaws = Filtered(RoledLaws & Law(RoledLaw) != Law(RemovedLaw))
+
+Trace -> IsFault
+  IsFault = False when Trace != Fault
+  IsFault = True when Trace = Fault
+
+Traces -> Faults
+  Faults = Filtered(Traces & IsFault(Trace))
+
+UselessLines = Traces

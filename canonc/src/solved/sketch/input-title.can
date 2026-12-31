@@ -1,0 +1,7 @@
+FirstType & Task from solved
+Stem & Types from canonc
+
+InputTitle = Text
+
+Task -> InputTitle
+  InputTitle = Text(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))

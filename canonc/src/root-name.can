@@ -1,0 +1,49 @@
+Catalog & Items & Named -> RootName
+  RootName = "Bool" when Stem(Named) = "Bool"
+  RootName = "Byte" when Stem(Named) = "Byte"
+  RootName = "Float" when Stem(Named) = "Float"
+  RootName = "Int" when Stem(Named) = ("Handle" | "Int")
+  RootName = "List" when Stem(Named) = "List"
+  RootName = "Product"
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) != 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+  RootName = "Product"
+    when Declared(Catalog & Items & Named) = Typedef
+      & Length(Factors) != 1
+      & Shape(Typedef) = Factors
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+  RootName = "String" when Stem(Named) = "String"
+  RootName = "Union"
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+  RootName = "Union" when Stem(Named) = "Option"
+  RootName = "Unit" when Stem(Named) = "Unit"
+  RootName = "Unknown"
+    when Declared(Catalog & Items & Named) = Nothing
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+  RootName = "Unknown"
+    when Declared(Catalog & Items & Named) = Typedef
+      & First(Factors) = Nothing
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+  RootName = RootName(Catalog & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) = 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named)
+          != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
+
+RootName = Text

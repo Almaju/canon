@@ -1,0 +1,350 @@
+Answer = CarrySpans & Formula
+
+Base & InputRank & KnownFacts & SimplerSum -> DigitSplit
+  DigitSplit = CaseSplit(
+    Formula = LeafFormula(Form = InputForm & FormulaNumber = InputRank)
+    & IfFalse = Situation(
+        KnownFacts = KnownFacts(
+          KnownFacts
+          & EmptyInputs = (EmptyInputs(KnownFacts) then InputRank)
+          & SplitInputs = (SplitInputs(KnownFacts) then InputRank)
+        )
+        & TermSum = WithInputReplaced(InputRank & NewValue = List(SumTerm)() & TermSum = SimplerSum)
+      )
+    & IfTrue = Situation(
+        KnownFacts = KnownFacts(KnownFacts & SplitInputs = (SplitInputs(KnownFacts) then InputRank))
+        & TermSum = WithInputReplaced(
+            InputRank
+            & NewValue = WholeNumber(InputRank & Base)
+            & TermSum = SimplerSum
+          )
+      )
+  )
+
+BestFormulas = Formulas
+
+BestFormulas & NewFormula -> WithNewFormula
+  BetterFormulas = Filtered(BestFormulas & IsBetterThan(NewFormula & Formula))
+  WithNewFormula = BestFormulas
+    when Contains(
+        Contained = FormulaText(Formula = NewFormula)
+        & List(BestFormulas & (Formula -> FormulaText = FormulaText(Formula)))
+      )
+      | Length(BetterFormulas) = 4
+  WithNewFormula = Taken((BetterFormulas then NewFormula then Skipped(BestFormulas & Length(BetterFormulas))) & 4)
+    when Contains(
+        Contained = FormulaText(Formula = NewFormula)
+        & List(BestFormulas & (Formula -> FormulaText = FormulaText(Formula)))
+      ) = False
+      & Length(BetterFormulas) != 4
+
+BetterFormulas = BestFormulas
+BoundSplits = CaseSplits
+BoundTrial = Formula & FormulaNumber
+
+BoundTrial & Goal & KnownFacts & SimplerSum -> BoundSplits
+  BoundSplits = List(
+    CaseSplit(
+      Formula = IsBelowFormula(Formula(BoundTrial) & FormulaNumber(BoundTrial))
+      & IfFalse = Situation(
+          KnownFacts = KnownFacts(
+            KnownFacts
+            & KnownSpans = (KnownSpan(
+                   Formula(BoundTrial)
+                   & Span = Span(Highest = Highest(TrialSpan) & Least = FormulaNumber(BoundTrial))
+                 )
+                 then KnownSpans(KnownFacts))
+          )
+          & TermSum = SimplerSum
+        )
+      & IfTrue = Situation(
+          KnownFacts = KnownFacts(
+            KnownFacts
+            & KnownSpans = (KnownSpan(
+                   Formula(BoundTrial)
+                   & Span = Span(Highest = FormulaNumber(BoundTrial) - 1 & Least = Least(TrialSpan))
+                 )
+                 then KnownSpans(KnownFacts))
+          )
+          & TermSum = SimplerSum
+        )
+    )
+  )
+    when Least(TrialSpan) < FormulaNumber(BoundTrial) <= Highest(TrialSpan)
+  BoundSplits = List()
+    when Highest(TrialSpan) < FormulaNumber(BoundTrial) | Least(TrialSpan) >= FormulaNumber(BoundTrial)
+  TrialSpan = ValueSpan(Formula(BoundTrial) & KnownFacts & Goal)
+
+BoundTrials = List(BoundTrial)
+Branch = Formula & WhenFalse & WhenTrue
+BranchPrograms = Programs
+CarrySpan = Spans
+CarrySpans = Spans
+CaseSplit = Formula & IfFalse & IfTrue
+
+CaseSplit & DepthLeft & FoundPrograms & Goal & TrueSide -> WithSplit
+  WithSplit = FoundPrograms(FoundPrograms & Leftovers(FoundPrograms = TrueSide))
+    when Length(Programs(FoundPrograms = TrueSide)) = 0
+  WithSplit = WithBranches(
+    FoundPrograms
+    & Formula(CaseSplit)
+    & TrueSide
+    & FalseSide = FoundPrograms(
+        DepthLeft
+        & KnownFacts(Situation = IfFalse(CaseSplit))
+        & TermSum(Situation = IfFalse(CaseSplit))
+        & Goal
+        & Leftovers(FoundPrograms = TrueSide)
+      )
+  )
+    when Length(Programs(FoundPrograms = TrueSide)) != 0
+
+CaseSplit & DepthLeft & FoundPrograms & Goal -> WithTriedSplit
+  WithTriedSplit = WithSplit(
+    CaseSplit
+    & DepthLeft
+    & FoundPrograms
+    & TrueSide = FoundPrograms(
+        DepthLeft
+        & KnownFacts(Situation = IfTrue(CaseSplit))
+        & TermSum(Situation = IfTrue(CaseSplit))
+        & Goal
+        & Leftovers(FoundPrograms)
+      )
+    & Goal
+  )
+
+CaseSplits = List(CaseSplit)
+DepthLeft = Int
+
+DepthLeft & FoundFormulas & Goal & KnownFacts & SimplerSum -> SplitFurther
+  SplitFurther = Folded(
+    CaseSplits(KnownFacts & Goal & SimplerSum)
+    & FoundPrograms = WithoutSplit(KnownFacts & Goal & FoundFormulas)
+    & (CaseSplit & FoundPrograms -> FoundPrograms
+        = WithTriedSplit(CaseSplit & DepthLeft = DepthLeft - 1 & FoundPrograms & Goal)
+      )
+  )
+    when DepthLeft != 0
+  SplitFurther = WithoutSplit(KnownFacts & Goal & FoundFormulas) when DepthLeft = 0
+
+DepthLeft & Goal & KnownFacts & Leftovers & SimplerSum -> WithSplits
+  WithSplits = SplitFurther(
+    DepthLeft
+    & KnownFacts
+    & Goal
+    & SimplerSum
+    & FoundFormulas = FoundWithFuel(
+        Notes = Notes(FoundBefore = List() & Leftovers)
+        & SearchContext = SearchContext(StepsLeft = 1 & KnownFacts & Goal)
+        & SimplerSum
+      )
+  )
+
+DepthLeft & Goal & KnownFacts & Leftovers & TermSum -> FoundPrograms
+  FoundPrograms = WithSplits(
+    DepthLeft
+    & KnownFacts
+    & Goal
+    & Leftovers
+    & SimplerSum = SimplerSum(KnownFacts & TermSum & Goal)
+  )
+
+DigitSplit = CaseSplit
+FalseSide = FoundPrograms
+
+FalseSide & Formula & FoundPrograms & TrueSide -> WithBranches
+  WithBranches = FoundPrograms(
+    FoundPrograms = FalseSide
+    & Programs = Taken(
+        Folded(
+          Programs(FoundPrograms = FalseSide)
+          & Programs(FoundPrograms)
+          & (Program & Programs -> Programs
+              = Programs
+                  then BranchPrograms(
+                         Programs = Programs(FoundPrograms = TrueSide)
+                         & Formula
+                         & WhenFalse = Program
+                       )
+            )
+        )
+        & 64
+      )
+  )
+
+Formula & Goal & KnownFacts -> CarrySpan
+  CarrySpan = List()
+    when Form(Formula) != CallForm | FormulaNumber(Formula) != Length(Signatures(Goal))
+  CarrySpan = List(ValueSpan(Formula = FirstFormula(Formulas(Formula)) & KnownFacts & Goal))
+    when Form(Formula) = CallForm & FormulaNumber(Formula) = Length(Signatures(Goal))
+
+Formula & Goal & KnownFacts -> CarrySpans
+  CarrySpans
+    = CarrySpan(Formula & KnownFacts & Goal)
+        then Folded(
+               Formulas(Formula)
+               & CarrySpans = List(Span)()
+               & (CarrySpans & Formula -> CarrySpans
+                   = CarrySpans then CarrySpans(Formula & KnownFacts & Goal)
+                 )
+             )
+
+Formula & NewFormula -> IsBetterThan
+  IsBetterThan
+    = ((FormulaSize(Formula) = FormulaSize(Formula = NewFormula)
+            & FormulaText(Formula) < FormulaText(Formula = NewFormula))
+         | FormulaSize(Formula) < FormulaSize(Formula = NewFormula))
+
+Formula & Programs & WhenFalse -> BranchPrograms
+  BranchPrograms = List(
+    Programs
+    & (Program -> Program = Program(Branch = Branch(Formula & WhenFalse & WhenTrue = Program)))
+  )
+
+Formulas -> BestFormulas
+  BestFormulas = Folded(
+    Formulas
+    & BestFormulas = List(Formula)()
+    & (BestFormulas & Formula -> BestFormulas = WithNewFormula(BestFormulas & NewFormula = Formula))
+  )
+
+FoundFormulas & Goal & KnownFacts -> WithoutSplit
+  WithoutSplit = FoundPrograms(
+    Programs = List(
+      BestFormulas(Formulas(FoundFormulas))
+      & (Formula -> Program
+          = Program(Answer = Answer(CarrySpans(Formula & KnownFacts & Goal) & Formula))
+        )
+    )
+    & Leftovers(Notes(FoundFormulas))
+  )
+
+FoundFormulas & SearchContext & SimplerSum -> FoundWithMoreFuel
+  FoundWithMoreFuel = FoundFormulas
+    when Length(Formulas(FoundFormulas)) != 0 | StepsLeft(SearchContext) >= 3
+  FoundWithMoreFuel = FoundWithFuel(
+    Notes(FoundFormulas)
+    & SearchContext = SearchContext(SearchContext & StepsLeft = StepsLeft(SearchContext) + 1)
+    & SimplerSum
+  )
+    when Length(Formulas(FoundFormulas)) = 0 & StepsLeft(SearchContext) < 3
+
+FoundLeaves = FoundFormulas
+FoundPrograms = Leftovers & Programs
+FoundWithFuel = FoundFormulas
+FoundWithMoreFuel = FoundFormulas
+
+Goal & KnownFacts & SimplerSum -> BoundTrials
+  BoundTrials
+    = Folded(
+          PowerFormulas(TermSum = SimplerSum)
+          & BoundTrials = List(BoundTrial)()
+          & (BoundTrials & Formula -> BoundTrials
+              = BoundTrials
+                  then List(
+                         PowerSteps(Base = FormulaNumber(Formula) & Largest = Base(Goal))
+                         & (PowerStep -> BoundTrial
+                             = BoundTrial(
+                                 Formula = FirstFormula(Formulas(Formula))
+                                 & FormulaNumber = PowerStep
+                               )
+                           )
+                       )
+            )
+        )
+        then Folded(
+               PlainFormulas(KnownFacts & TermSum = LowTerms(TermSum = SimplerSum & Goal) & Goal)
+               & BoundTrials = List(BoundTrial)()
+               & (BoundTrials & Formula -> BoundTrials
+                   = BoundTrials
+                       then BoundTrial(Formula & FormulaNumber = 0)
+                       then Taken(
+                              List(BoundTrial(Formula & FormulaNumber = 1))
+                              & FuelUsed(TermSum = SimplerSum & Goal)
+                            )
+                 )
+             )
+
+Goal & KnownFacts & SimplerSum -> CaseSplits
+  CaseSplits
+    = List(
+          Filtered(
+            RanksUpTo(Last = Length(Slots(GoalPassage(Goal))))
+            & (IsDigits(InputRank & Slots(GoalPassage(Goal)))
+                 & IsAfterSplits(KnownFacts & Last = InputRank)
+                 & IsInputUsed(InputRank & SimplerSum))
+          )
+          & (InputRank -> CaseSplit = DigitSplit(KnownFacts & InputRank & Base(Goal) & SimplerSum))
+        )
+        then Folded(
+               BoundTrials(KnownFacts & Goal & SimplerSum)
+               & CaseSplits = List(CaseSplit)()
+               & (BoundTrial & CaseSplits -> CaseSplits
+                   = CaseSplits then BoundSplits(KnownFacts & Goal & SimplerSum & BoundTrial)
+                 )
+             )
+
+IfFalse = Situation
+IfTrue = Situation
+
+InputRank & NewValue & TermSum -> WithInputReplaced
+  WithInputReplaced = WithSwaps(
+    TermSum
+    & Swaps = List(
+        Swap(
+          Original = LeafFormula(Form = InputForm & FormulaNumber = InputRank)
+          & TermSum = NewValue
+        )
+      )
+  )
+
+InputRank & SimplerSum -> IsInputUsed
+  IsInputUsed = (Length(
+     Filtered(
+       SimplerSum
+       & FactorPlace(
+           Formula = LeafFormula(Form = InputForm & FormulaNumber = InputRank)
+           & Formulas(SumTerm)
+         ) != 0
+     )
+   ) != 0)
+
+IsAfterSplits = Bool
+IsBetterThan = Bool
+IsInputUsed = Bool
+
+KnownFacts & Last -> IsAfterSplits
+  IsAfterSplits = (Length(Filtered(SplitInputs(KnownFacts) & InputRank >= Last)) = 0)
+
+NewFormula = Formula
+NewValue = TermSum
+
+Notes & SearchContext & SimplerSum -> FoundLeaves
+  FoundLeaves = ListFormulas(IsNotNegative = True & Notes & SearchContext & TermSum = SimplerSum)
+    when IsTest(GoalPassage(Goal(SearchContext))) = False
+  FoundLeaves = SignFormulas(Notes & SearchContext & TermSum = SimplerSum)
+    when IsTest(GoalPassage(Goal(SearchContext)))
+
+Notes & SearchContext & SimplerSum -> FoundWithFuel
+  FoundWithFuel = FoundWithMoreFuel(
+    SearchContext
+    & SimplerSum
+    & FoundFormulas = FoundLeaves(Notes & SearchContext & SimplerSum)
+  )
+
+Program = Answer | Branch
+Programs = List(Program)
+Situation = KnownFacts & TermSum
+SplitFurther = FoundPrograms
+TrialSpan = Span
+TrueSide = FoundPrograms
+WhenFalse = Program
+WhenTrue = Program
+WithBranches = FoundPrograms
+WithInputReplaced = TermSum
+WithNewFormula = BestFormulas
+WithSplit = FoundPrograms
+WithSplits = FoundPrograms
+WithTriedSplit = FoundPrograms
+WithoutSplit = FoundPrograms

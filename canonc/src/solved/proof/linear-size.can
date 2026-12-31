@@ -1,126 +1,130 @@
-Bay from solved
+Index from solved
 
 AddedSize = LinearSize
 
-AddedSize & LinearSize & TermLoad -> BlendedSize
+AddedSize & LinearSize & TermFactor -> BlendedSize
   BlendedSize = LinearSize(
-    SizeOffset = SizeOffset(LinearSize) + SizeOffset(LinearSize = AddedSize) * TermLoad
+    SizeOffset = SizeOffset(LinearSize) + SizeOffset(LinearSize = AddedSize) * TermFactor
     & SizeTerms = MergedTerms(
         AddedTerms = SizeTerms(LinearSize = AddedSize)
         & DoneTerms = List(SizeTerm)()
         & FarSpot = 1
         & NearSpot = 1
         & SizeTerms(LinearSize)
-        & TermLoad
+        & TermFactor
       )
   )
 
 AddedTerms = SizeTerms
 
-AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerms
-  FarBay = Bay(SizeTerm = FarTerm)
-  FarTerm = NthTerm(Bay = FarSpot & SizeTerms = AddedTerms)
-  JointLoad = TermLoad(SizeTerm = NearTerm) + TermLoad(SizeTerm = FarTerm) * TermLoad
-  MergedTerms = DoneTerms when NearBay = 1000000000 & NearBay = FarBay
+AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermFactor -> MergedTerms
+  FarIndex = Index(SizeTerm = FarTerm)
+  FarTerm = NthTerm(Index = FarSpot & SizeTerms = AddedTerms)
+  JointFactor = TermFactor(SizeTerm = NearTerm) + TermFactor(SizeTerm = FarTerm) * TermFactor
+  MergedTerms = DoneTerms when NearIndex = 1000000000 & NearIndex = FarIndex
   MergedTerms = MergedTerms(
     AddedTerms
     & DoneTerms = (DoneTerms
          then Filtered(
-                List(SizeTerm(SizeTerm = NearTerm & TermLoad = JointLoad))
-                & TermLoad(SizeTerm) != 0
+                List(SizeTerm(SizeTerm = NearTerm & TermFactor = JointFactor))
+                & TermFactor(SizeTerm) != 0
               ))
     & FarSpot = FarSpot + 1
     & NearSpot = NearSpot + 1
     & SizeTerms
-    & TermLoad
+    & TermFactor
   )
-    when NearBay != 1000000000 & NearBay = FarBay
+    when NearIndex != 1000000000 & NearIndex = FarIndex
   MergedTerms = MergedTerms(
     AddedTerms
     & DoneTerms = (DoneTerms
-         then SizeTerm(SizeTerm = FarTerm & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
+         then SizeTerm(
+                SizeTerm = FarTerm
+                & TermFactor = TermFactor(SizeTerm = FarTerm) * TermFactor
+              ))
     & FarSpot = FarSpot + 1
     & NearSpot
     & SizeTerms
-    & TermLoad
+    & TermFactor
   )
-    when NearBay > FarBay
+    when NearIndex > FarIndex
   MergedTerms = MergedTerms(
     AddedTerms
     & FarSpot
     & DoneTerms = (DoneTerms then NearTerm)
     & NearSpot = NearSpot + 1
     & SizeTerms
-    & TermLoad
+    & TermFactor
   )
-    when NearBay < FarBay
-  NearBay = Bay(SizeTerm = NearTerm)
-  NearTerm = NthTerm(Bay = NearSpot & SizeTerms)
-
-Bay & SizeTerms -> NthTerm
-  NthTerm = SizeTerm when At(SizeTerms & Bay) = SizeTerm
-  NthTerm = SizeTerm(Bay = 1000000000 & TermLoad = 0) when At(SizeTerms & Bay) = Nothing
-
-Bay -> LinearSize
-  LinearSize = LinearSize(SizeOffset = 0 & SizeTerms = List(SizeTerm(Bay & TermLoad = 1)))
+    when NearIndex < FarIndex
+  NearIndex = Index(SizeTerm = NearTerm)
+  NearTerm = NthTerm(Index = NearSpot & SizeTerms)
 
 BlendedSize = LinearSize
-CommonLoad = Int
+CommonFactor = Int
 
-CommonLoad & TermLoad -> SharedLoad
-  SharedLoad = Maximum(CommonLoad & 0 - CommonLoad) when TermLoad = 0
-  SharedLoad = SharedLoad(CommonLoad = TermLoad & TermLoad = Remainder(CommonLoad & TermLoad))
-    when TermLoad != 0
+CommonFactor & TermFactor -> SharedFactor
+  SharedFactor = Maximum(CommonFactor & 0 - CommonFactor) when TermFactor = 0
+  SharedFactor = SharedFactor(CommonFactor = TermFactor & TermFactor = Remainder(CommonFactor & TermFactor))
+    when TermFactor != 0
 
 DoneTerms = SizeTerms
-FarBay = Bay
-FarSpot = Bay
+FarIndex = Index
+FarSpot = Index
 FarTerm = SizeTerm
-JointLoad = TermLoad
+
+Index & SizeTerms -> NthTerm
+  NthTerm = SizeTerm when At(SizeTerms & Index) = SizeTerm
+  NthTerm = SizeTerm(Index = 1000000000 & TermFactor = 0) when At(SizeTerms & Index) = Nothing
+
+Index -> LinearSize
+  LinearSize = LinearSize(SizeOffset = 0 & SizeTerms = List(SizeTerm(Index & TermFactor = 1)))
+
+JointFactor = TermFactor
 LinearSize = SizeOffset & SizeTerms
 
 LinearSize & SizeOffset -> RaisedSize
   RaisedSize = LinearSize(LinearSize & SizeOffset = SizeOffset(LinearSize) + SizeOffset)
 
-LinearSize -> CommonLoad
-  CommonLoad = Folded(
+LinearSize -> CommonFactor
+  CommonFactor = Folded(
     SizeTerms(LinearSize)
-    & CommonLoad = 0
-    & (CommonLoad & SizeTerm -> CommonLoad = SharedLoad(CommonLoad & TermLoad(SizeTerm)))
+    & CommonFactor = 0
+    & (CommonFactor & SizeTerm -> CommonFactor = SharedFactor(CommonFactor & TermFactor(SizeTerm)))
   )
 
 LinearSize -> TightSize
-  CommonLoad = CommonLoad(LinearSize)
-  TightSize = LinearSize when CommonLoad <= 1
+  CommonFactor = CommonFactor(LinearSize)
+  TightSize = LinearSize when CommonFactor <= 1
   TightSize = LinearSize(
     SizeOffset = Quotient(
       SizeOffset(LinearSize)
-        - Remainder(Remainder(SizeOffset(LinearSize) & CommonLoad) + CommonLoad & CommonLoad)
-      & CommonLoad
+        - Remainder(Remainder(SizeOffset(LinearSize) & CommonFactor) + CommonFactor & CommonFactor)
+      & CommonFactor
     )
     & SizeTerms = List(
         SizeTerms(LinearSize)
         & (SizeTerm -> SizeTerm
-            = SizeTerm(SizeTerm & TermLoad = Quotient(TermLoad(SizeTerm) & CommonLoad))
+            = SizeTerm(SizeTerm & TermFactor = Quotient(TermFactor(SizeTerm) & CommonFactor))
           )
       )
   )
-    when CommonLoad > 1
+    when CommonFactor > 1
 
 LinearSizes = List(LinearSize)
 MergedTerms = SizeTerms
-NearBay = Bay
-NearSpot = Bay
+NearIndex = Index
+NearSpot = Index
 NearTerm = SizeTerm
 NthTerm = SizeTerm
 RaisedSize = LinearSize
-SharedLoad = Int
+SharedFactor = Int
 SizeOffset = Int
 
 SizeOffset -> LinearSize
   LinearSize = LinearSize(SizeOffset & SizeTerms = List())
 
-SizeTerm = Bay & TermLoad
+SizeTerm = Index & TermFactor
 SizeTerms = List(SizeTerm)
-TermLoad = Int
+TermFactor = Int
 TightSize = LinearSize

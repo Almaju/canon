@@ -1,0 +1,38 @@
+Fault & Node & Parsed & Source & Unread & Word from written
+Glossary & Kind & Simple & Title & Wanted from kinds
+
+Kind & Source -> Protest | Unread
+  CheckedConversion = CheckedConversion(
+    Expr = WordExpr(Title = "Given")
+    & Kind
+    & Node(Word = "Given")
+    & Setting
+    & Wanted = Simple(Title = "Asked")
+  )
+  Outspoken = Filtered(Traces(CheckedConversion) & Trace != Origin)
+  Protest = ""
+    when First(Outspoken) = Trace & Trace = (Bypass | Climbing | Handed | KeptType | Origin | Touch)
+  Protest = Message(Fault) when First(Outspoken) = Trace & Trace = Fault
+  Protest = Packed(Expr(CheckedConversion)) when First(Outspoken) = Nothing
+  Setting = Setting(
+    Glossary(Items(Parsed(Source)))
+    & Goal = List()
+    & IsConverting = False
+    & IsLaw = False
+    & IsProperty = False
+    & Title = ""
+  )
+
+Protest = Text
+
+Protest(Kind = Nil & Source = "Asked = Int")
+  = "a `Asked` is never missing: this asks for a `Asked | Nothing`"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = Given")
+  = "w5:Given>1:5:Asked;;;"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = List(Int)")
+  = "a `Asked` is a list: one `Given` goes in a `List(…)`"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = List(Int)\nAsked = Text")
+  = "nothing gives a `Asked` from `Given`: a `Asked` is a `Text`"

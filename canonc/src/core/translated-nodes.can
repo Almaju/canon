@@ -1,0 +1,33 @@
+Arguments & Expr from canonc
+FirstKind & Glossary & Kind & Kinds & Title from kinds
+
+AllTraces = Traces
+
+Arguments & Title -> SentCall
+  SentCall = Built(Arguments = List() & Title) when First(Arguments) = Nothing
+  SentCall = Piped(Arguments = Skipped(Arguments & 1) & Expr & Title) when First(Arguments) = Expr
+
+Expr & Kind & TranslatedNodes -> FromNodes
+  FromNodes = Translated(Expr & Kind & Traces = AllTraces(TranslatedNodes))
+
+Expr & Kind -> Untraced
+  Untraced = Translated(Expr & Kind & Traces = List())
+
+FromNodes = Translated
+
+Glossary & Kind -> SuccessKind
+  SuccessKind = FirstKind(Kinds = Possibilities(Glossary & Kind)) when IsSeveral(Glossary & Kind)
+  SuccessKind = Kind when IsSeveral(Glossary & Kind) = False
+
+SentCall = Expr
+SuccessKind = Kind
+TranslatedNodes = List(Translated)
+
+TranslatedNodes -> AllTraces
+  AllTraces = Folded(
+    TranslatedNodes
+    & AllTraces = List(Trace)()
+    & (AllTraces & Translated -> AllTraces = AllTraces then Traces(Translated))
+  )
+
+Untraced = Translated

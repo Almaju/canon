@@ -1,0 +1,160 @@
+Asked & Called & Node & Word from written
+Expr from canonc
+Glossary & Head & InnerKinds & IsLetter & IsStated & Kind & Known & Manner & Root & Simple & Title & Underlying & Wanted from kinds
+State & Telling from decision
+
+ArgumentCoerced = Coerced
+ArgumentValue = Translated
+ConversionWay = Text
+ConvertedArgument = Translated
+
+Expr & IsContended & IsOnlyArgument & Kind & ListPlace & Manner & Node & Setting & Wanted
+    -> ArgumentCoerced
+  ArgumentCoerced = Coerced(
+    Expr = PartExpr(Expr & Title = Cored(Title = Title(Head(Kind = Wanted))))
+    & Traces = List()
+  )
+    when ConversionWay = "part"
+  ArgumentCoerced = Coerced(
+    Expr = Tried(Expr)
+    & Traces = List(Trace(Climbing = Possibilities(Glossary(Setting) & Kind)))
+  )
+    when ConversionWay = "climbs"
+  ArgumentCoerced = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when ConversionWay != ("asis" | "climbs" | "name" | "part")
+  ArgumentCoerced = Coerced(Expr & Traces = List()) when ConversionWay = "asis"
+  ArgumentCoerced = WithName(Expr & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
+    when ConversionWay = "name"
+  ConversionWay = ConversionWay(ListPlace & Expr & IsOnlyArgument & IsContended & Kind & Manner & Setting & Wanted)
+
+Expr & IsContended & IsOnlyArgument & Kind & ListPlace & Manner & Setting & Wanted -> ConversionWay
+  ConversionWay = "asis"
+    when IsKept & IsLoose = False & IsNameNeeded = False & IsPartNeeded = False & Manner = AsIs
+  ConversionWay = "asis" when IsLoose
+  ConversionWay = "climbs" when IsLoose = False & IsNameNeeded = False & Manner = ThroughSuccess
+  ConversionWay = "coerced"
+    when IsKept = False & IsLoose = False & IsNameNeeded = False & IsPartNeeded = False & Manner = AsIs
+  ConversionWay = "coerced" when IsLoose = False & IsNameNeeded = False & Manner = ByRoot
+  ConversionWay = "name" when IsLoose = False & IsNameNeeded
+  ConversionWay = "part"
+    when IsLoose = False & IsNameNeeded = False & IsPartNeeded = True & Manner = AsIs
+  IsKept
+    = (IsCase(Kind & Setting & Wanted) = False
+         & IsSeveral(Glossary(Setting) & Kind = Wanted) = False)
+  IsLoose
+    = (Head(Kind = Root(Glossary(Setting) & Kind)) != ""
+           & IsLaw(Setting) = False
+           & IsLetter(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind)))))
+        | (IsLetterAlias(Glossary(Setting) & Kind(Wanted)) & ListPlace != 0 & Manner = ByRoot)
+  IsNameNeeded
+    = (IsOnlyArgument = False
+         & IsLawText(Expr & Setting)
+         & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))))
+  IsPartNeeded
+    = (Head(Kind = Wanted) != ""
+         & Head(Kind) != Head(Kind = Wanted)
+         & IsContended
+         & IsLetter(Title = Title(Head(Kind = Wanted))) = False
+         & Length(InnerKinds(Kind(Wanted))) = 0)
+
+Glossary & Kind -> IsLetterAlias
+  IsLetterAlias
+    = (Head(Kind = Underlying(Glossary & Kind)) != ""
+         & IsLetter(Title = Title(Head(Kind = Underlying(Glossary & Kind))))
+         & Underlying(Glossary & Kind) != Kind)
+
+Glossary & ListPlace & Node & Wanted -> IsAlreadyNamed
+  IsAlreadyNamed
+    = (IsLetterAlias(Glossary & Kind(Wanted)) & ListPlace != 0 & Word(Called) = Head(Kind = Wanted))
+    when Node = Called
+  IsAlreadyNamed = False when Node != Called
+
+IsAlreadyNamed = Bool
+IsAlreadyTold = Bool
+IsContended = Bool
+
+IsContended & IsOnlyArgument & ListPlace & Manner & Node & PlainWanted & Setting & State & Wanted
+    -> ArgumentValue
+  ArgumentValue = ConvertedArgument(
+    PlainWanted
+    & ListPlace
+    & IsOnlyArgument
+    & IsContended
+    & Manner
+    & Node
+    & Setting
+    & State
+    & Wanted
+  )
+    when (IsAlreadyTold(Kind(Wanted) & State) = False
+         | IsLaw(Setting)
+         | Kind(Wanted) != Simple(Title(Word)))
+      & Node = Word
+  ArgumentValue = ConvertedArgument(
+    PlainWanted
+    & ListPlace
+    & IsOnlyArgument
+    & IsContended
+    & Manner
+    & Node
+    & Setting
+    & State
+    & Wanted
+  )
+    when IsAlreadyNamed(ListPlace & Glossary(Setting) & Node & Wanted) = False & Node = Called
+  ArgumentValue = ConvertedArgument(
+    PlainWanted
+    & ListPlace
+    & IsOnlyArgument
+    & IsContended
+    & Manner
+    & Node
+    & Setting
+    & State
+    & Wanted
+  )
+    when Node != (Called | Word)
+  ArgumentValue = Untraced(Expr = WordExpr(Title = Cored(Title(Word))) & Kind(Wanted))
+    when IsAlreadyTold(Kind(Wanted) & State)
+      & IsLaw(Setting) = False
+      & Kind(Wanted) = Simple(Title(Word))
+      & Node = Word
+  ArgumentValue = Unwrapped(Node = Given(Called) & Setting & State)
+    when IsAlreadyNamed(ListPlace & Glossary(Setting) & Node & Wanted) & Node = Called
+
+IsContended & IsOnlyArgument & ListPlace & Manner & Node & PlainWanted & Setting & State & Wanted
+    -> ConvertedArgument
+  ArgumentCoerced = ArgumentCoerced(
+    ListPlace
+    & Expr(Hinted)
+    & IsOnlyArgument
+    & IsContended
+    & Kind(Hinted)
+    & Manner
+    & Node
+    & Setting
+    & Wanted
+  )
+  ConvertedArgument = Translated(
+    Expr(ArgumentCoerced)
+    & Kind(Wanted)
+    & Traces = (RowFaults(Node & Setting & State & Wanted)
+         then Traces(Hinted)
+         then ItemFaults(Kind(Hinted) & Node & Setting & Wanted = PlainWanted)
+         then UnitFaults(
+                UnitComplaint = UnitComplaint(Glossary(Setting) & Kind(Hinted) & Wanted = PlainWanted)
+                & Node
+              )
+         then EscapeFaults(Kind(Hinted) & Node & Setting & Wanted = PlainWanted)
+         then Traces(ArgumentCoerced))
+  )
+  Hinted = Hinted(Node & Setting & State & Wanted = PlainWanted)
+
+IsLetterAlias = Bool
+IsNameNeeded = Bool
+IsOnlyArgument = Bool
+
+Kind & State -> IsAlreadyTold
+  IsAlreadyTold = (Length(Filtered(Tellings(State) & (IsBare(Expr(Telling)) & Kind(Telling) = Kind))) != 0)
+
+PlainWanted = Kind

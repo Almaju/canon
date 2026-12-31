@@ -1,6 +1,6 @@
 Arguments & Arms & Arrow & Body & Expr & Inputs & Item & Items & Named & Parameters & Signature & Stem & Type & Typedef & Types from canonc
 Input from derived
-Piped & Plain & Told & Worded & Yielded from core
+MatchExpr & PassedTo & Piped & Plain & WordExpr from core
 SnakeCase from written
 Title from kinds
 
@@ -112,40 +112,40 @@ Declarations & Page -> UpdateArrow
     & Parameters = List()
     & Type = Plain(Title = Text(ModelName(Page)) & Types = List())
   )
-  UpdateBody = MessageReading(Page & Expr = Worded(Title = "Json"))
-    when Definition(Declarations & Title(Page)) != Fields
-  UpdateBody = Told(
+  UpdateBody = MatchExpr(
     Arms = (SingleArm(
-         Expr = Worded(Title = Text(ModelName(Page)))
+         Expr = WordExpr(Title = Text(ModelName(Page)))
          & Type = Wrapped(InnerName = "MalformedJson" & Title = "Err")
        )
        then SingleArm(
-              Expr = MessageReading(Page & Expr = Worded(Title = "Field"))
+              Expr = MessageReading(Page & Expr = WordExpr(Title = "Field"))
               & Type = Wrapped(InnerName = "Field" & Title = "Ok")
             ))
     & Expr = Piped(
         Arguments = List(TextLiteral(Text = SnakeCase(Named = ShortName(Title(Page)))))
-        & Expr = Worded(Title = "Json")
+        & Expr = WordExpr(Title = "Json")
         & Title = "Field"
       )
   )
     when Definition(Declarations & Title(Page)) = Fields
+  UpdateBody = MessageReading(Page & Expr = WordExpr(Title = "Json"))
+    when Definition(Declarations & Title(Page)) != Fields
 
 Expr & Page -> MessageReading
-  MessageReading = Told(
+  MessageReading = MatchExpr(
     Arms = (SingleArm(
-         Expr = Worded(Title = Text(ModelName(Page)))
+         Expr = WordExpr(Title = Text(ModelName(Page)))
          & Type = Wrapped(InnerName = "MalformedJson" & Title = "Err")
        )
        then SingleArm(
               Expr = Piped(
-                Arguments = List(Worded(Title(Page)))
-                & Expr = Worded(Title = Text(ModelName(Page)))
+                Arguments = List(WordExpr(Title(Page)))
+                & Expr = WordExpr(Title = Text(ModelName(Page)))
                 & Title(Page)
               )
               & Type = Wrapped(InnerName = Title(Page) & Title = "Ok")
             ))
-    & Expr = Yielded(Expr & Title(Page))
+    & Expr = PassedTo(Expr & Title(Page))
   )
 
 GivesFirstModel = Bool

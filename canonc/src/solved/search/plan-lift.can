@@ -1,36 +1,15 @@
-Bay & Bays from solved
-Genre from solved.orchard
+Index & Indexes from solved
 JoinedText & Mark & Texts from written
+MeaningKind from solved.orchard
 Title from kinds
 
+AnsweredMasks = RowMasks
 ArmLifts = PlanLifts
-
-Bay & HeightLine & PlanLifts & RowMask & RowTops -> RowLifts
-  RowLifts = PlanLifts when Bay > Length(Text = RowMask)
-  RowLifts = RowLifts(
-    Bay = Bay + 1
-    & HeightLine
-    & PlanLifts = PlanLifts(
-        HighLift = Maximum(
-          HighLift(PlanLifts)
-          & SignCode(Bay = Bay * 2 & Text = HeightLine) - SignCode(Bay & Text = RowTops)
-        )
-        & LowLift = Minimum(
-            LowLift(PlanLifts)
-            & SignCode(Bay = Bay * 2 - 1 & Text = HeightLine) - SignCode(Bay & Text = RowTops)
-          )
-      )
-    & RowMask
-    & RowTops
-  )
-    when Bay <= Length(Text = RowMask) & SignCode(Bay & Text = RowMask) = 49
-  RowLifts = RowLifts(Bay = Bay + 1 & HeightLine & PlanLifts & RowMask & RowTops)
-    when Bay <= Length(Text = RowMask) & SignCode(Bay & Text = RowMask) != 49
 
 GoodTerms & PlanLifts & PlanWalk & RowMask & SearchScope -> LeafLifts
   LeafLifts = PlanLifts when First(GoodTerms) = Nothing
   LeafLifts = RowLifts(
-    Bay = 1
+    Index = 1
     & HeightLine(GoodTerm)
     & PlanLifts
     & RowMask
@@ -38,13 +17,35 @@ GoodTerms & PlanLifts & PlanWalk & RowMask & SearchScope -> LeafLifts
   )
     when First(GoodTerms) = GoodTerm
 
-GrownLifts = PlanLifts
+HeightLine & Index & PlanLifts & RowMask & RowTops -> RowLifts
+  RowLifts = PlanLifts when Index > Length(Text = RowMask)
+  RowLifts = RowLifts(
+    Index = Index + 1
+    & HeightLine
+    & PlanLifts = PlanLifts(
+        HighLift = Maximum(
+          HighLift(PlanLifts)
+          & SignCode(Index = Index * 2 & Text = HeightLine) - SignCode(Index & Text = RowTops)
+        )
+        & LowLift = Minimum(
+            LowLift(PlanLifts)
+            & SignCode(Index = Index * 2 - 1 & Text = HeightLine) - SignCode(Index & Text = RowTops)
+          )
+      )
+    & RowMask
+    & RowTops
+  )
+    when Index <= Length(Text = RowMask) & SignCode(Index & Text = RowMask) = 49
+  RowLifts = RowLifts(Index = Index + 1 & HeightLine & PlanLifts & RowMask & RowTops)
+    when Index <= Length(Text = RowMask) & SignCode(Index & Text = RowMask) != 49
+
 HighLift = Int
 LeafLifts = PlanLifts
+LongerLifts = PlanLifts
 LowLift = Int
 
-PlanArm & PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchScope & Sounding -> ArmLifts
-  ArmLifts = GrownLifts(
+PlanArm & PlanLifts & PlanWalk & Question & RowMask & ScopeSpot & SearchScope -> ArmLifts
+  ArmLifts = LongerLifts(
     PlanLifts
     & PlanWalk
     & RowMask = OriginMask(RowMask & ScopeSpot(PlanArm) & SearchScopes(PlanWalk))
@@ -52,13 +53,13 @@ PlanArm & PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchScope & Sounding ->
     & SearchPlan(PlanArm)
   )
     when ScopeSpot(PlanArm) != ScopeSpot
-  ArmLifts = GrownLifts(
+  ArmLifts = LongerLifts(
     PlanLifts
     & PlanWalk
     & RowMask = SharedMask(
         InnerMask = TagMask(
-          ProbeTags(Genre(Sounding))
-          & RowMasks = SoundedMasks(Sounding & TestProbes(SearchScope))
+          ProbeTags(MeaningKind(Question))
+          & RowMasks = AnsweredMasks(Question & TestProbes(SearchScope))
           & Title(PlanArm)
         )
         & OuterMask = RowMask
@@ -71,26 +72,26 @@ PlanArm & PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchScope & Sounding ->
 PlanLift = Text
 PlanLifts = HighLift & LowLift
 
-PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
-  GrownLifts = Folded(
+PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> LongerLifts
+  LongerLifts = Folded(
     PlanArms(SearchPlan)
-    & GrownLifts = PlanLifts
-    & (GrownLifts & PlanArm -> GrownLifts
+    & LongerLifts = PlanLifts
+    & (LongerLifts & PlanArm -> LongerLifts
         = ArmLifts(
             PlanArm
-            & PlanLifts = GrownLifts
+            & PlanLifts = LongerLifts
             & PlanWalk
             & RowMask
             & ScopeSpot
             & SearchScope
-            & Sounding(SearchPlan)
+            & Question(SearchPlan)
           )
       )
   )
     when At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
-      & Genre(Sounding(SearchPlan)) != ("done" | "never")
-      & IsLit(RowMask)
-  GrownLifts = LeafLifts(
+      & HasRow(RowMask)
+      & MeaningKind(Question(SearchPlan)) != ("done" | "never")
+  LongerLifts = LeafLifts(
     GoodTerms = Taken(
       Filtered(
         GoodTerms(SearchScope)
@@ -104,15 +105,15 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
     & SearchScope
   )
     when At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
-      & Genre(Sounding(SearchPlan)) = "done"
-      & IsLit(RowMask)
-  GrownLifts = PlanLifts
+      & HasRow(RowMask)
+      & MeaningKind(Question(SearchPlan)) = "done"
+  LongerLifts = PlanLifts
     when At(SearchScopes(PlanWalk) & ScopeSpot) = Nothing
-      | Genre(Sounding(SearchPlan)) = "never"
-      | IsLit(RowMask) = False
+      | HasRow(RowMask) = False
+      | MeaningKind(Question(SearchPlan)) = "never"
 
 PlanLifts -> PlanLift
-  PlanLift = "{Sign(Bay = LowLift(PlanLifts) + 20)}{Sign(Bay = HighLift(PlanLifts) + 20)}"
+  PlanLift = "{Sign(Index = LowLift(PlanLifts) + 20)}{Sign(Index = HighLift(PlanLifts) + 20)}"
 
 PlanWalk = SearchScopes & SearchTask
 
@@ -121,6 +122,18 @@ ProbeTags & RowMasks & Title -> TagMask
   TagMask = RowMask when "{Text}" = "{Title}" & First(ProbeTags) = Text & First(RowMasks) = RowMask
   TagMask = TagMask(ProbeTags = Skipped(ProbeTags & 1) & RowMasks = Skipped(RowMasks & 1) & Title)
     when "{Text}" != "{Title}" & First(ProbeTags) = Text & First(RowMasks) = RowMask
+
+Question & TestProbes -> AnsweredMasks
+  AnsweredMasks = AnsweredMasks(Question & TestProbes = Skipped(TestProbes & 1))
+    when First(TestProbes) = TestProbe & QuestionKey(Question(TestProbe)) != QuestionKey(Question)
+  AnsweredMasks = List() when First(TestProbes) = Nothing
+  AnsweredMasks = RowMasks(TestProbe)
+    when First(TestProbes) = TestProbe & QuestionKey(Question(TestProbe)) = QuestionKey(Question)
+
+Question -> QuestionKey
+  QuestionKey = "{MeaningKind(Question)} {NearPlace(Question)} {FarPlace(Question)} {Margin(Question)}"
+
+QuestionKey = Text
 
 RowGroups & SearchTask -> ScopeTops
   ScopeTops = JoinedText(
@@ -134,8 +147,8 @@ RowGroups & SearchTask -> ScopeTops
                     GroupRows(RowGroup)
                     & (GroupRow -> Text
                         = Sign(
-                            Bay = TallestRow(
-                              Bays = CarrierSpots(SelfOp(SearchTask))
+                            Index = TallestRow(
+                              Indexes = CarrierSpots(SelfOp(SearchTask))
                               & Text = RowHeights(GroupRow)
                             )
                           )
@@ -153,10 +166,10 @@ RunOutcome & SearchTask -> PlanLift
   PlanLift = ""
     when First(Ratings(RunOutcome)) = Nothing | First(SearchScopes(SearchState(RunOutcome))) = Nothing
   PlanLift = PlanLift(
-    PlanLifts = GrownLifts(
+    PlanLifts = LongerLifts(
       PlanLifts = PlanLifts(HighLift = 0 - 1000 & LowLift = 1000)
       & PlanWalk(SearchScopes(SearchState(RunOutcome)) & SearchTask)
-      & RowMask = SignText(Bay = GroupTally(SearchScope) & Text = "1")
+      & RowMask = SignText(Index = GroupTally(SearchScope) & Text = "1")
       & ScopeSpot = 1
       & SearchPlan(Rating)
     )
@@ -164,17 +177,4 @@ RunOutcome & SearchTask -> PlanLift
     when First(Ratings(RunOutcome)) = Rating & First(SearchScopes(SearchState(RunOutcome))) = SearchScope
 
 ScopeTops = RowTops
-SoundedMasks = RowMasks
-
-Sounding & TestProbes -> SoundedMasks
-  SoundedMasks = List() when First(TestProbes) = Nothing
-  SoundedMasks = RowMasks(TestProbe)
-    when First(TestProbes) = TestProbe & SoundingKey(Sounding(TestProbe)) = SoundingKey(Sounding)
-  SoundedMasks = SoundedMasks(Sounding & TestProbes = Skipped(TestProbes & 1))
-    when First(TestProbes) = TestProbe & SoundingKey(Sounding(TestProbe)) != SoundingKey(Sounding)
-
-Sounding -> SoundingKey
-  SoundingKey = "{Genre(Sounding)} {NearPlace(Sounding)} {FarPlace(Sounding)} {Clearance(Sounding)}"
-
-SoundingKey = Text
 TagMask = RowMask

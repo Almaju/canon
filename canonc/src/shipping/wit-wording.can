@@ -1,4 +1,4 @@
-Exponent & Factors & Plain & Shape & Type & Types & Variants from canonc
+Exponent & Factors & PlainType & Shape & Type & Types & Variants from canonc
 FirstType from canonc.stamped
 Linked & Mark & Repeated & Spelling & Texts & Title from checked
 
@@ -24,7 +24,7 @@ CaseTitle & OwnerTitle & ShapeTable & WitLedger -> CaseWording | NoShape
     = (Contains(Key = CaseTitle & Map = ShapeTable) = False
          | Terminal(ShapeTable & Title = CaseTitle) = "Unit")
   NoShape = "a variant of `{OwnerTitle}` has no WIT name" when WitName(Title = CaseTitle) = Nothing
-  PayloadWording = WitWording(ShapeTable & Type = Plain(CaseTitle) & WitLedger)
+  PayloadWording = WitWording(ShapeTable & Type = PlainType(CaseTitle) & WitLedger)
 
 CaseTitles = List(CaseTitle)
 

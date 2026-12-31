@@ -1,0 +1,27 @@
+Applied & Cases & FirstKind & Glossary & Kind & Kinds & Mapping & Outcomes & Parts & Title from kinds
+Arguments & Expr from canonc
+
+Expr & Glossary & Kinds & Which -> InOutcome
+  InOutcome = InOk(Expr = InOption(Expr & Kinds & Which) & Kinds = Refusals)
+    when Refusal = Nil | Which <= 1
+  InOutcome = PassedTo(Expr = RefusalExpr(Expr & Glossary & Kind = Refusal & Kinds = Refusals) & Title = "Err")
+    when Refusal != Nil & Which > 1
+  Refusal = FirstKind(Kinds = Skipped(Kinds & Which - 1))
+  Refusals = Refusals(Kinds)
+
+Expr & Kinds & Which -> InOption
+  InOption = Built(Arguments = List() & Title = "None") when Which > 1
+  InOption = Expr when IsMissing(Kinds) = False & Which <= 1
+  InOption = PassedTo(Expr & Title = "Some") when IsMissing(Kinds) & Which <= 1
+
+Expr & Kinds -> InOk
+  InOk = Built(Arguments = List() & Title = "Ok")
+    when Length(Kinds) != 0 & Packed(Expr) = "w4:Unit;"
+  InOk = Expr when Length(Kinds) = 0
+  InOk = PassedTo(Expr & Title = "Ok") when Length(Kinds) != 0 & Packed(Expr) != "w4:Unit;"
+
+InOk = Expr
+InOption = Expr
+InOutcome = Expr
+Refusal = Kind
+Which = Int

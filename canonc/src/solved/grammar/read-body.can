@@ -1,0 +1,213 @@
+Arguments & Expr & Hole & Number & Operand & Piece & Steps & Template & Words from canonc
+Built & NumberExpr & Piped & WordExpr from core
+Conditional & OptionMatch & Otherwise & Refusal & Then & TypeNamed & WhenNone & WhenSome & WithNumber & Wrapped from solved
+Title from kinds
+
+ByteMatch = Expr
+
+BytesAtStop & GrammarContext & KeptSoFar & NextReads & Place -> ByteMatch | Refusal
+  ByteMatch = OptionMatch(
+    Expr = Piped(Arguments = List(Place) & Expr = WordExpr(Title = "String") & Title = "ByteAt")
+    & Type = TypeNamed(Title = "Byte")
+    & WhenNone = EndOrFailure(
+        KeptSoFar
+        & Expected
+        & Rule(GrammarContext)
+        & IsEnding(NextReads)
+        & IsTextOver = True
+        & Place
+      )
+    & WhenSome = ByteChoice(
+        ByteArms = ReadArms(
+          KeptSoFar
+          & NextStates = Filtered(
+              NextStates(NextReads)
+              & (Length(CallReads) = 0 | Length(CalledFirst(NextState)) = 0)
+            )
+          & GrammarContext
+          & Place
+        )
+        & OtherwiseExpr = OtherwiseExpr(
+            KeptSoFar
+            & Expr = EndOrFailure(
+                KeptSoFar
+                & Expected
+                & Rule(GrammarContext)
+                & IsEnding(NextReads)
+                & IsTextOver = False
+                & Place
+              )
+            & GrammarContext
+            & Place
+            & CallReads
+          )
+        & Title(Rule(GrammarContext))
+      )
+  )
+    when First(DoubledBytes(NextStates(NextReads))) = Nothing
+  CallReads = CallReads(Rule(GrammarContext) & NextReads)
+  Expected = ExpectedText(
+    IsEnding(NextReads)
+    & EachExpectedBytes = (List(NextStates(NextReads) & (NextState -> ExpectedBytes = ByteRanges(NextState)))
+         then ExpectedBytes(BytesAtStop))
+  )
+  Refusal = "{Title(Rule(GrammarContext))}: byte {Lowest(ByteRange)} may be read in two ways"
+    when First(DoubledBytes(NextStates(NextReads))) = ByteRange
+
+CallReads = NextStates
+
+CallReads & Expr & GrammarContext & KeptSoFar & Place -> OtherwiseExpr | Refusal
+  OtherwiseExpr = Expr when First(CallReads) = Nothing
+  OtherwiseExpr = ReadArm(KeptSoFar & NextState & GrammarContext & Place)
+    when First(CallReads) = NextState
+
+DoubledBytes = ByteRanges
+EndOrFailure = Expr
+Expected = Text
+
+Expected & IsEnding & IsTextOver & KeptSoFar & Place & Rule -> EndOrFailure | Refusal
+  EndOrFailure = EndOfRule(KeptSoFar & Rule & Place)
+    when (FailureKind(Rule) = NeverFails | IsPlaceOnly(Rule) | IsTextOver) & IsEnding
+  EndOrFailure = Failure(Expected & Rule & IsTextOver & Place)
+    when (FailureKind(Rule) != NeverFails & IsEnding & IsPlaceOnly(Rule) = False & IsTextOver = False)
+      | (FailureKind(Rule) != NeverFails & IsEnding = False)
+  Refusal = "{Title(Rule)}: a cursor alone cannot report a failure"
+    when FailureKind(Rule) = NeverFails & IsEnding = False
+
+Expected & IsTextOver & Place & Rule -> Failure
+  Failure = Built(Arguments = List(FailureText(Expected & Rule & IsTextOver & Place)) & Title = "ParseFail")
+    when ReadingWay(Rule) != KeptValue
+  Failure = Wrapped(
+    Expr = Built(
+      Arguments = List(FailureText(Expected & Rule & IsTextOver & Place))
+      & Title = FaultTitle(KeptValue)
+    )
+    & Title = "Err"
+  )
+    when ReadingWay(Rule) = KeptValue
+
+Expected & IsTextOver & Place & Rule -> FailureText
+  FailureText = Expr(
+    Operand(Template = (Piece(Words = "expected {Expected} at ") then Piece(Hole = Place)))
+    & Steps = List()
+  )
+    when FailureKind(Rule) = ToldInFull
+  FailureText = Scrawled(Text = "")
+    when (FailureKind(Rule) = ToldUnfinished & IsTextOver = False)
+      | FailureKind(Rule) = (NeverFails | ToldEmpty)
+  FailureText = Scrawled(Text = "unfinished") when FailureKind(Rule) = ToldUnfinished & IsTextOver
+
+Failure = Expr
+FailureText = Expr
+
+GrammarContext & KeptSoFar & NextState & Place -> ReadArm | Refusal
+  ReadArm = ReadStep(
+    KeptSoFar
+    & GrammarContext
+    & Place
+    & PieceList = (CalledFirst(NextState) then PieceList(NextState))
+  )
+    when Length(CalledFirst(NextState)) != 0
+  ReadArm = ReadStep(
+    KeptSoFar
+    & GrammarContext
+    & Place = MovedPlace(Rule(GrammarContext) & Place & Number = 1)
+    & PieceList(NextState)
+  )
+    when Length(CalledFirst(NextState)) = 0
+
+GrammarContext & KeptSoFar & NextStates & Place -> ReadArms | Refusal
+  ReadArms
+    = ByteArm(
+          Expr = ReadArm(KeptSoFar & NextState & GrammarContext & Place)
+          & ByteRanges(NextState)
+        )
+        then ReadArms(KeptSoFar & NextStates = Skipped(NextStates & 1) & GrammarContext & Place)
+    when First(NextStates) = NextState
+  ReadArms = List() when First(NextStates) = Nothing
+
+GrammarContext & Place & Stop -> ReadBody | Refusal
+  FixedText = FixedText(Rule & PieceList)
+  KeptSoFar = KeptSoFar(Rule & PartCount)
+  PartCount = PartCount(StopState(Stop))
+  PieceList = PieceList(StopState(Stop))
+  ReadBody = ByteMatch(
+    KeptSoFar
+    & NextReads = NextReads(PieceList & RuleStarts(GrammarContext))
+    & BytesAtStop(Stop)
+    & GrammarContext
+    & Place
+  )
+    when IsCallFirst(PieceList) = False & Length(FixedText) = 0
+  ReadBody = Conditional(
+    Expr = Piped(
+      Arguments = (Wrapped(Expr = Scrawled(Text = FixedText) & Title = "Pattern")
+         then Wrapped(Expr = Place & Title = "Position")
+         then WordExpr(Title = "String"))
+      & Expr = Built(Arguments = List(NumberExpr(Number = 0)) & Title = "Checked")
+      & Title = "Matches"
+    )
+    & Otherwise = Failure(Expected = "`{FixedText}`" & Rule & IsTextOver = False & Place)
+    & Then = ReadStep(
+        KeptSoFar
+        & GrammarContext
+        & PieceList = Skipped(PieceList & Length(FixedText))
+        & Place = MovedPlace(Rule & Place & Number = Length(FixedText))
+      )
+  )
+    when IsCallFirst(PieceList) = False & Length(FixedText) != 0
+  ReadBody = ReadStep(KeptSoFar & GrammarContext & Place & PieceList)
+    when IsCallFirst(PieceList) & IsWrappedAnswer(Rule & PieceList) = False
+  ReadBody = Wrapped(
+    Expr = ReadStep(KeptSoFar & GrammarContext & Place & PieceList)
+    & Title = ReaderTitle(GrammarContext & StopState(Stop))
+  )
+    when IsCallFirst(PieceList) & IsWrappedAnswer(Rule & PieceList)
+  Rule = Rule(GrammarContext)
+
+IsTextOver = Bool
+IsWrappedAnswer = Bool
+MovedPlace = Expr
+
+NextReads & Rule -> CallReads
+  CallReads = Filtered(NextStates(NextReads) & Length(CalledFirst(NextState)) != 0)
+    when (FailureKind(Rule) != ToldInFull | Length(NextStates(NextReads)) = 1)
+      & IsEnding(NextReads) = False
+      & Length(Filtered(NextStates(NextReads) & Length(CalledFirst(NextState)) != 0)) = 1
+  CallReads = List()
+    when (FailureKind(Rule) = ToldInFull & Length(NextStates(NextReads)) != 1)
+      | IsEnding(NextReads)
+      | Length(Filtered(NextStates(NextReads) & Length(CalledFirst(NextState)) != 0)) != 1
+
+NextState & NextStates -> DoubledBytes
+  DoubledBytes = Folded(
+    NextStates
+    & DoubledBytes = List(ByteRange)()
+    & (DoubledBytes & OtherState -> DoubledBytes
+        = DoubledBytes
+            then RangeOverlap(
+                   AddedRanges = ByteRanges(OtherState)
+                   & ByteRanges = ByteRanges(NextState)
+                 )
+      )
+  )
+
+NextStates -> DoubledBytes
+  DoubledBytes
+    = DoubledBytes(NextState & NextStates = Skipped(NextStates & 1))
+        then DoubledBytes(NextStates = Skipped(NextStates & 1))
+    when First(NextStates) = NextState
+  DoubledBytes = List() when First(NextStates) = Nothing
+
+Number & Place & Rule -> MovedPlace
+  MovedPlace = WithNumber(Expr = Place & Number & Title = "Difference") when IsRearward(Rule)
+  MovedPlace = WithNumber(Expr = Place & Number & Title = "Sum") when IsRearward(Rule) = False
+
+PieceList & Rule -> IsWrappedAnswer
+  IsWrappedAnswer
+    = (Length(Filtered(Taken(PieceList & 1) & IsKept(PatternPart))) = 0
+         & ReadingWay(Rule) != KeptValue)
+
+ReadArm = Expr
+ReadArms = ByteArms
+ReadBody = Expr

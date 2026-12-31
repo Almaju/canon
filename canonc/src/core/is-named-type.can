@@ -1,0 +1,9 @@
+Glossary & Head & IsPrimitive & IsStated & Kind & Known & Title from kinds
+
+Glossary & Kind -> IsNamedType
+  IsNamedType
+    = ((IsPrimitive(Title = Title(Head(Kind)))
+            | IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))))
+         & Head(Kind) != "")
+
+IsNamedType = Bool

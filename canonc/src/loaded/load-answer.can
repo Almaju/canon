@@ -1,6 +1,6 @@
 Cored & SpokenMessage from core
 FlatText & JoinedText & Mark & Source & Texts & Unread from written
-Nth & Sheet & Sheets & Sleeved from canonc
+Nth & Sheet & Sheets & SizedText from canonc
 Title from kinds
 
 AskedLocations = Locations
@@ -31,9 +31,9 @@ EarlierRound & LoadRequest -> RoundAnswer
     Owner = Sheet(Nth = 1 & Sheets)
     & SourceFiles = WithDerivedItems(EarlierRound & SourceFiles = ReadFiles(Sheets = Skipped(Sheets & 4)))
   )
-  RoundAnswer = "{Sleeved(Text = SpokenMessage(Text = Message(Fault)))}{Sleeved(Text = FlatText(Node(Fault)))}{
-    Sleeved(Text = "")
-  }{Sleeved(Text = "")}{Sleeved(Text = Text(Location(Fault)))}"
+  RoundAnswer = "{SizedText(Text = SpokenMessage(Text = Message(Fault)))}{
+    SizedText(Text = FlatText(Node(Fault)))
+  }{SizedText(Text = "")}{SizedText(Text = "")}{SizedText(Text = Text(Location(Fault)))}"
     when LoadResult(
       FileIndex
       & SourceFiles = StartFiles(Locations = StartLocations(FileIndex & EarlierRound & Sheets) & FileIndex)
@@ -46,8 +46,8 @@ EarlierRound & LoadRequest -> RoundAnswer
   Sheets = Sheets(Text = LoadRequest)
 
 EarlierRound & LoadResult & Spellings -> LoadAnswer
-  LoadAnswer = "{Sleeved(Text = "")}{
-    Sleeved(
+  LoadAnswer = "{SizedText(Text = "")}{
+    SizedText(
       Text = JoinedText(
         Mark = "\n"
         & Texts = List(
@@ -57,7 +57,7 @@ EarlierRound & LoadResult & Spellings -> LoadAnswer
       )
     )
   }{
-    Sleeved(
+    SizedText(
       Text = JoinedText(
         Mark = "\n"
         & Texts = List(
@@ -69,7 +69,7 @@ EarlierRound & LoadResult & Spellings -> LoadAnswer
       )
     )
   }{
-    Sleeved(
+    SizedText(
       Text = JoinedText(
         Mark = "\n"
         & Texts = List(
@@ -116,11 +116,11 @@ Sheets -> AskedLocations
   AskedLocations = List(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & (Text -> Location = Text))
 
 Sheets -> DerivedSheets
-  DerivedSheets = "{Sleeved(Text = JoinedText(Mark = "\n" & Texts = EveryOther(Sheets)))}{
-    Sleeved(
+  DerivedSheets = "{SizedText(Text = JoinedText(Mark = "\n" & Texts = EveryOther(Sheets)))}{
+    SizedText(
       Text = JoinedText(
         Mark = ""
-        & Texts = List(EveryOther(Sheets = Skipped(Sheets & 1)) & (Text -> Text = Sleeved(Text)))
+        & Texts = List(EveryOther(Sheets = Skipped(Sheets & 1)) & (Text -> Text = SizedText(Text)))
       )
     )
   }"

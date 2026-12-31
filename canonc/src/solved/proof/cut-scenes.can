@@ -1,15 +1,49 @@
-Bay from solved
 FieldTypes & TypeFacts & VariantSlots from solved.orchard
+Index from solved
 Stem & Type & Types from canonc
 Title from kinds
 TypeSpot from solved.search
 
 BareScenes = Scenes
 
-Bay & PieceWords & Scenes & Types -> SlotScenes
+ChildSamples & Sample & Title & TypeFacts & Worlds -> ChildWorlds
+  ChildWorlds = Folded(
+    SizedOutcomes(World & Samples = ChildSamples & Title & TypeFacts)
+    & ChildWorlds = List(World)()
+    & (ChildWorlds & Outcome -> ChildWorlds
+        = ChildWorlds
+            then Folded(
+                   SameWorlds(
+                     AddedSize = LinearSize(Sample)
+                     & World(Outcome)
+                     & LinearSize = LinearSize(Sample(Outcome))
+                   )
+                   & SameWorlds = List(World)()
+                   & (SameWorlds & World -> SameWorlds
+                       = SameWorlds
+                           then SameWorlds(
+                                  AddedSize = NodeSize(Sample)
+                                  & World
+                                  & LinearSize = NodeSum(Samples = ChildSamples)
+                                )
+                     )
+                 )
+      )
+  )
+    when First(Worlds) = World
+  ChildWorlds = List() when First(Worlds) = Nothing
+
+ChildSpot = Index
+ChildWorlds = Worlds
+CutScenes = Scenes
+EntrySpot = Index
+EntryWord = PieceWord
+FieldSample = Sample
+
+Index & PieceWords & Scenes & Types -> SlotScenes
   SlotScenes = Scenes when First(Types) = Nothing
   SlotScenes = SlotScenes(
-    Bay = Bay + 1
+    Index = Index + 1
     & PieceWords
     & Scenes = Folded(
         Scenes
@@ -17,15 +51,12 @@ Bay & PieceWords & Scenes & Types -> SlotScenes
         & (Scene & ShredScenes -> ShredScenes
             = ShredScenes
                 then List(
-                       TreeVisions(
-                         Cosmos(Scene)
-                         & PieceWord = FullWord(Cosmos(Scene) & PieceWord = NthWord(Bay & PieceWords))
+                       TreeOutcomes(
+                         World(Scene)
+                         & PieceWord = FullWord(World(Scene) & PieceWord = NthWord(Index & PieceWords))
                        )
-                       & (Vision -> Scene
-                           = Scene(
-                               Cosmos(Vision)
-                               & Figments = (Figments(Scene) then Figment(Vision))
-                             )
+                       & (Outcome -> Scene
+                           = Scene(World(Outcome) & Samples = (Samples(Scene) then Sample(Outcome)))
                          )
                      )
           )
@@ -34,19 +65,19 @@ Bay & PieceWords & Scenes & Types -> SlotScenes
   )
     when First(Types) = Type & Stem(Named(Type)) != ""
   SlotScenes = SlotScenes(
-    Bay = Bay + 1
+    Index = Index + 1
     & PieceWords
     & Scenes = List(
         Scenes
         & (Scene -> Scene
             = Scene(
                 Scene
-                & Figments = (Figments(Scene)
-                     then RecordFigment(
-                            Bays(
+                & Samples = (Samples(Scene)
+                     then RecordSample(
+                            Indexes(
                               WordPiece = NthPiece(
-                                Bay = 1
-                                & PieceWord = FullWord(Cosmos(Scene) & PieceWord = NthWord(Bay & PieceWords))
+                                Index = 1
+                                & PieceWord = FullWord(World(Scene) & PieceWord = NthWord(Index & PieceWords))
                               )
                             )
                           ))
@@ -57,14 +88,54 @@ Bay & PieceWords & Scenes & Types -> SlotScenes
   )
     when First(Types) = Type & Stem(Named(Type)) = ""
 
-ChildSpot = Bay
+Sample & Samples & Title & Type & TypeFacts -> FieldSample
+  ChildSpot = TypeSpot(Type & Types = VariantSlots(Title & TypeFacts))
+  EntrySpot = TypeSpot(Type & Types = EntryTypes(TypeFacts))
+  FieldSample = AtomSample(
+    Index = PieceAtom(Index = EntrySpot & WordPiece = NthPiece(Index = 1 & PieceWord = EntryWord(Samples)))
+  )
+    when ChildSpot = 0 & EntrySpot != 0
+  FieldSample = NthSample(Index = ChildSpot & Samples) when ChildSpot != 0
+  FieldSample = NumberSample(LinearSize(Sample)) when ChildSpot = 0 & EntrySpot = 0
 
-Cosmos & Figment & Title & TypeFacts -> CutScenes
-  CutScenes = BareScenes(Cosmos & Figment) when Length(VariantSlots(Title & TypeFacts)) = 0
+Sample & Scenes & Title & TypeFacts -> ShredScenes
+  ShredScenes = Folded(
+    Scenes
+    & ShredScenes = List(Scene)()
+    & (Scene & ShredScenes -> ShredScenes
+        = ShredScenes
+            then List(
+                   ChildWorlds(
+                     ChildSamples = ChildSamples(Samples(Scene))
+                     & Sample
+                     & Worlds = GappedWorlds(
+                         World(Scene)
+                         & ChildGaps = ChildGaps(Samples = ChildSamples(Samples(Scene)) & SizeGap(TypeFacts))
+                       )
+                     & Title
+                     & TypeFacts
+                   )
+                   & (World -> Scene
+                       = Scene(
+                           World
+                           & Samples = List(
+                               FieldTypes(Lexicon(TypeFacts) & Title)
+                               & (Type -> Sample
+                                   = FieldSample(Sample & Samples(Scene) & Title & Type & TypeFacts)
+                                 )
+                             )
+                         )
+                     )
+                 )
+      )
+  )
+
+Sample & Title & TypeFacts & World -> CutScenes
+  CutScenes = BareScenes(World & Sample) when Length(VariantSlots(Title & TypeFacts)) = 0
   CutScenes = Folded(
     SplitCuttings(
-      Cosmos
-      & PieceWord(Figment)
+      World
+      & PieceWord(Sample)
       & PieceWords = List(PieceWord)()
       & Types = VariantSlots(Title & TypeFacts)
     )
@@ -72,11 +143,11 @@ Cosmos & Figment & Title & TypeFacts -> CutScenes
     & (CutScenes & Cutting -> CutScenes
         = CutScenes
             then ShredScenes(
-                   Figment
+                   Sample
                    & Scenes = SlotScenes(
-                       Bay = 1
+                       Index = 1
                        & PieceWords(Cutting)
-                       & Scenes = List(Scene(Cosmos(Cutting) & Figments = List(Figment)()))
+                       & Scenes = List(Scene(World(Cutting) & Samples = List(Sample)()))
                        & Types = VariantSlots(Title & TypeFacts)
                      )
                    & Title
@@ -86,109 +157,28 @@ Cosmos & Figment & Title & TypeFacts -> CutScenes
   )
     when Length(VariantSlots(Title & TypeFacts)) != 0
 
-Cosmos & Figment -> BareScenes
+Sample & World -> BareScenes
   BareScenes = List(
     Folded(
-      SizedCosmoses(
-        Cosmoses = EmptiedCosmoses(Cosmoses = List(Cosmos) & PieceWord = FullWord(Cosmos & PieceWord(Figment)))
-        & MetWords = List(MetWord(LinearSize(Figment) & PieceWord = List(WordPiece)()))
+      SizeCheckedWorlds(
+        MetWords = List(MetWord(LinearSize(Sample) & PieceWord = List(WordPiece)()))
+        & Worlds = EmptiedWorlds(PieceWord = FullWord(World & PieceWord(Sample)) & Worlds = List(World))
       )
-      & SameCosmoses = List(Cosmos)()
-      & (Cosmos & SameCosmoses -> SameCosmoses
-          = SameCosmoses
-              then SameCosmoses(
+      & SameWorlds = List(World)()
+      & (SameWorlds & World -> SameWorlds
+          = SameWorlds
+              then SameWorlds(
                      AddedSize = LinearSize(SizeOffset = 0)
-                     & Cosmos
-                     & LinearSize = NodeSize(Figment)
+                     & World
+                     & LinearSize = NodeSize(Sample)
                    )
         )
     )
-    & (Cosmos -> Scene = Scene(Cosmos & Figments = List(Figment)()))
+    & (World -> Scene = Scene(World & Samples = List(Sample)()))
   )
 
-Cosmoses & Figment & KidFigments & Title & TypeFacts -> KidCosmoses
-  KidCosmoses = Folded(
-    ClimbedVisions(Cosmos & Figments = KidFigments & Title & TypeFacts)
-    & KidCosmoses = List(Cosmos)()
-    & (KidCosmoses & Vision -> KidCosmoses
-        = KidCosmoses
-            then Folded(
-                   SameCosmoses(
-                     AddedSize = LinearSize(Figment)
-                     & Cosmos(Vision)
-                     & LinearSize = LinearSize(Figment(Vision))
-                   )
-                   & SameCosmoses = List(Cosmos)()
-                   & (Cosmos & SameCosmoses -> SameCosmoses
-                       = SameCosmoses
-                           then SameCosmoses(
-                                  AddedSize = NodeSize(Figment)
-                                  & Cosmos
-                                  & LinearSize = NodeSum(Figments = KidFigments)
-                                )
-                     )
-                 )
-      )
-  )
-    when First(Cosmoses) = Cosmos
-  KidCosmoses = List() when First(Cosmoses) = Nothing
+Samples -> EntryWord
+  EntryWord = SampleWord(Samples = Filtered(Samples & MeaningKind(Sample) = "record"))
 
-CutScenes = Scenes
-EntrySpot = Bay
-EntryWord = PieceWord
-FieldFigment = Figment
-
-Figment & Figments & Title & Type & TypeFacts -> FieldFigment
-  ChildSpot = TypeSpot(Type & Types = VariantSlots(Title & TypeFacts))
-  EntrySpot = TypeSpot(Type & Types = EntryTypes(TypeFacts))
-  FieldFigment = AtomFigment(
-    Bay = PieceAtom(Bay = EntrySpot & WordPiece = NthPiece(Bay = 1 & PieceWord = EntryWord(Figments)))
-  )
-    when ChildSpot = 0 & EntrySpot != 0
-  FieldFigment = NthFigment(Bay = ChildSpot & Figments) when ChildSpot != 0
-  FieldFigment = NumberFigment(LinearSize(Figment)) when ChildSpot = 0 & EntrySpot = 0
-
-Figment & Scenes & Title & TypeFacts -> ShredScenes
-  ShredScenes = Folded(
-    Scenes
-    & ShredScenes = List(Scene)()
-    & (Scene & ShredScenes -> ShredScenes
-        = ShredScenes
-            then List(
-                   KidCosmoses(
-                     Cosmoses = GappedCosmoses(
-                       Cosmos(Scene)
-                       & KidGaps = KidGaps(Figments = KidFigments(Figments(Scene)) & SizeGap(TypeFacts))
-                     )
-                     & Figment
-                     & KidFigments = KidFigments(Figments(Scene))
-                     & Title
-                     & TypeFacts
-                   )
-                   & (Cosmos -> Scene
-                       = Scene(
-                           Cosmos
-                           & Figments = List(
-                               FieldTypes(Lexicon(TypeFacts) & Title)
-                               & (Type -> Figment
-                                   = FieldFigment(
-                                       Figment
-                                       & Figments(Scene)
-                                       & Title
-                                       & Type
-                                       & TypeFacts
-                                     )
-                                 )
-                             )
-                         )
-                     )
-                 )
-      )
-  )
-
-Figments -> EntryWord
-  EntryWord = FigmentWord(Figments = Filtered(Figments & Genre(Figment) = "record"))
-
-KidCosmoses = Cosmoses
 ShredScenes = Scenes
 SlotScenes = Scenes

@@ -1,7 +1,7 @@
-Bay from solved
+Index from solved
 
-Bay & Text -> SignCode
-  SignCode = 0 when ByteAt(Text & Bay) = Nothing
-  SignCode = Byte when ByteAt(Text & Bay) = Byte
+Index & Text -> SignCode
+  SignCode = 0 when ByteAt(Text & Index) = Nothing
+  SignCode = Byte when ByteAt(Text & Index) = Byte
 
 SignCode = Int

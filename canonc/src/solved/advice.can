@@ -1,24 +1,24 @@
-Lead from solved
+FirstType from solved
 Stem & Types from canonc
 
 Advice = Text
+InputTitle = Text
 
-Engine & Task -> Advice
+SolvingMethod & Task -> Advice
   Advice = "`Ascending({Title(Task)}(List)) = True` and `Ties(Tied = T & {Title(Task)}(List)) = Ties(Tied = T & List)`, under `where Order(T)`"
-    when Engine = "sorted"
+    when SolvingMethod = "sorted"
   Advice = "`{Title(Task)} = …`, by cases if need be"
-    when Engine != ("imaged" | "located" | "none" | "refracted" | "reversed" | "sorted")
+    when SolvingMethod != ("imaged" | "located" | "none" | "refracted" | "reversed" | "sorted")
   Advice = "`{Title(Task)}(List 1 then List 2)`, `{Title(Task)}(List(T))` and `{Title(Task)}(List())`, each for any value"
-    when (Engine = "refracted" & Lode = "List") | Engine = "imaged"
+    when (InputTitle = "List" & SolvingMethod = "refracted") | SolvingMethod = "imaged"
   Advice = "`{Title(Task)}(String({Title(Task)})) = {Title(Task)}`, the inverse of writing"
-    when Engine = "reversed"
-  Advice = "`{Title(Task)}(\"{{Text 1}}{{Text 2}}\" & Text 1) = True`" when Engine = "located"
+    when SolvingMethod = "reversed"
+  Advice = "`{Title(Task)}(\"{{Text 1}}{{Text 2}}\" & Text 1) = True`"
+    when SolvingMethod = "located"
   Advice = "`{Title(Task)}(\"{{Text 1}}{{Text 2}}\")`, `{Title(Task)}(String(Byte))` and `{Title(Task)}(\"\")`, each for any value"
-    when Engine = "refracted" & Lode != "List"
-  Advice = "the greatest `{Title(Task)}` that obeys, by a law `(… | {Title(Task)}({Lode}) >= {Title(Task)})`, or `{
+    when InputTitle != "List" & SolvingMethod = "refracted"
+  Advice = "the greatest `{Title(Task)}` that obeys, by a law `(… | {Title(Task)}({InputTitle}) >= {
     Title(Task)
-  } = …`, by cases if need be"
-    when Engine = "none"
-  Lode = Stem(Named(Type = Lead(Types = Intake(Task))))
-
-Lode = Text
+  })`, or `{Title(Task)} = …`, by cases if need be"
+    when SolvingMethod = "none"
+  InputTitle = Stem(Named(Type = FirstType(Types = InputTypes(Task))))

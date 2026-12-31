@@ -1,0 +1,246 @@
+Item & Nth from canonc
+
+Assembly & Catalog & Data & Items -> WebModule
+  BytesOf = BytesOf(
+    HexDigits = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
+  )
+  Indices = Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+  SectionCode = SectionCode(
+    Code = (5
+       then BytesOf(
+              HexDigits = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+            )
+       then UnsignedCode(Count(Assembly) + 3)
+       then BytesOf(
+              HexDigits = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
+            )
+       then UnsignedCode(Count(Assembly) + 4)
+       then BytesOf(
+              HexDigits = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
+            )
+       then UnsignedCode(Count(Assembly) + 5)
+       then BytesOf(
+              HexDigits = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
+            )
+       then UnsignedCode(Count(Assembly) + 6)
+       then BytesOf(
+              HexDigits = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
+            )
+       then UnsignedCode(Count(Assembly) + 7))
+    & Section = 2
+  )
+  SizedCode = SizedCode(
+    Code = (ResultType(Catalog & Items)
+       then 32
+       then 0
+       then NarrowCode(Catalog & Items)
+       then 32
+       then 1
+       then 32
+       then 2
+       then 16
+       then UnsignedCode(
+              RoleFunction(WantedRole = 2 & Catalog & Items)
+                + RoleFunction(WantedRole = 4 & Catalog & Items)
+            )
+       then WidenCode(Catalog & Items & Local = 3)
+       then 11)
+  )
+  UnsignedCode = UnsignedCode(RoleFunction(WantedRole = 1 & Catalog & Items))
+  WebModule
+    = 0
+        then 97
+        then 115
+        then 109
+        then 1
+        then 0
+        then 0
+        then 0
+        then SectionCode(
+               Code = (UnsignedCode(Count(Assembly) + 13)
+                  then FunctionTypes(Assembly)
+                  then BytesOf(HexDigits = "6000017e60037e7f7f017e60017e027f7f")
+                  then BytesOf)
+               & Section = 1
+             )
+        then SectionCode
+        then SectionCode(
+               Code = (UnsignedCode(Count(Assembly) + 8)
+                  then Indices
+                  then Indices(Count(Assembly) & Index = 0)
+                  then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
+               & Section = 3
+             )
+        then ModuleEnd(
+               Bodies = (List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then Bodies(Assembly)
+                  then List(
+                         SizedCode(
+                           Code = (ResultType(Catalog & Items)
+                              then 16
+                              then UnsignedCode
+                              then WidenCode
+                              then 11)
+                         )
+                       )
+                  then List(SizedCode)
+                  then List(
+                         SizedCode(
+                           Code = (0
+                              then 32
+                              then 0
+                              then NarrowCode(Catalog & Items)
+                              then 16
+                              then UnsignedCode(RoleFunction(WantedRole = 3 & Catalog & Items))
+                              then 11)
+                         )
+                       ))
+               & Count = Count(Assembly) + 8
+               & Data
+               & ExportCount = 5
+               & Exports = (BytesOf(HexDigits = "066d656d6f7279020005616c6c6f63000a04696e697400")
+                    then UnsignedCode(Count(Assembly) + 10)
+                    then BytesOf(HexDigits = "0675706461746500")
+                    then UnsignedCode(Count(Assembly) + 11)
+                    then BytesOf(HexDigits = "047669657700")
+                    then UnsignedCode(Count(Assembly) + 12))
+               & MemoryCode(Data)
+             )
+    when RoleFunction(WantedRole = 4 & Catalog & Items) = 0
+  WebModule
+    = 0
+        then 97
+        then 115
+        then 109
+        then 1
+        then 0
+        then 0
+        then 0
+        then SectionCode(
+               Code = (UnsignedCode(Count(Assembly) + 13)
+                  then FunctionTypes(Assembly)
+                  then BytesOf(HexDigits = "6000017e60037e7f7f017e60017e027f7f")
+                  then BytesOf)
+               & Section = 1
+             )
+        then SectionCode
+        then SectionCode(
+               Code = (UnsignedCode(Count(Assembly) + 8)
+                  then Indices
+                  then Indices(Count(Assembly) & Index = 0)
+                  then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
+               & Section = 3
+             )
+        then ModuleEnd(
+               Bodies = (List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then Bodies(Assembly)
+                  then List(
+                         SizedCode(
+                           Code = (ResultType(Catalog & Items)
+                              then 16
+                              then UnsignedCode
+                              then WidenCode
+                              then 11)
+                         )
+                       )
+                  then List(SizedCode)
+                  then List(
+                         SizedCode(
+                           Code = (0
+                              then 32
+                              then 0
+                              then NarrowCode(Catalog & Items)
+                              then 16
+                              then UnsignedCode(RoleFunction(WantedRole = 3 & Catalog & Items))
+                              then 11)
+                         )
+                       ))
+               & Count = Count(Assembly) + 8
+               & Data
+               & ExportCount = 5
+               & Exports = (BytesOf(HexDigits = "066d656d6f7279020005616c6c6f63000a04696e697400")
+                    then UnsignedCode(Count(Assembly) + 10)
+                    then BytesOf(HexDigits = "0b7570646174652d6a736f6e00")
+                    then UnsignedCode(Count(Assembly) + 11)
+                    then BytesOf(HexDigits = "047669657700")
+                    then UnsignedCode(Count(Assembly) + 12))
+               & MemoryCode(Data)
+             )
+    when RoleFunction(WantedRole = 4 & Catalog & Items) != 0
+  WidenCode = WidenCode(Catalog & Items & Local = 0)
+
+Catalog & Items & Local -> WidenCode
+  RootName = RootName(Catalog & Items & Named = ModelName(Catalog & Items))
+  WidenCode
+    = 33
+        then Local + 1
+        then 33
+        then Local
+        then 65
+        then 8
+        then 16
+        then 10
+        then 34
+        then Local + 2
+        then 32
+        then Local
+        then 54
+        then 2
+        then 0
+        then 32
+        then Local + 2
+        then 32
+        then Local + 1
+        then 54
+        then 2
+        then 4
+        then 32
+        then Local + 2
+        then 173
+    when RootName = "String"
+  WidenCode = List() when RootName = "Int"
+  WidenCode = List(173) when RootName != ("Float" | "Int" | "String")
+  WidenCode = List(189) when RootName = "Float"
+
+Catalog & Items & WantedRole -> RoleFunction
+  RoleFunction = 0
+    when RoleIndex(WantedRole & Index = 56 & Nth = 1 & Items & ModelName(Catalog & Items)) = Nothing
+  RoleFunction = Int
+    when RoleIndex(WantedRole & Index = 56 & Nth = 1 & Items & ModelName(Catalog & Items)) = Int
+
+Catalog & Items -> NarrowCode
+  NarrowCode = 167 then 40 then 2 then 0 then 32 then 0 then 167 then 40 then 2 then 4
+    when RootName = "String"
+  NarrowCode = List() when RootName = "Int"
+  NarrowCode = List(167) when RootName != ("Float" | "Int" | "String")
+  NarrowCode = List(191) when RootName = "Float"
+  RootName = RootName(Catalog & Items & Named = ModelName(Catalog & Items))
+
+Catalog & Items -> ResultType
+  ResultType = 1 then 3 then 127 when RootName = "String"
+  ResultType = List(0) when RootName != "String"
+  RootName = RootName(Catalog & Items & Named = ModelName(Catalog & Items))
+
+Index & Items & ModelName & Nth & WantedRole -> RoleIndex | Nothing
+  RoleIndex = Int(Index)
+    when At(Items & Nth) = Item & Item = Arrow & Role(Arrow & ModelName) = WantedRole
+  RoleIndex = RoleIndex(WantedRole & Index = Index + 1 & Nth = Nth + 1 & Items & ModelName)
+    when At(Items & Nth) = Item & Item = Arrow & Role(Arrow & ModelName) != WantedRole
+  RoleIndex = RoleIndex(WantedRole & Nth = Nth + 1 & Index & Items & ModelName)
+    when At(Items & Nth) = Item & Item = (Signature | Typedef)
+
+NarrowCode = Code
+ResultType = Code
+RoleFunction = Int
+RoleIndex = Int
+WantedRole = Int
+WebModule = Wasm
+WidenCode = Code

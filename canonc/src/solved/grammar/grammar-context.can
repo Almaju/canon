@@ -1,0 +1,191 @@
+Arguments & Expr from canonc
+FirstIndex & Index & Indexes & Refusal & Wrapped from solved
+Packed & Piped & WordExpr from core
+Title from kinds
+
+CallStep = Expr
+CheckedCallStep = Expr
+EndOfRule = Expr
+GrammarContext = Rule & RuleStarts & RulesByTitle & Stops
+
+GrammarContext & Index -> ReaderTitle
+  ReaderNumber = ReaderNumber(Index & Rule(GrammarContext))
+  ReaderTitle = "{Title(Rule(GrammarContext))}Rest" when ReaderNumber = 1
+  ReaderTitle = "{Title(Rule(GrammarContext))}Rest{ReaderNumber}" when ReaderNumber > 1
+  ReaderTitle = Title(Rule(GrammarContext)) when ReaderNumber < 1
+
+GrammarContext & KeptSoFar & PatternPart & PieceList & Place -> CallStep | Refusal
+  CallStep = Piped(
+    Arguments = (KeptArguments(KeptSoFar & Rule) then StartArgument(GrammarContext & Place & PatternPart))
+    & Expr = Piped(
+        Arguments = List(WordExpr(Title = "String"))
+        & Expr = Place
+        & Title = CalledTitle(PatternPart)
+      )
+    & Title = ReaderTitle(
+        GrammarContext
+        & StopState = StopState(
+            AfterCallOf = CalledTitle(PatternPart)
+            & IsKeptRead = IsKept(PatternPart)
+            & PieceList
+            & PartCount = Length(KeptParts(KeptSoFar))
+          )
+      )
+  )
+    when (IsPlaceOnly(Rule) = False | Length(PieceList) != 0)
+      & FailureKind(Rule) != NeverFails
+      & IsNeverFailing = False
+  CallStep = Piped(
+    Arguments = List(WordExpr(Title = "String"))
+    & Expr = Place
+    & Title = CalledTitle(PatternPart)
+  )
+    when FailureKind(Rule) != NeverFails
+      & IsNeverFailing = False
+      & IsPlaceOnly(Rule)
+      & Length(PieceList) = 0
+  CallStep = ReadStep(
+    KeptSoFar
+    & GrammarContext
+    & Place = Piped(
+        Arguments = List(WordExpr(Title = "String"))
+        & Expr = Place
+        & Title = CalledTitle(PatternPart)
+      )
+    & PieceList
+  )
+    when IsKept(PatternPart) = False & IsNeverFailing
+  IsNeverFailing = IsNeverFailing(RulesByTitle(GrammarContext) & Title = CalledTitle(PatternPart))
+  Refusal = "{Title(Rule(GrammarContext))}: {CalledTitle(PatternPart)} cannot fail and is not worth keeping"
+    when IsKept(PatternPart) & IsNeverFailing
+  Refusal = "{Title(Rule(GrammarContext))}: {CalledTitle(PatternPart)} may fail"
+    when FailureKind(Rule) = NeverFails & IsNeverFailing = False
+  Rule = Rule(GrammarContext)
+
+GrammarContext & KeptSoFar & PatternPart & PieceList & Place -> CheckedCallStep | Refusal
+  CheckedCallStep = CallStep(KeptSoFar & GrammarContext & Place & PieceList & PatternPart)
+    when First(SharedBytes) = Nothing & IsSameWay(GrammarContext & Title = CalledTitle(PatternPart))
+  Refusal = "{Title(Rule(GrammarContext))}: byte {Lowest(ByteRange)} may continue {CalledTitle(PatternPart)} or follow it"
+    when First(SharedBytes) = ByteRange
+  Refusal = "{Title(Rule(GrammarContext))}: {CalledTitle(PatternPart)} reads another way"
+    when First(SharedBytes) = Nothing
+      & IsSameWay(GrammarContext & Title = CalledTitle(PatternPart)) = False
+  SharedBytes = RangeOverlap(
+    AddedRanges = FirstBytesOf(RuleStart(PieceList & RuleStarts(GrammarContext)))
+    & ByteRanges = ContinuingBytes(StartOf(RuleStarts(GrammarContext) & Title = CalledTitle(PatternPart)))
+  )
+
+GrammarContext & KeptSoFar & PieceList & Place -> ReadStep | Refusal
+  ReadStep = CheckedCallStep(
+    KeptSoFar
+    & GrammarContext
+    & Place
+    & PieceList = Skipped(PieceList & 1)
+    & PatternPart
+  )
+    when First(PieceList) = PatternPart & PatternPart = (KeptCall | RuleCall)
+  ReadStep = EndOfRule(KeptSoFar & Rule(GrammarContext) & Place)
+    when First(PieceList) = Nothing & IsPlaceOnly(Rule(GrammarContext))
+  ReadStep = StopCall(KeptSoFar & GrammarContext & Place & PieceList)
+    when First(PieceList) = Nothing & IsPlaceOnly(Rule(GrammarContext)) = False
+  ReadStep = StopCall(KeptSoFar & GrammarContext & Place & PieceList)
+    when First(PieceList) = PatternPart & PatternPart != (KeptCall | RuleCall)
+
+GrammarContext & KeptSoFar & PieceList & Place -> StopCall
+  StopCall = Piped(
+    Arguments = KeptArguments(KeptSoFar & Rule(GrammarContext))
+    & Expr = PlaceExpr(Rule(GrammarContext) & Place)
+    & Title = ReaderTitle(
+        GrammarContext
+        & StopState = StopState(
+            AfterCallOf = ""
+            & IsKeptRead = False
+            & PieceList
+            & PartCount = Length(KeptParts(KeptSoFar))
+          )
+      )
+  )
+
+GrammarContext & PatternPart & Place -> StartArgument
+  StartArgument = List() when IsKept(PatternPart) = False
+  StartArgument = List(Wrapped(Expr = Place & Title = "{Title(Rule(GrammarContext))}Start"))
+    when IsKept(PatternPart)
+
+GrammarContext & StopState -> ReaderTitle
+  ReaderTitle = ReaderTitle(
+    Index = FirstIndex(
+      Indexes = Filtered(
+        Indexes(Index = Length(Stops(GrammarContext)))
+        & IsStopOf(Index & StopState & Stops(GrammarContext))
+      )
+    )
+    & GrammarContext
+  )
+
+GrammarContext & Title -> IsSameWay
+  IsSameWay
+    = (IsPlaceOnly(Rule = Value) & IsRearward(Rule = Value) = IsRearward(Rule(GrammarContext)))
+    when Value(Key = Text(Title) & Map = RulesByTitle(GrammarContext)) = Value
+  IsSameWay = False when Value(Key = Text(Title) & Map = RulesByTitle(GrammarContext)) = Nothing
+
+Index & Rule -> ReaderNumber
+  ReaderNumber = Index - 1 when IsPlaceOnly(Rule)
+  ReaderNumber = Index when IsPlaceOnly(Rule) = False
+
+Index & StopState & Stops -> IsStopOf
+  IsStopOf = (PatternKey(StopState(Stop)) = PatternKey(StopState)) when At(Stops & Index) = Stop
+  IsStopOf = False when At(Stops & Index) = Nothing
+
+IsRearward = Bool
+IsSameWay = Bool
+IsStopOf = Bool
+KeptArguments = Arguments
+KeptList = Expr
+KeptParts = Arguments
+KeptSoFar = KeptList & KeptParts
+
+KeptSoFar & Place & Rule -> EndOfRule | Refusal
+  EndOfRule = Place
+    when FailureKind(Rule) = NeverFails
+      & Packed(Expr = Place) = Packed(Expr = WordExpr(Title = "Int"))
+      & ReadingWay(Rule) != KeptValue
+  EndOfRule = Wrapped(Expr = Place & Title = "ParsePos")
+    when FailureKind(Rule) != NeverFails & ReadingWay(Rule) != KeptValue
+  EndOfRule = Wrapped(Expr = Place & Title(Rule))
+    when FailureKind(Rule) = NeverFails
+      & Packed(Expr = Place) != Packed(Expr = WordExpr(Title = "Int"))
+      & ReadingWay(Rule) != KeptValue
+  EndOfRule = Wrapped(Expr = Wrapped(Expr = KeptList(KeptSoFar) & Title(Rule)) & Title = "Ok")
+    when Length(KeptParts(KeptSoFar)) = 0 & ReadingWay(Rule) = KeptValue
+  Refusal = "{Title(Rule)}: the text may end before {KeptTitle(KeptValue)} is complete"
+    when Length(KeptParts(KeptSoFar)) != 0 & ReadingWay(Rule) = KeptValue
+
+KeptSoFar & Rule -> KeptArguments
+  KeptArguments
+    = List(WordExpr(Title = "String")) then KeptList(KeptSoFar) then KeptParts(KeptSoFar)
+    when ReadingWay(Rule) = KeptValue
+  KeptArguments = List(WordExpr(Title = "String")) when ReadingWay(Rule) != KeptValue
+
+PartCount & Rule -> KeptSoFar
+  KeptSoFar = KeptSoFar(
+    KeptList = WordExpr(Title = "{Title(Rule)}Kept")
+    & KeptParts = List(Taken(PartTitles(Rule) & PartCount) & (Title -> Expr = WordExpr(Title)))
+  )
+
+Place = Expr
+
+Place & Rule -> PlaceExpr
+  PlaceExpr = Place when ReadingWay(Rule) != Backward
+  PlaceExpr = Wrapped(Expr = Place & Title = "Position") when ReadingWay(Rule) = Backward
+
+PlaceExpr = Expr
+ReadStep = Expr
+ReaderNumber = Int
+ReaderTitle = Title
+
+Rule -> IsRearward
+  IsRearward = (ReadingWay(Rule) = Backward)
+
+SharedBytes = ByteRanges
+StartArgument = Arguments
+StopCall = Expr

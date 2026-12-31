@@ -1,0 +1,49 @@
+Applied & Cases & Form & Glossary & Head & IsList & ItemKind & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Root & Simple & Title & Wanted from kinds
+Expr from canonc
+Fault & Message & Node from written
+
+CheckedConversion = Coerced
+Complaint = Message | Nothing
+
+Expr & Kind & Node & Setting & Wanted -> CheckedConversion
+  CheckedConversion = Coerced(Expr & Traces = List(Fault(Message & Node))) when Complaint = Message
+  CheckedConversion = WithTraces(
+    Coerced = IntoCase(Expr(EachConverted) & Kind(EachConverted) & Node & Setting & Wanted)
+    & Traces(EachConverted)
+  )
+    when Complaint = Nothing
+  Complaint = Complaint(Glossary(Setting) & Kind & Wanted)
+  EachConverted = EachConverted(Expr & Kind & Node & Setting & Wanted)
+
+Glossary & Kind & Wanted -> Complaint
+  Complaint = "a `{KindText(Kind = Wanted)}` is a list: one `{KindText(Kind)}` goes in a `List(…)`"
+    when IsLoneItem(Glossary & Kind & Wanted) & Kind != Nil
+  Complaint = "a `{KindText(Kind = Wanted)}` is never missing: this asks for a `{KindText(Kind = Wanted)} | Nothing`"
+    when Form(Kind = Root(Glossary & Kind = Wanted)) != ("cases" | "nothing" | "unsaid") & Kind = Nil
+  Complaint = Nothing
+    when Form(Kind = Root(Glossary & Kind = Wanted)) = ("cases" | "nothing" | "unsaid") & Kind = Nil
+  Complaint = Nothing
+    when IsListAsScalar(Glossary & Kind & Wanted) = False
+      & IsLoneItem(Glossary & Kind & Wanted) = False
+      & Kind != Nil
+  Complaint = UnknownComplaint(Glossary & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))
+    when IsListAsScalar(Glossary & Kind & Wanted)
+      & IsLoneItem(Glossary & Kind & Wanted) = False
+      & Kind != Nil
+
+Glossary & Kind & Wanted -> IsListAsScalar
+  IsListAsScalar
+    = (Form(Kind = Root(Glossary & Kind = Wanted))
+           = ("called Float" | "called Int" | "called Text")
+         & IsList(Glossary & Kind))
+
+Glossary & Kind & Wanted -> IsLoneItem
+  IsLoneItem
+    = (FitName(Glossary & Kind & Wanted = ItemKind(Glossary & Kind = Wanted)) = "outright"
+         & FitName(Glossary & Kind & Wanted = Simple(Title = "Json")) != "outright"
+         & Head(Kind = ItemKind(Glossary & Kind = Wanted)) != ""
+         & IsList(Glossary & Kind = Wanted)
+         & IsList(Glossary & Kind) = False)
+
+IsListAsScalar = Bool
+IsLoneItem = Bool

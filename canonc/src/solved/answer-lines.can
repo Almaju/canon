@@ -6,8 +6,8 @@ AnswerItems = Text
 AnswerLines = Text
 AnswerState = AnswerLines & LastRank & RankTable
 
-AnswerState & GivenTitles & Statement -> LinedState
-  LinedState = AnswerState(
+AnswerState & GivenTitles & Statement -> NextState
+  NextState = AnswerState(
     AnswerLines = "{AnswerLines(AnswerState)}{Rank} \n"
     & LastRank = Rank
     & RankTable = Inserted(
@@ -17,7 +17,7 @@ AnswerState & GivenTitles & Statement -> LinedState
       )
   )
     when First(LeftRanks(HeadingText = HeadingText(Statement) & RankTable(AnswerState))) = Rank
-  LinedState = AnswerState(
+  NextState = AnswerState(
     AnswerState
     & AnswerLines = "{AnswerLines(AnswerState)}{LastRank(AnswerState)} {NewTitle(GivenTitles & Statement)}\n"
   )
@@ -67,15 +67,15 @@ KeptLaws & Statements -> AnswerLines
       KeptLaws
       & AnswerState(AnswerLines = "" & LastRank = 1 & RankTable(Statements))
       & (AnswerState & Statement -> AnswerState
-          = LinedState(AnswerState & GivenTitles(Statements) & Statement)
+          = NextState(AnswerState & GivenTitles(Statements) & Statement)
         )
     )
   )
 
 LastRank = Rank
 LeftRanks = List(Rank)
-LinedState = AnswerState
 NewTitle = Text
+NextState = AnswerState
 RankCount = Int
 RankTable = Map(Text & LeftRanks)
 RankedTable = RankCount & RankTable

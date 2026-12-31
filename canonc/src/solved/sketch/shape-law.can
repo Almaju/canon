@@ -1,0 +1,30 @@
+Expr from canonc
+Law & Laws & LoneArgument & Rank & Refusal & Task & WrapperCase from solved
+Title from kinds
+
+Expr & Task -> UnwrappedAnswer | Nothing
+  UnwrappedAnswer = Expr when WrapperCase(Task) = ""
+  UnwrappedAnswer = LoneArgument(Expr & Title = WrapperCase(Task)) when WrapperCase(Task) != ""
+
+Law & Task -> ShapeLawsOf | Refusal
+  ShapeLawsOf = List(
+    ShapeLaw(
+      Sketch = CheckedSketch(Expr = WrittenText & Label(Task))
+      & WrittenText
+      & Rank(Law)
+      & StatedAnswer = RightExpr(Equation(Law))
+    )
+  )
+    when WrittenText(Expr = LeftExpr(Equation(Law)) & Title(Task)) = WrittenText
+  ShapeLawsOf = List() when WrittenText(Expr = LeftExpr(Equation(Law)) & Title(Task)) = Nothing
+
+Laws & Task -> ShapeLaws | Refusal
+  ShapeLaws = List() when First(Laws) = Nothing
+  ShapeLaws = ShapeLawsOf(Law & Task) then ShapeLaws(Laws = Skipped(Laws & 1) & Task)
+    when First(Laws) = Law
+
+ShapeLaw = Rank & Sketch & StatedAnswer & WrittenText
+ShapeLaws = List(ShapeLaw)
+ShapeLawsOf = ShapeLaws
+StatedAnswer = Expr
+UnwrappedAnswer = Expr

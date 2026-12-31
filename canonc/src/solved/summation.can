@@ -1,0 +1,97 @@
+AddedTimes & ConstantFormula & Form & LeafFormula & OtherSum & SumOf & SumsProduct & TermSum & Times from solved.numeral
+Title from kinds
+
+CombinedSum = Summation
+FoldTitle = Title
+
+FoldTitle & KnownTerms & Rulebook & Term -> Summation
+  Summation = CombinedSum(
+    LeftSum = Summation(KnownTerms & Rulebook & Term = FirstTerm(Terms(Term)) & FoldTitle)
+    & Title(Term)
+    & Summation = Summation(
+        KnownTerms
+        & Rulebook
+        & Term = FirstTerm(Terms = Skipped(Terms(Term) & 1))
+        & FoldTitle
+      )
+  )
+    when Length(Terms(Term)) = 2 & TermKind(Term) = CallKind
+  Summation = PlaceSum(InputPlace(KnownTerms & Term = FirstTerm(Terms(Term))))
+    when Length(Terms(Term)) = 1 & TermKind(Term) = CallKind & Title(Term) = FoldTitle
+  Summation = PlaceSum(InputPlace(KnownTerms & Term))
+    when TermKind(Term) = NameKind & Text(RootTitle(Rulebook & Type = TypeNamed(Title(Term)))) = "Int"
+  Summation = Summation(IsKnownSum = False & TermSum = List())
+    when (Length(Terms(Term)) != 1 | Title(Term) != FoldTitle)
+      & Length(Terms(Term)) != 2
+      & TermKind(Term) = CallKind
+  Summation = Summation(IsKnownSum = False & TermSum = List())
+    when TermKind(Term) = (LiteralKind | MatchKind | PartKind | PassageKind | UnknownKind)
+  Summation = Summation(IsKnownSum = False & TermSum = List())
+    when TermKind(Term) = NameKind & Text(RootTitle(Rulebook & Type = TypeNamed(Title(Term)))) != "Int"
+  Summation = Summation(IsKnownSum = True & TermSum = SumOf(Formula = ConstantFormula(Bound = NumberOf(Term))))
+    when TermKind(Term) = NumberKind
+
+FoldTitle & Rulebook & Term -> IsSum
+  IsSum
+    = (Length(Filtered(Terms(Term) & IsSum(Rulebook & Term & FoldTitle) = False)) = 0
+         & Title(Term) = ("Difference" | "Product" | "Sum"))
+    when TermKind(Term) = CallKind & Title(Term) != FoldTitle
+  IsSum
+    = (Length(Terms(Term)) = 1 & TermKind(Term = FirstTerm(Terms(Term))) = (NameKind | PartKind))
+    when TermKind(Term) = CallKind & Title(Term) = FoldTitle
+  IsSum = (Text(RootTitle(Rulebook & Type = TypeNamed(Title(Term)))) = "Int")
+    when TermKind(Term) = NameKind
+  IsSum = False
+    when TermKind(Term) = (LiteralKind | MatchKind | PartKind | PassageKind | UnknownKind)
+  IsSum = True when TermKind(Term) = NumberKind
+
+InputPlace = Int
+
+InputPlace -> NextPlace
+  NextPlace = 0 when InputPlace = 0
+  NextPlace = InputPlace + 1 when InputPlace != 0
+
+InputPlace -> PlaceSum
+  PlaceSum = Summation(
+    IsKnownSum = True
+    & TermSum = SumOf(Formula = LeafFormula(Form = InputForm & Bound = InputPlace))
+  )
+    when InputPlace != 0
+  PlaceSum = Summation(IsKnownSum = False & TermSum = List()) when InputPlace = 0
+
+IsKnownSum = Bool
+IsSum = Bool
+KnownTerms = Terms
+
+KnownTerms & Term -> InputPlace
+  InputPlace = 0 when First(KnownTerms) = Nothing
+  InputPlace = 1 when First(KnownTerms) = KnownTerm & IsSameTerm(KnownTerm & Term)
+  InputPlace = NextPlace(InputPlace = InputPlace(KnownTerms = Skipped(KnownTerms & 1) & Term))
+    when First(KnownTerms) = KnownTerm & IsSameTerm(KnownTerm & Term) = False
+
+LeftSum = Summation
+
+LeftSum & Summation & Title -> CombinedSum
+  CombinedSum = Summation(
+    IsKnownSum = True
+    & TermSum = AddedTimes(OtherSum = TermSum(Summation = LeftSum) & TermSum(Summation) & Times = 0 - 1)
+  )
+    when IsKnownSum(Summation = LeftSum) & IsKnownSum(Summation) & Title = "Difference"
+  CombinedSum = Summation(
+    IsKnownSum = True
+    & TermSum = AddedTimes(OtherSum = TermSum(Summation = LeftSum) & TermSum(Summation) & Times = 1)
+  )
+    when IsKnownSum(Summation = LeftSum) & IsKnownSum(Summation) & Title = "Sum"
+  CombinedSum = Summation(
+    IsKnownSum = True
+    & TermSum = SumsProduct(OtherSum = TermSum(Summation = LeftSum) & TermSum(Summation))
+  )
+    when IsKnownSum(Summation = LeftSum) & IsKnownSum(Summation) & Title = "Product"
+  CombinedSum = Summation(IsKnownSum = False & TermSum = List())
+    when IsKnownSum(Summation = LeftSum) = False
+      | IsKnownSum(Summation) = False
+      | Title != ("Difference" | "Product" | "Sum")
+
+NextPlace = InputPlace
+PlaceSum = Summation
+Summation = IsKnownSum & TermSum

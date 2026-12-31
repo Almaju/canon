@@ -1,0 +1,88 @@
+AnyTimes & PartCount & PatternPart & PieceList from solved.grammar
+Refusal from solved
+Title from kinds
+
+CommonLength = Int
+EndingCalls = Sketches
+FinalShapes = Sketches
+FormBefore = PieceList
+
+FormBefore & PieceList & Title -> LoopForm | Refusal
+  LoopForm = FormBefore then PatternPart(AnyTimes = PieceList) when Length(PieceList) != 0
+  Refusal = "{Title}: a law says that it is itself" when Length(PieceList) = 0
+
+HasOneNextHole = Bool
+LastHole = Text
+LoopForm = PieceList
+LoopStart = PartCount
+LoopedForm = PieceList
+
+PartCount & Sketches & TextTables & Title -> LoopedForm | Refusal
+  FinalShapes = Filtered(ShapeEndings & Text(LastHole(Sketch)) != "{Title};")
+  LoopedForm
+    = LoopForm(
+          FormBefore = SketchForm(Sketch = SharedStart(PartCount & Sketches) & TextTables)
+          & PieceList = (ShapesForm(
+                 Sketches = List(RecursiveShapes & (Sketch -> Sketch = Taken(Sketch & Length(Sketch) - 1)))
+                 & TextTables
+               )
+               then SketchForm(Sketch = SharedStart(PartCount & Sketches) & TextTables))
+          & Title
+        )
+        then ShapesForm(Sketches = FinalShapes & TextTables)
+    when Length(FinalShapes) != 0 & Length(RecursiveShapes) != 0
+  LoopedForm
+    = SketchForm(Sketch = SharedStart(PartCount & Sketches) & TextTables)
+        then ShapesForm(Sketches = FinalShapes & TextTables)
+    when Length(FinalShapes) != 0 & Length(RecursiveShapes) = 0
+  RecursiveShapes = Filtered(ShapeEndings & Text(LastHole(Sketch)) = "{Title};")
+  Refusal = "{Title}: no text of it ends" when Length(FinalShapes) = 0
+  ShapeEndings = WithoutStart(PartCount & Sketches)
+
+PartCount & Sketches & Title -> LoopStart
+  EndingCalls = Filtered(Sketches & (Length(Sketch) = PartCount & Text(LastHole(Sketch)) = "{Title};"))
+  LoopStart = PartCount - 1 when Length(EndingCalls) != 0
+  LoopStart = PartCount when Length(EndingCalls) = 0
+
+PartCount & Sketches -> CommonLength
+  CommonLength = CommonLength(PartCount = PartCount + 1 & Sketches)
+    when HasOneNextHole(PartCount & Sketches)
+  CommonLength = PartCount when HasOneNextHole(PartCount & Sketches) = False
+
+PartCount & Sketches -> HasOneNextHole
+  FirstHoles = DistinctStarts(Sketches = WithoutStart(PartCount & Sketches))
+  HasOneNextHole = (Contains(Contained = "" & FirstHoles) = False & Length(FirstHoles) = 1)
+
+RecursiveShapes = Sketches
+RepeatedForm = PieceList
+RepeatsFirst = Bool
+ShapeEndings = Sketches
+
+Sketch -> LastHole
+  LastHole = "" when Length(Sketch) = 0
+  LastHole = FirstHole(Sketch = Skipped(Sketch & Length(Sketch) - 1)) when Length(Sketch) != 0
+
+Sketches & TextTables & Title -> RepeatedForm | Refusal
+  RepeatedForm
+    = ShapesForm(
+          Sketches = Filtered(Sketches & Text(FirstHole(Sketch)) != "{Title};")
+          & TextTables
+        )
+        then PatternPart(
+               AnyTimes = ShapesForm(
+                 Sketches = WithoutStart(
+                   PartCount = 1
+                   & Sketches = Filtered(Sketches & Text(FirstHole(Sketch)) = "{Title};")
+                 )
+                 & TextTables
+               )
+             )
+    when RepeatsFirst
+  RepeatedForm = LoopedForm(
+    PartCount = LoopStart(PartCount = CommonLength(PartCount = 0 & Sketches) & Sketches & Title)
+    & Sketches
+    & Title
+    & TextTables
+  )
+    when RepeatsFirst = False
+  RepeatsFirst = (Length(Filtered(Sketches & (Length(Sketch) > 1 & Text(FirstHole(Sketch)) = "{Title};"))) != 0)

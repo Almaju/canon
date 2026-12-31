@@ -7,43 +7,46 @@ Declaration = Item
 Declared -> Declaration
   Declaration = Declaration(
     Kind = DeclaredKind(Declared)
-    & Lettering = List(Parameters(Declared) & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text)))
     & Title = Title(Named(Declared))
+    & TypeParameters = List(Parameters(Declared) & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text)))
   )
 
-Herded = Types
+DeclaredType = Type
+Grouped = Types
 
-Kind & Lettering & Title -> Declaration
-  Declaration = Signature(Arrow = Phrased(Lettering & Mapping) & Named = Cored(Title) & Operation = False)
+Kind & Title & TypeParameters -> Declaration
+  Declaration = Signature(
+    Arrow = MappingArrow(TypeParameters & Mapping)
+    & Named = Cored(Title)
+    & Operation = False
+  )
     when Kind = Mapping
-  Declaration = Typedef(Shape = Factors(Factored(Kind)) & Type = Labelled)
+  Declaration = Typedef(Shape = Factors(PartTypes(Kind)) & Type = DeclaredType)
     when Kind != (Cases | Mapping)
-  Declaration = Typedef(Shape = Variants(List(Cases & (Kind -> Type = Shaped(Kind)))) & Type = Labelled)
+  Declaration = Typedef(Shape = Variants(List(Cases & (Kind -> Type = KindType(Kind)))) & Type = DeclaredType)
     when Kind = Cases
-  Labelled = Plain(
+  DeclaredType = Plain(
     Title = Cored(Title)
-    & Types = List(Lettering & (Parameter -> Type = Plain(Title = Named(Parameter) & Types = List())))
+    & Types = List(TypeParameters & (Parameter -> Type = Plain(Title = Named(Parameter) & Types = List())))
   )
 
-Labelled = Type
-
-Lettering & Mapping -> Phrased
-  Phrased = Outline(
-    Lettering
-    & Type = Shaped(Kind = OutputKind(Mapping))
-    & Types = Marshalled(Types = Factored(Kind = InputKind(Mapping)))
+Mapping & TypeParameters -> MappingArrow
+  MappingArrow = ArrowHeader(
+    TypeParameters
+    & Type = KindType(Kind = OutputKind(Mapping))
+    & Types = SortedTypes(Types = PartTypes(Kind = InputKind(Mapping)))
   )
 
-Marshalled = Types
-Phrased = Arrow
-Synonyms = Types
+MappingArrow = Arrow
+SameNamed = Types
+SortedTypes = Types
 
-Texts & Types -> Herded
-  Herded = List() when First(Texts) = Nothing
-  Herded = Synonyms then Herded(Texts = Skipped(Texts & Length(Synonyms)) & Types)
+Texts & Types -> Grouped
+  Grouped = List() when First(Texts) = Nothing
+  Grouped = SameNamed then Grouped(Texts = Skipped(Texts & Length(SameNamed)) & Types)
     when First(Texts) = Text
-  Synonyms = Filtered(Types & Text(Named(Type)) = Text) when First(Texts) = Text
-  Synonyms = List() when First(Texts) = Nothing
+  SameNamed = Filtered(Types & Text(Named(Type)) = Text) when First(Texts) = Text
+  SameNamed = List() when First(Texts) = Nothing
 
-Types -> Marshalled
-  Marshalled = Herded(Texts = Sorted(List(Types & (Type -> Text = Text(Named(Type))))) & Types)
+Types -> SortedTypes
+  SortedTypes = Grouped(Texts = Sorted(List(Types & (Type -> Text = Text(Named(Type))))) & Types)

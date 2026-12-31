@@ -1,0 +1,174 @@
+Arm & Arms & Arrow & Body & Bound & Expr & Inputs & Item & Named & Parameter & Parameters & Pattern & Patterns & Returned & Types & Variant from canonc
+Cases & Glossary & InnerKinds & Kind & KindText & Kinds & Outcomes & Simple & Title from kinds
+Fault from written
+HeldTitle & SortedKinds from decision
+
+AddedType = Kind & Title
+
+AddedType -> NewDeclaration
+  NewDeclaration = Declaration(
+    Kind(AddedType)
+    & TypeParameters = List(
+        Sorted(Letters(Kind(AddedType)))
+        & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text))
+      )
+    & Title(AddedType)
+  )
+
+AddedTypes = List(AddedType)
+CaseTitle = Text
+
+Glossary & GoalRefusals & Kind & Kinds -> RefusalArm
+  CaseTitle = "{RefusalTitle(Kinds)}{RefusalRank(Kind & Kinds)}"
+  RefusalArm = Arm(
+    Body = List(RefusalExpr(Expr = WordExpr(Title = CaseTitle) & Glossary & Kind & Kinds = GoalRefusals))
+    & Patterns = List(Pattern(Variant = Plain(Title = CaseTitle & Types = List())))
+    & Returned = Plain(Title = Cored(Title = RefusalTitle(Kinds = GoalRefusals)) & Types = List())
+  )
+
+Glossary & GoalRefusals & Kinds -> RefusalMatch
+  RefusalMatch = MatchExpr(
+    Arms = List(Kinds & (Kind -> Arm = RefusalArm(GoalRefusals & Glossary & Kind & Kinds)))
+    & Expr = WordExpr(Title = Cored(Title = RefusalTitle(Kinds)))
+  )
+    when First(Kinds) = Nothing | Length(Kinds) != 1
+  RefusalMatch = RefusalExpr(
+    Expr = WordExpr(Title = Cored(Title = RefusalTitle(Kinds)))
+    & Glossary
+    & Kind
+    & Kinds = GoalRefusals
+  )
+    when First(Kinds) = Kind & Length(Kinds) = 1
+
+GoalRefusals = List(Kind)
+
+GoalRefusals & Kinds -> IsRefusalConverted
+  IsRefusalConverted
+    = (Length(
+           Filtered(Refusals(Kinds) & Contains(Contained = Kind & Kinds = GoalRefusals) = False)
+         ) = 0
+         & Length(GoalRefusals) > 1
+         & Length(Refusals(Kinds)) != 0
+         & RefusalTitle(Kinds = Refusals(Kinds)) != RefusalTitle(Kinds = GoalRefusals))
+
+Helper = HelperArrow & HelperHeader
+HelperArrow = Item
+HelperHeader = Text
+Helpers = List(Helper)
+IsRefusalConverted = Bool
+
+Kind -> RefusalSets
+  RefusalSets = RefusalSets(Kinds = InnerKinds(Kind)) when Kind != Outcomes
+  RefusalSets = RefusalSets(Kinds = Outcomes)
+    when Kind = Outcomes & Length(Refusals(Kinds = Outcomes)) < 2
+  RefusalSets = RefusalSets(Kinds = Outcomes) then Kind
+    when Kind = Outcomes & Length(Refusals(Kinds = Outcomes)) >= 2
+
+Kinds & Setting -> RefusalHelper
+  GoalRefusals = Refusals(Kinds = Goal(Setting))
+  RefusalHelper = Helper(
+    HelperArrow = Arrow(
+      Body = List(
+        RefusalMatch(
+          GoalRefusals
+          & Glossary(Setting)
+          & Kinds = SortedKinds(Kinds = Refusals(Kinds))
+        )
+      )
+      & Inputs = List(Plain(Title = Cored(Title = RefusalTitle(Kinds = Refusals(Kinds))) & Types = List()))
+      & Parameters = List()
+      & Type = Plain(Title = Cored(Title = RefusalTitle(Kinds = GoalRefusals)) & Types = List())
+    )
+    & HelperHeader = "{RefusalTitle(Kinds = Refusals(Kinds))} {RefusalTitle(Kinds = GoalRefusals)}"
+  )
+
+Kinds -> RefusalSets
+  RefusalSets = Folded(
+    Kinds
+    & List(Kind)()
+    & (Kind & List(Kind) -> List(Kind)
+        List = List then RefusalSets(Kind)
+      )
+  )
+
+NewDeclaration = Item
+
+Outcomes -> AddedTypes
+  AddedTypes
+    = AddedType(
+          Kind = Kind(
+            Cases = List(
+              SortedKinds
+              & (Kind -> Kind
+                  = Simple(
+                      Title = "{RefusalTitle(Kinds = SortedKinds)}{RefusalRank(Kind & Kinds = SortedKinds)}"
+                    )
+                )
+            )
+          )
+          & Title = Title(RefusalTitle(Kinds = SortedKinds))
+        )
+        then List(
+               SortedKinds
+               & (Kind -> AddedType
+                   = AddedType(
+                       Kind
+                       & Title = Title(
+                           "{RefusalTitle(Kinds = SortedKinds)}{
+                             RefusalRank(Kind & Kinds = SortedKinds)
+                           }"
+                         )
+                     )
+                 )
+             )
+  SortedKinds = SortedKinds(Kinds = Refusals(Kinds = Outcomes))
+
+RefusalArm = Arm
+RefusalHelper = Helper
+RefusalMatch = Expr
+RefusalSets = List(Kind)
+
+Setting & Trace -> TraceHelpers
+  TraceHelpers = List(
+    Helper(
+      HelperArrow = Arrow(
+        Body = List(
+          RootPart(
+            Expr = WordExpr(Title = Cored(Title(KindText(Kind(Bypass)))))
+            & Glossary(Setting)
+            & Kind(Bypass)
+          )
+        )
+        & Inputs = (Plain(Title = "Nameless" & Types = List()) then KindType(Kind(Bypass)))
+        & Parameters = List()
+        & Type = Plain(Title = Cored(Title(Bypass)) & Types = List())
+      )
+      & HelperHeader = "Nameless & {KindText(Kind(Bypass))} {Title(Bypass)}"
+    )
+  )
+    when Trace = Bypass
+  TraceHelpers = List()
+    when IsRefusalConverted(GoalRefusals = Refusals(Kinds = Goal(Setting)) & Kinds = Climbing) = False
+      & Trace = Climbing
+  TraceHelpers = List() when Trace = (Fault | Handed | KeptType | Origin | Touch)
+  TraceHelpers = List(RefusalHelper(Kinds = Climbing & Setting))
+    when IsRefusalConverted(GoalRefusals = Refusals(Kinds = Goal(Setting)) & Kinds = Climbing)
+      & Trace = Climbing
+
+Setting & Traces -> Helpers
+  Helpers = Folded(
+    Traces
+    & List(Helper)()
+    & (List(Helper) & Trace -> List(Helper)
+        List = List then TraceHelpers(Setting & Trace)
+      )
+  )
+
+Trace -> AddedTypes
+  AddedTypes = List() when Trace = (Climbing | Fault | Handed | Origin | Touch)
+  AddedTypes = List(AddedType(Kind = Simple(Title = "Int") & Title = "Nameless"))
+    when Trace = Bypass
+  AddedTypes = List(AddedType(Kind(KeptType) & Title = HeldTitle(Kind(KeptType) & Title(KeptType))))
+    when Trace = KeptType
+
+TraceHelpers = Helpers

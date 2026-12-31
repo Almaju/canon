@@ -1,0 +1,61 @@
+Arguments & Expr from canonc
+FirstKind & Glossary & IsList & Kind & Kinds & ListOf & Title from kinds
+
+EarlierExpr = Expr
+
+Expr & ListExprs -> WithList
+  WithList = List(Expr) when First(ListExprs) = Nothing
+  WithList = List(Piped(Arguments = List(Expr) & Expr = EarlierExpr & Title = "Joined"))
+    when First(ListExprs) = EarlierExpr
+
+Glossary & ListExprs & ListParts & LoneItems -> JoinedParts
+  JoinedParts = JoinedParts(
+    ListExprs = WithList(Expr(ListPart) & ListExprs = WithLoneItems(LoneItems & ListExprs))
+    & Glossary
+    & ListParts = Skipped(ListParts & 1)
+    & LoneItems = List()
+  )
+    when First(ListParts) = ListPart & IsWholeList(Glossary & ListPart)
+  JoinedParts = JoinedParts(
+    ListParts = Skipped(ListParts & 1)
+    & Glossary
+    & ListExprs
+    & LoneItems = (LoneItems then Expr(ListPart))
+  )
+    when First(ListParts) = ListPart & IsWholeList(Glossary & ListPart) = False
+  JoinedParts = WithLoneItems(LoneItems & ListExprs) when First(ListParts) = Nothing
+
+Glossary & ListPart -> IsWholeList
+  IsWholeList = (IsList(Glossary & Kind(ListPart)) & IsLone(ListPart) = False)
+
+Glossary & ListParts -> ListExprs
+  ListExprs = JoinedParts(ListExprs = List() & Glossary & LoneItems = List() & ListParts)
+
+Glossary & ListParts -> ListKind
+  ListKind = Kind(ListPart)
+    when First(Filtered(ListParts & IsWholeList(Glossary & ListPart))) = ListPart
+  ListKind = ListOf(Kind = FirstKind(Kinds = Kind(ListParts)))
+    when First(Filtered(ListParts & IsWholeList(Glossary & ListPart))) = Nothing
+
+IsLone = Bool
+IsWholeList = Bool
+JoinedParts = ListExprs
+ListExprs = List(Expr)
+
+ListExprs & LoneItems -> WithLoneItems
+  WithLoneItems = List(
+    Piped(Arguments = List(Built(Arguments = LoneItems & Title = "List")) & Expr & Title = "Joined")
+  )
+    when First(ListExprs) = Expr & Length(LoneItems) > 1
+  WithLoneItems = List(Built(Arguments = LoneItems & Title = "List"))
+    when First(ListExprs) = Nothing & Length(LoneItems) != 0
+  WithLoneItems = List(Piped(Arguments = LoneItems & Expr & Title = "Append"))
+    when First(ListExprs) = Expr & Length(LoneItems) = 1
+  WithLoneItems = ListExprs when Length(LoneItems) = 0
+
+ListKind = Kind
+ListPart = Expr & IsLone & Kind
+ListParts = List(ListPart)
+LoneItems = Arguments
+WithList = ListExprs
+WithLoneItems = ListExprs

@@ -1,0 +1,74 @@
+Applied & AskedKind & Head & IsLenient & IsLetter & Kind & Kinds & Scope & Simple & Title & Wanted from kinds
+Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
+IsFree & State & WithTitle from decision
+Message & Node & Nodes & Word from written
+
+AskedKind & Kind & Translated -> ItemArrow
+  ItemArrow = Arrow(
+    Body = List(Expr(Translated))
+    & Inputs = List(KindType(Kind = WithoutLetters(Kind)))
+    & Parameters = List()
+    & Type = KindType(Kind = WithoutLetters(Kind = AskedKind))
+  )
+
+EachItem = Translated
+ItemArrow = Arrow
+ItemCall = Translated
+ItemState = State
+
+Kind & Node & Setting & State & Title & Wanted -> EachItem
+  EachItem = Faulty(Message = "an item has no `{Title}`" & Node) when Head(Kind) = ""
+  EachItem = GatheredValue(
+    Glossary(Setting)
+    & Kind(Wanted)
+    & Translated = Translated(
+        Expr = Piped(
+          Arguments = List(
+            Expr(
+              Operand = ItemArrow(
+                Kind
+                & AskedKind(
+                    Glossary(Setting)
+                    & Kinds = List(Kind)
+                    & Scope(State = ItemState)
+                    & Title
+                  )
+                & Translated = ItemCall
+              )
+              & Steps = List()
+            )
+          )
+          & Expr(Unwrapped)
+          & Title = "List"
+        )
+        & Kind(Wanted)
+        & Traces = (Traces(Unwrapped) then Traces(ItemCall))
+      )
+  )
+    when Head(Kind) != ""
+  ItemCall = AskedValue(Node & Nodes = List(Node(Word = Head(Kind))) & Setting & State = ItemState & Title)
+  ItemState = WithTitle(Kind & State(IsFree = True & IsLenient = False) & Title(Head(Kind)))
+  Unwrapped = Unwrapped(Node & Setting & State)
+
+Kind -> WithoutLetters
+  WithoutLetters = Kind
+    when Contains(
+        Contained = True
+        & List(
+            Kinds(Applied)
+            & (Kind -> Bool = Head(Kind) != "" & IsLetter(Title = Title(Head(Kind))))
+          )
+      ) = False
+      & Kind = Applied
+  WithoutLetters = Kind when Kind != Applied
+  WithoutLetters = Simple(Title(Applied))
+    when Contains(
+        Contained = True
+        & List(
+            Kinds(Applied)
+            & (Kind -> Bool = Head(Kind) != "" & IsLetter(Title = Title(Head(Kind))))
+          )
+      )
+      & Kind = Applied
+
+WithoutLetters = Kind

@@ -1,0 +1,151 @@
+Arguments & Expr & Items & Number & Stem & Types from canonc
+Packed & Piped & WordExpr from core
+Title from kinds
+
+AllTrue = Expr
+
+Arguments -> AllTrue
+  AllTrue = Folded(
+    Skipped(Arguments & 1)
+    & AllTrue = FirstExpr
+    & (AllTrue & Expr -> AllTrue = Piped(Arguments = List(Expr) & Expr = AllTrue & Title = "And"))
+  )
+  FirstExpr = Expr when First(Arguments) = Expr
+  FirstExpr = WordExpr(Title = "True") when First(Arguments) = Nothing
+
+Bound & End & Title -> Fence
+  Fence = List() when End = Bound
+  Fence = List(WithNumber(Expr = WordExpr(Title = "Int") & Number = Bound & Title))
+    when End != Bound
+
+BoundChecks = Arguments
+BoundLaws = Laws
+
+BoundLaws & Fallback & Task -> GuardedBody | Refusal
+  GuardedBody = Finding(
+    Items = List(
+      TaskItem(
+        Expr = Conditional(
+          Expr = AllTrue(Arguments = BoundChecks(BoundLaws & Task))
+          & Otherwise = Fallback
+          & Then = Wrapped(Expr = WordExpr(Title = GuardedTitle(Task)) & Title = WrapperCase(Task))
+        )
+        & Task
+      )
+    )
+    & Ranks = List(BoundLaws & (Law -> Rank = Rank(Law)))
+  )
+
+BoundLaws & Task -> BoundChecks | Refusal
+  BoundChecks = DecimalChecks(Laws = BoundLaws & Task) when Text(GuardedTitle(Task)) = "Float"
+  BoundChecks = IntegerChecks(Laws = BoundLaws & Task) when Text(GuardedTitle(Task)) != "Float"
+
+BoundLaws & Task -> IsBounded
+  IsBounded
+    = (Length(BoundLaws) != 0
+         & Length(InputTypes(Task)) = 1
+         & Text(GuardedTitle(Task)) = ("Float" | "Int")
+         & WrapperCase(Task) != "")
+
+BoundedBody = Finding
+End = Int
+Excluded = Arguments
+Fallback = Expr
+Fence = Arguments
+FirstExpr = Expr
+GuardedBody = Finding
+GuardedTitle = Title
+HighestAllowed = Int
+IntegerChecks = Arguments
+Interval = Excluded & HighestAllowed & LowestAllowed
+
+Interval & Law & Limit & Task -> Narrowed | Refusal
+  Narrowed = Interval(
+    Interval
+    & Excluded = (Excluded(Interval)
+         then Wrapped(
+                Expr = WithNumber(Expr = WordExpr(Title = "Int") & Number = Bound(Limit) & Title = "Eq")
+                & Title = "Not"
+              ))
+  )
+    when IsHeld(Limit) = False & Sign(Limit) = "Eq"
+  Narrowed = Interval(Interval & HighestAllowed = Minimum(HighestAllowed(Interval) & Bound(Limit) - 1))
+    when Bound(Limit) >= 0 - 9223372036854775807 & IsHeld(Limit) & Sign(Limit) = "Lt"
+  Narrowed = Interval(Interval & HighestAllowed = Minimum(HighestAllowed(Interval) & Bound(Limit)))
+    when IsHeld(Limit) & Sign(Limit) = "Le"
+  Narrowed = Interval(Interval & LowestAllowed = Maximum(LowestAllowed(Interval) & Bound(Limit) + 1))
+    when Bound(Limit) != 9223372036854775807 & IsHeld(Limit) & Sign(Limit) = "Gt"
+  Narrowed = Interval(Interval & LowestAllowed = Maximum(LowestAllowed(Interval) & Bound(Limit)))
+    when IsHeld(Limit) & Sign(Limit) = "Ge"
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when (IsHeld(Limit) & Sign(Limit) != ("Ge" | "Gt" | "Le" | "Lt"))
+      | (IsHeld(Limit) = False & Sign(Limit) != "Eq")
+  Refusal = "{Label(Task)}: no Int satisfies {LawMark(Law)}"
+    when ((Bound(Limit) < 0 - 9223372036854775807 & Sign(Limit) = "Lt")
+         | (Bound(Limit) = 9223372036854775807 & Sign(Limit) = "Gt"))
+      & IsHeld(Limit)
+
+Interval & Laws & Task -> NarrowedByAll | Refusal
+  Limits = Limits(Claim(Law) & Title(Task) & Answer(Law)) when First(Laws) = Law
+  NarrowedByAll = Interval when First(Laws) = Nothing
+  NarrowedByAll = NarrowedByAll(
+    Interval = Narrowed(Interval & Limit & Law & Task)
+    & Laws = Skipped(Laws & 1)
+    & Task
+  )
+    when First(Laws) = Law & First(Limits) = Limit
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when First(Laws) = Law & First(Limits) = Nothing
+
+IsBounded = Bool
+IsBounding = Bool
+IsOtherwise = Bool
+
+Law & Task -> IsBounding
+  IsBounding
+    = (IsNamed(Term = FirstTerm(Terms(Term = Claim(Law))) & Title(Task))
+         & TermKind(Term = Claim(Law)) = CallKind)
+
+Law & Task -> IsOtherwise
+  IsOtherwise = (Packed(Expr) = Packed(Expr = WordExpr(Title = GuardedTitle(Task))))
+    when LoneArgument(Expr = LeftExpr(Equation(Law)) & Title(Task)) = Expr
+  IsOtherwise = False when LoneArgument(Expr = LeftExpr(Equation(Law)) & Title(Task)) = Nothing
+
+Laws & Ranks & Task -> BoundedBody | Refusal
+  BoundLaws = Filtered(Laws & (Contains(Contained = Rank(Law) & Ranks) = False & IsBounding(Law & Task)))
+  BoundedBody = Finding(Finding = GuardedBody & Ranks = (Ranks(Finding = GuardedBody) then Rank(Law)))
+    when First(OtherwiseLaws) = Law & IsBounded(BoundLaws & Task)
+  BoundedBody = Finding(Items = List() & Ranks = List()) when IsBounded(BoundLaws & Task) = False
+  BoundedBody = GuardedBody(BoundLaws & Fallback = NoInputCall(Title = "None") & Task)
+    when First(OtherwiseLaws) = Nothing & IsBounded(BoundLaws & Task) & WrapperCase(Task) != "Ok"
+  GuardedBody = GuardedBody(BoundLaws & Fallback = RightExpr(Equation(Law)) & Task)
+    when First(OtherwiseLaws) = Law
+  OtherwiseLaws = Filtered(Laws & IsOtherwise(Law & Task))
+  Refusal = "{Label(Task)}: no law speaks of any other {GuardedTitle(Task)}"
+    when First(OtherwiseLaws) = Nothing & IsBounded(BoundLaws & Task) & WrapperCase(Task) = "Ok"
+
+Laws & Task -> IntegerChecks | Refusal
+  IntegerChecks
+    = Fence(Bound = LowestAllowed(Interval) & End = 0 - 9223372036854775807 - 1 & Title = "Ge")
+        then Fence(Bound = HighestAllowed(Interval) & End = 9223372036854775807 & Title = "Le")
+        then Excluded(Interval)
+    when LowestAllowed(Interval) <= HighestAllowed(Interval)
+  Interval = NarrowedByAll(
+    Interval(
+      Excluded = List()
+      & HighestAllowed = 9223372036854775807
+      & LowestAllowed = 0 - 9223372036854775807 - 1
+    )
+    & Laws
+    & Task
+  )
+  Refusal = "{Label(Task)}: the laws contradict each other, no {Title(Task)} exists"
+    when LowestAllowed(Interval) > HighestAllowed(Interval)
+
+LowestAllowed = Int
+Narrowed = Interval
+NarrowedByAll = Interval
+OtherwiseLaws = Laws
+
+Task -> GuardedTitle
+  GuardedTitle = Title(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))

@@ -2,7 +2,7 @@ Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Head & Inputs & I
 Binding & Bindings & BoundKind & Divisors & Glossary & Inferred & IsLenient & Kind & KindText & Notes & Scope & Simple & Success & Title from kinds
 IsType & LoweredNode from tables
 Mentions from decision
-Rebuffs from core
+RefusalKinds from core
 
 AnswerCases & Bindings & CaseDraft & NumberedHandler -> CaseLaws | Fault
   AnswerValue = AnswerValue(Bindings & NumberedHandler & Items(CaseDraft) & Outcome(AnswerCase))
@@ -119,16 +119,16 @@ HasRequirements & Items & NumberedHandler & SettledPassage -> CheckedSettlement 
   CheckedSettlement = Settlement(
     Items = (Items
        then ParsedItems(
-              SourceText = RefusalSource(SettledPassage & NumberedHandler & Rebuffs)
+              SourceText = RefusalSource(SettledPassage & NumberedHandler & RefusalKinds)
               & Swaps = List()
             )
-       then Item(Passage(RefusingPassage(SettledPassage & NumberedHandler & Rebuffs))))
+       then Item(Passage(RefusingPassage(SettledPassage & NumberedHandler & RefusalKinds))))
     & MayFail = True
   )
-    when Length(Rebuffs) != 0
+    when Length(RefusalKinds) != 0
   CheckedSettlement = Settlement(Items = (Items then Item(Passage(SettledPassage))) & MayFail = HasRequirements)
-    when Length(Rebuffs) = 0
-  Rebuffs = Rebuffs(
+    when Length(RefusalKinds) = 0
+  RefusalKinds = RefusalKinds(
     Glossary = WithItems(Glossary(View(RequestPlan(Handler(NumberedHandler)))) & Items)
     & Passage = SettledPassage
   )
@@ -166,7 +166,7 @@ MayFail = Bool
 MentionedTitles = List(Title)
 NewLaws = List(Law)
 
-NumberedHandler & Rebuffs & SettledPassage -> RefusalSource
+NumberedHandler & RefusalKinds & SettledPassage -> RefusalSource
   AskedText = "Told0At{Nth(NumberedHandler)}()" when InputsText = "Nothing"
   AskedText = "Told0At{Nth(NumberedHandler)}({InputsText})" when InputsText != "Nothing"
   InputsText = JoinedText(Mark = " & " & Texts = List(Inputs(SettledPassage) & (Node -> Text = Head(Node))))
@@ -178,7 +178,10 @@ NumberedHandler & Rebuffs & SettledPassage -> RefusalSource
                 Clauses(Mark = " ! " & Nodes = World(SettledPassage))
               }"
          then "  Settled0At{Nth(NumberedHandler)} = HttpRefused(HttpStatus = 500) when {AskedText} = ({
-                JoinedText(Mark = " | " & Texts = List(Rebuffs & (Kind -> Text = KindText(Kind))))
+                JoinedText(
+                  Mark = " | "
+                  & Texts = List(RefusalKinds & (Kind -> Text = KindText(Kind)))
+                )
               })"
          then "  Settled0At{Nth(NumberedHandler)} = Told0At{Nth(NumberedHandler)} when {AskedText} = Told0At{
                 Nth(NumberedHandler)
@@ -186,11 +189,11 @@ NumberedHandler & Rebuffs & SettledPassage -> RefusalSource
          then "")
   )
 
-NumberedHandler & Rebuffs & SettledPassage -> RefusingPassage
+NumberedHandler & RefusalKinds & SettledPassage -> RefusingPassage
   RefusingPassage = Passage(
     SettledPassage
     & Answers = (Word("Told0At{Nth(NumberedHandler)}")
-         then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
+         then List(RefusalKinds & (Kind -> Node = Word(KindText(Kind)))))
     & Laws = List(
         Laws(SettledPassage)
         & (Law -> Law

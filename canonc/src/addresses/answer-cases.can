@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & ConditionList & Datum & Decimal & Emptied & Fault & Law & Laws & Markup & Measure & Message & Moment & Negation & Negations & Node & Nodes & Numbered & Outcome & Outcomes & Passage & Quoted & Sent & Sequence & Table & Together & Whole & Word from written
-Lone from core
+OnlyNode from core
 
 AnswerCase = IsSuccess & Nodes & Outcome
 
@@ -74,7 +74,7 @@ Laws & Outcomes & PlaceChanges & Requirements -> AnswerCases | Fault
 Laws & Outcomes & PlaceChanges -> SuccessConditions
   SuccessConditions = List(Choice(WithoutRepeats(Nodes = ConditionNodes(PlaceChanges))))
     when HasOneCondition(PlaceChanges) = False & IsAlways(PlaceChanges) = False
-  SuccessConditions = List(Lone(Nodes = ConditionNodes(PlaceChanges)))
+  SuccessConditions = List(OnlyNode(Nodes = ConditionNodes(PlaceChanges)))
     when HasOneCondition(PlaceChanges) & IsAlways(PlaceChanges) = False
   SuccessConditions = OtherwiseNodes(Laws & Outcomes) when IsAlways(PlaceChanges)
 

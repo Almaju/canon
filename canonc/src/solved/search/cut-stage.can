@@ -1,77 +1,38 @@
-Bay from solved
+Index from solved
 Stem & Type & Types from canonc
 
 AdvancedStages = CutStages
 
-Bay & BlockRank & LetterRanks -> RaisedRanks
-  RaisedRanks = "" when Bay > Length(LetterRanks)
-  RaisedRanks = "{Sign(Bay = SignCode(Bay & Text = LetterRanks) - 39)}{
-    RaisedRanks(Bay = Bay + 1 & BlockRank & LetterRanks)
-  }"
-    when Bay <= Length(LetterRanks) & SignCode(Bay & Text = LetterRanks) > BlockRank
-  RaisedRanks = "{Substring(From = Bay & Text = LetterRanks & To = Bay)}{
-    RaisedRanks(Bay = Bay + 1 & BlockRank & LetterRanks)
-  }"
-    when Bay <= Length(LetterRanks) & SignCode(Bay & Text = LetterRanks) <= BlockRank
-
-Bay & CutStage & ItemSpan -> InnerSplits
-  BlockCode = SignCode(Bay = Bay + 1 & Text = RestWord(CutStage))
-  FreshCode = FreshCode(RawPlot(CutStage))
-  InnerSplits
-    = List(
-          SplitStage(
-            Bay = Bay + ItemSpan
-            & CutStage = SwappedStage(
-                BlockCode
-                & CutStage
-                & ItemSpan
-                & LaterSign = SameSign(SignCode = BlockCode & LetterSames(RawPlot(CutStage)))
-                & SameSign = SameSign(SignCode = BlockCode & LetterSames(RawPlot(CutStage)))
-                & WithWord = "{BlockItem(ItemSpan & SignCode = FreshCode)}{
-                    BlockItem(ItemSpan & SignCode = FreshCode + 3)
-                  }"
-              )
-          )
-        )
-        then InnerSplits(Bay = Bay + ItemSpan & CutStage & ItemSpan)
-    when Bay <= Length(RestWord(CutStage)) & SignCode(Bay & Text = RestWord(CutStage)) = 33
-  InnerSplits = InnerSplits(Bay = Bay + ItemSpan & CutStage & ItemSpan)
-    when Bay <= Length(RestWord(CutStage)) & SignCode(Bay & Text = RestWord(CutStage)) != 33
-  InnerSplits = List() when Bay > Length(RestWord(CutStage))
-
-Bay & CutStage & ItemSpan -> WholeSplits
-  WholeSplits
-    = List(SplitStage(Bay & CutStage)) then WholeSplits(Bay = Bay + ItemSpan & CutStage & ItemSpan)
-    when Bay <= Length(RestWord(CutStage)) + 1
-  WholeSplits = List() when Bay > Length(RestWord(CutStage)) + 1
-
-Bay & CutStage -> SplitStage
-  SplitStage = CutStage(
-    CutStage
-    & CutWords = (CutWords(CutStage) then Substring(From = 1 & Text = RestWord(CutStage) & To = Bay - 1))
-    & RestWord = Substring(From = Bay & Text = RestWord(CutStage) & To = Length(RestWord(CutStage)))
-  )
-
 BlockCode & CutStage & ItemSpan & LaterSign & SameSign & WithWord -> SwappedStage
   SwappedStage = CutStage(
     CutWords = SwappedWords(BlockCode & ItemSpan & SwapWords = CutWords(CutStage) & WithWord)
-    & RawPlot = RawPlot(
-        RawPlot(CutStage)
-        & InputWords = SwappedWords(BlockCode & ItemSpan & SwapWords = InputWords(RawPlot(CutStage)) & WithWord)
-        & LetterRanks = WidenedRanks(
-            BlockRank = LetterRank(LetterRanks(RawPlot(CutStage)) & SignCode = BlockCode)
-            & LaterSign
-            & LetterRanks(RawPlot(CutStage))
+    & RawExample = RawExample(
+        RawExample(CutStage)
+        & InputWords = SwappedWords(
+            BlockCode
+            & ItemSpan
+            & SwapWords = InputWords(RawExample(CutStage))
+            & WithWord
           )
-        & LetterSames = "{LetterSames(RawPlot(CutStage))}{SameSign}{LaterSign}"
-        & ScopeWords = SwappedWords(BlockCode & ItemSpan & SwapWords = ScopeWords(RawPlot(CutStage)) & WithWord)
+        & LetterRanks = WidenedRanks(
+            BlockRank = LetterRank(LetterRanks(RawExample(CutStage)) & SignCode = BlockCode)
+            & LaterSign
+            & LetterRanks(RawExample(CutStage))
+          )
+        & LetterSames = "{LetterSames(RawExample(CutStage))}{SameSign}{LaterSign}"
+        & ScopeWords = SwappedWords(
+            BlockCode
+            & ItemSpan
+            & SwapWords = ScopeWords(RawExample(CutStage))
+            & WithWord
+          )
       )
     & RestWord = SwappedWord(BlockCode & ItemSpan & SymbolWord = RestWord(CutStage) & WithWord)
   )
 
 BlockCode & CutStage & ItemSpan & SameSign -> OpenedStages
-  FreshCode = FreshCode(RawPlot(CutStage))
-  FreshEntry = "#{SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = FreshCode - 40))}"
+  FreshCode = FreshCode(RawExample(CutStage))
+  FreshEntry = "#{SignText(Index = ItemSpan - 1 & Text = Sign(Index = FreshCode - 40))}"
   OpenedStages
     = List(
           PeeledStage(
@@ -91,7 +52,7 @@ BlockCode & CutStage & ItemSpan & SameSign -> OpenedStages
                  BlockCode
                  & CutStage
                  & ItemSpan
-                 & LaterSign = SameSign(SignCode = BlockCode & LetterSames(RawPlot(CutStage)))
+                 & LaterSign = SameSign(SignCode = BlockCode & LetterSames(RawExample(CutStage)))
                  & SameSign
                  & WithWord = "{FreshEntry}{BlockItem(ItemSpan & SignCode = FreshCode + 3)}"
                )
@@ -106,14 +67,64 @@ BlockCode & ItemSpan & SwapWords & WithWord -> SwappedWords
 
 BlockRank = LetterRank
 
+BlockRank & Index & LetterRanks -> RaisedRanks
+  RaisedRanks = "" when Index > Length(LetterRanks)
+  RaisedRanks = "{Sign(Index = SignCode(Index & Text = LetterRanks) - 39)}{
+    RaisedRanks(Index = Index + 1 & BlockRank & LetterRanks)
+  }"
+    when Index <= Length(LetterRanks) & SignCode(Index & Text = LetterRanks) > BlockRank
+  RaisedRanks = "{Substring(From = Index & Text = LetterRanks & To = Index)}{
+    RaisedRanks(Index = Index + 1 & BlockRank & LetterRanks)
+  }"
+    when Index <= Length(LetterRanks) & SignCode(Index & Text = LetterRanks) <= BlockRank
+
 BlockRank & LaterSign & LetterRanks -> WidenedRanks
-  WidenedRanks = "{LetterRanks}{Sign(Bay = BlockRank - 40)}" when LaterSign = ""
-  WidenedRanks = "{RaisedRanks(Bay = 1 & BlockRank & LetterRanks)}{Sign(Bay = BlockRank - 40)}{
-    Sign(Bay = BlockRank - 39)
+  WidenedRanks = "{LetterRanks}{Sign(Index = BlockRank - 40)}" when LaterSign = ""
+  WidenedRanks = "{RaisedRanks(Index = 1 & BlockRank & LetterRanks)}{Sign(Index = BlockRank - 40)}{
+    Sign(Index = BlockRank - 39)
   }"
     when LaterSign != ""
 
-CutStage = CutWords & RawPlot & RestWord
+CutStage = CutWords & RawExample & RestWord
+
+CutStage & Index & ItemSpan -> InnerSplits
+  BlockCode = SignCode(Index = Index + 1 & Text = RestWord(CutStage))
+  FreshCode = FreshCode(RawExample(CutStage))
+  InnerSplits
+    = List(
+          SplitStage(
+            CutStage = SwappedStage(
+              BlockCode
+              & CutStage
+              & ItemSpan
+              & LaterSign = SameSign(SignCode = BlockCode & LetterSames(RawExample(CutStage)))
+              & SameSign = SameSign(SignCode = BlockCode & LetterSames(RawExample(CutStage)))
+              & WithWord = "{BlockItem(ItemSpan & SignCode = FreshCode)}{
+                  BlockItem(ItemSpan & SignCode = FreshCode + 3)
+                }"
+            )
+            & Index = Index + ItemSpan
+          )
+        )
+        then InnerSplits(Index = Index + ItemSpan & CutStage & ItemSpan)
+    when Index <= Length(RestWord(CutStage)) & SignCode(Index & Text = RestWord(CutStage)) = 33
+  InnerSplits = InnerSplits(Index = Index + ItemSpan & CutStage & ItemSpan)
+    when Index <= Length(RestWord(CutStage)) & SignCode(Index & Text = RestWord(CutStage)) != 33
+  InnerSplits = List() when Index > Length(RestWord(CutStage))
+
+CutStage & Index & ItemSpan -> WholeSplits
+  WholeSplits
+    = List(SplitStage(Index & CutStage))
+        then WholeSplits(Index = Index + ItemSpan & CutStage & ItemSpan)
+    when Index <= Length(RestWord(CutStage)) + 1
+  WholeSplits = List() when Index > Length(RestWord(CutStage)) + 1
+
+CutStage & Index -> SplitStage
+  SplitStage = CutStage(
+    CutStage
+    & CutWords = (CutWords(CutStage) then Substring(From = 1 & Text = RestWord(CutStage) & To = Index - 1))
+    & RestWord = Substring(From = Index & Text = RestWord(CutStage) & To = Length(RestWord(CutStage)))
+  )
 
 CutStage & IsLast & ItemSpan & Type -> SlotStages
   SlotStages = List(CutStage(CutStage & CutWords = (CutWords(CutStage) then RestWord(CutStage)) & RestWord = ""))
@@ -130,19 +141,19 @@ CutStage & ItemSpan -> PeeledStage
 
 CutStage & ItemSpan -> SplitStages
   SplitStages
-    = WholeSplits(Bay = 1 & CutStage & ItemSpan) then InnerSplits(Bay = 1 & CutStage & ItemSpan)
+    = WholeSplits(Index = 1 & CutStage & ItemSpan) then InnerSplits(Index = 1 & CutStage & ItemSpan)
 
 CutStage & ItemSpan -> TakenStages
-  HeadItem = WordItem(Bay = 1 & ItemSpan & SymbolWord = RestWord(CutStage))
+  HeadItem = WordItem(Index = 1 & ItemSpan & SymbolWord = RestWord(CutStage))
   TakenStages = Folded(
     HeadSames(
-      SameSign = SameSign(SignCode(Bay = 2 & Text = HeadItem) & LetterSames(RawPlot(CutStage)))
+      SameSign = SameSign(SignCode(Index = 2 & Text = HeadItem) & LetterSames(RawExample(CutStage)))
     )
     & TakenStages = List(CutStage)()
     & (SameSign & TakenStages -> TakenStages
         = TakenStages
             then OpenedStages(
-                   BlockCode = SignCode(Bay = 2 & Text = HeadItem)
+                   BlockCode = SignCode(Index = 2 & Text = HeadItem)
                    & CutStage
                    & ItemSpan
                    & SameSign
@@ -178,10 +189,10 @@ HeadSames = SameSigns
 InnerSplits = CutStages
 IsLast = Bool
 
-ItemSpan & RawPlot & SymbolWord & Types -> CutStages
+ItemSpan & RawExample & SymbolWord & Types -> CutStages
   CutStages = Filtered(
     AdvancedStages(
-      CutStages = List(CutStage(CutWords = List() & RawPlot & RestWord = SymbolWord))
+      CutStages = List(CutStage(CutWords = List() & RawExample & RestWord = SymbolWord))
       & ItemSpan
       & Types
     )
@@ -189,7 +200,7 @@ ItemSpan & RawPlot & SymbolWord & Types -> CutStages
   )
     when Length(Types) != 0
   CutStages = List() when Length(Types) = 0 & SymbolWord != ""
-  CutStages = List(CutStage(CutWords = List() & RawPlot & RestWord = ""))
+  CutStages = List(CutStage(CutWords = List() & RawExample & RestWord = ""))
     when Length(Types) = 0 & SymbolWord = ""
 
 LaterSign = SameSign

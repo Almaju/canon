@@ -1,0 +1,249 @@
+Arguments & Arm & Arms & Arrow & Body & Expr & Hole & Item & Items & Number & Operand & Pattern & Patterns & Piece & Quoted & Returned & Steps & Template & Types & Word from canonc
+ByteRanges & FailureKind & FaultTitle & KeptTitle & KeptValue & PartTitles & PieceList & ReadingWay & Rule & Rules & Scrawled from solved.grammar
+CallTitle & Conditional & HelperPassage & HelperType & Index & Matched & NoInputCall & OptionMatch & Otherwise & PackedTerm & PackedTerms & Refusal & RootTitle & Rulebook & Task & TaskItem & Then & Titles & TypeArm & TypeNamed & WhenNone & WhenSome & WithNumber & Wrapped from solved
+NumberExpr & Piped & Plain & WordExpr from core
+Title from kinds
+
+Arguments & Title -> CallOnAll
+  CallOnAll = NoInputCall(Title) when First(Arguments) = Nothing
+  CallOnAll = Piped(Arguments = Skipped(Arguments & 1) & Expr & Title) when First(Arguments) = Expr
+
+Arms & Expr -> LastChoice
+  LastChoice = Expr when Length(Arms) = 0
+  LastChoice = Matched(
+    Arms = (Arms then TypeArm(Expr & Type = TypeNamed(Title = "String")))
+    & Expr = WordExpr(Title = "String")
+  )
+    when Length(Arms) != 0
+
+AsAnswerType = Expr
+CallOnAll = Expr
+EmptyTables = TextTables
+
+Expr & Rulebook & Task -> AsAnswerType
+  AnswerBase = Text(RootTitle(Rulebook & Type(Arrow(Task))))
+  AsAnswerType = Expr when AnswerBase != ("Int" | "String") | IsOtherType(Expr & Rulebook) = False
+  AsAnswerType = Expr(Operand(Template = List(Piece(Hole = Expr))) & Steps = List())
+    when AnswerBase = "String" & IsOtherType(Expr & Rulebook)
+  AsAnswerType = WithNumber(Expr & Number = 0 & Title = "Sum")
+    when AnswerBase = "Int" & IsOtherType(Expr & Rulebook)
+
+Expr & Rulebook -> IsOtherType
+  IsOtherType = (Operand(Expr) = Word) when Length(Steps(Expr)) = 0
+  IsOtherType = (Value(Key = Text(CallTitle(Expr)) & Map = Lexicon(Rulebook)) != Nothing)
+    when Length(Steps(Expr)) != 0
+
+FallbackAnswers = Arguments
+
+FallbackAnswers & HelperTitle & MayOverflow -> WhenFits
+  WhenFits = Conditional(
+    Expr = Wrapped(Expr = WordExpr(Title = HelperTitle) & Title = "{HelperTitle}Fits")
+    & Otherwise = FallbackExpr(FallbackAnswers & HelperTitle)
+    & Then = Wrapped(Expr = WordExpr(Title = HelperTitle) & Title = "{HelperTitle}Read")
+  )
+    when Length(FallbackAnswers) != 0 & MayOverflow
+  WhenFits = Wrapped(Expr = WordExpr(Title = HelperTitle) & Title = "{HelperTitle}Read")
+    when Length(FallbackAnswers) = 0 | MayOverflow = False
+
+FallbackAnswers & HelperTitle -> FallbackExpr
+  FallbackExpr = AsEach(Expr = NoInputCall(Title = "List") & Titles = (List(HelperTitle) then "{HelperTitle}Read"))
+    when First(FallbackAnswers) = Nothing
+  FallbackExpr = Expr when First(FallbackAnswers) = Expr
+
+FallbackAnswers & Rulebook & ShapeLaws & Task -> Reader | Refusal
+  IsDigitByDigit = (Length(
+     Filtered(
+       ShapeLaws
+       & (Length(Sketch(ShapeLaw)) = 2
+            & PackedTerm(Index = 1 & PackedTerms = HoleNames(Sketch(ShapeLaw))) = InputTitle(Task))
+     )
+   ) != 0)
+  Reader = Reader(
+    ReaderParts = WithShapes(
+      ReaderParts = ReaderParts(Items = List() & Rules = List() & FallbackAnswers)
+      & ShapeLaws = Filtered(ShapeLaws & IsFixedText(ShapeLaw) = False)
+      & Rulebook
+      & Task
+    )
+    & ShapeLaws = Filtered(ShapeLaws & IsFixedText(ShapeLaw))
+    & Task
+  )
+    when IsDigitByDigit = False
+  Reader = Reader(Items = DigitLoop(ShapeLaws & Rulebook & Task) & Rules = List())
+    when IsDigitByDigit
+
+FallbackExpr = Expr
+FixedText = Text
+HasNoRules = Bool
+
+HasNoRules & Task -> PartHelpers
+  PartHelpers
+    = HelperType(Title = "{Title(Task)}Part" & Type = TypeNamed(Title = "String"))
+        then WithDefault(
+               HelperTitle = "{Title(Task)}Part"
+               & Title = "String"
+               & WhenNone = Scrawled(Text = "")
+             )
+        then HelperType(Title = "{Title(Task)}PartByte" & Type = TypeNamed(Title = "Int"))
+        then WithDefault(
+               HelperTitle = "{Title(Task)}PartByte"
+               & Title = "Byte"
+               & WhenNone = NumberExpr(Number = 0)
+             )
+    when HasNoRules = False
+  PartHelpers = List() when HasNoRules
+
+HelperTitle & ReadParts & ReaderParts & Rulebook & ShapeLaw & Task -> WithShape | Refusal
+  OverflowCheck = OverflowCheck(ShapeLaw & Rulebook & HelperTitle & Task)
+  WithShape = ReaderParts(
+    FallbackAnswers = List(
+      ReadOutcome(
+        Expr = Wrapped(Expr = WordExpr(Title = "String") & Title = HelperTitle)
+        & FaultTitle = "{HelperTitle}Refused"
+        & KeptTitle = HelperTitle
+        & WhenNotRead = FallbackExpr(FallbackAnswers(ReaderParts) & HelperTitle)
+        & WhenRead = WhenFits(
+            MayOverflow = (Length(OverflowCheck) != 0)
+            & FallbackAnswers(ReaderParts)
+            & HelperTitle
+          )
+      )
+    )
+    & Items = (Items(ReaderParts)
+         then Items(ReadParts)
+         then HelperType(Title = "{HelperTitle}Value" & Type(Arrow(Task)))
+         then HelperPassage(
+                Expr = AsAnswerType(Expr = StatedAnswer(ReadParts) & Rulebook & Task)
+                & Type = TypeNamed(Title = "{HelperTitle}Value")
+                & Types(ReadParts)
+              )
+         then OverflowCheck
+         then HelperType(Title = "{HelperTitle}Read" & Type(Arrow(Task)))
+         then HelperPassage(
+                Expr = Wrapped(
+                  Expr = CallOnAll(Arguments(ReadParts) & Title = "{HelperTitle}Value")
+                  & Title = "{HelperTitle}Read"
+                )
+                & Type = TypeNamed(Title = "{HelperTitle}Read")
+                & Types = List(TypeNamed(Title = HelperTitle))
+              ))
+    & Rules = (Rules(ReaderParts)
+         then Rule(
+                FailureKind = ToldEmpty
+                & PieceList = SketchForm(Sketch(ReadParts) & TextTables = EmptyTables())
+                & ReadingWay = KeptValue(
+                    FaultTitle = "{HelperTitle}Refused"
+                    & KeptTitle = "String"
+                    & PartTitles = List()
+                  )
+                & Title = HelperTitle
+              ))
+  )
+
+HelperTitle & Title & WhenNone -> WithDefault
+  WithDefault = HelperPassage(
+    Expr = OptionMatch(
+      Expr = WordExpr(Title = "Option")
+      & Type = TypeNamed(Title)
+      & WhenSome = WordExpr(Title)
+      & WhenNone
+    )
+    & Type = TypeNamed(Title = HelperTitle)
+    & Types = List(Plain(Title = "Option" & Types = List(TypeNamed(Title))))
+  )
+
+IsDigitByDigit = Bool
+IsFixedText = Bool
+IsOtherType = Bool
+LastChoice = Expr
+MayOverflow = Bool
+
+Nothing -> EmptyTables
+  EmptyTables = TextTables(
+    BytesByTitle = Map(Text & ByteRanges)()
+    & LawsByTitle = Map(Text & NumberedLaws)()
+    & ShapesByTitle = Map(Text & Sketches)()
+  )
+
+PartHelpers = Items
+Reader = Items & Rules
+ReaderParts = FallbackAnswers & Items & Rules
+
+ReaderParts & Rulebook & ShapeLaws & Task -> WithShapes | Refusal
+  HelperTitle = "{Title(Task)}Shape{Length(ShapeLaws)}"
+  WithShapes = ReaderParts when At(ShapeLaws & Length(ShapeLaws)) = Nothing
+  WithShapes = WithShapes(
+    ReaderParts = WithShape(
+      ReaderParts
+      & ShapeLaw
+      & ReadParts(ShapeLaw & Rulebook & HelperTitle & Task)
+      & Rulebook
+      & HelperTitle
+      & Task
+    )
+    & ShapeLaws = Taken(ShapeLaws & Length(ShapeLaws) - 1)
+    & Rulebook
+    & Task
+  )
+    when At(ShapeLaws & Length(ShapeLaws)) = ShapeLaw
+
+ReaderParts & ShapeLaws & Task -> Reader | Refusal
+  Reader = Reader(
+    Rules(ReaderParts)
+    & Items = (Items(ReaderParts)
+         then PartHelpers(HasNoRules = (Length(Rules(ReaderParts)) = 0) & Task)
+         then HelperType(Title = "{Title(Task)}Told" & Type(Arrow(Task)))
+         then HelperPassage(
+                Expr = LastChoice(
+                  Arms = List(
+                    Taken(ShapeLaws & Length(ShapeLaws) + Length(FallbackAnswers(ReaderParts)) - 1)
+                    & (ShapeLaw -> Arm
+                        = Arm(
+                            Body = List(StatedAnswer(ShapeLaw))
+                            & Patterns = List(Pattern(Quoted = FixedText(ShapeLaw)))
+                            & Returned = Nothing
+                          )
+                      )
+                  )
+                  & Expr
+                )
+                & Type = TypeNamed(Title = "{Title(Task)}Told")
+                & Types = List(TypeNamed(Title = "String"))
+              )
+         then TaskItem(
+                Expr = AsEach(
+                  Expr = WordExpr(Title = InputTitle(Task))
+                  & Titles = (List("String") then "{Title(Task)}Told")
+                )
+                & Task
+              ))
+  )
+    when First(
+      FallbackAnswers(ReaderParts)
+        then List(
+               Skipped(ShapeLaws & Length(ShapeLaws) - 1)
+               & (ShapeLaw -> Expr = StatedAnswer(ShapeLaw))
+             )
+    ) = Expr
+  Refusal = "{Label(Task)}: no law"
+    when First(
+      FallbackAnswers(ReaderParts)
+        then List(
+               Skipped(ShapeLaws & Length(ShapeLaws) - 1)
+               & (ShapeLaw -> Expr = StatedAnswer(ShapeLaw))
+             )
+    ) = Nothing
+
+ShapeLaw -> FixedText
+  FixedText = "" when Operand(Expr = WrittenText(ShapeLaw)) != Quoted
+  FixedText = Quoted when Operand(Expr = WrittenText(ShapeLaw)) = Quoted
+
+ShapeLaw -> IsFixedText
+  IsFixedText = (Length(NamedHoles(Sketch(ShapeLaw))) = 0)
+    when Operand(Expr = WrittenText(ShapeLaw)) = Quoted
+  IsFixedText = False when Operand(Expr = WrittenText(ShapeLaw)) != Quoted
+
+WhenFits = Expr
+WithDefault = Item
+WithShape = ReaderParts
+WithShapes = ReaderParts

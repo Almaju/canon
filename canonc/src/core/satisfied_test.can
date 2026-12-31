@@ -1,20 +1,21 @@
 Declared & Example & Item & Node & Parsed & Passage & Source & Unread & Whole from written
 Title from kinds
 
-Satisfied -> Told
-  Told = "met" when Satisfied = Met
-  Told = "unclear" when Satisfied = Unclear
-  Told = "unmet" when Satisfied = Unmet
+MatchExpr = Text
+
+Satisfied -> MatchExpr
+  MatchExpr = "met" when Satisfied = Met
+  MatchExpr = "unclear" when Satisfied = Unclear
+  MatchExpr = "unmet" when Satisfied = Unmet
 
 Source -> Verdict | Unread
   Verdict = "no condition"
     when Condition(Declared) = Nothing & First(Items(Parsed(Source))) = Item & Item = Declared
   Verdict = "no type" when First(Items(Parsed(Source))) = Item & Item = (Example | Passage)
   Verdict = "no type" when First(Items(Parsed(Source))) = Nothing
-  Verdict = Told(Satisfied = Satisfied(Literal = Node(Whole = 5) & Node & Title = "Age"))
+  Verdict = MatchExpr(Satisfied = Satisfied(Literal = Node(Whole = 5) & Node & Title = "Age"))
     when Condition(Declared) = Node & First(Items(Parsed(Source))) = Item & Item = Declared
 
-Told = Text
 Verdict = Text
 
 Verdict(Source = "Age = Int where 0 <= Age <= 4") = "unmet"

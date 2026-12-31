@@ -1,14 +1,14 @@
-Bay from solved
+Index from solved
 
-Bay & Text -> SignText
-  SignText = "" when Bay <= 0
-  SignText = "{Text}{SignText(Bay = Bay - 1 & Text)}" when Bay > 0 & Remainder(Bay & 2) != 0
-  SignText = Twofold(Text = SignText(Bay = Quotient(Bay & 2) & Text))
-    when Bay > 0 & Remainder(Bay & 2) = 0
+Index & Text -> SignText
+  SignText = "" when Index <= 0
+  SignText = "{Text}{SignText(Index = Index - 1 & Text)}" when Index > 0 & Remainder(Index & 2) != 0
+  SignText = Twice(Text = SignText(Index = Quotient(Index & 2) & Text))
+    when Index > 0 & Remainder(Index & 2) = 0
 
 SignText = Text
 
-Text -> Twofold
-  Twofold = "{Text}{Text}"
+Text -> Twice
+  Twice = "{Text}{Text}"
 
-Twofold = Text
+Twice = Text

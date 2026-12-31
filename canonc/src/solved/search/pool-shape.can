@@ -1,52 +1,54 @@
-Bay & Bays & Foremost from solved
-Genre & IsHolder & TypeFacts from solved.orchard
+FirstIndex & Index & Indexes from solved
+IsHolder & MeaningKind & TypeFacts from solved.orchard
 Title from kinds
 
-Bay & PlacedTerms & ScopeVars -> PartKind
-  PartKind = TermKind(Feat(SearchTerm(NthTerm(Bay & PlacedTerms))) & ScopeVars)
-
-Feat & ScopeVars -> TermKind
-  TermKind = "" when At(ScopeVars & Bay(Feat)) = Nothing | Genre(Feat) != "var"
-  TermKind = PartKind(ScopeVar) when At(ScopeVars & Bay(Feat)) = ScopeVar & Genre(Feat) = "var"
+Index & PlacedTerms & ScopeVars -> PartKind
+  PartKind = TermKind(TermHead(SearchTerm(NthTerm(Index & PlacedTerms))) & ScopeVars)
 
 IsAnchored = Bool
 IsRecent = Bool
 KindWord = Text
 KnownMembers = ShapeMembers
-LatestSpot = Bay
-NewEdge = Bay
+LatestSpot = Index
+NewEdge = Index
 
 NewEdge & OldEdge & PlacedTerms & ScopeVars & TermShape & TypeFacts -> PoolShape
-  KnownMembers = Filtered(ShapeMembers(TermShape) & Bay <= NewEdge)
+  KnownMembers = Filtered(ShapeMembers(TermShape) & Index <= NewEdge)
   PoolShape = PoolShape(
     IsAnchored = IsHolder(Title = RootToken(TermShape) & TypeFacts)
-    & IsRecent = (Length(Filtered(KnownMembers & Bay > OldEdge)) != 0)
+    & IsRecent = (Length(Filtered(KnownMembers & Index > OldEdge)) != 0)
     & PartKind = KindWord(VarSpots & WholeSpots)
     & ShapeMembers = KnownMembers
     & TermShape
     & VarMember = LatestSpot(VarSpots & WholeSpots)
   )
   VarSpots = VarSpots(PlacedTerms & ScopeVars & ShapeMembers = KnownMembers)
-  WholeSpots = Filtered(VarSpots & PartKind(Bay & PlacedTerms & ScopeVars) = "yes")
+  WholeSpots = Filtered(VarSpots & PartKind(Index & PlacedTerms & ScopeVars) = "yes")
 
 NewEdge & OldEdge & ScopeVars & TermTable & TypeFacts -> PoolShapes
   PoolShapes = List(
-    Filtered(TermShapes(TermTable) & Foremost(Bays = ShapeMembers(TermShape)) <= NewEdge)
+    Filtered(TermShapes(TermTable) & FirstIndex(Indexes = ShapeMembers(TermShape)) <= NewEdge)
     & (TermShape -> PoolShape
         = PoolShape(NewEdge & OldEdge & PlacedTerms(TermTable) & ScopeVars & TermShape & TypeFacts)
       )
   )
 
-OldEdge = Bay
+OldEdge = Index
 
 PlacedTerms & ScopeVars & ShapeMembers -> VarSpots
-  VarSpots = Filtered(ShapeMembers & PartKind(Bay & PlacedTerms & ScopeVars) != "")
+  VarSpots = Filtered(ShapeMembers & PartKind(Index & PlacedTerms & ScopeVars) != "")
 
 PoolShape = IsAnchored & IsRecent & PartKind & ShapeMembers & TermShape & VarMember
 PoolShapes = List(PoolShape)
+
+ScopeVars & TermHead -> TermKind
+  TermKind = "" when At(ScopeVars & Index(TermHead)) = Nothing | MeaningKind(TermHead) != "var"
+  TermKind = PartKind(ScopeVar)
+    when At(ScopeVars & Index(TermHead)) = ScopeVar & MeaningKind(TermHead) = "var"
+
 TermKind = PartKind
-VarMember = Bay
-VarSpots = Bays
+VarMember = Index
+VarSpots = Indexes
 
 VarSpots & WholeSpots -> KindWord
   KindWord = "" when Length(VarSpots) = 0 & Length(WholeSpots) = 0
@@ -55,9 +57,9 @@ VarSpots & WholeSpots -> KindWord
 
 VarSpots & WholeSpots -> LatestSpot
   LatestSpot = 0 when Length(VarSpots) = 0 & Length(WholeSpots) = 0
-  LatestSpot = Foremost(Bays = Skipped(VarSpots & Length(VarSpots) - 1))
+  LatestSpot = FirstIndex(Indexes = Skipped(VarSpots & Length(VarSpots) - 1))
     when Length(VarSpots) != 0 & Length(WholeSpots) = 0
-  LatestSpot = Foremost(Bays = Skipped(WholeSpots & Length(WholeSpots) - 1))
+  LatestSpot = FirstIndex(Indexes = Skipped(WholeSpots & Length(WholeSpots) - 1))
     when Length(WholeSpots) != 0
 
-WholeSpots = Bays
+WholeSpots = Indexes

@@ -1,55 +1,58 @@
-Bay from solved
+Index from solved
 
-Bay & GivenWord & ItemSpan & NewWord -> IsHeld
+GivenWord & Index & ItemSpan & NewWord -> IsCrossed
+  IsCrossed = False when Index > Length(NewWord)
+  IsCrossed = IsCrossed(Index = Index + ItemSpan & GivenWord & ItemSpan & NewWord)
+    when Index <= Length(NewWord)
+      & IsOpened(Index = 1 & ItemSpan & LetterCode & SymbolWord = NewWord) = IsOpened(Index = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
+  IsCrossed = True
+    when Index <= Length(NewWord)
+      & IsOpened(Index = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
+          != IsOpened(Index = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
+  LetterCode = WholeCode(SignCode(Index = Index + 1 & Text = NewWord))
+
+GivenWord & Index & ItemSpan & NewWord -> IsHeld
   IsHeld = False
-    when Bay <= Length(NewWord)
-      & LetterTally(Bay = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
-          > LetterTally(Bay = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
-  IsHeld = IsHeld(Bay = Bay + ItemSpan & GivenWord & ItemSpan & NewWord)
-    when Bay <= Length(NewWord)
-      & LetterTally(Bay = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
-          <= LetterTally(Bay = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
-  IsHeld = True when Bay > Length(NewWord)
-  LetterCode = WholeCode(SignCode(Bay = Bay + 1 & Text = NewWord))
-
-Bay & GivenWord & ItemSpan & NewWord -> IsPierced
-  IsPierced = False when Bay > Length(NewWord)
-  IsPierced = IsPierced(Bay = Bay + ItemSpan & GivenWord & ItemSpan & NewWord)
-    when Bay <= Length(NewWord)
-      & IsOpened(Bay = 1 & ItemSpan & LetterCode & SymbolWord = NewWord) = IsOpened(Bay = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
-  IsPierced = True
-    when Bay <= Length(NewWord)
-      & IsOpened(Bay = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
-          != IsOpened(Bay = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
-  LetterCode = WholeCode(SignCode(Bay = Bay + 1 & Text = NewWord))
-
-Bay & ItemSpan & LetterCode & SymbolWord -> IsOpened
-  IsBroached
-    = (SignCode(Bay & Text = SymbolWord) = 33
-         & SignCode(Bay = Bay + 1 & Text = SymbolWord) != LetterCode
-         & WholeCode(SignCode(Bay = Bay + 1 & Text = SymbolWord)) = LetterCode)
-  IsOpened = False when Bay > Length(SymbolWord)
-  IsOpened = IsOpened(Bay = Bay + ItemSpan & ItemSpan & LetterCode & SymbolWord)
-    when Bay <= Length(SymbolWord) & IsBroached = False
-  IsOpened = True when Bay <= Length(SymbolWord) & IsBroached
-
-Bay & ItemSpan & LetterCode & SymbolWord -> LetterTally
-  LetterTally = 0 when Bay > Length(SymbolWord)
-  LetterTally = LetterTally(Bay = Bay + ItemSpan & ItemSpan & LetterCode & SymbolWord)
-    when Bay <= Length(SymbolWord) & WholeCode(SignCode(Bay = Bay + 1 & Text = SymbolWord)) != LetterCode
-  LetterTally = LetterTally(Bay = Bay + ItemSpan & ItemSpan & LetterCode & SymbolWord) + 1
-    when Bay <= Length(SymbolWord) & WholeCode(SignCode(Bay = Bay + 1 & Text = SymbolWord)) = LetterCode
+    when Index <= Length(NewWord)
+      & LetterTally(Index = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
+          > LetterTally(Index = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
+  IsHeld = IsHeld(Index = Index + ItemSpan & GivenWord & ItemSpan & NewWord)
+    when Index <= Length(NewWord)
+      & LetterTally(Index = 1 & ItemSpan & LetterCode & SymbolWord = NewWord)
+          <= LetterTally(Index = 1 & ItemSpan & LetterCode & SymbolWord = GivenWord)
+  IsHeld = True when Index > Length(NewWord)
+  LetterCode = WholeCode(SignCode(Index = Index + 1 & Text = NewWord))
 
 GivenWord & ItemSpan & NewWord -> IsFewer
   IsFewer
-    = (IsPierced(Bay = 1 & GivenWord & ItemSpan & NewWord) | Length(NewWord) != Length(GivenWord))
-        & IsHeld(Bay = 1 & GivenWord & ItemSpan & NewWord)
+    = (IsCrossed(Index = 1 & GivenWord & ItemSpan & NewWord)
+           | Length(NewWord) != Length(GivenWord))
+        & IsHeld(Index = 1 & GivenWord & ItemSpan & NewWord)
 
-IsBroached = Bool
+Index & ItemSpan & LetterCode & SymbolWord -> IsOpened
+  IsOpened = False when Index > Length(SymbolWord)
+  IsOpened = IsOpened(Index = Index + ItemSpan & ItemSpan & LetterCode & SymbolWord)
+    when Index <= Length(SymbolWord) & IsStarted = False
+  IsOpened = True when Index <= Length(SymbolWord) & IsStarted
+  IsStarted
+    = (SignCode(Index & Text = SymbolWord) = 33
+         & SignCode(Index = Index + 1 & Text = SymbolWord) != LetterCode
+         & WholeCode(SignCode(Index = Index + 1 & Text = SymbolWord)) = LetterCode)
+
+Index & ItemSpan & LetterCode & SymbolWord -> LetterTally
+  LetterTally = 0 when Index > Length(SymbolWord)
+  LetterTally = LetterTally(Index = Index + ItemSpan & ItemSpan & LetterCode & SymbolWord)
+    when Index <= Length(SymbolWord)
+      & WholeCode(SignCode(Index = Index + 1 & Text = SymbolWord)) != LetterCode
+  LetterTally = LetterTally(Index = Index + ItemSpan & ItemSpan & LetterCode & SymbolWord) + 1
+    when Index <= Length(SymbolWord)
+      & WholeCode(SignCode(Index = Index + 1 & Text = SymbolWord)) = LetterCode
+
+IsCrossed = Bool
 IsFewer = Bool
 IsHeld = Bool
 IsOpened = Bool
-IsPierced = Bool
+IsStarted = Bool
 LetterCode = SignCode
 LetterTally = Int
 NewWord = SymbolWord

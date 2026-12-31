@@ -1,67 +1,73 @@
 Arms & Expr & Parameters & Stem & Type & Types from canonc
 Title from kinds
-Worded from core
+WordExpr from core
 
-Alternatives = Types
+CaseArms = Arms
+CaseClauses = Clauses
+CaseTypes = Types
 
-Bay & Clause -> Marker
-  Marker = "" when At(Markers(Clause) & Bay) = Nothing
-  Marker = Text when At(Markers(Clause) & Bay) = Text
+Clause & Index -> Marker
+  Marker = "" when At(Markers(Clause) & Index) = Nothing
+  Marker = Text when At(Markers(Clause) & Index) = Text
 
-Bay & Clauses & Inlets & Parameters & Types -> Boughs | Rebuff
-  Boughs
-    = Limbed(
-          Expr = Ensconced(
-            Bay
-            & Expr = Dispatched(Clauses = Eased & Inlets & Parameters)
+Clauses & Index & MatchedInputs & Parameters & Types -> CaseArms | Refusal
+  CaseArms
+    = TypeArm(
+          Expr = MatchedPlace(
+            Index
+            & Expr = Dispatched(Clauses = CaseClauses & MatchedInputs & Parameters)
             & Parameters
             & Type
           )
           & Type
         )
-        then Boughs(Bay & Clauses & Inlets & Parameters & Types = Skipped(Types & 1))
-    when First(Types) = Type & Length(Eased) != 0
-  Boughs = List() when First(Types) = Nothing
-  Eased = Eased(Bay & Clauses & Title = Stem(Named(Type))) when First(Types) = Type
-  Rebuff = "no law says what it gives for {Stem(Named(Type))}"
-    when First(Types) = Type & Length(Eased) = 0
+        then CaseArms(Index & Clauses & MatchedInputs & Parameters & Types = Skipped(Types & 1))
+    when First(Types) = Type & Length(CaseClauses) != 0
+  CaseArms = List() when First(Types) = Nothing
+  CaseClauses = CaseClauses(Index & Clauses & Title = Stem(Named(Type))) when First(Types) = Type
+  Refusal = "no law says what it gives for {Stem(Named(Type))}"
+    when First(Types) = Type & Length(CaseClauses) = 0
 
-Bay & Clauses & Title -> Eased
-  Eased = List(
-    Filtered(Clauses & Marker(Bay & Clause) = ("" | Text(Title)))
-    & (Clause -> Clause = Flagged(Bay & Clause & Title = ""))
+Clauses & Index & Title -> CaseClauses
+  CaseClauses = List(
+    Filtered(Clauses & Marker(Index & Clause) = ("" | Text(Title)))
+    & (Clause -> Clause = WithMarker(Index & Clause & Title = ""))
   )
 
-Bay & Inlets -> Alternatives
-  Alternatives = List() when At(Inlets & Bay) = Nothing
-  Alternatives = Types(Inlet) when At(Inlets & Bay) = Inlet
-
-Boughs = Arms
-
-Clauses & Inlets & Parameters -> Dispatched | Rebuff
-  Bay = Foremost(
-    Bays = Filtered(
-      Bays(Bay = Length(Inlets))
-      & Length(Filtered(Clauses & Marker(Bay & Clause) != "")) != 0
+Clauses & MatchedInputs & Parameters -> Dispatched | Refusal
+  Dispatched = LoneBody(Clauses) when Index = 0 & Length(Clauses) = 1
+  Dispatched = Matched(
+    Arms = CaseArms(
+      Index
+      & Clauses
+      & MatchedInputs
+      & Parameters
+      & Types = CaseTypes(Index & MatchedInputs)
+    )
+    & Expr = InputExpr(Index & MatchedInputs)
+  )
+    when Index != 0
+  Index = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(MatchedInputs))
+      & Length(Filtered(Clauses & Marker(Index & Clause) != "")) != 0
     )
   )
-  Dispatched = Branched(
-    Arms = Boughs(Bay & Clauses & Inlets & Parameters & Types = Alternatives(Bay & Inlets))
-    & Expr = Berthed(Bay & Inlets)
-  )
-    when Bay != 0
-  Dispatched = Outturn(Clauses) when Bay = 0 & Length(Clauses) = 1
-  Rebuff = "no law says what it gives" when Bay = 0 & Length(Clauses) = 0
-  Rebuff = "two laws hold at once, they give {Pointed(Notion(Expr = Outturn(Clauses)))} and {
-    Pointed(Notion(Expr = Outturn(Clauses = Skipped(Clauses & 1))))
+  Refusal = "no law says what it gives" when Index = 0 & Length(Clauses) = 0
+  Refusal = "two laws hold at once, they give {TermText(Term(Expr = LoneBody(Clauses)))} and {
+    TermText(Term(Expr = LoneBody(Clauses = Skipped(Clauses & 1))))
   }"
-    when Bay = 0 & Length(Clauses) > 1
+    when Index = 0 & Length(Clauses) > 1
 
-Clauses -> Outturn
-  Outturn = Expr(Clause) when First(Clauses) = Clause
-  Outturn = Worded(Title = "") when First(Clauses) = Nothing
+Clauses -> LoneBody
+  LoneBody = Expr(Clause) when First(Clauses) = Clause
+  LoneBody = WordExpr(Title = "") when First(Clauses) = Nothing
 
 Dispatched = Expr
-Eased = Clauses
+
+Index & MatchedInputs -> CaseTypes
+  CaseTypes = List() when At(MatchedInputs & Index) = Nothing
+  CaseTypes = Types(MatchedInput) when At(MatchedInputs & Index) = MatchedInput
+
+LoneBody = Expr
 Marker = Text
-Outturn = Expr

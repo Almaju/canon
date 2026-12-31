@@ -1,0 +1,10 @@
+Bindings & Fit & Fitted & Glossary & Kind & Wanted from kinds
+
+FitName = Text
+
+Glossary & Kind & Wanted -> FitName
+  Fit = Fit(Bindings = List() & Glossary & Kind & Wanted)
+  FitName = "climbing" when Fit = Fitted & Manner(Fitted) = ThroughSuccess
+  FitName = "naming" when Fit = Fitted & Manner(Fitted) = ByRoot
+  FitName = "none" when Fit = Unfit
+  FitName = "outright" when Fit = Fitted & Manner(Fitted) = AsIs

@@ -1,0 +1,138 @@
+Expr & Number & Stem & Types from canonc
+Title from kinds
+
+BaseStep = DecimalValue & Expr & Rank
+
+BaseStep & OddSteps -> IsInverseStep
+  IsInverseStep = (DecimalValue(BaseStep) * OddFactor(OddSteps) = 1.0)
+    when First(OddSteps) != Nothing
+  IsInverseStep = True when First(OddSteps) = Nothing
+
+BaseSteps = List(BaseStep)
+FirstPowers = BaseSteps
+IsInverseStep = Bool
+IsPowerTask = Bool
+
+Laws & PowerTitle & Term & Title -> BaseSteps
+  BaseSteps = Folded(
+    Taken(
+      Filtered(
+        Laws
+        & IsSameTerm(
+            OtherTerm = Claim(Law)
+            & Term = CallOf(Terms = List(CallOf(Terms = List(Term) & Title = PowerTitle)) & Title)
+          )
+      )
+      & 1
+    )
+    & BaseSteps = List(BaseStep)()
+    & (BaseSteps & Law -> BaseSteps
+        BaseSteps
+          = BaseSteps
+              then BaseStep(
+                     Expr(Term = WithoutOuterCall(Term = Answer(Law) & Title))
+                     & DecimalValue
+                     & Rank(Law)
+                   )
+          when DecimalValue(Expr(Term = WithoutOuterCall(Term = Answer(Law) & Title))) = DecimalValue
+        BaseSteps = BaseSteps
+          when DecimalValue(Expr(Term = WithoutOuterCall(Term = Answer(Law) & Title))) = Nothing
+      )
+  )
+
+Laws & PowerTitle & Title -> SumLaws
+  SumLaws = Taken(
+    Filtered(
+      Laws
+      & IsSameTerm(
+          OtherTerm = Claim(Law)
+          & Term = CallOf(
+              Terms = List(
+                CallOf(
+                  Terms = List(
+                    CallOf(
+                      Terms = (NumberedName(PowerTitle & Number = 1)
+                         then NumberedName(PowerTitle & Number = 2))
+                      & Title = "Sum"
+                    )
+                  )
+                  & Title = PowerTitle
+                )
+              )
+              & Title
+            )
+        )
+    )
+    & 1
+  )
+
+Number & PowerTitle -> NumberedName
+  NumberedName = PartTerm(Term = NameTerm(Title = PowerTitle) & Title = "{Number}")
+
+NumberedName = Term
+OddFactor = DecimalValue
+OddSteps = BaseSteps
+
+OddSteps -> OddFactor
+  OddFactor = 0.0 when First(OddSteps) = Nothing
+  OddFactor = DecimalValue(BaseStep) when First(OddSteps) = BaseStep
+
+OtherTerm = Term
+PowerLaws = BaseStep & OddSteps & Ranks
+PowerTitle = Title
+
+Rulebook & Task -> IsPowerTask
+  IsPowerTask
+    = (Length(InputTypes(Task)) = 1
+         & Length(Types(Type(Arrow(Task)))) = 0
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Text(RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task)))) = "Int")
+
+Rulebook & Task -> PowerLaws | Nothing
+  FirstPowers = BaseSteps(PowerTitle & Laws(Rulebook) & Term = NumberTerm(Number = 1) & Title(Task))
+  Nothing
+    when First(FirstPowers) = BaseStep
+      & First(SumLaws) = Law
+      & IsInverseStep(OddSteps & BaseStep) = False
+      & IsPowerTask(Rulebook & Task)
+      & Length(ZeroPowers) != 0
+  Nothing
+    when First(FirstPowers) = Nothing
+      | First(SumLaws) = Nothing
+      | IsPowerTask(Rulebook & Task) = False
+      | Length(ZeroPowers) = 0
+  OddSteps = BaseSteps(
+    PowerTitle
+    & Laws(Rulebook)
+    & Term = CallOf(Terms = (NumberTerm(Number = 0) then NumberTerm(Number = 1)) & Title = "Difference")
+    & Title(Task)
+  )
+  PowerLaws = PowerLaws(
+    OddSteps
+    & BaseStep
+    & Ranks = (Rank(Law)
+         then Rank(BaseStep)
+         then List((ZeroPowers then OddSteps) & (BaseStep -> Rank = Rank(BaseStep))))
+  )
+    when First(FirstPowers) = BaseStep
+      & First(SumLaws) = Law
+      & IsInverseStep(OddSteps & BaseStep)
+      & IsPowerTask(Rulebook & Task)
+      & Length(ZeroPowers) != 0
+  PowerTitle = Title(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))
+  SumLaws = SumLaws(PowerTitle & Laws(Rulebook) & Title(Task))
+  ZeroPowers = Filtered(
+    BaseSteps(PowerTitle & Laws(Rulebook) & Term = NumberTerm(Number = 0) & Title(Task))
+    & DecimalValue(BaseStep) = 1.0
+  )
+
+SumLaws = Laws
+
+Term & Title -> WithoutOuterCall
+  WithoutOuterCall = FirstTerm(Terms(Term))
+    when Length(Terms(Term)) = 1 & TermKind(Term) = CallKind & Title(Term) = Title
+  WithoutOuterCall = Term
+    when Length(Terms(Term)) != 1 | TermKind(Term) != CallKind | Title(Term) != Title
+
+WithoutOuterCall = Term
+ZeroPowers = BaseSteps

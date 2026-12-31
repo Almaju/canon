@@ -1,5 +1,5 @@
-Actuals & Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Factors & Formals & Inputs & Item & Items & Named & Parameter & Parameters & Pattern & Patterns & Returned & Signature & Stem & Substituted & Type & Typedef & Types & Variant & Variants from canonc
-Built & Parted & Piped & Plain & Told & Worded & Yielded from core
+Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Factors & FilledTypes & Inputs & Item & Items & NameList & Named & Parameter & Parameters & Pattern & Patterns & Returned & Signature & Stem & Type & TypeArguments & Typedef & Types & Variant & Variants from canonc
+Built & MatchExpr & PartExpr & PassedTo & Piped & Plain & WordExpr from core
 Title from kinds
 
 AllComparables = List(Title)
@@ -25,27 +25,7 @@ CaseName = Title
 
 CaseName & Cases & Declarations & Title -> SameCase
   OtherSide = OneSide(Side = "2" & Title)
-  SameCase = Piped(
-    Arguments = List(
-      Told(
-        Arms = List(
-          Cases
-          & (Type -> Arm
-              = MatchArm(
-                  Body = List(CaseOption(CaseName & Title = Named(Type)))
-                  & Returned = Plain(Title = "Option" & Types = List(Plain(Title = CaseName & Types = List())))
-                  & Type
-                )
-            )
-        )
-        & Expr = OtherSide
-      )
-    )
-    & Expr = Yielded(Expr = Worded(Title = CaseName) & Title = "Some")
-    & Title = "Eq"
-  )
-    when IsUnit(Declarations & Title = CaseName) = False
-  SameCase = Told(
+  SameCase = MatchExpr(
     Arms = List(
       Cases
       & (Type -> Arm
@@ -59,10 +39,30 @@ CaseName & Cases & Declarations & Title -> SameCase
     & Expr = OtherSide
   )
     when IsUnit(Declarations & Title = CaseName)
+  SameCase = Piped(
+    Arguments = List(
+      MatchExpr(
+        Arms = List(
+          Cases
+          & (Type -> Arm
+              = MatchArm(
+                  Body = List(CaseOption(CaseName & Title = Named(Type)))
+                  & Returned = Plain(Title = "Option" & Types = List(Plain(Title = CaseName & Types = List())))
+                  & Type
+                )
+            )
+        )
+        & Expr = OtherSide
+      )
+    )
+    & Expr = PassedTo(Expr = WordExpr(Title = CaseName) & Title = "Some")
+    & Title = "Eq"
+  )
+    when IsUnit(Declarations & Title = CaseName) = False
 
 CaseName & Title -> CaseOption
   CaseOption = Built(Arguments = List() & Title = "None") when CaseName != Title
-  CaseOption = Yielded(Expr = Worded(Title) & Title = "Some") when CaseName = Title
+  CaseOption = PassedTo(Expr = WordExpr(Title) & Title = "Some") when CaseName = Title
 
 CaseName & Title -> Verdict
   Verdict = "False" when CaseName != Title
@@ -256,7 +256,7 @@ Declarations & Title -> ComparedParts
 Declarations & Title -> EqualityBody
   EqualityBody = FieldsEquality(Title & Types = Fields)
     when Definition(Declarations & Title) = Fields
-  EqualityBody = Told(
+  EqualityBody = MatchExpr(
     Arms = List(
       Cases
       & (Type -> Arm
@@ -270,7 +270,7 @@ Declarations & Title -> EqualityBody
     & Expr = OneSide(Side = "1" & Title)
   )
     when Definition(Declarations & Title) = Cases
-  EqualityBody = Worded(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
+  EqualityBody = WordExpr(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
 Declarations & Title -> IsUnit
   IsUnit = (Stem(Named(Alias)) = "Unit")
@@ -368,12 +368,14 @@ MatchArm = Arm
 
 Newtype & Types -> Instantiated
   Instantiated = Type
-    when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
-        = Type
+    when First(
+        FilledTypes(TypeArguments = Named(Types) & NameList(Typedef = Newtype) & Types = Factors)
+      ) = Type
       & Shape(Newtype) = Factors
   Instantiated = Type(Newtype)
-    when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
-        = Nothing
+    when First(
+        FilledTypes(TypeArguments = Named(Types) & NameList(Typedef = Newtype) & Types = Factors)
+      ) = Nothing
       & Shape(Newtype) = Factors
   Instantiated = Type(Newtype) when Shape(Newtype) = Variants
 
@@ -424,18 +426,18 @@ Seen = List(Title)
 Side = Text
 
 Side & Title -> OneSide
-  OneSide = Parted(Expr = Worded(Title) & Title = Side)
+  OneSide = PartExpr(Expr = WordExpr(Title) & Title = Side)
 
 Title & Type -> FieldEquality
   FieldEquality = Piped(
-    Arguments = List(Parted(Expr = OneSide(Side = "2" & Title) & Title = Stem(Named(Type))))
-    & Expr = Parted(Expr = OneSide(Side = "1" & Title) & Title = Stem(Named(Type)))
+    Arguments = List(PartExpr(Expr = OneSide(Side = "2" & Title) & Title = Stem(Named(Type))))
+    & Expr = PartExpr(Expr = OneSide(Side = "1" & Title) & Title = Stem(Named(Type)))
     & Title = "Eq"
   )
 
 Title & Types -> FieldsEquality
   FieldsEquality = FieldEquality(Title & Type) when First(Types) = Type & Length(Types) = 1
-  FieldsEquality = Told(
+  FieldsEquality = MatchExpr(
     Arms = (MatchArm(
          Body = List(Built(Arguments = List() & Title = "False"))
          & Returned = Nothing
@@ -449,7 +451,7 @@ Title & Types -> FieldsEquality
     & Expr = FieldEquality(Title & Type)
   )
     when First(Types) = Type & Length(Types) != 1
-  FieldsEquality = Worded(Title) when First(Types) = Nothing
+  FieldsEquality = WordExpr(Title) when First(Types) = Nothing
 
 Title -> IsComparable
   IsComparable = (Title = ("Bool" | "Float" | "Int" | "String" | "Unit"))

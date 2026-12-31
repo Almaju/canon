@@ -1,31 +1,31 @@
-Bay & Bays & Foremost & Lead from solved
 FieldTypes & GivenTypes & TypeFacts & VariantSlots from solved.orchard
+FirstIndex & FirstType & Index & Indexes from solved
 Stem & Type & Types from canonc
 Title from kinds
 
-AskedPlace = Bay
+AskedPlace = Index
 
 AskedPlace & Title & TypeFacts -> CutShape
   CutShape = CutShape(
     AskedPlace
-    & Bays = Filtered(
-        Bays(Bay = Length(ViewTypes))
-        & Stem(Named(Type = Lead(Types = Skipped(ViewTypes & Bay - 1)))) != ""
-      )
     & FieldSpots = List(
         ShownFields(Title & TypeFacts)
         & (Type -> FieldSpot = FieldSpot(Type & TypeFacts & Types = ViewTypes))
+      )
+    & Indexes = Filtered(
+        Indexes(Index = Length(ViewTypes))
+        & Stem(Named(Type = FirstType(Types = Skipped(ViewTypes & Index - 1)))) != ""
       )
     & SizeRule = StepRule(Title & TypeFacts & Types = GivenTypes(Title & TypeFacts))
     & Types = ViewTypes
   )
   ViewTypes = VariantSlots(Title & TypeFacts)
 
-AtomPlace = Bay
-CutShape = AskedPlace & Bays & FieldSpots & SizeRule & Types
-EntryPlace = Bay
-EntrySlot = Bay
-FieldSpot = AtomPlace & Bay
+AtomPlace = Index
+CutShape = AskedPlace & FieldSpots & Indexes & SizeRule & Types
+EntryPlace = Index
+EntrySlot = Index
+FieldSpot = AtomPlace & Index
 FieldSpots = List(FieldSpot)
 ShownFields = Types
 
@@ -36,18 +36,18 @@ Title & TypeFacts -> ShownFields
 
 Type & TypeFacts & Types -> FieldSpot
   EntryPlace = TypeSpot(Type & Types = EntryTypes(TypeFacts))
-  FieldSpot = FieldSpot(AtomPlace = 0 & Bay = 0)
+  FieldSpot = FieldSpot(AtomPlace = 0 & Index = 0)
     when Text(Stem(Named(Type))) = MeasureName(TypeFacts) & TypeSpot(Type & Types) = 0
-  FieldSpot = FieldSpot(AtomPlace = 0 & Bay = TypeSpot(Type & Types))
+  FieldSpot = FieldSpot(AtomPlace = 0 & Index = TypeSpot(Type & Types))
     when TypeSpot(Type & Types) != 0
-  FieldSpot = FieldSpot(AtomPlace = EntryPlace & Bay = EntrySlot(Types))
+  FieldSpot = FieldSpot(AtomPlace = EntryPlace & Index = EntrySlot(Types))
     when Text(Stem(Named(Type))) != MeasureName(TypeFacts) & TypeSpot(Type & Types) = 0
 
 Types -> EntrySlot
-  EntrySlot = Foremost(
-    Bays = Filtered(
-      Bays(Bay = Length(Types))
-      & Stem(Named(Type = Lead(Types = Skipped(Types & Bay - 1)))) = ""
+  EntrySlot = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(Types))
+      & Stem(Named(Type = FirstType(Types = Skipped(Types & Index - 1)))) = ""
     )
   )
 

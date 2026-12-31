@@ -1,11 +1,11 @@
-Arguments & Arm & Arms & Arrow & Body & Call & Expr & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Variant from canonc
+Arguments & Arm & Arms & Arrow & Body & Call & Expr & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & PlainType & PrintedExpr & Returned & Stem & Step & Steps & Variant from canonc
 
 BaseType & Offset & Slot -> CaseValue
-  CaseValue = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("None")) & Steps = List(Step)())
+  CaseValue = Expr(Operand = Call(Arguments = List(Expr)() & Type = PlainType("None")) & Steps = List(Step)())
     when Name(Slot) = "None" & Stem(Named(BaseType)) = ("Option" | "Result")
-  CaseValue = Printing(Expr = Payload & Named = Name(Slot))
+  CaseValue = PrintedExpr(Expr = Payload & Named = Name(Slot))
     when Name(Slot) != "None" & Stem(Named(BaseType)) = ("Option" | "Result")
-  CaseValue = Printing(Expr = Payload & Named = Named(BaseType))
+  CaseValue = PrintedExpr(Expr = Payload & Named = Named(BaseType))
     when Stem(Named(BaseType)) != ("Option" | "Result")
   Payload = Folded(
     Layouts(Slot)
@@ -62,7 +62,7 @@ Layout & Offset -> ReadRows
             )
        then Cast(
               Expr = Expr(
-                Operand = Call(Arguments = List(Expr)() & Type = Plain("List"))
+                Operand = Call(Arguments = List(Expr)() & Type = PlainType("List"))
                 & Steps = List(Step)()
               )
               & Named = "Wasm@Kept"
@@ -94,7 +94,7 @@ Layout & Offset -> ReadValue
                   Operand(
                     Arrow(
                       Body = List(ReadValue(Offset = 0 & Layout))
-                      & Inputs = List(Plain("Wasm@"))
+                      & Inputs = List(PlainType("Wasm@"))
                       & Parameters = List(Parameter)()
                       & Type(Layout)
                     )
@@ -148,11 +148,11 @@ Layout & Offset -> ReadValue
 LoadCode = Text
 
 Nothing -> UnitExpr
-  UnitExpr = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("Unit")) & Steps = List(Step)())
+  UnitExpr = Expr(Operand = Call(Arguments = List(Expr)() & Type = PlainType("Unit")) & Steps = List(Step)())
 
 Nth & Slots -> TagPattern
   TagPattern = Pattern(Number = Nth - 1) when Nth < Length(Slots)
-  TagPattern = Pattern(Variant = Plain("Int")) when Nth >= Length(Slots)
+  TagPattern = Pattern(Variant = PlainType("Int")) when Nth >= Length(Slots)
 
 Payload = Expr
 PromotionCode = Text

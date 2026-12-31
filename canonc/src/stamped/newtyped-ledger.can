@@ -1,4 +1,4 @@
-Factors & Item & Shape & Type & Typedef from canonc
+Factors & Item & PlainType & Shape & Type & Typedef from canonc
 
 ItemOrigin & StampLedger & Text & Type -> NewtypedLedger
   NewtypedLedger = CopiedLedger(

@@ -1,0 +1,5 @@
+Index from solved
+
+ClearIndex(Index = 1 & Text = "0010" & WantedCode = 48) = 3
+SignIndex(Index = 1 & Text = "0000" & WantedCode = 49) = 5
+SignIndex(Index = 1 & Text = "0010" & WantedCode = 49) = 3

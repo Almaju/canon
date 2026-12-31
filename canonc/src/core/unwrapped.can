@@ -1,0 +1,19 @@
+FirstKind & Glossary & Kind & Kinds from kinds
+Node from written
+State from decision
+
+Climbed = Translated
+
+Glossary & Translated -> Climbed
+  Climbed = Translated when IsSeveral(Glossary & Kind(Translated)) = False
+  Climbed = Translated(
+    Expr = Tried(Expr(Translated))
+    & Kind = FirstKind(Kinds = Possibilities(Glossary & Kind(Translated)))
+    & Traces = (Traces(Translated) then Trace(Climbing = Possibilities(Glossary & Kind(Translated))))
+  )
+    when IsSeveral(Glossary & Kind(Translated))
+
+Node & Setting & State -> Unwrapped
+  Unwrapped = Climbed(Glossary(Setting) & Translated(Node & Setting & State))
+
+Unwrapped = Translated

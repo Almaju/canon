@@ -1,0 +1,26 @@
+Lowered -> PackedCode
+  PackedCode
+    = Length(Locals(Lowered))
+        then Length(Named(Lowered))
+        then Locals(Lowered)
+        then TextBytes(Text = Named(Lowered))
+        then Code(Lowered)
+
+Nth & PackedCode -> SizeAt
+  SizeAt = 0 when At(PackedCode & Nth) = Nothing
+  SizeAt = Int when At(PackedCode & Nth) = Int
+
+PackedCode = List(Int)
+
+PackedCode -> Lowered
+  Lowered = Lowered(
+    Code = Skipped(PackedCode & SizeAt(PackedCode & Nth = 1) + SizeAt(PackedCode & Nth = 2) + 2)
+    & Locals = Taken(Skipped(PackedCode & 2) & SizeAt(PackedCode & Nth = 1))
+    & Named = Folded(
+        Taken(Skipped(PackedCode & SizeAt(PackedCode & Nth = 1) + 2) & SizeAt(PackedCode & Nth = 2))
+        & ""
+        & (Int & Text -> Text = "{Text}{Text(Byte(Int))}")
+      )
+  )
+
+SizeAt = Int

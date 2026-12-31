@@ -1,0 +1,34 @@
+Asked & Bounds & Named & Node & Nodes & Passage from written
+Bound & Parameter & Parameters & Types from canonc
+Head & Kind & Parts & Title from kinds
+
+BoundTitle = Text
+
+Bounds & Title -> LetterBound
+  LetterBound = LetterBound(Bounds = Skipped(Bounds & 1) & Title)
+    when First(Bounds) = Node & IsBounding(Node & Title) = False
+  LetterBound = Nothing when First(Bounds) = Nothing
+  LetterBound = Plain(Title = BoundTitle(Title = Title(Head(Kind(Node)))) & Types = List())
+    when First(Bounds) = Node & IsBounding(Node & Title)
+
+IsBounding = Bool
+LetterBound = Bound
+
+Node & Title -> IsBounding
+  IsBounding = Contains(Contained = Title & List(Nodes(Asked) & (Node -> Title = Title(Head(Kind(Node))))))
+    when Node = Asked
+  IsBounding = False when Node != Asked
+
+Passage -> TypeParameters
+  TypeParameters = List(
+    Sorted(Letters(Kind = Parts(Kind(Nodes = Inputs(Passage)) then Kind(Nodes = Answers(Passage)))))
+    & (Text -> Parameter
+        = Parameter(Bound = LetterBound(Bounds(Passage) & Title = Text) & Named = Text)
+      )
+  )
+
+Title -> BoundTitle
+  BoundTitle = "Ord" when Title = "Order"
+  BoundTitle = Cored(Title) when Title != "Order"
+
+TypeParameters = Parameters

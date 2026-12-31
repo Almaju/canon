@@ -1,41 +1,44 @@
 Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Named & Number & Operand & Quoted & Step & Template & Word from canonc
 
-Call -> Owed
-  Owed = Compound when First(Arguments(Call)) = Nothing & Named(Type(Call)) = "Difference"
-  Owed = Compound when Named(Type(Call)) != "Difference"
-  Owed = Owing(Expr) when First(Arguments(Call)) = Expr & Named(Type(Call)) = "Difference"
+Call -> DifferenceNature
+  DifferenceNature = Compound
+    when First(Arguments(Call)) = Nothing & Named(Type(Call)) = "Difference"
+  DifferenceNature = Compound when Named(Type(Call)) != "Difference"
+  DifferenceNature = NegativeCount(Expr)
+    when First(Arguments(Call)) = Expr & Named(Type(Call)) = "Difference"
+
+DifferenceNature = Nature
 
 Expr -> Nature
   Nature = Compound when First(Steps(Expr)) = Nothing & Length(Steps(Expr)) = 1
   Nature = Compound when Length(Steps(Expr)) > 1
   Nature = Nature(Operand(Expr)) when Length(Steps(Expr)) = 0
-  Nature = Stepping(Operand(Expr) & Step) when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1
+  Nature = StepNature(Operand(Expr) & Step) when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1
 
-Expr -> Owing
-  Owing = Compound when Length(Steps(Expr)) != 0 & Operand(Expr) = Number
-  Owing = Compound when Operand(Expr) != Number
-  Owing = Tally(0 - Number) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+Expr -> NegativeCount
+  NegativeCount = Compound when Length(Steps(Expr)) != 0 & Operand(Expr) = Number
+  NegativeCount = Compound when Operand(Expr) != Number
+  NegativeCount = Tally(0 - Number) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
 
-Nature = Callback | Compound | Fractional | Muddled | Phrase | Tally | Titular
+Nature = Callback | Compound | Fractional | Mixed | Phrase | Reference | Tally
+NegativeCount = Nature
 
-Operand & Step -> Stepping
-  Stepping = Compound when Number != 0 & Operand = Number
-  Stepping = Compound when Number = 0 & Operand = Number & Step != Call
-  Stepping = Compound when Operand != Number
-  Stepping = Owed(Call) when Number = 0 & Operand = Number & Step = Call
+Operand & Step -> StepNature
+  StepNature = Compound when Number != 0 & Operand = Number
+  StepNature = Compound when Number = 0 & Operand = Number & Step != Call
+  StepNature = Compound when Operand != Number
+  StepNature = DifferenceNature(Call) when Number = 0 & Operand = Number & Step = Call
 
 Operand -> Nature
   Nature = Callback when Operand = Arrow
   Nature = Compound when Operand = (Call | Datum | Markup)
   Nature = Fractional when Operand = Decimal
-  Nature = Muddled when Operand = Template
+  Nature = Mixed when Operand = Template
   Nature = Phrase(Quoted) when Operand = Quoted
+  Nature = Reference(Word) when Operand = Word
   Nature = Tally(Number) when Operand = Number
-  Nature = Titular(Word) when Operand = Word
 
-Owed = Nature
-Owing = Nature
 Phrase = Text
-Stepping = Nature
+Reference = Text
+StepNature = Nature
 Tally = Int
-Titular = Text

@@ -1,6 +1,6 @@
 Arguments & Arrow & Exponent & Expr & Item & Items & Operand & Quoted & Signature & Stem & Steps & Type & Typedef & Types from canonc
 Input from derived
-Piped & Raised & Yielded from core
+PassedTo & Piped & Tried from core
 Title from kinds
 
 Ancestor = Type
@@ -15,17 +15,17 @@ Ancestors = Types
 
 Ancestors & Context & Expr & Title -> Validated | Nothing
   CheckedAncestors = Filtered(Ancestors & Check(Ancestor = Type & Context & Title) != Nothing)
+  Validated = PassedTo(Expr = Checked(Context & Expr & Type = Ancestor) & Title)
+    when First(Ancestors) = Ancestor & First(CheckedAncestors) = Nothing
   Validated = Unwrapped(
     Arrow = Check(Ancestor & Context & Title)
-    & Expr = Yielded(Expr = ReadAncestor(Context & Expr & Type = Ancestor) & Title)
+    & Expr = PassedTo(Expr = ReadAncestor(Context & Expr & Type = Ancestor) & Title)
   )
     when First(CheckedAncestors) = Ancestor
-  Validated = Yielded(Expr = Checked(Context & Expr & Type = Ancestor) & Title)
-    when First(Ancestors) = Ancestor & First(CheckedAncestors) = Nothing
 
 Arrow & Expr -> Unwrapped
   Unwrapped = Expr when Stem(Named(Type(Arrow))) != ("Option" | "Result")
-  Unwrapped = Raised(
+  Unwrapped = Tried(
     Expr = Piped(
       Arguments = List(
         Expr(Operand(Quoted = "not a {ShortName(Title = Answer(Type(Arrow)))}") & Steps = List())
@@ -35,7 +35,7 @@ Arrow & Expr -> Unwrapped
     )
   )
     when Stem(Named(Type(Arrow))) = "Option"
-  Unwrapped = Raised(Expr) when Stem(Named(Type(Arrow))) = "Result"
+  Unwrapped = Tried(Expr) when Stem(Named(Type(Arrow))) = "Result"
 
 Arrow -> MayRefuse
   MayRefuse = (Stem(Named(Type(Arrow))) = ("Option" | "Result"))
@@ -46,7 +46,11 @@ CheckedAncestors = Ancestors
 Context = Declarations & Newtypes & Passages
 
 Context & Expr & Type -> Checked | Nothing
-  Checked = Unwrapped(Arrow & Expr = Yielded(Expr & Title = Stem(Named(Type))))
+  Checked = PassedTo(Expr = Checked(Context & Expr & Type = Inner) & Title = Stem(Named(Type)))
+    when First(Types(Type)) = Inner
+      & IsWrapper(Newtypes(Context) & Title = Stem(Named(Type)))
+      & Length(Types(Type)) = 1
+  Checked = Unwrapped(Arrow & Expr = PassedTo(Expr & Title = Stem(Named(Type))))
     when IsPrimitive(Title = Named(Type)) = False
       & Length(Types(Type)) != 1
       & Value(Passages(Context) & Key = "Json {Stem(Named(Type))}") = Arrow
@@ -59,10 +63,6 @@ Context & Expr & Type -> Checked | Nothing
     when IsPrimitive(Title = Named(Type)) = False
       & Length(Types(Type)) != 1
       & Value(Passages(Context) & Key = "Json {Stem(Named(Type))}") = Nothing
-  Checked = Yielded(Expr = Checked(Context & Expr & Type = Inner) & Title = Stem(Named(Type)))
-    when First(Types(Type)) = Inner
-      & IsWrapper(Newtypes(Context) & Title = Stem(Named(Type)))
-      & Length(Types(Type)) = 1
   Nothing
     when IsWrapper(Newtypes(Context) & Title = Stem(Named(Type))) = False & Length(Types(Type)) = 1
   Nothing when IsPrimitive(Title = Named(Type)) & Length(Types(Type)) != 1
@@ -144,9 +144,9 @@ Declarations & DepthLeft & Title -> JsonKind | Nothing
 Expr & JsonKind -> PrimitiveRead | Nothing
   Nothing when JsonKind != ("number" | "raw" | "text" | "truth")
   PrimitiveRead = Expr when JsonKind = "raw"
-  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Bool")) when JsonKind = "truth"
-  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Decoded")) when JsonKind = "text"
-  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Number")) when JsonKind = "number"
+  PrimitiveRead = Tried(Expr = PassedTo(Expr & Title = "Bool")) when JsonKind = "truth"
+  PrimitiveRead = Tried(Expr = PassedTo(Expr & Title = "Decoded")) when JsonKind = "text"
+  PrimitiveRead = Tried(Expr = PassedTo(Expr & Title = "Number")) when JsonKind = "number"
 
 IsPrimitive = Bool
 

@@ -1,0 +1,154 @@
+Applied & Form & Glossary & Head & Inferred & InnerKinds & IsPrimitive & Kind & Label & MeasureKind & Root & Scope & Title & Unrefused from kinds
+Arguments & Arm & Arms & Body & Expr & Patterns & Returned & Types from canonc
+Called & Left & Node & Nodes & Right & Word from written
+MadePattern & Mismatch & PatternTitle & State & WrapTitle from decision
+
+Divisor = Node
+
+Expr & Kind & Node & Setting & Title & Traces -> NamedResult
+  IsNameKept
+    = (Head(Kind) != ""
+         & IsPrimitive(Title = Title(Head(Kind))) = False
+         & IsProperty(Setting) = False
+         & Length(InnerKinds(Kind)) = 0
+         & Title = ("Skipped" | "Taken"))
+  NamedResult = Translated(Expr & Kind & Traces)
+    when IsNameKept = False & Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
+  NamedResult = Translated(Expr = PassedTo(Expr & Title = Cored(Title = Title(Head(Kind)))) & Kind & Traces)
+    when IsNameKept & Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
+  NamedResult = WithUnit(Expr & Kind & Node & Setting & Traces)
+    when Title = ("Quotient" | "Remainder")
+  NamedResult = WithUnitInside(Expr & Kind & Setting & Traces)
+    when Title = ("Quotient?" | "Remainder?")
+
+Expr & Kind & Setting & Traces -> WithUnitInside
+  UnitTitle = Head(Kind = MeasureKind(Glossary(Setting) & Kind))
+  WithUnitInside = Translated(
+    Expr = MatchExpr(
+      Arms = (Arm(
+           Body = List(Built(Arguments = List() & Title = "None"))
+           & Patterns = List(MadePattern(PatternTitle = "None"))
+           & Returned = KindType(Kind)
+         )
+         then Arm(
+                Body = List(
+                  PassedTo(
+                    Expr = Built(
+                      Arguments = List(WordExpr(Title = "Int"))
+                      & Title = Cored(Title = Title(UnitTitle))
+                    )
+                    & Title = "Some"
+                  )
+                )
+                & Patterns = List(
+                    MadePattern(Type = Plain(Title = "Int" & Types = List()) & WrapTitle = "Some")
+                  )
+                & Returned = KindType(Kind)
+              ))
+      & Expr
+    )
+    & Kind
+    & Traces
+  )
+    when Head(Kind = Unrefused(Glossary(Setting) & Kind)) = UnitTitle & UnitTitle != ""
+  WithUnitInside = Translated(Expr & Kind & Traces)
+    when Head(Kind = Unrefused(Glossary(Setting) & Kind)) != UnitTitle | UnitTitle = ""
+
+Glossary & Node & Scope -> InputRank
+  InputRank = 0 when Head(Kind = NodeRoot) = ("List" | "Stream" | "Text")
+  InputRank = 1
+    when Form(Kind = NodeRoot) != "passing" & Head(Kind = NodeRoot) != ("List" | "Stream" | "Text")
+  InputRank = 2
+    when Form(Kind = NodeRoot) = "passing" & Head(Kind = NodeRoot) != ("List" | "Stream" | "Text")
+  NodeRoot = Root(Glossary & Kind = Inferred(Glossary & Node & Scope))
+
+Glossary & Nodes & Scope & Title -> UnitClashes
+  Divisor = OnlyNode(Nodes = Skipped(Nodes & 1))
+  IsRatio
+    = (Length(Nodes) = 2
+         & MeasureKind(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Unknown
+         & Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?"))
+  LeftKind = Inferred(Glossary & Node = OnlyNode(Nodes) & Scope)
+  UnitClashes = List()
+    when IsRatio
+      & Mismatch(
+          LeftKind
+          & Glossary
+          & Label = "`{Cored(Title = Cored(Title))}`"
+          & Left = OnlyNode(Nodes)
+          & Right = Divisor
+          & Scope
+        ) = Nothing
+  UnitClashes = List() when IsRatio = False
+  UnitClashes = List(Trace(Fault = Mismatch))
+    when IsRatio
+      & Mismatch(
+          LeftKind
+          & Glossary
+          & Label = "`{Cored(Title = Cored(Title))}`"
+          & Left = OnlyNode(Nodes)
+          & Right = Divisor
+          & Scope
+        ) = Mismatch
+
+InputRank = Int
+
+InputRank & Nodes & Setting & State -> RankedNodes
+  RankedNodes = Filtered(Nodes & InputRank(Glossary(Setting) & Node & Scope(State)) = InputRank)
+
+IsNameKept = Bool
+IsRatio = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> LibraryCall
+  LibraryCall = NamedResult(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind
+    & Node
+    & Setting
+    & Title = ""
+    & Traces = List()
+  )
+    when Length(Nodes) = 0
+  LibraryCall = NamedResult(
+    Expr = SentCall(Arguments = Expr(TranslatedNodes) & Title = Cored(Title))
+    & Kind
+    & Node
+    & Setting
+    & Title
+    & Traces = (UnitClashes(Glossary(Setting) & Nodes & Scope(State) & Title)
+         then AllTraces(TranslatedNodes))
+  )
+    when Length(Nodes) != 0
+  TranslatedNodes = List(
+    LibraryOrder(Nodes & Setting & State & Title)
+    & (Node -> Translated = NamedArgument(Node & Setting & State))
+  )
+
+LibraryCall = Translated
+LibraryOrder = List(Node)
+NamedArgument = Translated
+NamedResult = Translated
+
+Node & Setting & State -> NamedArgument
+  NamedArgument = Translated(Unwrapped & Expr(WithName) & Traces = (Traces(Unwrapped) then Traces(WithName)))
+    when IsLawText(Expr(Unwrapped) & Setting) & Node = Called
+  NamedArgument = Unwrapped when IsLawText(Expr(Unwrapped) & Setting) = False & Node = Called
+  NamedArgument = Unwrapped when Node != Called
+  Unwrapped = Unwrapped(Node & Setting & State)
+  WithName = WithName(Expr(Unwrapped) & Node & Offered = List() & Setting & Title = Title(Word(Called)))
+    when Node = Called
+
+NodeRoot = Kind
+
+Nodes & Setting & State & Title -> LibraryOrder
+  LibraryOrder
+    = RankedNodes(InputRank = 0 & Nodes & Setting & State)
+        then RankedNodes(InputRank = 1 & Nodes & Setting & State)
+        then RankedNodes(InputRank = 2 & Nodes & Setting & State)
+    when Title != ("Difference" | "Quotient" | "Quotient?" | "Remainder" | "Remainder?")
+  LibraryOrder = Nodes
+    when Title = ("Difference" | "Quotient" | "Quotient?" | "Remainder" | "Remainder?")
+
+RankedNodes = List(Node)
+UnitClashes = Traces
+WithUnitInside = Translated

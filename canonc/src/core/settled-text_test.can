@@ -3,8 +3,8 @@ Source & Unread from written
 OpShown = Text
 
 Source -> OpShown
-  OpShown = "unread" when Transcript(Manuscripts = List(Text(Source))) = Unread
-  OpShown = Text(Transcript) when Transcript(Manuscripts = List(Text(Source))) = Transcript
+  OpShown = "unread" when Transcript(PackedFiles = List(Text(Source))) = Unread
+  OpShown = Text(Transcript) when Transcript(PackedFiles = List(Text(Source))) = Transcript
 
 OpShown(
   Source = "Fill = Int\n\nFill & List(Int) & Size -> Padded\n  Length(Padded(Fill & List & Size)) = Fill + Size\n\nPadded = List(Int)\n\nSize = Int"

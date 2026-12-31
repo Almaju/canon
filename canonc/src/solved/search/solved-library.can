@@ -1,4 +1,4 @@
-Rebuff from solved
+Refusal from solved
 TypeFacts from solved.orchard
 
 KnownOps = SearchOps
@@ -6,11 +6,11 @@ LabelledGroups = OpeningGroups
 PassedLibrary = SolvedLibrary
 RoundLibrary = SolvedLibrary
 
-SearchOp & TypeFacts -> LabelledGroups | Rebuff
+SearchOp & TypeFacts -> LabelledGroups | Refusal
   LabelledGroups = OpeningGroups when OpeningGroups(SearchOp & TypeFacts) = OpeningGroups
-  Rebuff = "{Label(Task(SearchOp))}: {Rebuff}" when OpeningGroups(SearchOp & TypeFacts) = Rebuff
+  Refusal = "{Label(Task(SearchOp))}: {Refusal}" when OpeningGroups(SearchOp & TypeFacts) = Refusal
 
-SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
+SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Refusal
   FoundPrograms = ProvenPrograms(
     NestingSpot = 1
     & RawGroups = LabelledGroups(SearchOp & TypeFacts)
@@ -34,7 +34,7 @@ SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
     when First(FoundPrograms) = Nothing & First(SearchOps) = SearchOp
   PassedLibrary = SolvedLibrary when First(SearchOps) = Nothing
 
-SearchOps & SolvedOps & TypeFacts -> RoundLibrary | Rebuff
+SearchOps & SolvedOps & TypeFacts -> RoundLibrary | Refusal
   PassedLibrary = PassedLibrary(
     SearchOps
     & SolvedLibrary = SolvedLibrary(SearchOps = List() & SolvedOps)

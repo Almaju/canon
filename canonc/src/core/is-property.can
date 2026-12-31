@@ -1,20 +1,20 @@
 Asked & Law & Node & Passage & Quoted & Whole & Word from written
 Head & Kind & Title from kinds
 
-IsEquated = Bool
+IsEquation = Bool
 IsProperty = Bool
 IsRefusal = Bool
 
 Law & Passage -> IsProperty
-  IsProperty = (IsEquated(Law) | IsRefusal(Passage & Title = Title(Word(Asked))) = False)
+  IsProperty = (IsEquation(Law) | IsRefusal(Passage & Title = Title(Word(Asked))) = False)
     when Acts(Law) = False & Fact(Law) = Asked
   IsProperty = False when Acts(Law)
   IsProperty = False when Acts(Law) = False & Fact(Law) = (Quoted | Whole | Word)
   IsProperty = True when Acts(Law) = False & Fact(Law) != (Asked | Quoted | Whole | Word)
 
-Law -> IsEquated
-  IsEquated = False when Meaning(Law) = Nothing
-  IsEquated = True when Meaning(Law) = Node
+Law -> IsEquation
+  IsEquation = False when Meaning(Law) = Nothing
+  IsEquation = True when Meaning(Law) = Node
 
 Passage & Title -> IsRefusal
   IsRefusal = Contains(

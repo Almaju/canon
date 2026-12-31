@@ -1,0 +1,10 @@
+Fault & Message & Node from written
+Kind & Title from kinds
+
+Fault -> Faulty
+  Faulty = Translated(Expr = WordExpr(Title = "Unit") & Kind = Unknown & Traces = List(Fault))
+
+Faulty = Translated
+
+Message & Node -> Faulty
+  Faulty = Faulty(Fault(Message & Node))

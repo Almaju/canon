@@ -1,0 +1,12 @@
+Title from kinds
+
+IsLibraryOperation = Bool
+
+Title -> IsLibraryOperation
+  IsLibraryOperation = Contains(
+    Contained = Cored(Title)
+    & Split(
+        Separator = " "
+        & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Quotient_ Remainder Remainder_ ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+      )
+  )

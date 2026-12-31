@@ -1,17 +1,17 @@
-Bundles from solved
 IsHolder from solved.orchard
 JoinedText & Mark & Texts from written
+PackedTerms from solved
 Stem from canonc
 Title from kinds
 
 AimText = List(Text)
-BarePlot = Plot
+BareExample = Example
 
-BarePlot & SearchTask -> AimText
+BareExample & SearchTask -> AimText
   AimText = List(
     RuleWord(
-      Bundles = InputWords(RawPlot(BarePlot))
-      & Plot = BarePlot
+      Example = BareExample
+      & PackedTerms = InputWords(RawExample(BareExample))
       & WordRule(SelfOp(SearchTask))
     )
   )
@@ -20,15 +20,51 @@ BarePlot & SearchTask -> AimText
     when IsHolder(Title = Stem(Named(Type(Arrow(Task(SelfOp(SearchTask)))))) & TypeFacts(SearchTask))
       = False
 
+CacheKey = Text
+
+CacheKey & ExampleCache -> CachedRows
+  CachedRows = GroupRows(RawGroup) when Value(Key = CacheKey & Map = ExampleCache) = RawGroup
+  CachedRows = List() when Value(Key = CacheKey & Map = ExampleCache) = Nothing
+
+CachedExamples = ExampleCache
+CachedGroup = ExampleCache
+CachedRows = GroupRows
+ExampleCache = Map(Text & RawGroup)
+
+ExampleCache & RawGroup -> CachedGroup
+  CacheKey = CacheKey(RawExample(RawGroup))
+  CachedGroup = ExampleCache when Length(GroupRows(RawGroup)) = 0
+  CachedGroup = Inserted(
+    Key = CacheKey
+    & Map = ExampleCache
+    & Value = RawGroup(
+        RawGroup
+        & GroupRows = (CachedRows(ExampleCache & CacheKey) then GroupRows(RawGroup))
+      )
+  )
+    when Length(GroupRows(RawGroup)) != 0
+
+ExampleCache & RawGroups -> CachedExamples
+  CachedExamples = Folded(
+    RawGroups
+    & CachedExamples = ExampleCache
+    & (CachedExamples & RawGroup -> CachedExamples
+        = CachedGroup(
+            ExampleCache = CachedExamples
+            & RawGroup = RawGroup(RawGroup & RawExample = SettledExample(RawExample(RawGroup)))
+          )
+      )
+  )
+
 GroupRows -> SpareRows
   SpareRows = Values(
     Folded(
       GroupRows
-      & RowShelf = Map(Text & GroupRow)()
-      & (GroupRow & RowShelf -> RowShelf
+      & RowCache = Map(Text & GroupRow)()
+      & (GroupRow & RowCache -> RowCache
           = Inserted(
               Key = "{RowHeights(GroupRow)}{Origin(GroupRow)}"
-              & Map = RowShelf
+              & Map = RowCache
               & Value = GroupRow
             )
         )
@@ -36,79 +72,48 @@ GroupRows -> SpareRows
   )
 
 IsWord = Bool
-NearPlot = Plot
-PlotShelf = Map(Text & RawGroup)
+NearExample = Example
 
-PlotShelf & RawGroup -> ShelvedGroup
-  ShelfKey = ShelfKey(RawPlot(RawGroup))
-  ShelvedGroup = Inserted(
-    Key = ShelfKey
-    & Map = PlotShelf
-    & Value = RawGroup(RawGroup & GroupRows = (ShelvedRows(PlotShelf & ShelfKey) then GroupRows(RawGroup)))
-  )
-    when Length(GroupRows(RawGroup)) != 0
-  ShelvedGroup = PlotShelf when Length(GroupRows(RawGroup)) = 0
-
-PlotShelf & RawGroups -> ShelvedPlots
-  ShelvedPlots = Folded(
-    RawGroups
-    & ShelvedPlots = PlotShelf
-    & (RawGroup & ShelvedPlots -> ShelvedPlots
-        = ShelvedGroup(
-            PlotShelf = ShelvedPlots
-            & RawGroup = RawGroup(RawGroup & RawPlot = SettledPlot(RawPlot(RawGroup)))
-          )
-      )
-  )
-
-PlotShelf & ShelfKey -> ShelvedRows
-  ShelvedRows = GroupRows(RawGroup) when Value(Key = ShelfKey & Map = PlotShelf) = RawGroup
-  ShelvedRows = List() when Value(Key = ShelfKey & Map = PlotShelf) = Nothing
-
-RawGroups & SearchTask -> RowGroups
-  RowGroups = List(
-    Values(ShelvedPlots(PlotShelf = Map(Text & RawGroup)() & RawGroups))
-    & (RawGroup -> RowGroup
-        = RowGroup(
-            GroupRows = SpareRows(GroupRows(RawGroup))
-            & Plot = NearPlot(RawPlot(RawGroup) & SearchTask)
-          )
-      )
-  )
-
-RawPlot & SearchTask -> NearPlot
-  BarePlot = Plot(
-    GivenWord = CarriedWord(ArgWords = InputWords(RawPlot) & CarrierSpots(SelfOp(SearchTask)))
+RawExample & SearchTask -> NearExample
+  BareExample = Example(
+    GivenWord = CarriedWord(ArgWords = InputWords(RawExample) & CarrierSpots(SelfOp(SearchTask)))
     & NearWords = ""
-    & RawPlot
+    & RawExample
   )
-  NearPlot = Plot(
-    BarePlot
+  NearExample = Example(
+    BareExample
     & NearWords = " {
         JoinedText(
           Mark = " "
-          & Texts = (AimText(BarePlot & SearchTask)
+          & Texts = (AimText(BareExample & SearchTask)
                then List(
-                      Filtered(ScopeWords(RawPlot) & IsWord(SymbolWord))
+                      Filtered(ScopeWords(RawExample) & IsWord(SymbolWord))
                       & (SymbolWord -> Text = SymbolWord)
                     ))
         )
       } "
-    & RawPlot
+    & RawExample
   )
 
-RawPlot -> ShelfKey
-  ShelfKey = "{PlotKey(InputWords(RawPlot) & ScopeWords(RawPlot))}\n{LetterRanks(RawPlot)}\n{
-    LetterSames(RawPlot)
-  }\n{SearchCode(RawPlot)}"
+RawExample -> CacheKey
+  CacheKey = "{ExampleKey(InputWords(RawExample) & ScopeWords(RawExample))}\n{LetterRanks(RawExample)}\n{
+    LetterSames(RawExample)
+  }\n{SearchCode(RawExample)}"
 
-RowGroup = GroupRows & Plot
+RawGroups & SearchTask -> RowGroups
+  RowGroups = List(
+    Values(CachedExamples(ExampleCache = Map(Text & RawGroup)() & RawGroups))
+    & (RawGroup -> RowGroup
+        = RowGroup(
+            Example = NearExample(RawExample(RawGroup) & SearchTask)
+            & GroupRows = SpareRows(GroupRows(RawGroup))
+          )
+      )
+  )
+
+RowCache = Map(Text & GroupRow)
+RowGroup = Example & GroupRows
 RowGroups = List(RowGroup)
-RowShelf = Map(Text & GroupRow)
-ShelfKey = Text
-ShelvedGroup = PlotShelf
-ShelvedPlots = PlotShelf
-ShelvedRows = GroupRows
 SpareRows = GroupRows
 
 SymbolWord -> IsWord

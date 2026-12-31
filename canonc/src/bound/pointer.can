@@ -1,10 +1,10 @@
-Arguments & Call & Code & Expr & Hexed & Leb & Named & Operand & Plain & Stem & Step & Steps & Word from canonc
+Arguments & Call & Code & Expr & HexText & Named & Operand & PlainType & Stem & Step & Steps & UnsignedCode & Word from canonc
 
 Arguments & Expr & HexCode & Named -> WasmCall
   WasmCall = Asked(Arguments & Expr & Named = "Wasm:{HexCode}:{Named}")
 
 Arguments & Expr & Named -> Asked
-  Asked = Expr(Expr & Steps = (Steps(Expr) then Step(Call(Arguments & Type = Plain(Text = Named)))))
+  Asked = Expr(Expr & Steps = (Steps(Expr) then Step(Call(Arguments & Type = PlainType(Text = Named)))))
 
 Asked = Expr
 Cast = Expr
@@ -24,7 +24,7 @@ Nothing -> Pointer
   Pointer = Reference(Named = "Wasm@")
 
 Offset -> OffsetCode
-  OffsetCode = Hexed(Code = Leb(Int = Offset))
+  OffsetCode = HexText(Code = UnsignedCode(Int = Offset))
 
 OffsetCode = Text
 Pointer = Expr

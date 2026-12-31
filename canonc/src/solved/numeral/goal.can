@@ -1,0 +1,151 @@
+Base & PowerRank -> BigPower
+  BigPower = BigIntOf(1) when PowerRank <= 0
+  BigPower = BigProduct(
+    BigInt = BigPower(PowerRank = PowerRank - 1 & Base)
+    & OtherNumber = BigIntOf(Int = Base)
+  )
+    when PowerRank > 0
+
+Base & PowerRank -> CappedPower
+  CappedPower = 1 when PowerRank <= 0
+  CappedPower = 9223372036854775807 when PowerRank > 63
+  CappedPower = CappedProduct(LeftNumber = Base & RightNumber = CappedPower(PowerRank = PowerRank - 1 & Base))
+    when 1 <= PowerRank <= 63
+
+Base & Span -> PowerSpan
+  PowerSpan = Span(
+    Highest = CappedPower(PowerRank = Highest(Span) & Base)
+    & Least = CappedPower(PowerRank = Least(Span) & Base)
+  )
+
+BigPower = BigInt
+CappedPower = Int
+ConstantSwap = Swaps
+EmptyInputs = RanksUpTo
+FirstFormula = Formula
+
+Formula & Goal & KnownFacts -> OwnSpan
+  OwnSpan = InputSpan(InputRank = FormulaNumber(Formula) & Slots(GoalPassage(Goal)))
+    when Form(Formula) = InputForm
+  OwnSpan = PowerSpan(
+    Base = FormulaNumber(Formula)
+    & Span = ValueSpan(Formula = FirstFormula(Formulas(Formula)) & KnownFacts & Goal)
+  )
+    when Form(Formula) = PowerForm
+  OwnSpan = Span(Highest = 9223372036854775807 & Least = 0)
+    when Form(Formula) = (CallForm | DigitAhead | LessThanForm | NoDigits | OtherDigitsForm | TruthForm)
+  OwnSpan = Span(Highest = Base(Goal) - 1 & Least = 0) when Form(Formula) = FirstDigitForm
+  OwnSpan = Span(Highest = FormulaNumber(Formula) & Least = FormulaNumber(Formula))
+    when Form(Formula) = NumberForm
+  OwnSpan = SpanOfBoth(
+    LeftSpan = ValueSpan(Formula = FirstFormula(Formulas(Formula)) & KnownFacts & Goal)
+    & Form(Formula)
+    & RightSpan = ValueSpan(Formula = SecondFormula(Formulas(Formula)) & KnownFacts & Goal)
+  )
+    when Form(Formula) = (DivideForm | LeftoverForm | MinusForm | PlusForm | TimesForm)
+
+Formula & Goal & KnownFacts -> ValueSpan
+  ValueSpan = OwnSpan(Formula & KnownFacts & Goal)
+    when First(SpansKnownFor(Formula & KnownFacts)) = Nothing
+  ValueSpan = Span(KnownSpan) when First(SpansKnownFor(Formula & KnownFacts)) = KnownSpan
+
+Formula & Goal -> IsListFormula
+  IsListFormula
+    = ((Form(Formula) = InputForm
+            & IsDigits(InputRank = FormulaNumber(Formula) & Slots(GoalPassage(Goal))))
+         | Form(Formula) = OtherDigitsForm)
+
+Formula & KnownFacts -> SpansKnownFor
+  SpansKnownFor = Filtered(KnownSpans(KnownFacts) & FormulaText(Formula(KnownSpan)) = FormulaText(Formula))
+
+Formula & ValueSpan -> ConstantSwap
+  ConstantSwap = List(
+    Swap(
+      Original = Formula
+      & TermSum = SumOf(Formula = LeafFormula(Form = NumberForm & FormulaNumber = Least(ValueSpan)))
+    )
+  )
+    when Form(Formula) != NumberForm & Least(ValueSpan) = Highest(ValueSpan)
+  ConstantSwap = List() when Form(Formula) = NumberForm | Least(ValueSpan) != Highest(ValueSpan)
+
+Formulas & Goal & KnownFacts -> KnownConstants
+  KnownConstants = Folded(
+    Formulas
+    & KnownConstants = List(Swap)()
+    & (Formula & KnownConstants -> KnownConstants
+        = KnownConstants then ConstantSwap(ValueSpan(Formula & KnownFacts & Goal) & Formula)
+      )
+  )
+
+Formulas & Goal -> IsOverNumbers
+  IsOverNumbers = (Length(Filtered(Formulas & (Form(Formula) = PowerForm | IsListFormula(Formula & Goal)))) = 0)
+
+Formulas -> FirstFormula
+  FirstFormula = Formula when First(Formulas) = Formula
+  FirstFormula = LeafFormula(Form = NoDigits & FormulaNumber = 0) when First(Formulas) = Nothing
+
+Formulas -> SecondFormula
+  SecondFormula = FirstFormula(Formulas = Skipped(Formulas & 1))
+
+Goal = Base & GoalPassage & ShrinkingInput & Signatures
+
+Goal & KnownFacts & SumTerm -> TermSpan
+  TermSpan = Folded(
+    Formulas(SumTerm)
+    & TermSpan = Span(Highest = NearestInt(BigInt(SumTerm)) & Least = NearestInt(BigInt(SumTerm)))
+    & (Formula & TermSpan -> TermSpan
+        = ProductSpan(LeftSpan = TermSpan & RightSpan = ValueSpan(Formula & KnownFacts & Goal))
+      )
+  )
+
+Goal & KnownFacts & TermSum -> KnownConstants
+  KnownConstants = Folded(
+    TermSum
+    & KnownConstants = List(Swap)()
+    & (KnownConstants & SumTerm -> KnownConstants
+        = KnownConstants then KnownConstants(Formulas(SumTerm) & KnownFacts & Goal)
+      )
+  )
+
+Goal & KnownFacts & TermSum -> SimplerSum
+  SimplerSum = WithSwaps(TermSum & Swaps = KnownConstants(KnownFacts & TermSum & Goal))
+
+Goal & KnownFacts & TermSum -> SumSpan
+  SumSpan = Folded(
+    TermSum
+    & SumSpan = Span(Highest = 0 & Least = 0)
+    & (SumSpan & SumTerm -> SumSpan
+        = SpanOfBoth(
+            Form = PlusForm
+            & LeftSpan = SumSpan
+            & RightSpan = TermSpan(KnownFacts & SumTerm & Goal)
+          )
+      )
+  )
+
+GoalPassage = Signature
+
+InputRank & Slots -> InputSpan
+  InputSpan = Span(Highest = 9223372036854775807 & Least = 0) when At(Slots & InputRank) = Nothing
+  InputSpan = Span(Slot) when At(Slots & InputRank) = Slot
+
+InputSpan = Span
+IsListFormula = Bool
+IsOverNumbers = Bool
+KnownConstants = Swaps
+KnownFacts = EmptyInputs & KnownSpans & SplitInputs
+KnownSpan = Formula & Span
+KnownSpans = List(KnownSpan)
+OwnSpan = Span
+PowerRank = Int
+PowerSpan = Span
+SearchContext = Goal & KnownFacts & StepsLeft
+SecondFormula = Formula
+ShrinkingInput = Int
+SimplerSum = TermSum
+SpansKnownFor = KnownSpans
+SplitInputs = RanksUpTo
+StepsLeft = Int
+SumSpan = Span
+TermSpan = Span
+ValueSpan = Span

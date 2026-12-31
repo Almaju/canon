@@ -1,7 +1,7 @@
 Applied & Cases & FirstKind & Glossary & Kind & Kinds & Known & Mapping & Outcomes & Parts & Pass & Root & Title from kinds
 Body from canonc
-Enclosed & Setting & Traces & Which & Worded from core
 Fault & Head & Node & Nodes & World from written
+InOutcome & Setting & Traces & Which & WordExpr from core
 
 Acts = RoledLaws
 
@@ -37,8 +37,8 @@ Decision & Setting -> UnitDecision
   UnitDecision = Decision(
     Decision
     & Body = (Body(Decision)
-         then Enclosed(
-                Expr = Worded(Title = "Unit")
+         then InOutcome(
+                Expr = WordExpr(Title = "Unit")
                 & Glossary(Setting)
                 & Kinds = Goal(Setting)
                 & Which = 1
