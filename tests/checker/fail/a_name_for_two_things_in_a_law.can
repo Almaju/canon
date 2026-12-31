@@ -1,0 +1,16 @@
+Greetings = List(Text)
+Name = Text
+
+Name -> Greetings
+  Greetings = List(Name)
+
+Names = List(Name)
+
+Names -> Greetings
+  Greetings = List("{Name} and {First(Reversed(Names))}") then Greetings(Name)
+    when First(Names) = Name & First(Reversed(Names)) = Name
+  Greetings = List() when First(Names) = Nothing
+  Greetings = List(Name) when First(Names) = Name & First(Reversed(Names)) = Nothing
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Length(Greetings(Names("a" then "b")))}"

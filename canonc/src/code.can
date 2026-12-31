@@ -37,7 +37,7 @@ HexDigits -> BytesOf
   BytesOf = List(DigitValue(Byte) * 16 + 0)
     when ByteAt(HexDigits & 1) = Byte & ByteAt(HexDigits & 2) = Nothing & Length(HexDigits) <= 3
   BytesOf = List(DigitValue(Byte) * 16 + DigitValue(ByteAt(HexDigits & 2)))
-    when ByteAt(HexDigits & 1) = Byte & ByteAt(HexDigits & 2) = Byte & Length(HexDigits) <= 3
+    when ByteAt(HexDigits & 1) = Byte & ByteAt(HexDigits & 2) != Nothing & Length(HexDigits) <= 3
 
 HexText = Text
 
