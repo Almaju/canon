@@ -1,4 +1,4 @@
-PinSource & RepoLeaf & RepoOwner from pins
+Leaf & Owner & Source from pins
 
 AddedLeaf = Text
 AddedOwner = Text
@@ -15,8 +15,8 @@ AddedSpec & AddedVersion -> AddedPackage
   )
     when SpecSource = "" | SpecVersion = ""
   AddedPackage = AddedPackage(
-    AddedLeaf = "{RepoLeaf(PinSource = "{SpecSource}")}"
-    & AddedOwner = "{RepoOwner(PinSource = "{SpecSource}")}"
+    AddedLeaf = "{Leaf(Source = "{SpecSource}")}"
+    & AddedOwner = "{Owner(Source = "{SpecSource}")}"
     & AddedSource = "{SpecSource}"
     & AddedVersion = "{SpecVersion}"
   )

@@ -1,0 +1,11 @@
+Folder(Source = "https://github.com/acme/tools//Greet") = "Greet"
+Leaf(Source = "git@github.com:Acme/greet.git") = "greet"
+Leaf(Source = "https://github.com/acme/tools//Greet") = "greet"
+Owner(Source = "git@github.com:Acme/greet.git") = "acme"
+Owner(Source = "https://github.com/acme/tools//Greet") = "acme"
+
+SourceFault(Source = "greet")
+  = "`greet` names no `<owner>/<name>` — the last two path segments are the package's"
+
+Url(Source = "git@github.com:Acme/greet.git") = "git@github.com:Acme/greet.git"
+Url(Source = "https://github.com/acme/tools//Greet") = "https://github.com/acme/tools"

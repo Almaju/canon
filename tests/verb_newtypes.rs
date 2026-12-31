@@ -518,9 +518,10 @@ const PINNED: &[&str] = &[
     "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
     // A stream becomes the choice of what its pieces come from: the same
     // program, and what is written for each step that changes or gives one.
-    "canonc/src/flows/flowing.can: Fragments & Items & Sites -> Strained",
-    "canonc/src/flows/weir.can: Basin & Carrier & Expr -> Refilled",
-    "canonc/src/flows/weir.can: Carrier & Items & Site -> Weir",
+    "canonc/src/flows/streamed.can: Fragments & Items & Sites -> LoweredItems",
+    "canonc/src/flows/streamed.can: Site & Sites -> LoweredSite",
+    "canonc/src/flows/origin-items.can: Carrier & Expr & Origin -> NextOrigin",
+    "canonc/src/flows/origin-items.can: Carrier & Items & Site -> OriginItems",
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies & Externs -> Relocated",
@@ -1265,6 +1266,18 @@ const PINNED: &[&str] = &[
     "canonc/src/wrapped/wrapped-draft.can: HexBody & WrappedDraft -> CoreDraft",
     "canonc/src/wrapped/wrapped-draft.can: NumberedRows & RowHead & RowName & RowSort -> GrownRows",
     "canonc/src/wrapped/wrapped-draft.can: RowName & SeatIndex & WrappedDraft -> CoreAliased",
+    // The kind one asks for given the kind one has, and a piece written again
+    // with other names: each answers what it finds, and changes nothing.
+    "canonc/src/core/apiece.can: Kind -> Unlettered",
+    "canonc/src/core/shaped_test.can: Kind -> Leading",
+    "canonc/src/core/supply.can: Glossary & Kind -> Certain",
+    "canonc/src/decision/baptism.can: Glossary & Kind -> Lifted",
+    "canonc/src/decision/compared.can: Glossary & Kind & State -> Prevailing",
+    "canonc/src/derived/respelled.can: Bound & Spellbook -> RespelledBound",
+    "canonc/src/derived/respelled.can: Returned & Spellbook -> RespelledReturn",
+    "canonc/src/solved/disguised.can: Bound & Costumes -> Reinbound",
+    "canonc/src/solved/disguised.can: Costumes & Returned -> Tethered",
+    "canonc/src/solved/sketch/gradient.can: Notion -> Offcut",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];
@@ -1294,12 +1307,13 @@ fn every_other_name_for_an_input_is_pinned() {
     for dir in ["packages", "examples", "docs/src", "canonc/src"] {
         collect(&root.join(dir), &mut files);
     }
-    // Names resolve the way the loader resolves them: the file's folder,
-    // then the package's other files (`Body = Parsed` in canonc, `Body = String` in the
-    // prelude), then the prelude. A package is the parent of a `src/`.
-    let prelude = &PathBuf::from("packages/canon");
-    let mut modules = Vec::new();
-    let mut aliases: HashMap<PathBuf, HashMap<String, Option<String>>> = HashMap::new();
+    // Names resolve the way the loader resolves them: the file's folder, the
+    // folder it imports the name from (`Step from canonc`), then the package's
+    // other files, then the prelude. A package is the parent of a `src/`.
+    let prelude = PathBuf::from("packages/canon");
+    let mut modules = HashMap::new();
+    // What each name of a scope is another name for, if it is, and where.
+    let mut aliases: HashMap<PathBuf, HashMap<String, (Option<String>, PathBuf)>> = HashMap::new();
     for path in &files {
         let source = std::fs::read_to_string(path).unwrap();
         let faults = canon::written::unread(&source);
@@ -1317,27 +1331,46 @@ fn every_other_name_for_an_input_is_pinned() {
             let scope = aliases.entry(scope.clone()).or_default();
             for item in &items {
                 if let Some(name) = item.defines() {
-                    // The one name it is another for, if it is.
                     let body = item.text.split_once(" = ").map(|(_, body)| body);
                     let body = body.filter(|body| body.chars().all(char::is_alphanumeric));
-                    scope.insert(name.to_string(), body.map(str::to_string));
+                    scope.insert(name.to_string(), (body.map(str::to_string), path.clone()));
                 }
             }
         }
-        modules.push((path, [folder, package], items));
+        let imports = source.lines().map_while(|line| line.split_once(" from "));
+        let imports: HashMap<String, PathBuf> = imports
+            .flat_map(|(names, from)| {
+                let home = package.join("src");
+                let home = match package.ends_with(from) {
+                    true => home,
+                    false => home.join(from.replace('.', "/")),
+                };
+                names
+                    .split(" & ")
+                    .map(move |name| (name.to_string(), home.clone()))
+            })
+            .collect();
+        modules.insert(path, ([folder, package], imports, items));
     }
-    let lookup = |[folder, package]: &[PathBuf; 2], name: &str| -> Option<&Option<String>> {
-        let mut scopes = [folder, package, prelude].into_iter();
+    let lookup = |path: &PathBuf, name: &str| -> Option<&(Option<String>, PathBuf)> {
+        let ([folder, package], imports, _) = &modules[path];
+        let scopes = [
+            Some(folder),
+            imports.get(name),
+            Some(package),
+            Some(&prelude),
+        ];
+        let mut scopes = scopes.into_iter().flatten();
         scopes.find_map(|scope| aliases.get(scope)?.get(name))
     };
     // The newtype chain from `name`, `name` itself excluded.
-    let chain = |package: &[PathBuf; 2], name: &str| -> Vec<String> {
+    let chain = |path: &PathBuf, name: &str| -> Vec<String> {
         let mut out = Vec::new();
-        let mut current = name.to_string();
+        let (mut path, mut current) = (path, name.to_string());
         for _ in 0..20 {
-            match lookup(package, &current) {
-                Some(Some(name)) => {
-                    current = name.clone();
+            match lookup(path, &current) {
+                Some((Some(name), home)) => {
+                    (path, current) = (home, name.clone());
                     out.push(current.clone());
                 }
                 _ => break,
@@ -1345,23 +1378,21 @@ fn every_other_name_for_an_input_is_pinned() {
         }
         out
     };
-    let scalar_rooted = |package: &[PathBuf; 2], name: &str| -> bool {
-        let root = chain(package, name)
-            .pop()
-            .unwrap_or_else(|| name.to_string());
+    let scalar_rooted = |path: &PathBuf, name: &str| -> bool {
+        let root = chain(path, name).pop().unwrap_or_else(|| name.to_string());
         SCALARS.contains(&root.as_str())
     };
 
     let mut found = BTreeSet::new();
-    for (path, package, items) in &modules {
+    for (path, (_, _, items)) in &modules {
         for item in items {
             if item.kind != Kind::Passage {
                 continue;
             }
             let (inputs, answer) = (&item.takes, &item.answer);
-            let hit = chain(package, answer)
+            let hit = chain(path, answer)
                 .iter()
-                .any(|base| inputs.contains(base) && !scalar_rooted(package, base));
+                .any(|base| inputs.contains(base) && !scalar_rooted(path, base));
             if hit {
                 let inputs = inputs.join(" & ");
                 found.insert(format!("{}: {inputs} -> {answer}", path.display()));
