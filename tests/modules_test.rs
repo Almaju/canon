@@ -1007,7 +1007,7 @@ Run -> Nothing ! Output
 #[test]
 fn a_name_is_not_read_with_the_header_of_its_homonym() {
     let root = package(
-        "homonyms",
+        "headers",
         &[
             (
                 "main.can",
