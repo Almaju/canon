@@ -178,7 +178,6 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/made.can: Type -> Made",
     "canonc/src/checked/makers.can: Item & Makers -> WithMaker",
     "canonc/src/checked/outcomes.can: Methods & Outcome & Outcomes -> WithOutcome",
-    "canonc/src/checked/parts.can: Parts & Registry & PartsSought -> PartsReached",
     "canonc/src/checked/registry.can: Cases & Item -> WithCases",
     "canonc/src/checked/registry.can: Declarations & Item -> WithDeclaration",
     "canonc/src/packed-rows.can: Cursor & PackedRows & Source -> RowsAt",
